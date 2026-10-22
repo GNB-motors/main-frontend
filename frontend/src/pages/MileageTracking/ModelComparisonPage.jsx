@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Car, FileText, Gauge, Fuel } from 'lucide-react';
+import { Car, FileText, Gauge, Layers, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import {
   Select,
@@ -26,8 +26,9 @@ import { istDayEnd, istDayStart, matchesSearch } from '../Reports/reports/report
 import {
   MODEL_SUMMARY_EXPORT_COLUMNS,
   buildVehicleChartData,
-  defaultVehicleSelection,
   countAtRisk,
+  defaultVehicleSelection,
+  groupByDuty,
   methodNoteOf,
   modelSummaryExportRows,
 } from './modelComparisonLogic';
@@ -45,16 +46,19 @@ const MIN_CYCLE_SELECT_OPTIONS = MIN_CYCLE_OPTIONS.map((n) => ({
 }));
 
 /**
- * `range` ({ from, to } calendar days): the /mileage hub's shared dates. When
- * given, the page follows it and hides its own date inputs.
+ * Model comparison.
  *
- * Not embedded, it is the Reports page's Model Comparison report and uses the
- * shared ReportFrame layout.
+ * Not a leaderboard. There is deliberately no "best model" tile on this page,
+ * because the backend will not hand out a rank across duty groups and a tile
+ * that picks a winner anyway is the failure this feature was written to remove.
+ * What the page does instead: group models by the duty the backend learned, put
+ * the coverage behind every number next to it, and say in words why a row was
+ * not ranked.
  */
 const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState(null);
-  const [selectedModel, setSelectedModel] = useState(null);
+  const [selectedKey, setSelectedKey] = useState(null);
   const [selectedVehicles, setSelectedVehicles] = useState([]);
   const [ownRange, setRange] = useState({ from: '', to: '' });
   const range = hubRange || ownRange;
@@ -65,7 +69,6 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     // minCycles=1 is the API default; leaving it out keeps the request valid
     // against a backend that predates the parameter.
     const p = minCycles > 1 ? { minCycles } : {};
-    // The hub's range is local calendar days; the report sends whole IST days.
     const from = embedded ? toStartOfDayIso(range.from) : istDayStart(range.from);
     const to = embedded ? toEndOfDayIso(range.to) : istDayEnd(range.to);
     if (from) p.from = from;
@@ -87,8 +90,8 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
       const fetched = comparisonResponse.data || [];
       setData(fetched);
       setMeta(comparisonResponse.meta || null);
-      setSelectedModel((current) =>
-        fetched.some((d) => d.model === current) ? current : (fetched[0]?.model ?? null),
+      setSelectedKey((current) =>
+        fetched.some((d) => d.key === current) ? current : (fetched[0]?.key ?? null),
       );
     }
   }, [comparisonResponse]);
@@ -98,27 +101,29 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
   }, [comparisonError]);
 
   const query = search.trim();
-  // `data` itself when nothing is searched, so the charts keep a stable array.
   const models = useMemo(
     () => (query ? data.filter((d) => matchesSearch(query, [d.model])) : data),
     [data, query],
   );
-  const activeModel = models.some((d) => d.model === selectedModel)
-    ? selectedModel
-    : (models[0]?.model ?? null);
-  const selectedModelData = models.find((d) => d.model === activeModel) ?? null;
-  const allVehicleChartData = buildVehicleChartData(selectedModelData);
-  const atRiskCount = countAtRisk(allVehicleChartData, selectedModelData?.avgMileage);
+  const activeKey = models.some((d) => d.key === selectedKey)
+    ? selectedKey
+    : (models[0]?.key ?? null);
+  const selectedRow = models.find((d) => d.key === activeKey) ?? null;
+  const allVehicleChartData = buildVehicleChartData(selectedRow);
+  const atRiskCount = countAtRisk(
+    selectedRow?.vehicles,
+    selectedRow?.bill?.kmPerL,
+    selectedRow?.tolerancePct,
+  );
 
   useEffect(() => {
-    if (!selectedModelData || allVehicleChartData.length === 0) {
+    if (!selectedRow || allVehicleChartData.length === 0) {
       setSelectedVehicles([]);
       return;
     }
     setSelectedVehicles(defaultVehicleSelection(allVehicleChartData));
-    // we only want to re-calculate defaults when the model changes (data doesn't mutate dynamically here)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedModelData]);
+  }, [selectedRow]);
 
   const vehicleChartData = allVehicleChartData.filter((v) =>
     selectedVehicles.includes(v.vehicleNumber),
@@ -131,16 +136,17 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
       return;
     }
     if (selectedVehicles.length >= 10) {
-      toast.error('Maximum 10 vehicles can be selected');
+      toast.error('Maximum 10 trucks can be selected');
       return;
     }
     setSelectedVehicles([...selectedVehicles, vehicleNumber]);
   };
 
-  const totalRecords = models.reduce((s, d) => s + d.recordCount, 0);
-  const totalVehicles = models.reduce((s, d) => s + d.vehicleCount, 0);
-  const bestModel = models[0] ?? null;
-  const maxAvg = models.length ? Math.max(...models.map((d) => d.avgMileage)) : 0;
+  const totalCycles = models.reduce((s, d) => s + (d.sample?.cycles ?? 0), 0);
+  const totalTrucks = models.reduce((s, d) => s + (d.sample?.trucks ?? 0), 0);
+  const dutyGroups = groupByDuty(models);
+  const unranked = models.filter((d) => d.rank == null).length;
+  const unknownModels = meta?.modelsWithoutName ?? [];
   const activeFilters = hubRange
     ? minCycles > 1
       ? 1
@@ -157,9 +163,10 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
   const emptyState = (
     <div className="mc-empty">
       <FileText size={48} color="#9ca3af" />
-      <p>No completed mileage records found</p>
+      <p>No completed full-tank cycles in this window</p>
       <p className="mc-empty-sub">
-        Model comparison data will appear once vehicles complete mileage intervals.
+        Every km/L on this page is Σkm ÷ ΣL over completed full-tank cycles, so nothing can be
+        compared until at least one cycle has been logged.
       </p>
     </div>
   );
@@ -168,13 +175,12 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     <>
       <ModelAverageBarChart
         data={models}
-        selectedModel={activeModel}
-        onSelectModel={setSelectedModel}
+        meta={meta}
+        selectedKey={activeKey}
+        onSelectModel={setSelectedKey}
       />
-
       <VehiclePerformanceChart
-        selectedModel={activeModel}
-        selectedModelData={selectedModelData}
+        selectedModelData={selectedRow}
         allVehicleChartData={allVehicleChartData}
         vehicleChartData={vehicleChartData}
         vehicleOptions={vehicleOptions}
@@ -185,16 +191,56 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
           setSelectedVehicles(selectedVehicles.filter((v) => v !== vehicleNumber))
         }
       />
-
       <ModelSummaryTable
         data={models}
-        selectedModel={activeModel}
-        maxAvg={maxAvg}
-        onSelectModel={setSelectedModel}
+        meta={meta}
+        selectedKey={activeKey}
+        onSelectModel={setSelectedKey}
         showExport={showExport}
       />
     </>
   );
+
+  const unknownPanel = unknownModels.length ? (
+    <div className="mc-card">
+      <div className="mc-card-header">
+        <div className="mc-card-icon" style={{ background: 'rgba(245,158,11,0.12)' }}>
+          <AlertTriangle size={16} color="#F59E0B" />
+        </div>
+        <div className="mc-card-header-text">
+          <h3 className="mc-card-title">
+            {unknownModels.length} truck{unknownModels.length === 1 ? '' : 's'} with no model on file
+          </h3>
+          <span className="mc-card-sub">
+            These are counted and shown, never compared — a row with no model is a typing job, not a
+            model.
+          </span>
+        </div>
+      </div>
+      <div className="mc-table-wrapper">
+        <table className="mc-table">
+          <thead>
+            <tr>
+              <th>Truck</th>
+              <th>Manufacturer</th>
+              <th>Category</th>
+              <th className="mc-th-right">Cycles logged</th>
+            </tr>
+          </thead>
+          <tbody>
+            {unknownModels.map((t) => (
+              <tr key={t.vehicleId}>
+                <td>{t.vehicleNumber || '—'}</td>
+                <td>{t.manufacturer || '—'}</td>
+                <td>{t.vehicleCategory || '—'}</td>
+                <td className="mc-td-right">{t.cycles}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ) : null;
 
   const dataNotice = meta ? (
     <ReportDataNotice
@@ -210,25 +256,47 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     </p>
   ) : null;
 
-  if (!embedded) {
-    const kpis = models.length
+  const kpisFor = () =>
+    models.length
       ? [
-          { label: 'Models tracked', value: models.length, icon: Car },
           {
-            label: 'Best avg mileage',
-            value: bestModel ? `${bestModel.avgMileage} km/L` : '—',
-            icon: Gauge,
-            tone: 'green',
+            label: 'Model rows',
+            value: models.length,
+            sub: `${dutyGroups.length} duty group${dutyGroups.length === 1 ? '' : 's'}`,
+            icon: Car,
+            iconBg: 'rgba(59,130,246,0.10)',
+            iconColor: '#3B82F6',
           },
-          { label: 'Cycles used', value: totalRecords, icon: FileText, tone: 'violet' },
-          { label: 'Total vehicles', value: totalVehicles, icon: Fuel, tone: 'orange' },
+          {
+            label: 'Ranked',
+            value: models.length - unranked,
+            sub: unranked ? `${unranked} not ranked — thin or unpaired` : 'all rows ranked in their duty',
+            icon: Gauge,
+            iconBg: 'rgba(16,185,129,0.10)',
+            iconColor: '#10B981',
+          },
+          {
+            label: 'Cycles used',
+            value: totalCycles,
+            icon: FileText,
+            iconBg: 'rgba(99,102,241,0.10)',
+            iconColor: '#6366F1',
+          },
+          {
+            label: 'Trucks measured',
+            value: totalTrucks,
+            icon: Layers,
+            iconBg: 'rgba(245,158,11,0.10)',
+            iconColor: '#F59E0B',
+          },
         ]
       : null;
 
+  if (!embedded) {
     return (
       <ReportFrame
         title="Model Comparison"
-        subtitle="Average mileage performance by vehicle model"
+        subtitle="Models compared inside the duty your fleet actually runs, with the coverage behind every number"
         filters={
           <>
             <ReportDateRange from={ownRange.from} to={ownRange.to} onChange={setRange} />
@@ -262,7 +330,11 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
                   entityLabel: query ? `“${query}”` : null,
                 }),
                 { label: 'Min cycles per vehicle', value: minCycles },
-                { label: 'Models compared', value: models.length },
+                { label: 'Model rows', value: models.length },
+                {
+                  label: 'Duty split',
+                  value: meta?.duty?.cutKmPerCycle == null ? 'none needed' : `${meta.duty.cutKmPerL} km`,
+                },
               ],
             }}
             disabled={!models.length}
@@ -276,11 +348,11 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
             </>
           ) : null
         }
-        kpis={kpis}
+        kpis={kpisFor()}
         footer={
           data.length ? (
             <ReportFooter
-              summary={`${query ? `${models.length} of ${data.length}` : data.length} models · ${totalVehicles.toLocaleString('en-IN')} vehicles`}
+              summary={`${query ? `${models.length} of ${data.length}` : data.length} model rows · ${totalTrucks.toLocaleString('en-IN')} trucks measured · ${unranked} not ranked`}
             />
           ) : null
         }
@@ -298,6 +370,7 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {renderCharts({ showExport: false })}
+            {unknownPanel}
           </div>
         )}
       </ReportFrame>
@@ -308,7 +381,7 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     <PageShell
       embedded={embedded}
       title="Model Comparison"
-      subtitle="Average mileage performance by vehicle model"
+      subtitle="Models compared inside the duty your fleet actually runs"
       filters={
         <FilterBar
           from={range.from}
@@ -321,7 +394,7 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
           }}
           right={
             <div className="date-input-group">
-              <label htmlFor="model-comparison-min-cycles">Min cycles per vehicle</label>
+              <label htmlFor="model-comparison-min-cycles">Min cycles per truck</label>
               <Select value={String(minCycles)} onValueChange={(v) => setMinCycles(Number(v))}>
                 <SelectTrigger id="model-comparison-min-cycles" className="h-9 w-[90px] text-sm">
                   <SelectValue>{minCycles}</SelectValue>
@@ -352,37 +425,31 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
       ) : (
         <>
           <div className="mc-kpi-row">
-            <KpiCard
-              icon={Car}
-              label="Models Tracked"
-              value={models.length}
-              iconBg="rgba(59,130,246,0.10)"
-              iconColor="#3B82F6"
-            />
-            <KpiCard
-              icon={Gauge}
-              label="Best Avg Mileage"
-              value={bestModel ? `${bestModel.avgMileage} km/L` : '—'}
-              iconBg="rgba(16,185,129,0.10)"
-              iconColor="#10B981"
-            />
-            <KpiCard
-              icon={FileText}
-              label="Cycles Used"
-              value={totalRecords}
-              iconBg="rgba(99,102,241,0.10)"
-              iconColor="#6366F1"
-            />
-            <KpiCard
-              icon={Fuel}
-              label="Total Vehicles"
-              value={totalVehicles}
-              iconBg="rgba(245,158,11,0.10)"
-              iconColor="#F59E0B"
-            />
+            {(kpisFor() ?? []).map((kpi) => (
+              <KpiCard
+                key={kpi.label}
+                icon={kpi.icon}
+                label={kpi.label}
+                value={kpi.value}
+                sub={kpi.sub}
+                iconBg={kpi.iconBg}
+                iconColor={kpi.iconColor}
+              />
+            ))}
           </div>
 
-          {renderCharts({ showExport: true })}
+          {models.length === 0 ? (
+            <div className="mc-empty">
+              <FileText size={48} color="#9ca3af" />
+              <p>No model matches “{query}”</p>
+              <p className="mc-empty-sub">Try another model name or clear the search.</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {renderCharts({ showExport: true })}
+              {unknownPanel}
+            </div>
+          )}
         </>
       )}
     </PageShell>

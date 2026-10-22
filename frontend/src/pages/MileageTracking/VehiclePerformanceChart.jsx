@@ -14,10 +14,15 @@ import SearchableDropdown from '../../components/SearchableDropdown/SearchableDr
 import { STATUS_COLORS } from './modelComparisonLogic';
 import { VehicleTooltip } from './modelComparisonCells';
 
-/** Selected vehicles' mileage vs their model's average, with a legend and vehicle picker. */
+/**
+ * The selected model row's trucks against that model's own Σkm ÷ ΣL.
+ *
+ * The reference line is the model's pooled ratio, not an average of its trucks,
+ * and the healthy/watch/poor bands come from that model's learned tolerance —
+ * so a fleet whose trucks scatter widely is not painted red for being itself.
+ */
 const VehiclePerformanceChart = (props) => {
   const {
-    selectedModel,
     selectedModelData,
     allVehicleChartData,
     vehicleChartData,
@@ -28,6 +33,10 @@ const VehiclePerformanceChart = (props) => {
     onRemoveVehicle,
   } = props;
 
+  const pooled = selectedModelData?.bill?.kmPerL ?? null;
+  const tolerance = selectedModelData?.tolerancePct ?? null;
+  const threshold = tolerance == null ? null : pooled * (1 - tolerance / 100);
+
   return (
     <div className="mc-card">
       <div className="mc-card-header mc-card-header--tall">
@@ -36,14 +45,23 @@ const VehiclePerformanceChart = (props) => {
         </div>
         <div className="mc-card-header-text">
           <div className="mc-card-title-row">
-            <h3 className="mc-card-title">Vehicle Performance vs Model Average</h3>
-            {selectedModel && <span className="mc-card-model-tag">{selectedModel}</span>}
+            <h3 className="mc-card-title">Trucks behind the model figure</h3>
+            {selectedModelData ? (
+              <span className="mc-card-model-tag">{selectedModelData.model}</span>
+            ) : null}
           </div>
+          <span className="mc-card-sub">
+            {selectedModelData
+              ? `Pooled Σkm ÷ ΣL ${pooled ?? '—'} km/L · tolerance ${
+                  tolerance == null ? 'not learned yet (needs two measured trucks)' : `±${tolerance}%`
+                }`
+              : 'Pick a model row above to see the trucks it rests on.'}
+          </span>
           {selectedModelData && atRiskCount > 0 && (
             <span className="mc-card-sub">
               <span className="mc-at-risk-inline">
                 <AlertTriangle size={11} />
-                {atRiskCount} vehicle{atRiskCount !== 1 ? 's' : ''} need attention
+                {atRiskCount} truck{atRiskCount !== 1 ? 's' : ''} below this model&apos;s own tolerance
               </span>
             </span>
           )}
@@ -52,7 +70,7 @@ const VehiclePerformanceChart = (props) => {
 
       {allVehicleChartData.length === 0 ? (
         <div className="mc-empty mc-empty-sm">
-          <p>No vehicle-level records available for this model.</p>
+          <p>No usable full-tank cycles for this model yet, so there is nothing to place on a chart.</p>
         </div>
       ) : (
         <>
@@ -62,12 +80,12 @@ const VehiclePerformanceChart = (props) => {
               selectedOptions={selectedVehicles}
               onSelect={onToggleVehicle}
               onRemove={onRemoveVehicle}
-              placeholder="Search and select vehicles (max 10)..."
+              placeholder="Search and select trucks (max 10)..."
             />
           </div>
           {allVehicleChartData.length >= 3 && selectedVehicles.length < 3 ? (
             <div className="mc-empty mc-empty-sm">
-              <p>Please select at least 3 vehicles to view the comparison graph.</p>
+              <p>Select at least 3 trucks to view the comparison graph.</p>
             </div>
           ) : (
             <>
@@ -103,18 +121,33 @@ const VehiclePerformanceChart = (props) => {
                         width={68}
                       />
                       <Tooltip
-                        content={<VehicleTooltip modelAvg={selectedModelData?.avgMileage} />}
+                        content={<VehicleTooltip modelKmPerL={pooled} />}
                         cursor={false}
                       />
+                      {threshold != null ? (
+                        <ReferenceLine
+                          yAxisId="left"
+                          y={threshold}
+                          stroke="#F59E0B"
+                          strokeDasharray="2 3"
+                          label={{
+                            position: 'top',
+                            value: `This model's own tolerance: ${tolerance}%`,
+                            fill: '#B45309',
+                            fontSize: 11,
+                            dy: -8,
+                          }}
+                        />
+                      ) : null}
                       <ReferenceLine
                         yAxisId="left"
-                        y={selectedModelData?.avgMileage}
+                        y={pooled}
                         stroke="#3B82F6"
                         strokeWidth={2}
                         strokeDasharray="4 4"
                         label={{
                           position: 'top',
-                          value: `Model Avg: ${selectedModelData?.avgMileage} km/L`,
+                          value: `Model Σkm ÷ ΣL: ${pooled ?? '—'} km/L`,
                           fill: '#3B82F6',
                           fontSize: 12,
                           fontWeight: 600,
@@ -123,17 +156,11 @@ const VehiclePerformanceChart = (props) => {
                       />
                       <Bar
                         yAxisId="left"
-                        dataKey="avgMileage"
-                        name="Vehicle Avg"
+                        dataKey="kmPerL"
+                        name="Truck Σkm÷ΣL"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={48}
                         animationDuration={1500}
-                        activeBar={{
-                          filter: 'drop-shadow(0px 4px 6px rgba(0,0,0,0.15))',
-                          stroke: '#0f172a',
-                          strokeWidth: 1,
-                          strokeOpacity: 0.2,
-                        }}
                       >
                         {vehicleChartData.map((entry) => (
                           <Cell key={String(entry.vehicleId)} fill={entry.color} opacity={0.9} />
@@ -144,7 +171,6 @@ const VehiclePerformanceChart = (props) => {
                 </div>
               </div>
 
-              {/* Legend */}
               <div className="mc-perf-legend">
                 {Object.entries(STATUS_COLORS).map(([status, color]) => (
                   <span key={status} className="mc-perf-legend-item">
@@ -154,7 +180,7 @@ const VehiclePerformanceChart = (props) => {
                 ))}
                 <span className="mc-perf-legend-item">
                   <span className="mc-perf-legend-dash" style={{ background: '#3B82F6' }} />
-                  Model Avg Baseline
+                  Model Σkm ÷ ΣL
                 </span>
               </div>
             </>

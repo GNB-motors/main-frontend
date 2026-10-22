@@ -44,25 +44,79 @@ export const unifiedFeedSchema = list(
     .nullish(),
 );
 
-/** GET /api/mileage/model-comparison */
+/**
+ * GET /api/mileage/model-comparison
+ *
+ * A row is (model, duty group) — `avgMileage` is gone on purpose: it was the
+ * field the leaderboard was built on, and a single fleet-wide average per model
+ * is exactly what must never be compared across duties. Every ratio now lives
+ * in `bill.kmPerL` / `ecu.kmPerL`, both rolled from summed parts, and the
+ * coverage behind them is required, not optional.
+ */
 export const modelComparisonSchema = list(
   z
     .object({
+      key: str,
+      modelKey: str,
       model: str,
-      avgMileage: num,
-      totalDistanceKm: num,
-      totalFuelL: num,
-      vehicleCount: num,
+      dutyGroup: str,
+      bill: z.object({ kmPerL: num.nullish(), km: num, litres: num, cycles: num }).passthrough(),
+      ecu: z.object({ kmPerL: num.nullish(), km: num, litres: num, tiles: num }).passthrough(),
+      billEcuGapPct: num.nullish(),
+      expected: z
+        .object({
+          dutyPoolKmPerL: num.nullish(),
+          catalogKmPerL: num.nullish(),
+          derivedKmPerL: num.nullish(),
+        })
+        .passthrough()
+        .nullish(),
+      sample: z
+        .object({
+          trucks: num,
+          trucksMeasured: num,
+          cycles: num,
+          observedDays: num,
+          windowDays: num.nullish(),
+          coveragePct: num.nullish(),
+        })
+        .passthrough(),
+      tolerancePct: num.nullish(),
+      comparable: z.boolean(),
+      compareNote: str.nullish(),
+      rank: num.nullish(),
       vehicles: z
         .array(
           z
-            .object({ vehicleId: str, vehicleNumber: str, avgMileage: num, recordCount: num })
+            .object({
+              vehicleId: str,
+              vehicleNumber: str,
+              kmPerL: num.nullish(),
+              ecuKmPerL: num.nullish(),
+              ecuBillBiasPct: num.nullish(),
+              cycles: num,
+              observedDays: num,
+            })
             .passthrough(),
         )
         .nullish(),
     })
     .passthrough(),
-  z.object({ excludedCycleCount: num }).passthrough().nullish(),
+  z
+    .object({
+      excludedCycleCount: num,
+      windowDays: num.nullish(),
+      duty: z
+        .object({
+          cutKmPerCycle: num.nullish(),
+          groups: z.array(z.object({ id: str, models: num, trucks: num }).passthrough()).nullish(),
+        })
+        .passthrough()
+        .nullish(),
+      modelsWithoutName: z.array(z.object({ vehicleId: str }).passthrough()).nullish(),
+    })
+    .passthrough()
+    .nullish(),
 );
 
 /** GET /api/mileage/intervals */
