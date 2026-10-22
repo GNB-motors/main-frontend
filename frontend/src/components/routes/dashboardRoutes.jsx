@@ -29,6 +29,7 @@ const ServiceIntelligencePage = lazy(
 const AddMaintenancePage = lazy(() => import('../../pages/Maintenance/AddMaintenancePage.jsx'));
 const ServiceBillPage = lazy(() => import('../../pages/ServiceBill/ServiceBillPage.jsx'));
 const MileagePage = lazy(() => import('../../pages/Mileage/MileagePage.jsx'));
+const MileageRollupPage = lazy(() => import('../../pages/MileageRollup/MileageRollupPage.jsx'));
 const MileageTrackingVehicleDetail = lazy(
   () => import('../../pages/MileageTracking/MileageTrackingVehicleDetail.jsx'),
 );
@@ -172,6 +173,8 @@ const dashboardRoutes = (
     <Route path="/trip/:tripId" element={<TripManagementPage />} />
     {/* Fuel Management Routes */}
     <Route path="/mileage" element={<MileagePage />} />
+    {/* Average mileage — the one fleet-mileage rollup (plan item 10). */}
+    <Route path="/mileage-rollup" element={<MileageRollupPage />} />
     <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     {/* Backward-compatibility redirects for unified Mileage */}

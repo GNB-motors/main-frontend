@@ -349,6 +349,58 @@
   justify-content: space-around;
   gap: 14px;
 }
+
+/* Average mileage — the one fleet-mileage rollup (plan item 10). Two readings,
+   never one blended figure; see MileageReadout in vehicle360Header.jsx. */
+.v360-mileage {
+  flex: 0 0 auto;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.v360-mileage-link {
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v360-mileage-label {
+  font: 500 9.5px/1 var(--sans);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+.v360-mileage-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.v360-mileage-cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.v360-mileage-value {
+  font: 600 18px/1 var(--mono);
+  color: var(--ink);
+}
+.v360-mileage-value.is-secondary {
+  color: var(--ink2);
+}
+.v360-mileage-unit {
+  font: 400 10px/1 var(--sans);
+  color: var(--ink3);
+}
+.v360-mileage-sep {
+  font: 400 13px/1 var(--sans);
+  color: var(--ink3);
+}
+.v360-mileage-note {
+  font: 400 11px/1.45 var(--sans);
+  color: var(--ink2);
+}
 .v360-ring {
   display: flex;
   align-items: center;

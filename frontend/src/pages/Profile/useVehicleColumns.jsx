@@ -7,6 +7,18 @@ import { Eye, Pencil, Plug, Trash2, ToggleRight, Unplug } from 'lucide-react';
 import { describeFleetEdgeAccount } from './vehicleList.js';
 import '../../components/FleetLink.css';
 import { manufacturerLabel } from './vehicleManufacturerOptions.js';
+import { gapText, sourceCell } from '../MileageRollup/mileageRollupView.js';
+
+const mileageBadgeStyle = {
+  display: 'inline-flex',
+  alignItems: 'baseline',
+  gap: 1,
+  padding: '2px 8px',
+  borderRadius: 999,
+  border: '1px solid var(--ds-line)',
+  background: 'var(--ds-sunk)',
+  cursor: 'pointer',
+};
 
 /**
  * VehicleInlineActions
@@ -299,35 +311,51 @@ export function useVehicleColumns({
       },
     },
     {
-      key: 'avgMileage',
+      // The ONE fleet-mileage rollup (plan item 10, task C2). This column read
+      // `vehicle.averageMileage`, a field GET /api/vehicles never returned, and
+      // then coloured the result against fixed 4.0/3.5 km/L bands — so it showed
+      // an em-dash forever. It now reads the rollup block the list ships, and
+      // shows the tile feed and the nightly reconciliation as the two separate
+      // measurements they are. No colour band: a good/bad cut-off is not the
+      // truck's own history.
+      key: 'mileage',
       label: 'Avg Mileage',
       render: (vehicle) => {
-        const val = vehicle.averageMileage != null ? Number(vehicle.averageMileage) : null;
-        if (val == null || isNaN(val) || val <= 0) {
-          return <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 12 }}>—</span>;
+        const rollup = vehicle.mileage;
+        if (!rollup) {
+          return (
+            <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 12 }} title="No measured day in the rollup window">
+              —
+            </span>
+          );
         }
-        const isGood = val >= 4.0;
-        const isFair = val >= 3.5 && val < 4.0;
+        const ours = sourceCell(rollup.ours);
+        const truth = sourceCell(rollup.truth);
+        const gap = gapText(rollup.gap);
         return (
           <Link
-            to={`/mileage?tab=performance&search=${encodeURIComponent(vehicle.registration_no || '')}`}
+            to={`/mileage-rollup?days=30`}
             onClick={(e) => e.stopPropagation()}
-            title="View vehicle mileage details in Mileage Hub"
+            title={
+              gap
+                ? `Tile feed minus reconciliation: ${gap}`
+                : rollup.only
+                  ? `Only ${rollup.only === 'OURS' ? 'the tile feed' : 'the reconciliation'} has a rate here`
+                  : 'Below the fleet gate — no rate published'
+            }
             style={{ textDecoration: 'none' }}
           >
-            <span
-              className="vehicle-badge"
-              style={{
-                fontFamily: 'monospace',
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: 'pointer',
-                background: isGood ? '#ecfdf5' : isFair ? '#fefce8' : '#fef2f2',
-                color: isGood ? '#047857' : isFair ? '#a16207' : '#b91c1c',
-                border: `1px solid ${isGood ? '#a7f3d0' : isFair ? '#fef08a' : '#fecaca'}`,
-              }}
-            >
-              {val.toFixed(2)} km/L
+            <span className="vehicle-badge" style={mileageBadgeStyle}>
+              <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 12 }}>
+                {ours.value}
+              </span>
+              <span style={{ color: 'var(--ds-ink3)', fontSize: 11 }}> / </span>
+              <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--ds-ink2)' }}>
+                {truth.value}
+              </span>
+            </span>
+            <span style={{ display: 'block', fontSize: 10, color: 'var(--ds-ink3)' }}>
+              {gap ? gap : rollup.only ? `${rollup.only} only` : 'no rate yet'}
             </span>
           </Link>
         );

@@ -124,7 +124,7 @@ export default function Vehicle360Page() {
         livePosition={p.livePosition}
         prediction={p.prediction}
         coverage={p.coverage}
-        history={history}
+        mileage={p.mileage}
         ialert={p.ialert}
         telematicsProvider={p.telematicsProvider}
       />

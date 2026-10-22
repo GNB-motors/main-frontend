@@ -12,9 +12,9 @@ import {
   defReading,
   coverageSources,
   daysSince,
-  distanceInWindow,
   READING,
 } from './vehicle360Logic';
+import { gapText, sourceCell } from '../MileageRollup/mileageRollupView.js';
 
 const VehicleModel3D = lazy(() => import('./VehicleModel3D'));
 const VehicleMiniMap = lazy(() => import('./VehicleMiniMap'));
@@ -225,9 +225,58 @@ function LevelRing({ reading, label }) {
 }
 
 /**
- * Hero: the orbitable model with its readings underneath, the three rings, and
- * the registry column. Readings sit in a row below the truck rather than as
- * pins on it — they are telemetry, not parts of the vehicle.
+ * Average mileage, from THE one fleet-mileage rollup (plan item 10, task C2).
+ *
+ * Two numbers, because there are two measurements of this truck: the
+ * provider-aware tile feed and the nightly odometer reconciliation. They
+ * disagree; the gap is shown, and neither one silently stands in for the other.
+ *
+ * This replaces a "Distance, 30 d" ring that filled against a hard-coded 5000 km
+ * and used a second, private distance rollup of the odometer history. There is
+ * no honest percentage for "how far should this truck have gone", so the ring
+ * went and the measurement it was standing in for came with it.
+ */
+export function MileageReadout({ mileage }) {
+  const ours = sourceCell(mileage?.ours);
+  const truth = sourceCell(mileage?.truth);
+  const gap = gapText(mileage?.gap);
+
+  return (
+    <div className="v360-mileage">
+      <Link to="/mileage-rollup?days=30" className="v360-mileage-link">
+        <span className="v360-mileage-label">Average mileage</span>
+        <span className="v360-mileage-pair">
+          <span className="v360-mileage-cell">
+            <span className="v360-mileage-value">{ours.value}</span>
+            <span className="v360-mileage-unit">km/day</span>
+          </span>
+          <span className="v360-mileage-sep" aria-hidden="true">
+            /
+          </span>
+          <span className="v360-mileage-cell">
+            <span className="v360-mileage-value is-secondary">{truth.value}</span>
+            <span className="v360-mileage-unit">km/day</span>
+          </span>
+        </span>
+      </Link>
+      <span className="v360-mileage-note">
+        {gap
+          ? `${gap} · tile feed / reconciliation`
+          : mileage?.only
+            ? `only ${mileage.only === 'OURS' ? 'the tile feed' : 'the reconciliation'} has a rate here`
+            : ours.state === 'no-data' && truth.state === 'no-data'
+              ? 'no measured day in this window'
+              : ours.detail}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Hero: the orbitable model with its readings underneath, the two level rings,
+ * the mileage readout and the registry column. Readings sit in a row below the
+ * truck rather than as pins on it — they are telemetry, not parts of the
+ * vehicle.
  */
 export function HeroRow({
   reg,
@@ -237,16 +286,15 @@ export function HeroRow({
   livePosition,
   prediction,
   coverage,
-  history,
   ialert,
   telematicsProvider,
+  mileage,
 }) {
   const svc = serviceState(prediction);
   const bs6 = isBs6Vehicle(ialert, fleetEdge);
   const fuel = fuelReading(health);
   const def = defReading(health);
   const telemetryAge = daysSince(health?.pulledAt);
-  const travelled = distanceInWindow(history);
 
   const odoSub =
     health?.pulledAt != null ? `CAN reading · ${timeAgo(health.pulledAt)}` : 'no reading yet';
@@ -333,23 +381,10 @@ export function HeroRow({
 
         <div className="v360-rings">
           <LevelRing reading={fuel} label="Fuel level" />
-          <Ring
-            pct={travelled ? Math.min(1, travelled / 5000) : 0}
-            dashed={travelled == null}
-            stroke={travelled ? 'var(--erp)' : 'var(--grey)'}
-            ink="var(--ink3)"
-            big={travelled != null ? formatKm(travelled) : '—'}
-            label="Distance, 30 d"
-            sub={
-              travelled == null
-                ? 'needs two odometer readings'
-                : travelled === 0
-                  ? 'no movement recorded'
-                  : 'from the odometer history'
-            }
-          />
           <LevelRing reading={def} label="DEF level" />
         </div>
+
+        <MileageReadout mileage={mileage} />
       </div>
 
       <aside className="v360-registry">

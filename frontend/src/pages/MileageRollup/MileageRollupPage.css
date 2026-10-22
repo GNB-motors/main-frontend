@@ -1,0 +1,143 @@
+/* MileageRollupPage — the one fleet-mileage surface (plan item 10, task C2). */
+.mr-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mr-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-sunk);
+}
+
+.mr-tab {
+  border: 0;
+  background: transparent;
+  padding: 5px 11px;
+  border-radius: var(--ds-radius-sm);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ds-ink2);
+  cursor: pointer;
+}
+
+.mr-tab[aria-selected='true'] {
+  background: var(--ds-surface, #fff);
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+
+.mr-search input {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface, #fff);
+  color: var(--ds-ink);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.mr-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.mr-card {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface, #fff);
+  padding: 11px 13px;
+}
+
+.mr-card-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ds-ink3);
+}
+
+.mr-card-value {
+  font-family: var(--font-mono, monospace);
+  font-size: 21px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+
+.mr-card-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ds-ink2);
+}
+
+.mr-footnote {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-ink2);
+  margin: 0;
+}
+
+.mr-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+}
+
+.mr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mr-table th,
+.mr-table td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ds-line);
+  vertical-align: top;
+}
+
+.mr-table thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ds-ink3);
+  font-weight: 600;
+}
+
+.mr-table tbody tr:last-child th,
+.mr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mr-th-note {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--ds-ink3);
+  max-width: 22ch;
+}
+
+.mr-value {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.mr-cell-note {
+  display: block;
+  font-size: 11px;
+  color: var(--ds-ink2);
+  margin-top: 2px;
+}
+
+.mr-gap {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--ds-ink2);
+}

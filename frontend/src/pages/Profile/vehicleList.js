@@ -26,7 +26,11 @@ export function normalizeVehicle(v) {
     // Branch membership state (present only in a branch view).
     branchStatus: v.branchStatus,
     isImported: v.isImported,
-    averageMileage: v.averageMileage ?? v.avgMileage ?? v.mileage ?? null,
+    // `averageMileage` was never returned by the API, which is why the Vehicles
+    // list's mileage column was a permanent em-dash. The rollup block is now
+    // shipped on every row; keep it whole rather than flattening it into a
+    // single number the column cannot honestly display.
+    mileage: v.mileage ?? null,
   };
 }
 
