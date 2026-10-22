@@ -10,6 +10,9 @@ import DocumentsPanel from './panels/DocumentsPanel';
 import TelemetryPanel from './panels/TelemetryPanel';
 import TripsPanel from './panels/TripsPanel';
 import DriversPanel from './panels/DriversPanel';
+import UsagePanel from './panels/UsagePanel';
+import DrivingPanel from './panels/DrivingPanel';
+import { headerKpl } from './vehicleUsageLogic';
 import './vehicle360.css';
 
 /**
@@ -20,6 +23,10 @@ import './vehicle360.css';
  * readings, three rings, registry) → tabs. Every figure is traceable to a
  * reading; where a reading is missing the card says so rather than filling the
  * space with a plausible-looking dial.
+ *
+ * The Usage tab is deliberately separate from the rest. It is the one surface
+ * where two systems hold a different answer for the same question, so it is
+ * the one surface that must show both instead of picking.
  */
 
 export default function Vehicle360Page() {
@@ -29,7 +36,7 @@ export default function Vehicle360Page() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data, loading, error, refetch } = useApi(
-    (signal) => FleetDataService.getVehicleProfile(reg, signal),
+    (signal) => FleetDataService.getVehicleProfile(reg, {}, signal),
     [reg],
   );
   const { data: healthDetail } = useApi(
@@ -37,6 +44,14 @@ export default function Vehicle360Page() {
     [reg],
     { enabled: Boolean(data?.health) },
   );
+  // The usage ledger is a separate call rather than extra fields on the profile:
+  // it is the only part of this page where two sources disagree, and it loads
+  // on its own so a slow truth-side read cannot hold up the identity strip.
+  const {
+    data: usage,
+    loading: usageLoading,
+    error: usageError,
+  } = useApi((signal) => FleetDataService.getVehicleUsage(reg, {}, signal), [reg]);
 
   const p = data || {};
   const history = (healthDetail?.history || []).map((h) => ({
@@ -49,10 +64,12 @@ export default function Vehicle360Page() {
 
   const TABS = [
     { id: 'overview', label: 'Dashboard' },
+    { id: 'usage', label: 'Usage' },
     { id: 'service', label: 'Service' },
     { id: 'fuel', label: 'Fuel', count: p.recentFuelLogs?.length ?? null },
     { id: 'documents', label: 'Documents', count: p.fleetMaster?.documents?.length ?? null },
     { id: 'trips', label: 'Trips' },
+    { id: 'driving', label: 'Driving' },
     { id: 'drivers', label: 'Drivers' },
     { id: 'telemetry', label: 'Telemetry' },
   ];
@@ -127,6 +144,7 @@ export default function Vehicle360Page() {
         history={history}
         ialert={p.ialert}
         telematicsProvider={p.telematicsProvider}
+        kpl={headerKpl(usage)}
       />
 
       <Tabs tabs={TABS} active={active} onChange={setActive} />
@@ -146,6 +164,9 @@ export default function Vehicle360Page() {
           onGoTab={setActive}
         />
       ) : null}
+      {active === 'usage' ? (
+        <UsagePanel usage={usage} loading={usageLoading} error={usageError} />
+      ) : null}
       {active === 'service' ? (
         <ServicePanel prediction={p.prediction} health={p.health} history={history} />
       ) : null}
@@ -159,7 +180,10 @@ export default function Vehicle360Page() {
           onChanged={refetch}
         />
       ) : null}
-      {active === 'trips' ? <TripsPanel /> : null}
+      {active === 'trips' ? (
+        <TripsPanel vehicleId={p.fleetMaster?.id} registrationNumber={reg} />
+      ) : null}
+      {active === 'driving' ? <DrivingPanel vehicleId={p.fleetMaster?.id} /> : null}
       {active === 'drivers' ? (
         <DriversPanel vehicleId={p.fleetMaster?.id} assignedDriver={p.assignedDriver} />
       ) : null}

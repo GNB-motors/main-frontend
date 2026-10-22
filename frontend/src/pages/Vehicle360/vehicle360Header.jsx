@@ -240,6 +240,7 @@ export function HeroRow({
   history,
   ialert,
   telematicsProvider,
+  kpl,
 }) {
   const svc = serviceState(prediction);
   const bs6 = isBs6Vehicle(ialert, fleetEdge);
@@ -326,6 +327,20 @@ export function HeroRow({
               value={livePosition?.speed != null ? `${formatNum(livePosition.speed)} km/h` : '—'}
               sub={
                 livePosition?.eventDateTime ? timeAgo(livePosition.eventDateTime) : 'no live fix'
+              }
+            />
+            {/*
+              km/L carries its source and window in the readout itself. A bare
+              "4.2 km/L" next to a bare odometer reading would read as two facts
+              about the same truck measured the same way; they were not.
+            */}
+            <Readout
+              label="Fuel efficiency"
+              value={kpl ? kpl.label : '—'}
+              sub={
+                kpl
+                  ? `${kpl.sourceLabel} · ${kpl.windowLabel}`
+                  : 'needs distance and litres in one window'
               }
             />
           </div>

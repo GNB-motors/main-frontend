@@ -93,17 +93,22 @@ const VehiclesPage = () => {
         // Normalize API vehicle shape (camelCase) to UI expected snake_case
         const normalized = (result.data || []).map(normalizeVehicle);
 
-        // Fetch FleetEdge accounts for the column (fire-and-forget, don't block vehicle render)
+        // Paint the table first. The FleetEdge-account column is a lookup label,
+        // not a reason to hold the fleet list: awaiting it before setVehicles
+        // meant one slow (or failing) accounts call delayed every row on screen,
+        // and the empty state read as "no vehicles" rather than "no accounts".
+        setVehicles(normalized);
+        setTotalPages(result.meta.totalPages);
+        setTotalVehicles(result.meta.total);
+
+        // Fire-and-forget after that: it may land late, or never, and neither is
+        // allowed to disturb the list.
         try {
           const accounts = await listAccounts({ signal: controller.signal });
           if (!controller.signal.aborted) setFleetEdgeAccounts(accounts || []);
         } catch {
           /* non-fatal */
         }
-        if (controller.signal.aborted) return;
-        setVehicles(normalized);
-        setTotalPages(result.meta.totalPages);
-        setTotalVehicles(result.meta.total);
       } catch (apiError) {
         if (controller.signal.aborted) return;
         logger.warn('VehiclesPage', 'Failed to fetch vehicles', apiError);

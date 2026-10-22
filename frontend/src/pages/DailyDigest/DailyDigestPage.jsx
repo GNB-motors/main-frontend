@@ -155,7 +155,7 @@ export default function DailyDigestPage() {
   // (idling/detour/kmpl/fuel-in-tank/events) that have no equivalent in the
   // vehicle-profile aggregate, since those are today's-digest-window specific.
   const vehicleProfile$ = useApi(
-    (s) => FleetDataService.getVehicleProfile(selectedReg, s),
+    (s) => FleetDataService.getVehicleProfile(selectedReg, {}, s),
     [selectedReg],
     { enabled: Boolean(selectedReg) },
   );

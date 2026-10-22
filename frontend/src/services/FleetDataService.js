@@ -46,9 +46,23 @@ export const FleetDataService = {
   /** FleetEdge directory vs fleet master join (the onboarding gap). */
   getFleetCoverage: (signal) => get('/api/fleet-coverage', {}, signal),
 
-  /** Vehicle 360 aggregate. */
-  getVehicleProfile: (registrationNumber, signal) =>
-    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}`, {}, signal),
+  /** Vehicle 360 aggregate. `at` resolves the driver for a past instant. */
+  getVehicleProfile: (registrationNumber, params = {}, signal) =>
+    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}`, params, signal),
+
+  /**
+   * Usage ledger: our distance/km-L, the odometer's own distance, and the SAP
+   * lane values — each block naming its own source and window. Never blended
+   * by the server, so nothing here has to undo that.
+   */
+  getVehicleUsage: (registrationNumber, params = {}, signal) =>
+    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}/usage`, params, signal),
+
+  /** Driving-DNA profile(s); pass vehicleId to narrow to one truck. */
+  getDrivingDna: (params = {}, signal) => get('/api/driving-dna', params, signal),
+
+  /** Optimal-speed profile(s); pass vehicleId to narrow to one truck. */
+  getOptimalSpeed: (params = {}, signal) => get('/api/optimal-speed', params, signal),
 
   /** Service predictions, riskiest first. */
   getMaintenancePredictions: (params = {}, signal) =>

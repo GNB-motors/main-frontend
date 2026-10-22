@@ -859,6 +859,100 @@
   padding-right: 0;
 }
 
+/* ── Usage ledger (item 11) ───────────────────────────────────
+   A reading that does not say which system produced it is not a
+   reading. Source and window are part of the tile, not a tooltip. */
+.v360-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.v360-ledger {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px 13px;
+  background: var(--surface-2, transparent);
+  min-width: 0;
+}
+.v360-ledger--empty {
+  border-style: dashed;
+}
+.v360-ledger-title {
+  margin: 0 0 5px;
+  font: 600 11px/1.3 var(--sans);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.v360-ledger-value {
+  margin: 0 0 6px;
+  font: 500 25px/1.12 var(--display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.v360-ledger-source,
+.v360-ledger-window,
+.v360-ledger-foot {
+  margin: 0 0 3px;
+  font: 450 11.5px/1.42 var(--sans);
+  color: var(--ink2);
+}
+.v360-ledger-foot {
+  color: var(--ink3);
+  margin-bottom: 0;
+}
+
+/* A disagreement is stated, never resolved here — hence the quiet warning
+   tone rather than an error tone. Nothing is wrong; the two differ. */
+.v360-note {
+  border-left: 2px solid var(--line);
+  padding: 3px 0 3px 11px;
+  margin: 12px 0;
+  font: 450 12.5px/1.5 var(--sans);
+  color: var(--ink2);
+  max-width: 76ch;
+}
+.v360-note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.v360-note--warn {
+  border-left-color: var(--warn, var(--amber));
+}
+
+/* Driving tab — metrics sit in flow here, not pinned over the 3-D model. */
+.v360-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.v360-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 130px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.v360-metric-label {
+  font: 600 10.5px/1.3 var(--sans);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.v360-metric-value {
+  font: 500 19px/1.15 var(--display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.v360-metric-sub {
+  font: 450 11.5px/1.4 var(--sans);
+  color: var(--ink2);
+}
+
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 1180px) {
   .v360-hero {

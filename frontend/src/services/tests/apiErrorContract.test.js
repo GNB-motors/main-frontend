@@ -59,7 +59,7 @@ describe('service errors arrive as ApiError', () => {
       httpError(403, { status: 'error', statusCode: 403, message: 'Forbidden' }),
     );
 
-    const err = await FleetDataService.getVehicleProfile('WB25V8040').catch((e) => e);
+    const err = await FleetDataService.getVehicleProfile('WB25V8040', {}).catch((e) => e);
 
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(403);
