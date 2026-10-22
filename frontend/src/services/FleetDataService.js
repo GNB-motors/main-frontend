@@ -26,6 +26,16 @@ const put = async (path, body = {}, signal) => {
   }
 };
 
+/**
+ * An AbortSignal, or an object carrying one, is not a params bag. Used where a
+ * method grew a params argument: a caller on the old `(arg, signal)` shape must
+ * keep its abort rather than have its signal serialized into the query string.
+ */
+const isAbortSignal = (value) =>
+  Boolean(value) &&
+  typeof value === 'object' &&
+  (typeof value.aborted === 'boolean' || typeof value.addEventListener === 'function');
+
 export const FleetDataService = {
   /** Latest live-status reading per vehicle (fuel%, DEF%, odo, engine hrs, service, staleness). */
   getFleetHealth: (signal) => get('/api/vehicle-health', {}, signal),
@@ -46,9 +56,20 @@ export const FleetDataService = {
   /** FleetEdge directory vs fleet master join (the onboarding gap). */
   getFleetCoverage: (signal) => get('/api/fleet-coverage', {}, signal),
 
-  /** Vehicle 360 aggregate. `at` resolves the driver for a past instant. */
+  /**
+   * Vehicle 360 aggregate. `at` resolves the driver for a past instant.
+   *
+   * Accepts both `(reg, params, signal)` and the older `(reg, signal)`: an
+   * AbortSignal as the second argument is read as the signal, so a caller
+   * written against the old signature keeps its abort instead of quietly
+   * sending the signal as query params and never cancelling.
+   */
   getVehicleProfile: (registrationNumber, params = {}, signal) =>
-    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}`, params, signal),
+    get(
+      `/api/vehicle-profile/${encodeURIComponent(registrationNumber)}`,
+      isAbortSignal(params) ? {} : params,
+      isAbortSignal(params) ? params : signal,
+    ),
 
   /**
    * Usage ledger: our distance/km-L, the odometer's own distance, and the SAP

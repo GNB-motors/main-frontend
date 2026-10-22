@@ -29,10 +29,30 @@ const W = {
     groundKm: 4050,
     gapKm: 50,
     windows: 30,
-    coveredFrom: '2026-03-01T00:00:00.000Z',
+    coveredFrom: '2026-03-05T00:00:00.000Z',
     coveredTo: '2026-03-31T00:00:00.000Z',
     kmPerL: null,
     kmPerLReason: 'Odometer windows carry no litres.',
+  },
+  // Ours covers ten more days than the odometer windows do. The difference is
+  // taken over the odometer's own span, and the rest is coverage.
+  crossCheck: {
+    oursKm: 4000,
+    truthKm: 4100,
+    oursInTruthSpanKm: 3400,
+    oursInTruthSpanWindows: 28,
+    comparedSpan: {
+      from: '2026-03-05T00:00:00.000Z',
+      to: '2026-03-31T00:00:00.000Z',
+    },
+    differenceKm: -670,
+    differenceSpanNote: 'Both sides of the difference cover the same span.',
+    oursOutsideTruthKm: 600,
+    oursOutsideTruthWindows: 12,
+    oursOutsideTruthReason:
+      'Distance our tiles measured in hours no odometer window covers — missing coverage, not disagreement.',
+    verdict: null,
+    verdictReason: 'No learned band on this surface.',
   },
   sap: {
     source: 'LANE_SAP_SHEET',
@@ -77,8 +97,32 @@ describe('disagreements are shown, never averaged away', () => {
     const d = distanceTiles(W);
     expect(d.ours.value).toBe(4000);
     expect(d.truth.value).toBe(4100);
-    expect(d.differenceKm).toBe(-100);
     expect(d.disagrees).toBe(true);
+  });
+
+  it('takes the difference over the odometer span, never ours minus truth blind', () => {
+    const d = distanceTiles(W);
+    // ours.km - truth.odometerKm is 4000 - 4100 = -100, which compares ten more
+    // days of ours against the odometer's own span and reads as disagreement
+    // when it is really missing coverage. The server's split says -670.
+    expect(d.ours.value - d.truth.value).toBe(-100);
+    expect(d.oursInTruthSpanKm).toBe(3400);
+    expect(d.differenceKm).toBe(-670);
+  });
+
+  it('reports the uncovered distance as coverage, in its own number and words', () => {
+    const d = distanceTiles(W);
+    expect(d.oursOutsideTruthKm).toBe(600);
+    expect(d.coverageNote).toMatch(/coverage, not disagreement/i);
+    // The two halves add back up to ours: nothing is lost or double-counted.
+    expect(d.oursInTruthSpanKm + d.oursOutsideTruthKm).toBe(d.ours.value);
+  });
+
+  it('names the span the two sides were compared over', () => {
+    const d = distanceTiles(W);
+    expect(d.comparedWindow.from).toBe('2026-03-05T00:00:00.000Z');
+    expect(d.comparedWindowLabel).toMatch(/5 Mar 2026/);
+    expect(d.comparedWindowLabel).toMatch(/31 Mar 2026/);
   });
 
   it('does not collapse the pair into one reconciled figure', () => {
@@ -95,7 +139,10 @@ describe('disagreements are shown, never averaged away', () => {
 
   it('marks the pair as agreeing when the two numbers are identical', () => {
     const w = clone(W);
-    w.truth.odometerKm = 4000;
+    w.crossCheck.oursInTruthSpanKm = 4100;
+    w.crossCheck.oursOutsideTruthKm = w.ours.km - 4100;
+    w.crossCheck.differenceKm = 0;
+    expect(distanceTiles(w).differenceKm).toBe(0);
     expect(distanceTiles(w).disagrees).toBe(false);
   });
 
@@ -107,6 +154,13 @@ describe('disagreements are shown, never averaged away', () => {
     expect(d.differenceKm).toBeNull();
     expect(d.disagrees).toBe(false);
     expect(d.comparisonUnavailableBecause).toMatch(/odometer reconciliation/);
+  });
+
+  it('reports no difference when the server sent no cross-check to quote', () => {
+    const d = distanceTiles({ ours: W.ours, truth: W.truth });
+    expect(d.both).toBe(true);
+    expect(d.differenceKm).toBeNull();
+    expect(d.disagrees).toBe(false);
   });
 
   it('explains an entirely empty ledger rather than showing zeros', () => {

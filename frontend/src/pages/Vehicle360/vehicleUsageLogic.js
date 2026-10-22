@@ -83,6 +83,16 @@ export function granularityLabel(providers, windows) {
 
 /**
  * The distance tile. Ours and truth, side by side, with the difference.
+ *
+ * The difference is the SERVER's number, never one recomputed here. Ours is
+ * every tile the truck reported; truth is only the spans the nightly
+ * reconciliation closed an odometer window for, so `ours.km - truth.odometerKm`
+ * subtracts two spans that do not meet and reads as disagreement when it is
+ * really missing coverage. The server already splits ours by the truth windows'
+ * own spans and returns the difference over that shared span
+ * (`crossCheck.differenceKm`), with the uncovered remainder named separately as
+ * `crossCheck.oursOutsideTruthKm`.
+ *
  * `disagrees` is a boolean fact about the two numbers — not a verdict about
  * which one is wrong and not a grade. Deciding whether the gap matters needs
  * the learned per-org band, which this surface deliberately does not carry.
@@ -101,17 +111,28 @@ export function distanceTiles(usage) {
   });
 
   const both = ours.present && truth.present;
-  const differenceKm = both ? round2(ours.value - truth.value) : null;
+  // Null whenever the server did not hand over a comparable figure. Subtracting
+  // the two headline totals here is what used to print coverage as disagreement.
+  const differenceKm = both ? numOrNull(usage?.crossCheck?.differenceKm) : null;
 
   return {
     ours,
     truth,
     both,
     differenceKm,
+    // Ours over the SAME span the odometer covers — the two halves of the
+    // difference, so the sentence below can name what was compared.
+    oursInTruthSpanKm: numOrNull(usage?.crossCheck?.oursInTruthSpanKm),
+    comparedWindow: usage?.crossCheck?.comparedSpan || null,
+    comparedWindowLabel: windowLabel(usage?.crossCheck?.comparedSpan),
+    // The coverage gap: our distance in hours no odometer window covers. Kept
+    // as its own number and its own words, never merged into the difference.
+    oursOutsideTruthKm: numOrNull(usage?.crossCheck?.oursOutsideTruthKm),
+    coverageNote: usage?.crossCheck?.oursOutsideTruthReason || null,
     // True only when both sides have a number and they are not equal. No
     // tolerance band: any difference is worth showing, and the size decides
     // whether it is interesting, not whether it exists.
-    disagrees: both && differenceKm !== 0,
+    disagrees: both && differenceKm !== 0 && differenceKm != null,
     // Names the side that is MISSING, not the one that answered — the reader
     // needs to know what would have to arrive for the comparison to exist.
     comparisonUnavailableBecause: (() => {
@@ -124,6 +145,11 @@ export function distanceTiles(usage) {
         : 'The telemetry tiles hold no row for this truck, so there is nothing to compare the odometer against.';
     })(),
   };
+}
+
+function numOrNull(value) {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  return round2(Number(value));
 }
 
 function oursWindow(ours) {

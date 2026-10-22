@@ -122,18 +122,33 @@ export default function UsagePanel({ usage, loading, error }) {
           </div>
 
           {/* The cross-check, and nothing more. No verdict: deciding whether a
-              gap matters needs a band learned per org, not one written here. */}
+              gap matters needs a band learned per org, not one written here.
+              The difference is over the odometer's own span — comparing our
+              whole tile history against the reconciliation's coverage would
+              print missing windows as disagreement. */}
           {distance.both ? (
             <div className={`v360-note ${distance.disagrees ? 'v360-note--warn' : ''}`}>
-              <strong>These two do not agree.</strong> Ours reads{' '}
-              {formatKm(distance.ours.value)} over {distance.ours.windowLabel.toLowerCase()}; the
-              odometer reads {formatKm(distance.truth.value)}. That is a difference of{' '}
+              <strong>
+                {distance.disagrees ? 'These two do not agree.' : 'These two agree.'}
+              </strong>{' '}
+              Over {distance.comparedWindowLabel.toLowerCase()} — the span the odometer windows
+              actually cover — ours reads {formatKm(distance.oursInTruthSpanKm)} and the odometer
+              reads {formatKm(distance.truth.value)}. That is a difference of{' '}
               {formatKm(distance.differenceKm)}. Both are shown as recorded — neither has been
               adjusted to match the other, and this page does not say which is right.
             </div>
           ) : distance.comparisonUnavailableBecause ? (
             <div className="v360-note">
               <strong>No comparison available.</strong> {distance.comparisonUnavailableBecause}
+            </div>
+          ) : null}
+
+          {distance.coverageNote ? (
+            <div className="v360-note">
+              <strong>
+                {formatKm(distance.oursOutsideTruthKm)} of our distance has no odometer window.
+              </strong>{' '}
+              {distance.coverageNote}
             </div>
           ) : null}
 
