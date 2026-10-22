@@ -7,6 +7,7 @@ import ReceiptApprovalDetailPage from './lazyReceiptApprovalDetailPage';
 import erpRoutes from './erpRoutes';
 
 const ReportsPage = lazy(() => import('../../pages/Reports/ReportsPage.jsx'));
+const SapPage = lazy(() => import('../../pages/Sap/SapPage.jsx'));
 const ProfilePage = lazy(() => import('../../pages/Profile/ProfilePage.jsx'));
 const SettingsPage = lazy(() => import('../../pages/Settings/SettingsPage.jsx'));
 const FleetEdgeAccountsPage = lazy(() => import('../../pages/Settings/FleetEdgeAccountsPage.jsx'));
@@ -92,6 +93,7 @@ const dashboardRoutes = (
     <Route path="/driving-dna" element={<DrivingDnaPage />} />
     <Route path="/vehicles/:registrationNumber" element={<Vehicle360Page />} />
     <Route path="/reports" element={<ReportsPage />} />
+    <Route path="/sap" element={<SapPage />} />
     <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
     <Route
       path="/approvals"
