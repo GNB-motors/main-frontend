@@ -15,6 +15,7 @@ import LiveTopbar from './LiveTopbar.jsx';
 import LiveMapCanvas from './LiveMapCanvas.jsx';
 import LiveLayerToggles from './LiveLayerToggles.jsx';
 import CongestionPanel from './CongestionPanel.jsx';
+import TodayRoutesList from './TodayRoutesList.jsx';
 import MapOverlayControls from './MapOverlayControls.jsx';
 import ReplayBar from './ReplayBar.jsx';
 import TelemetryTicker from './TelemetryTicker.jsx';
@@ -100,6 +101,8 @@ const LiveTrackingPage = () => {
     replayBearing,
     trailSegments,
     tripLegend,
+    trailGaps,
+    gapProfile,
     fallbackSingleColor,
     habitualHalts,
     habitualHaltsLoading,
@@ -112,6 +115,10 @@ const LiveTrackingPage = () => {
     toggleCongestion,
     segmentByTrip,
     setSegmentByTrip,
+    todayRoutesLayer,
+    todayRoutesLoading,
+    isTodayRoutesVisible,
+    toggleTodayRoutes,
     toggleTrail,
     enterReplay,
     exitReplay,
@@ -193,6 +200,9 @@ const LiveTrackingPage = () => {
               replayBearing={replayBearing}
               trailSegments={trailSegments}
               tripLegend={tripLegend}
+              trailGaps={trailGaps}
+              isTodayRoutesVisible={isTodayRoutesVisible}
+              todayRoutesLayer={todayRoutesLayer}
               fallbackSingleColor={fallbackSingleColor}
               habitualHalts={habitualHalts}
               isHabitualHaltsVisible={isHabitualHaltsVisible}
@@ -250,14 +260,30 @@ const LiveTrackingPage = () => {
               habitualHaltsLoading={habitualHaltsLoading}
               toggleHabitualHalts={toggleHabitualHalts}
               habitualHalts={habitualHalts}
-              isCongestionVisible={isCongestionVisible}
+isCongestionVisible={isCongestionVisible}
               congestionLoading={congestionLoading}
               congestionCount={congestion?.rows?.length || 0}
               toggleCongestion={toggleCongestion}
+              isTodayRoutesVisible={isTodayRoutesVisible}
+              todayRoutesLoading={todayRoutesLoading}
+              toggleTodayRoutes={toggleTodayRoutes}
             />
             {/* What the congestion colours actually mean — the learned quantile,
                 the evidence behind it, and the edges that were left undrawn. */}
             {isCongestionVisible && <CongestionPanel congestion={congestion} notice={congestionNotice} />}
+
+            {/* Today's routes — the fleet-wide list for the layer above. It
+                works with no vehicle selected, which is the point of it. */}
+            {isTodayRoutesVisible && (
+              <TodayRoutesList
+                layer={todayRoutesLayer}
+                loading={todayRoutesLoading}
+                onSelectVehicle={(plate) => {
+                  const match = vehicles.find((v) => v.plate === plate);
+                  if (match) setSelectedId(match.id);
+                }}
+              />
+            )}
 
             {/* Primary Fleet List View */}
             <FleetListView
@@ -292,6 +318,8 @@ const LiveTrackingPage = () => {
               trailKm={trailKm}
               selectedDriver={selectedDriver}
               tripLegend={tripLegend}
+              trailGaps={trailGaps}
+              gapProfile={gapProfile}
               habitualHalts={habitualHalts}
               isHabitualHaltsVisible={isHabitualHaltsVisible}
             />

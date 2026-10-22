@@ -14,6 +14,8 @@ export default function RecordedPathSection({
   trailPoints,
   trailKm,
   tripLegend,
+  trailGaps = [],
+  gapProfile = null,
   habitualHalts = [],
   isHabitualHaltsVisible = false,
 }) {
@@ -41,7 +43,12 @@ export default function RecordedPathSection({
                 <span className="v">{habitualHalts.length}</span>
               </div>
             )}
-            <TripsLegend tripLegend={tripLegend} totalKm={trailKm} />
+            <TripsLegend
+              tripLegend={tripLegend}
+              totalKm={trailKm}
+              trailGaps={trailGaps}
+              gapProfile={gapProfile}
+            />
           </>
         ) : (
           <div className="secnote">

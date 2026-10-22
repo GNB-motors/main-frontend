@@ -42,6 +42,22 @@ export const createTrailEndpointIcon = (text, color) => {
   };
 };
 
+/* "?" badge for a GAP — ground we did not observe. Deliberately a question
+   mark, not a dot and not a truck: the marker should read as "we don't know"
+   before any tooltip is opened. */
+export const createGapMarkerIcon = () => {
+  if (typeof window === 'undefined' || !window.google) return undefined;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+    <circle cx="11" cy="11" r="9" fill="#0F172A" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 2"/>
+    <text x="11" y="16" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" text-anchor="middle">?</text>
+  </svg>`;
+  return {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    scaledSize: new window.google.maps.Size(22, 22),
+    anchor: new window.google.maps.Point(11, 11),
+  };
+};
+
 /* "H" badge for habitual-halts (places/hub) on the Live page. Size scales
    with the visit count so the eye falls on the most-frequented halts first.
    The visited counter is a small monospace numeral under the disc so the

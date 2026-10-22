@@ -2635,3 +2635,69 @@ html.dark .vcard:hover,
     padding: 8px;
   }
 }
+
+/* ── Known vs missing on the map (C6) ─────────────────────────────────────
+   A dash is only meaningful if it never looks like a road. Every gap carries a
+   dashed stroke, a "?" glyph and a sentence that starts with "Missing". */
+.trips-legend__source { color: var(--fg-secondary); font-weight: 400; }
+.trips-legend__dash,
+.lp-today-routes__dash {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  flex: 0 0 18px;
+  border-top: 2px dashed var(--danger, #DC2626);
+  vertical-align: middle;
+}
+.trips-legend__gaps { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.trips-legend__gapshead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-3xs);
+  font-weight: 600;
+  color: var(--danger, #DC2626);
+}
+.trips-legend__gapshead--muted { display: block; font-weight: 400; color: var(--fg-secondary); line-height: 1.5; }
+.trips-legend__gaps ul { margin: 6px 0 0; padding-left: 0; list-style: none; }
+.trips-legend__gaprow { font-size: var(--type-3xs); color: var(--fg-secondary); line-height: 1.5; }
+
+.lp-gapinfo { max-width: 260px; font-size: 12px; }
+.lp-gapinfo__title { color: var(--danger, #DC2626); display: block; margin-bottom: 4px; }
+.lp-gapinfo__body { margin-bottom: 6px; }
+.lp-gapinfo__note { color: var(--fg-secondary); line-height: 1.45; }
+
+.lp-today-routes { border-top: 1px solid var(--border-subtle); padding: 10px 12px; }
+.lp-today-routes--empty { padding: 12px; }
+.lp-today-routes__hint,
+.lp-today-routes__sub { font-size: var(--type-3xs); color: var(--fg-secondary); }
+.lp-today-routes__head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.lp-today-routes__title { font-size: var(--type-2xs); font-weight: 600; }
+.lp-today-routes__warn {
+  font-size: var(--type-3xs);
+  color: var(--danger, #DC2626);
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.lp-today-routes__list { margin: 0; padding: 0; list-style: none; }
+.lp-today-routes__row { padding: 6px 0; border-bottom: 1px solid var(--border-subtle); }
+.lp-today-routes__row:last-child { border-bottom: 0; }
+.lp-today-routes__plate {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: var(--type-2xs);
+  font-weight: 600;
+  color: var(--fg-primary);
+  cursor: pointer;
+}
+.lp-today-routes__meta { font-size: var(--type-3xs); color: var(--fg-secondary); }
+.lp-today-routes__gaps { margin: 6px 0 0; padding: 0; list-style: none; }
+.lp-today-routes__gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-3xs);
+  color: var(--fg-secondary);
+  line-height: 1.5;
+}

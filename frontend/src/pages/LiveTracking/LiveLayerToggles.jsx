@@ -16,10 +16,13 @@ export default function LiveLayerToggles({
   habitualHaltsLoading,
   toggleHabitualHalts,
   habitualHalts = [],
-  isCongestionVisible,
+isCongestionVisible,
   congestionLoading,
   congestionCount = 0,
   toggleCongestion,
+  isTodayRoutesVisible,
+  todayRoutesLoading,
+  toggleTodayRoutes,
 }) {
   const vehiclePicked = Boolean(selectedVehicle?.plate);
   return (
@@ -55,7 +58,7 @@ export default function LiveLayerToggles({
             ? `Habitual halts · ${habitualHalts.length}`
             : 'Habitual halts'}
       </button>
-      {/* Congestion (00_PLAN.md item 5). No vehicle needed — this is a layer over
+{/* Congestion (00_PLAN.md item 5). No vehicle needed — this is a layer over
           the roads the whole org drives, not over one vehicle's day. */}
       <button
         type="button"
@@ -70,6 +73,23 @@ export default function LiveLayerToggles({
           : isCongestionVisible && congestionCount > 0
             ? `Congestion · ${congestionCount}`
             : 'Congestion'}
+      </button>
+      {/* Today's routes — the fleet-wide layer. No vehicle needs to be picked:
+          it covers every truck that moved today, so it is the one layer that
+          works on an empty selection. */}
+      <button
+        type="button"
+        className="lp-layer-toggles__btn"
+        aria-pressed={isTodayRoutesVisible}
+        title={
+          isTodayRoutesVisible
+            ? 'Hide today’s routes'
+            : 'Show where every vehicle went today (dashes mark missing stretches)'
+        }
+        onClick={() => toggleTodayRoutes()}
+      >
+        {renderIconSvg('route', 14)}{' '}
+        {todayRoutesLoading ? 'Loading routes…' : 'Today’s routes'}
       </button>
     </div>
   );

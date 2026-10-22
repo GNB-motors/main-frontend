@@ -1,9 +1,12 @@
+import { Fragment } from 'react';
 import { GoogleMap, MarkerF, PolylineF } from '@react-google-maps/api';
 import RoadTrailLayer from '../../components/map/RoadTrailLayer';
 import CongestionLayer from '../../components/map/CongestionLayer';
 import { trailArrowIcons } from './mapIcons.js';
 import { createReplayTruckIcon, createTrailEndpointIcon } from './trailMarkerIcons.js';
-import { createHabitualHaltIcon } from './trailMarkerIcons.js';
+import { createHabitualHaltIcon, createGapMarkerIcon } from './trailMarkerIcons.js';
+import { gapPolylineOptions, gapMidpoint, gapDescription } from './trailGaps.js';
+import TodayRoutesLayer from './TodayRoutesLayer.jsx';
 import AnimatedVehicleMarkers from './AnimatedVehicleMarkers.jsx';
 
 const INDIA_CENTER = { lat: 22.5937, lng: 78.9629 };
@@ -30,12 +33,15 @@ export default function LiveMapCanvas({
   replayCurrentPos,
   replayBearing,
   trailSegments,
+  trailGaps,
   fallbackSingleColor,
   habitualHalts,
   isHabitualHaltsVisible,
   isCongestionVisible,
   congestionRows,
   segmentByTrip,
+  isTodayRoutesVisible,
+  todayRoutesLayer,
 }) {
   /* When the user disables per-trip segmentation we fall back to a single
      polyline (visual continuity with the legacy behavior). The fallback
@@ -88,6 +94,12 @@ export default function LiveMapCanvas({
             }}
           />
 
+          {/* Today's routes — the fleet-wide layer. Sits UNDER the selected
+              vehicle's trail so the truck you are following always wins the
+              eye; its own dashes stay visible because they are thinner than
+              the solid lines around them. */}
+          {isTodayRoutesVisible && <TodayRoutesLayer layer={todayRoutesLayer} />}
+
           {/* Breadcrumb Trail — split per trip when the trail endpoint
               gave us trip ids, otherwise fall back to a single polyline.
               Trip segments inherit each trip's deterministic color so the
@@ -137,6 +149,32 @@ export default function LiveMapCanvas({
               />
             </>
           )}
+
+          {/* Gaps — legs the backend proved we never observed. Drawn dashed
+              with a "?" badge and a tooltip that says what is missing. Never
+              smoothed into a solid line: a confident wrong road is worse than
+              an honest dash. These sit on top of the trail so a hole in the
+              data is impossible to miss. */}
+          {isTrailVisible &&
+            Array.isArray(trailGaps) &&
+            trailGaps.map((g) => {
+              const mid = gapMidpoint(g);
+              if (!mid) return null;
+              return (
+                <Fragment key={g.key}>
+                  <PolylineF
+                    path={[g.from, g.to]}
+                    options={gapPolylineOptions('#DC2626')}
+                  />
+                  <MarkerF
+                    position={mid}
+                    icon={createGapMarkerIcon()}
+                    title={gapDescription(g)}
+                    zIndex={1300}
+                  />
+                </Fragment>
+              );
+            })}
 
           {/* Habitual-halts (places/hub) layer — recurring stops where the
               selected vehicle regularly dwells. Independent of the trail so

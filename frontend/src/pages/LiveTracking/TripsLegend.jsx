@@ -1,4 +1,5 @@
 import renderIconSvg from './renderIconSvg.jsx';
+import { gapDescription } from './trailGaps.js';
 
 /* TripsLegend — readable list of the trips present in the loaded trail.
 
@@ -7,7 +8,12 @@ import renderIconSvg from './renderIconSvg.jsx';
    is which?" Each row is colored the same as its polyline segment so the
    user can match swatch → line without reading carefully. The empty state
    stays informative even before telematics fills the data in. */
-export default function TripsLegend({ tripLegend = [], totalKm = 0 }) {
+export default function TripsLegend({
+  tripLegend = [],
+  totalKm = 0,
+  trailGaps = [],
+  gapProfile = null,
+}) {
   if (!Array.isArray(tripLegend) || tripLegend.length === 0) {
     return (
       <div className="trips-legend trips-legend--empty">
@@ -43,7 +49,15 @@ export default function TripsLegend({ tripLegend = [], totalKm = 0 }) {
                 aria-hidden="true"
               />
               <div className="trips-legend__text">
-                <div className="trips-legend__label">{label}</div>
+                <div className="trips-legend__label">
+                  {label}
+                  {t.source === 'auto' && (
+                    <span className="trips-legend__source"> · AutoTrip</span>
+                  )}
+                  {t.source === 'auto' && t.overlaidByErp && (
+                    <span className="trips-legend__source"> · also on an ERP trip</span>
+                  )}
+                </div>
                 <div className="trips-legend__meta">
                   {t.coords} GPS points · color-coded on the map
                 </div>
@@ -52,6 +66,30 @@ export default function TripsLegend({ tripLegend = [], totalKm = 0 }) {
           );
         })}
       </ol>
+
+      {/* Gaps get their own block, never folded into the trip rows above: these
+          stretches are NOT where the truck went. Saying so in words is the
+          whole point — a dash with no label reads as a design choice. */}
+      {trailGaps.length > 0 && (
+        <div className="trips-legend__gaps">
+          <div className="trips-legend__gapshead">
+            <span className="trips-legend__dash" aria-hidden="true" />
+            {trailGaps.length} missing stretch{trailGaps.length === 1 ? '' : 'es'}
+          </div>
+          <ul>
+            {trailGaps.map((g) => (
+              <li key={g.key} className="trips-legend__gaprow">
+                {gapDescription(g)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {gapProfile == null && (
+        <div className="trips-legend__gapshead trips-legend__gapshead--muted">
+          No learned gap threshold for this org yet — distance-based gaps are not shown.
+        </div>
+      )}
     </div>
   );
 }

@@ -24,6 +24,8 @@ export default function VehicleDetailPanel({
   trailKm,
   selectedDriver,
   tripLegend,
+  trailGaps = [],
+  gapProfile = null,
   habitualHalts,
   isHabitualHaltsVisible,
 }) {
@@ -210,6 +212,8 @@ export default function VehicleDetailPanel({
                 trailPoints={trailPoints}
                 trailKm={trailKm}
                 tripLegend={tripLegend}
+                trailGaps={trailGaps}
+                gapProfile={gapProfile}
                 habitualHalts={habitualHalts}
                 isHabitualHaltsVisible={isHabitualHaltsVisible}
               />

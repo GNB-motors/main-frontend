@@ -3,6 +3,7 @@ import { NOVA_STATUS } from './statusPalettes.js';
 import { bearingDegrees } from './geoMath.js';
 import trailDistanceKm from './trailDistanceKm.js';
 import { tripColor, tripColorForId } from './tripPalette.js';
+import { splitTrailIntoRuns } from './trailGaps.js';
 
 /* Build per-trip polyline segments from the raw trail payload.
 
@@ -50,7 +51,14 @@ function buildTrailSegments(rawTrailPoints) {
   return { segments, tripIds };
 }
 
-export default function useTrailGeometry({ selectedVehicle, trailPoints, rawTrailPoints, trips = [], replayState }) {
+export default function useTrailGeometry({
+  selectedVehicle,
+  trailPoints,
+  rawTrailPoints,
+  trips = [],
+  gapProfile = null,
+  replayState,
+}) {
   const selectedStatusColor = useMemo(() => {
     if (!selectedVehicle) return '#187A32';
     return (NOVA_STATUS[selectedVehicle.status] || NOVA_STATUS.moving).c;
@@ -65,12 +73,13 @@ export default function useTrailGeometry({ selectedVehicle, trailPoints, rawTrai
   const trailKm = useMemo(() => trailDistanceKm(trailPoints), [trailPoints]);
 
   /* Per-trip polyline segments + a quick lookup table for the legend. */
-  const { trailSegments, tripLegend } = useMemo(() => {
+  const { trailSegments, tripLegend, trailGaps } = useMemo(() => {
     const { segments, tripIds } = buildTrailSegments(rawTrailPoints);
     const legend = tripIds.map((tid, idx) => {
       const seg = segments.find((s) => s.tripId === tid);
-      // A point's tripId is the ERP trip's _id; the trail response's trips[]
-      // carries the names (fromLocation / toLocation / tripNumber) for it.
+      // A point's tripId is either the ERP trip's _id (the overlay the UI links
+      // to) or an AutoTrip _id — the canonical trip record, and the only source an
+      // org without ERP trips ever has. trips[] carries the names for either.
       const meta = (Array.isArray(trips) ? trips : []).find((t) => String(t.tripId) === tid);
       return {
         tripId: tid,
@@ -80,6 +89,8 @@ export default function useTrailGeometry({ selectedVehicle, trailPoints, rawTrai
         coords: seg ? seg.coords.length : 0,
         startName: meta?.fromLocation || null,
         endName: meta?.toLocation || null,
+        source: meta?.source || 'erp',
+        overlaidByErp: meta?.overlaidByErp === true,
       };
     });
     // Color each segment deterministically by tripId via tripColorForId
@@ -87,7 +98,14 @@ export default function useTrailGeometry({ selectedVehicle, trailPoints, rawTrai
       ...s,
       color: tripColorForId(s.tripId, i),
     }));
-    return { trailSegments: colored, tripLegend: legend };
+    // The dashed stretches: legs the backend proved we never observed. Kept out
+    // of `trailSegments` entirely so nothing can accidentally draw them solid.
+    const { gaps } = splitTrailIntoRuns(rawTrailPoints);
+    return {
+      trailSegments: colored,
+      tripLegend: legend,
+      trailGaps: gaps.map((g, i) => ({ ...g, key: `trail-gap-${i}`, color: '#DC2626' })),
+    };
   }, [rawTrailPoints, trips]);
 
   /* When the trail response has exactly one trip we still want the segment
@@ -128,6 +146,8 @@ export default function useTrailGeometry({ selectedVehicle, trailPoints, rawTrai
     trailKm,
     trailSegments,
     tripLegend,
+    trailGaps,
+    gapProfile,
     fallbackSingleColor,
     replayPtsCoords,
     replayCurrentPos,

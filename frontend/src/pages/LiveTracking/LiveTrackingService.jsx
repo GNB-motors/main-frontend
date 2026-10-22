@@ -63,6 +63,24 @@ export const LiveTrackingService = {
   },
 
   /**
+   * Today's routes for the whole fleet — the map layer.
+   * Returns observed stretches and MISSING stretches as separate lists; a
+   * client must never merge them, because a gap merged into a polyline becomes
+   * a road nobody drove.
+   * @param {object} params - { from, to, limit, simplifyMeters }
+   * @returns {Promise<object>} { from, to, totalCount, truncated, simplifyMeters,
+   *   gapProfile, vehicleCount, vehicles: [{ registrationNumber, segments, gaps }] }
+   */
+  getTodayRoutes: async (params = {}, { signal } = {}) => {
+    try {
+      const response = await apiClient.get('/api/livetracking/today-routes', { params, signal });
+      return response.data?.data || {};
+    } catch (error) {
+      throw ApiError.from(error);
+    }
+  },
+
+  /**
    * Recurring stationary clusters (depots / regular halts) over a window.
    * Surfaces the "places / hub" layer that the unified Live page overlays
    * alongside the live breadcrumb trail.

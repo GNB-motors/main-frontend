@@ -6,6 +6,8 @@ import { decodePolyline6 } from '../../lib/polyline6';
 import { LIGHT_MAP_STYLE, DARK_MAP_STYLE } from './mapStyles.js';
 import trailDistanceKm from './trailDistanceKm.js';
 import useTrailGeometry from './useTrailGeometry.js';
+import { todayRoutesToLayer } from './trailGaps.js';
+import { tripColor } from './tripPalette.js';
 
 /* Everything that drives the map instance: viewport fitting/zoom, the breadcrumb
    trail and trip replay. Kept in one hook because they all share mapRef and the
@@ -29,6 +31,16 @@ export default function useLiveMap({
   // Plan stops (origin / destination) lifted from the trail response.
   const [planStops, setPlanStops] = useState([]);
   const [roadTrail, setRoadTrail] = useState(null); // road geometry from our engine (plan P4.10)
+  // The org's learned leg/silence cut, echoed from the trail response. null means
+  // nothing has been measured for this org yet — the UI says so rather than
+  // substituting a distance of its own.
+  const [gapProfile, setGapProfile] = useState(null);
+
+  // Today's routes — the fleet-wide layer. One call covers the whole org's day,
+  // so it is loaded once and toggled, not re-fetched per vehicle.
+  const [todayRoutes, setTodayRoutes] = useState(null);
+  const [todayRoutesLoading, setTodayRoutesLoading] = useState(false);
+  const [isTodayRoutesVisible, setIsTodayRoutesVisible] = useState(false);
 
   // Habitual halts (places/hub) layer state — server-side aggregated halt
   // clusters. Independent of the trail so the user can keep it on while
@@ -217,12 +229,45 @@ export default function useLiveMap({
     trailKm,
     trailSegments,
     tripLegend,
+    trailGaps,
     fallbackSingleColor,
     replayPtsCoords,
     replayCurrentPos,
     replayRunPath,
     replayBearing,
-  } = useTrailGeometry({ selectedVehicle, trailPoints, rawTrailPoints, trips, replayState });
+  } = useTrailGeometry({
+    selectedVehicle,
+    trailPoints,
+    rawTrailPoints,
+    trips,
+    gapProfile,
+    replayState,
+  });
+
+  // Flattened draw lists for the fleet layer. `lines` is observed ground,
+  // `gapLines` is what we did not see — kept apart on purpose.
+  const todayRoutesLayer = useMemo(
+    () => (todayRoutes ? todayRoutesToLayer(todayRoutes, (i) => tripColor(i)) : null),
+    [todayRoutes],
+  );
+
+  const toggleTodayRoutes = useCallback(async () => {
+    if (isTodayRoutesVisible) {
+      setIsTodayRoutesVisible(false);
+      return;
+    }
+    if (!todayRoutes) {
+      setTodayRoutesLoading(true);
+      try {
+        setTodayRoutes(await LiveTrackingService.getTodayRoutes());
+      } catch {
+        setTodayRoutes({ vehicles: [] });
+      } finally {
+        setTodayRoutesLoading(false);
+      }
+    }
+    setIsTodayRoutesVisible(true);
+  }, [isTodayRoutesVisible, todayRoutes]);
 
   // Replay animation frame ticker (decoupled from replayState.t so 60fps loop runs smoothly without tearing down)
   useEffect(() => {
@@ -326,6 +371,7 @@ export default function useLiveMap({
       let raw = [];
       let metaTrips = [];
       let metaStops = [];
+      let metaGapProfile = null;
 
       try {
         const trailData = await LiveTrackingService.getTrail(v.plate);
@@ -336,6 +382,7 @@ export default function useLiveMap({
           points = raw.map((p) => [p.latitude, p.longitude]);
           metaTrips = Array.isArray(trailData.trips) ? trailData.trips : [];
           metaStops = Array.isArray(trailData.planStops) ? trailData.planStops : [];
+          metaGapProfile = trailData.gapProfile ?? null;
         }
       } catch {
         // Trail is optional; empty-state handled below.
@@ -358,6 +405,7 @@ export default function useLiveMap({
       setRawTrailPoints(raw);
       setTrips(metaTrips);
       setPlanStops(metaStops);
+      setGapProfile(metaGapProfile);
       setIsTrailVisible(true);
 
       if (mapRef.current && window.google) {
@@ -392,6 +440,7 @@ export default function useLiveMap({
           setRawTrailPoints(raw);
           setTrips(Array.isArray(trailData.trips) ? trailData.trips : []);
           setPlanStops(Array.isArray(trailData.planStops) ? trailData.planStops : []);
+          setGapProfile(trailData.gapProfile ?? null);
         }
       } catch {
         // Trail is optional; empty-state handled below.
@@ -462,6 +511,8 @@ export default function useLiveMap({
     planStops,
     trailSegments,
     tripLegend,
+    trailGaps,
+    gapProfile,
     fallbackSingleColor,
     roadTrail,
     replayState,
@@ -490,5 +541,9 @@ export default function useLiveMap({
     toggleCongestion,
     segmentByTrip,
     setSegmentByTrip,
+    todayRoutesLayer,
+    todayRoutesLoading,
+    isTodayRoutesVisible,
+    toggleTodayRoutes,
   };
 }
