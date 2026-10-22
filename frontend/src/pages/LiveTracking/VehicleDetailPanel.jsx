@@ -2,6 +2,7 @@ import renderIconSvg from './renderIconSvg.jsx';
 import { NOVA_STATUS } from './statusPalettes.js';
 import { formatAgoText, formatFullStamp } from './minutesAgoFormat.js';
 import DestinationIntentSection from './DestinationIntentSection.jsx';
+import PredictiveEtaSection from './PredictiveEtaSection.jsx';
 import RecordedPathSection from './RecordedPathSection.jsx';
 import VehicleInfoSection from './VehicleInfoSection.jsx';
 import DriverAssignmentSection from './DriverAssignmentSection.jsx';
@@ -205,6 +206,7 @@ export default function VehicleDetailPanel({
             {/* Deep Details Accordion Sections */}
             <div className="sections">
               <DestinationIntentSection registrationNumber={selectedVehicle.plate} />
+              <PredictiveEtaSection registrationNumber={selectedVehicle.plate} />
               <RecordedPathSection
                 isTrailVisible={isTrailVisible}
                 trailPoints={trailPoints}

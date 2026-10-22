@@ -10,6 +10,7 @@ import { getUserRole } from '../../utils/session.js';
 import { dropLabel } from '../PlaceHub/intelligence/facilityText';
 import RouteSapCard from '../Sap/RouteSapCard';
 import AutoTripReplay from './AutoTripReplay';
+import AutoTripEtaCard from './AutoTripEtaCard';
 import AutoTripTimeline from './AutoTripTimeline';
 import { FLAG_LABEL, answerPlaceHref, inWindow } from './autoTripPlaces';
 import { LONG_PLANT_MIN, timelinePlan } from './timelineModel';
@@ -272,6 +273,7 @@ export default function AutoTripDetailPage() {
             ) : null}
           </div>
           <RouteSapCard key={id} trip={trip} />
+          <AutoTripEtaCard key={`eta-${id}`} trip={trip} />
         </div>
 
         <AutoTripTimeline
