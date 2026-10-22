@@ -47,11 +47,17 @@ export const unifiedFeedSchema = list(
 /**
  * GET /api/mileage/model-comparison
  *
- * A row is (model, duty group) — `avgMileage` is gone on purpose: it was the
- * field the leaderboard was built on, and a single fleet-wide average per model
- * is exactly what must never be compared across duties. Every ratio now lives
- * in `bill.kmPerL` / `ecu.kmPerL`, both rolled from summed parts, and the
- * coverage behind them is required, not optional.
+ * A row is (model, duty group), and every ratio now lives in `bill.kmPerL` /
+ * `ecu.kmPerL`, both rolled from summed parts, with the coverage behind them
+ * required rather than optional. Nothing on this page compares one duty to
+ * another.
+ *
+ * `avgMileage` is still ACCEPTED and still required on each row and truck, even
+ * though nothing here reads it. It is the pre-duty-rewrite field name, the
+ * `pages/Mileage` page reads nothing else, and the two deploys are not atomic —
+ * so the backend keeps emitting it and this schema keeps accepting it. It is the
+ * same number as `bill.kmPerL` / `vehicles[].kmPerL`, never a second
+ * measurement. Drop both sides together, not one.
  */
 export const modelComparisonSchema = list(
   z

@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { z } from 'zod';
+import { modelComparisonSchema } from '../../schemas/mileageHub.schema';
+import { num, str, listMeta } from '../../schemas/primitives';
 import {
   REFUEL_CHIPS,
   drawerFromLiveRow,
@@ -558,5 +561,294 @@ describe('trucksFromModels', () => {
       ['WB1', 'Signa', 3.1, 4],
     ]);
     expect(trucksFromModels(null)).toEqual([]);
+  });
+});
+
+/**
+ * ── the deployed-Mileage-page contract ───────────────────────────────────────────
+ *
+ * `modelComparisonSchema` as it stood on frontend `origin/main` BEFORE this
+ * branch, copied verbatim from
+ * `git show origin/main:frontend/src/schemas/mileageHub.schema.js`.
+ *
+ * It is here because this page and the model-comparison service deploy
+ * separately, so there is always a window in which the SHIPPED page reads the
+ * NEW API. The backend keeps the old field names in the response for exactly
+ * that window; this is the schema those names have to satisfy. When the page
+ * readers are finally updated, this block and the backend aliases go together.
+ */
+const list = (row, meta = listMeta) =>
+  z.object({ data: z.array(row).nullish(), meta }).passthrough();
+
+const modelComparisonSchemaAsDeployed = list(
+  z
+    .object({
+      model: str,
+      avgMileage: num,
+      totalDistanceKm: num,
+      totalFuelL: num,
+      vehicleCount: num,
+      vehicles: z
+        .array(
+          z
+            .object({ vehicleId: str, vehicleNumber: str, avgMileage: num, recordCount: num })
+            .passthrough(),
+        )
+        .nullish(),
+    })
+    .passthrough(),
+  z.object({ excludedCycleCount: num }).passthrough().nullish(),
+);
+
+/**
+ * The REAL body `GET /api/mileage/model-comparison` returned, captured from
+ * `legacyGetModelComparison` on the C3 backend branch for a four-truck org.
+ * Two rows and the full `meta` are reproduced verbatim; the third row is left
+ * out because nothing here depends on it.
+ */
+const LIVE_MODEL_COMPARISON = {
+  data: [
+    {
+      key: '5532S#D0',
+      modelKey: '5532S',
+      model: 'TATA PRIMA 5532.S',
+      manufacturer: 'TATA',
+      dutyGroup: 'D0',
+      dutyBin: 0,
+      duty: { medianKmPerCycle: 510, medianHoursPerCycle: 6, trucks: 2 },
+      bill: { kmPerL: 1.81, km: 2040, litres: 1125, cycles: 4 },
+      ecu: { kmPerL: 3.05, km: 1220, litres: 400, tiles: 1, source: 'FLEETEDGE+IALERT_ADDITIVE_TILES' },
+      billEcuGapPct: -40.5,
+      avgMileage: 1.81,
+      minMileage: 1,
+      maxMileage: 4,
+      totalDistanceKm: 2040,
+      totalFuelL: 1125,
+      recordCount: 4,
+      vehicleCount: 2,
+      expected: {
+        catalogKmPerL: 3,
+        derivedKmPerL: null,
+        derivedSamples: null,
+        dutyPoolKmPerL: null,
+        dutyPoolExcludesSelf: false,
+        dutyPoolTruckCount: 0,
+      },
+      sample: {
+        trucks: 2,
+        trucksMeasured: 2,
+        cycles: 4,
+        observedDays: 4,
+        windowDays: 30,
+        coveragePct: 13.3,
+        ecuObservedDays: 1,
+        ecuCoveragePct: 3.3,
+      },
+      tolerancePct: 120.6,
+      tolerance: { source: 'P90_OF_OWN_TRUCK_SPREAD', trucks: 2, n: 2 },
+      comparable: false,
+      compareNote:
+        'Alone in its duty group — this org has no other model doing comparable work to compare against.',
+      rank: null,
+      vehicles: [
+        {
+          vehicleId: '64b000000000000000000001',
+          vehicleNumber: 'MH01AA0001',
+          kmPerL: 4,
+          km: 1220,
+          litres: 305,
+          cycles: 2,
+          excludedCycles: 0,
+          observedDays: 2,
+          medianCycleKm: 610,
+          medianCycleHours: 6,
+          ecuKmPerL: 3.05,
+          ecuTiles: 1,
+          ecuObservedDays: 1,
+          ecuBillBiasPct: 0.031,
+          biasSamples: 41,
+          biasVin: 'VIN00000000000001',
+          biasFittedAt: '2026-10-01T00:00:00.000Z',
+          biasStatus: 'FITTED',
+          avgMileage: 4,
+          recordCount: 2,
+          totalDistanceKm: 1220,
+          totalFuelL: 305,
+        },
+        {
+          vehicleId: '64b000000000000000000002',
+          vehicleNumber: 'MH01AA0002',
+          kmPerL: 1,
+          km: 820,
+          litres: 820,
+          cycles: 2,
+          excludedCycles: 0,
+          observedDays: 2,
+          medianCycleKm: 410,
+          medianCycleHours: 6,
+          ecuKmPerL: null,
+          ecuTiles: 0,
+          ecuObservedDays: 0,
+          ecuBillBiasPct: null,
+          biasSamples: 0,
+          biasVin: null,
+          biasFittedAt: null,
+          biasStatus: null,
+          avgMileage: 1,
+          recordCount: 2,
+          totalDistanceKm: 820,
+          totalFuelL: 820,
+        },
+      ],
+    },
+    {
+      key: 'AL12T#D1',
+      modelKey: 'AL12T',
+      model: 'AL 12T',
+      manufacturer: 'ASHOK_LEYLAND',
+      dutyGroup: 'D1',
+      dutyBin: 1,
+      duty: { medianKmPerCycle: 1200, medianHoursPerCycle: 6, trucks: 1 },
+      bill: { kmPerL: 4, km: 1200, litres: 300, cycles: 1 },
+      ecu: { kmPerL: null, km: 0, litres: 0, tiles: 0, source: null },
+      billEcuGapPct: null,
+      avgMileage: 4,
+      minMileage: 4,
+      maxMileage: 4,
+      totalDistanceKm: 1200,
+      totalFuelL: 300,
+      recordCount: 1,
+      vehicleCount: 1,
+      expected: {
+        catalogKmPerL: null,
+        derivedKmPerL: null,
+        derivedSamples: null,
+        dutyPoolKmPerL: 4,
+        dutyPoolExcludesSelf: true,
+        dutyPoolTruckCount: 1,
+      },
+      sample: {
+        trucks: 1,
+        trucksMeasured: 1,
+        cycles: 1,
+        observedDays: 1,
+        windowDays: 30,
+        coveragePct: 3.3,
+        ecuObservedDays: 0,
+        ecuCoveragePct: 0,
+      },
+      tolerancePct: null,
+      tolerance: { source: 'P90_OF_OWN_TRUCK_SPREAD', trucks: 1, n: 1 },
+      comparable: false,
+      compareNote:
+        'Measured on fewer days (1) than half this duty\'s models (2), so it is reported but not ranked.',
+      rank: null,
+      vehicles: [
+        {
+          vehicleId: '64b000000000000000000003',
+          vehicleNumber: 'MH01AA0003',
+          kmPerL: 4,
+          km: 1200,
+          litres: 300,
+          cycles: 1,
+          excludedCycles: 0,
+          observedDays: 1,
+          medianCycleKm: 1200,
+          medianCycleHours: 6,
+          ecuKmPerL: null,
+          ecuTiles: 0,
+          ecuObservedDays: 0,
+          ecuBillBiasPct: null,
+          biasSamples: 0,
+          biasVin: null,
+          biasFittedAt: null,
+          biasStatus: null,
+          avgMileage: 4,
+          recordCount: 1,
+          totalDistanceKm: 1200,
+          totalFuelL: 300,
+        },
+      ],
+    },
+  ],
+  meta: {
+    from: '2026-09-01T00:00:00.000Z',
+    to: '2026-09-30T00:00:00.000Z',
+    windowDays: 30,
+    minCycles: 1,
+    plausibleKmPerL: { min: 0.8, max: 8 },
+    excludedCycleCount: 0,
+    belowMinVehicleCount: 0,
+    trucksWithoutUsableCycles: 0,
+    dataAsOf: '2026-09-30T00:00:00.000Z',
+    duty: {
+      coordinate: 'MEDIAN_CYCLE_KM',
+      rule: 'OTSU_BETWEEN_CLASS_VARIANCE_ON_THIS_ORGS_OWN_CYCLES',
+      cutKmPerCycle: 887.5,
+      shortDutyTrucks: 2,
+      longDutyTrucks: 2,
+      groups: [
+        { id: 'D0', models: 1, trucks: 2, pooledKmPerL: 1.81 },
+        { id: 'D1', models: 2, trucks: 2, pooledKmPerL: 4 },
+      ],
+    },
+    modelsWithoutName: [],
+  },
+};
+
+describe('the LIVE model-comparison response still drives the live Mileage page', () => {
+  it('still satisfies modelComparisonSchema as it is deployed on origin/main', () => {
+    const parsed = modelComparisonSchemaAsDeployed.parse(LIVE_MODEL_COMPARISON);
+    expect(parsed.data).toHaveLength(2);
+    expect(parsed.meta.excludedCycleCount).toBe(0);
+  });
+
+  it('also satisfies the duty-aware schema this branch ships', () => {
+    const parsed = modelComparisonSchema.parse(LIVE_MODEL_COMPARISON);
+    expect(parsed.data.map((r) => r.modelKey)).toEqual(['5532S', 'AL12T']);
+    expect(parsed.data[0].bill.kmPerL).toBe(1.81);
+    expect(parsed.data[0].vehicles[0].ecuKmPerL).toBe(3.05);
+  });
+
+  it('fills the "Average mileage" KPI tile and the truck count', () => {
+    const k = kpisFromSources({ feedMeta: null, modelData: LIVE_MODEL_COMPARISON.data });
+    // ΣtotalDistanceKm ÷ ΣtotalFuelL across the models
+    expect(k.fleetKmPerL).toBeCloseTo((2040 + 1200) / (1125 + 300), 5);
+    expect(k.vehicleCount).toBe(3);
+    expect(k.fleetKmPerL).not.toBeNull();
+  });
+
+  it('fills TruckMileageView — one row per truck, best mileage first', () => {
+    const rows = trucksFromModels(LIVE_MODEL_COMPARISON.data);
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => [r.vehicleNo, r.model, r.kmPerL, r.rounds, r.distanceKm, r.fuelL]))
+      .toEqual([
+        ['MH01AA0001', 'TATA PRIMA 5532.S', 4, 2, 1220, 305],
+        ['MH01AA0003', 'AL 12T', 4, 1, 1200, 300],
+        ['MH01AA0002', 'TATA PRIMA 5532.S', 1, 2, 820, 820],
+      ]);
+  });
+
+  it('is exactly why the backend has to keep the names: their absence fails SILENTLY', () => {
+    // The deployed schema types these fields but `num` is nullish, so dropping
+    // one is NOT a validation error — the response parses, no drift is reported,
+    // and the page just goes blank. That is the "—" and the empty truck list,
+    // with nothing in a log to explain it.
+    const stripped = structuredClone(LIVE_MODEL_COMPARISON);
+    delete stripped.data[0].avgMileage;
+    delete stripped.data[0].totalDistanceKm;
+    delete stripped.data[0].totalFuelL;
+    delete stripped.data[0].vehicleCount;
+    for (const truck of stripped.data[0].vehicles) delete truck.avgMileage;
+
+    expect(() => modelComparisonSchemaAsDeployed.parse(stripped)).not.toThrow();
+
+    const k = kpisFromSources({ feedMeta: null, modelData: stripped.data });
+    expect(k.fleetKmPerL).toBeCloseTo(1200 / 300, 5); // only the surviving row counts
+    expect(k.vehicleCount).toBe(1);
+
+    const rows = trucksFromModels(stripped.data);
+    expect(rows).toHaveLength(3); // rows still render...
+    expect(rows.filter((r) => r.kmPerL !== null)).toHaveLength(1); // ...with no mileage
   });
 });
