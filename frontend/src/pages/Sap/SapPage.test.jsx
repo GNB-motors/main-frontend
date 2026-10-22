@@ -25,18 +25,19 @@ const PRICED = {
   over: 3,
   under: 1,
   noKm: 0,
-  multiSapTrips: 5,
   extraKm: 63,
   savedKm: 12,
   sapKmPaid: 2028,
   vehicles: 3,
   trucks: ['JH01AB1234', 'JH01CD9999', 'JH01EF7777'],
-  kmPerL: 3.75,
-  kmPerLSource: 'ORG_MEDIAN',
+  kmPerL: 2.86,
+  kmPerLSource: 'PER_TRIP_SUM',
   inrPerL: 92.5,
-  inrPerLSource: 'ORG_MEDIAN_RATE',
-  extraLitres: 16.8,
-  extraInr: 1554,
+  inrPerLSource: 'PER_TRIP_SUM',
+  extraLitres: 22,
+  extraInr: 2035,
+  unpricedTrips: 0,
+  unpricedKm: 0,
   noMoneyReason: null,
   worstDeltaPct: 18.2,
 };
@@ -45,7 +46,6 @@ const UNPRICED = {
   ...PRICED,
   group: 'GADAG → HUBLI',
   label: 'GADAG → HUBLI',
-  multiSapTrips: 0,
   kmPerL: null,
   kmPerLSource: 'NONE',
   extraLitres: null,
@@ -77,10 +77,10 @@ describe('SapPage — the performance tab', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText(/JAMSEDPUR PLANT/)).toBeTruthy());
     const cell = screen.getByText(/JAMSEDPUR PLANT/).closest('tr');
-    expect(cell.textContent).toContain('₹1,554');
-    // The source travels with the figure: an org median is not a per-truck truth.
-    expect(cell.textContent).toContain('org median km/L');
-    expect(cell.textContent).toContain('org median rate');
+    expect(cell.textContent).toContain('₹2,035');
+    // The source travels with the figure: a sum over per-truck facts is not one
+    // truck's rate stretched over the others.
+    expect(cell.textContent).toContain('the sum over these trips\u2019 own trucks');
     expect(cell.textContent).toContain('63 km');
   });
 
@@ -92,9 +92,14 @@ describe('SapPage — the performance tab', () => {
     expect(cell.textContent).not.toContain('₹0');
   });
 
-  it('warns about a lane whose sheet lists more than one km', async () => {
+  it('warns about the trips it could not price on their own truck', async () => {
+    SapService.performance.mockResolvedValue({
+      rows: [{ ...PRICED, unpricedTrips: 4, unpricedKm: 31 }],
+      groupBy: 'lane',
+      trips: 12,
+    });
     renderPage();
-    await waitFor(() => expect(screen.getByText(/5 trips on a multi-km lane/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/could not be priced/)).toBeTruthy());
   });
 
   it('tells the manager what the page will hold when nothing has matched yet', async () => {
@@ -121,21 +126,23 @@ describe('SapPage — the performance tab', () => {
 });
 
 describe('SapPage — the other tabs', () => {
-  it('shows the loss-lane table with the caveat that a lane is not a truck', async () => {
+  it('shows the loss-lane table priced per trip, summed over the window', async () => {
     SapService.lossLanes.mockResolvedValue({
       rows: [
         {
           lane: 'JAMSEDPUR → RANCHI',
           trips: 12,
           shortfallKmPerTrip: 40,
-          shortfallKmPerMonth: 480,
-          shortfallInrPerTrip: 1057,
-          shortfallInrPerMonth: 12686,
-          litresPerMonth: 137.14,
+          shortfallKmTotal: 480,
+          shortfallInrTotal: 12686,
+          litresTotal: 137.14,
+          pricedTrips: 12,
+          unpricedTrips: 0,
+          unpricedKm: 0,
           kmPerL: 3.5,
-          kmPerLSource: 'ORG_MEDIAN',
+          kmPerLSource: 'PER_TRIP_SUM',
           inrPerL: 92.5,
-          inrPerLSource: 'ORG_MEDIAN_RATE',
+          inrPerLSource: 'PER_TRIP_SUM',
           noMoneyReason: null,
         },
       ],
@@ -143,7 +150,7 @@ describe('SapPage — the other tabs', () => {
     });
     renderPage('loss');
     await waitFor(() => expect(screen.getByText(/JAMSEDPUR → RANCHI/)).toBeTruthy());
-    expect(screen.getByText(/a lane is not a truck/)).toBeTruthy();
+    expect(screen.getByText(/sum over the trips on that route, each priced on its own truck/)).toBeTruthy();
     expect(screen.getByText(/₹12,686/)).toBeTruthy();
   });
 

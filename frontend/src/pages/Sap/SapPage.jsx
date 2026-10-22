@@ -11,8 +11,8 @@ import CustomerMasterTab from './CustomerMasterTab';
 import {
   GROUPINGS,
   TABS,
+  KM,
   rowView,
-  multiSapNote,
   totalsOf,
   lossLaneView,
   byLoss,
@@ -76,9 +76,10 @@ function PerformanceTab() {
       </div>
       <p className="sap-muted">
         Extra km is the km beyond SAP on an over-shoot trip only. A lane that SAP pays short is
-        listed under Loss lanes, not netted off here. Rupees are extra km ÷ that truck’s own
-        measured km/L × what it actually paid per litre; where a figure is an org median or cannot
-        be worked out, the row says so instead of showing a number.
+        listed under Loss lanes, not netted off here. Rupees price every trip on its own truck —
+        extra km ÷ that truck’s own measured km/L × what that truck actually paid per litre — and the
+        rows add their trips up. Nothing here is priced on an org median; a trip that cannot be
+        worked out is counted with its reason instead of being filled in.
       </p>
       <SapRequestState query={q}>
         {rows.length === 0 ? (
@@ -104,14 +105,13 @@ function PerformanceTab() {
               <tbody>
                 {rows.map((row) => {
                   const v = rowView(row);
-                  const note = multiSapNote(row);
                   return (
                     <tr key={row.group}>
                       <th>
                         {v.label}
-                        {note ? (
-                          <div className="sap-warn" title={note}>
-                            {v.multiSapTrips} trips on a multi-km lane
+                        {v.unpricedTrips ? (
+                          <div className="sap-warn" title={row.noMoneyReason || ''}>
+                            {v.unpricedTrips} of {v.trips} trips could not be priced ({KM(v.unpricedKm)})
                           </div>
                         ) : null}
                       </th>
@@ -144,15 +144,16 @@ function LossTab() {
   return (
     <div className="sap-stack">
       <p className="sap-muted">
-        A lane SAP pays less than the truck physically has to drive. The km come from the shared lane
-        table; the rupees divide them by the org’s median measured km/L — a lane is not a truck, so
-        this is an order-of-magnitude figure to take to the customer, not an invoice.
+        A route whose SAP pays less than the shortest road that pair of places forces a truck to
+        drive. The km are that gap per trip, over the trips that ran it in this window. The rupees
+        price every one of those trips on its own truck — its own measured km/L and its own fill rate
+        — and add them up, so a figure here is never one truck’s rate stretched over another’s.
       </p>
       <SapRequestState query={q}>
         {rows.length === 0 ? (
           <EmptyState
-            title="No lane is being paid short"
-            hint="A lane appears here once the lane table has measured km for a lane whose SAP km is below the shortest route the truck can drive. Measure lanes by running the nightly lane rebuild, then check back."
+            title="No route is being paid short"
+            hint="A route appears here once a road km is known for its pair of places and that road is longer than the SAP pays for. Road km are measured by the nightly SAP job, then check back."
           />
         ) : (
           <div className="sap-scroll">
@@ -162,9 +163,9 @@ function LossTab() {
                   <th>Lane</th>
                   <th>Trips</th>
                   <th>Short km / trip</th>
-                  <th>Short km / month</th>
-                  <th>₹ / trip</th>
-                  <th>₹ / month</th>
+                  <th>Short km in window</th>
+                  <th>Litres in window</th>
+                  <th>₹ in window</th>
                 </tr>
               </thead>
               <tbody>
@@ -175,9 +176,9 @@ function LossTab() {
                       <th>{v.lane}</th>
                       <td className="num">{v.trips}</td>
                       <td className="num">{v.kmPerTripText}</td>
-                      <td className="num">{v.kmPerMonthText}</td>
-                      <td className="num">{v.perTripText}</td>
-                      <td className="num">{v.perMonthText}</td>
+                      <td className="num">{v.kmTotalText}</td>
+                      <td className="num">{v.litresText}</td>
+                      <td className="num">{v.totalText}</td>
                     </tr>
                   );
                 })}
@@ -189,8 +190,8 @@ function LossTab() {
       {rows.length ? (
         <p className="sap-muted">
           {priced.length
-            ? `${priced.length} of ${rows.length} priced. The rest need a measured km/L for this org before any of them can be put in front of a customer.`
-            : 'None of these can be priced yet — the org has no measured km/L on record.'}
+            ? `${priced.length} of ${rows.length} priced. Each total is the sum over the trips on that route, each priced on its own truck; a trip whose truck has no measured km/L is left out and counted, never averaged in.`
+            : 'None of these can be priced yet — the trucks that ran them have no measured km/L on record.'}
         </p>
       ) : null}
     </div>
@@ -226,7 +227,7 @@ export default function SapPage() {
           ))}
         </div>
       }
-      footer="SAP km is BD’s contract value: nothing on this page edits it, and a lane with several values shows every one of them with the one the verdict used."
+      footer="SAP km is BD’s contract value: nothing on this page edits it. Each trip is reported against the one value the resolver applied to the route it ran, and no two values are ever averaged."
     >
       {tab === 'performance' ? <PerformanceTab /> : null}
       {tab === 'loss' ? <LossTab /> : null}

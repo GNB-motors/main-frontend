@@ -3,7 +3,6 @@ import {
   GROUPINGS,
   costView,
   rowView,
-  multiSapNote,
   totalsOf,
   lossLaneView,
   byLoss,
@@ -19,18 +18,19 @@ const OVER_ROW = {
   over: 3,
   under: 1,
   noKm: 0,
-  multiSapTrips: 5,
   extraKm: 63,
   savedKm: 12,
   sapKmPaid: 2028,
   vehicles: 3,
   trucks: ['JH01AB1234', 'JH01CD9999', 'JH01EF7777'],
-  kmPerL: 3.75,
-  kmPerLSource: 'ORG_MEDIAN',
+  kmPerL: 2.86,
+  kmPerLSource: 'PER_TRIP_SUM',
   inrPerL: 92.5,
-  inrPerLSource: 'ORG_MEDIAN_RATE',
-  extraLitres: 16.8,
-  extraInr: 1554,
+  inrPerLSource: 'PER_TRIP_SUM',
+  extraLitres: 22,
+  extraInr: 2035,
+  unpricedTrips: 0,
+  unpricedKm: 0,
   noMoneyReason: null,
   worstDeltaPct: 18.2,
 };
@@ -39,10 +39,9 @@ describe('costView — a figure and where it came from, or a reason', () => {
   it('shows the money with its litres and both sources', () => {
     const v = costView(OVER_ROW);
     expect(v.tone).toBe('money');
-    expect(v.text).toContain('₹1,554');
-    expect(v.text).toContain('16.8 L');
-    expect(v.note).toContain('org median km/L');
-    expect(v.note).toContain('org median rate');
+    expect(v.text).toContain('₹2,035');
+    expect(v.text).toContain('22 L');
+    expect(v.note).toContain('the sum over these trips\u2019 own trucks');
   });
 
   it('says this truck when the group is one truck', () => {
@@ -77,32 +76,37 @@ describe('costView — a figure and where it came from, or a reason', () => {
   });
 
   it('words every source code, so none can reach the screen raw', () => {
-    ['THIS_TRUCK', 'ORG_MEDIAN', 'NONE'].forEach((c) => expect(sourceWords(c)).toBeTruthy());
-    ['THIS_TRUCK_RATE', 'ORG_MEDIAN_RATE', 'CONFIG_FALLBACK'].forEach((c) =>
+    ['THIS_TRUCK', 'PER_TRIP_SUM', 'CONFIG_PRICE', 'NONE'].forEach((c) =>
       expect(sourceWords(c)).toBeTruthy(),
     );
+    ['THIS_TRUCK_RATE'].forEach((c) => expect(sourceWords(c)).toBeTruthy());
+  });
+
+  it('has no wording for an org median: nothing is priced on one any more', () => {
+    expect(sourceWords('ORG_MEDIAN')).toBeNull();
+    expect(sourceWords('ORG_MEDIAN_RATE')).toBeNull();
+    expect(sourceWords('CONFIG_FALLBACK')).toBeNull();
   });
 });
 
-describe('rowView / multiSapNote — several SAP values are shown, never merged', () => {
-  it('keeps the applied km apart from the count of multi-value lanes', () => {
+describe('rowView — the extra km, and the trips that could not be priced', () => {
+  it('keeps the applied km apart from everything the page computed', () => {
     const v = rowView(OVER_ROW);
     expect(v.extraKmText).toBe('63 km');
     expect(v.savedKmText).toBe('12 km');
-    expect(v.multiSap).toBe(true);
-    expect(v.multiSapTrips).toBe(5);
+    expect(v.cost.text).toContain('₹2,035');
   });
 
-  it('warns in words how many trips sit on a multi-value lane', () => {
-    const note = multiSapNote(OVER_ROW);
-    expect(note).toContain('5 of its 12 trips');
-    expect(note).toContain('more than one km');
-    expect(note).toContain('none were averaged');
-    expect(note).toContain('across its trucks');
+  it('counts the trips it could not price instead of hiding them in the total', () => {
+    const v = rowView({ ...OVER_ROW, unpricedTrips: 2, unpricedKm: 18 });
+    expect(v.unpricedTrips).toBe(2);
+    expect(v.unpricedKm).toBe(18);
   });
 
-  it('says nothing at all when the lane lists one value', () => {
-    expect(multiSapNote({ ...OVER_ROW, multiSapTrips: 0 })).toBeNull();
+  it('counts nothing on a row where every trip priced itself', () => {
+    const v = rowView(OVER_ROW);
+    expect(v.unpricedTrips).toBe(0);
+    expect(v.unpricedKm).toBe(0);
   });
 });
 
@@ -111,7 +115,7 @@ describe('totalsOf', () => {
     const t = totalsOf([OVER_ROW, { ...OVER_ROW, extraInr: null }]);
     expect(t.priced).toBe(1);
     expect(t.unpriced).toBe(1);
-    expect(t.extraInr).toBe(1554);
+    expect(t.extraInr).toBe(2035);
     expect(t.text).toContain('1 row not priced');
   });
 
@@ -127,54 +131,66 @@ describe('totalsOf', () => {
   });
 });
 
-describe('lossLaneView — A4 km, priced here', () => {
+describe('lossLaneView — the km here, the rupees priced per trip', () => {
   const LANE = {
     lane: 'JAMSEDPUR → RANCHI',
     trips: 12,
     shortfallKmPerTrip: 40,
-    shortfallKmPerMonth: 480,
-    shortfallInrPerTrip: 1057,
-    shortfallInrPerMonth: 12686,
-    litresPerMonth: 137.14,
+    shortfallKmTotal: 480,
+    shortfallInrTotal: 12686,
+    litresTotal: 137.14,
+    pricedTrips: 12,
+    unpricedTrips: 0,
+    unpricedKm: 0,
     kmPerL: 3.5,
-    kmPerLSource: 'ORG_MEDIAN',
+    kmPerLSource: 'PER_TRIP_SUM',
     inrPerL: 92.5,
-    inrPerLSource: 'ORG_MEDIAN_RATE',
+    inrPerLSource: 'PER_TRIP_SUM',
     noMoneyReason: null,
   };
 
-  it('shows the per-trip and per-month shortfall in km and in rupees', () => {
+  it('shows the shortfall per trip and over the window, in km and in rupees', () => {
     const v = lossLaneView(LANE);
     expect(v.kmPerTripText).toBe('40 km');
-    expect(v.kmPerMonthText).toBe('480 km');
-    expect(v.perTripText).toBe('₹1,057');
-    expect(v.perMonthText).toBe('₹12,686');
+    expect(v.kmTotalText).toBe('480 km');
+    expect(v.litresText).toBe('137.1 L');
+    expect(v.totalText).toBe('₹12,686');
+    expect(v.priced).toBe(true);
   });
 
-  it('always carries the caveat that a lane is not a truck', () => {
-    expect(lossLaneView(LANE).note).toContain('a lane is not a truck');
+  it('says the total is a sum over the trips\u2019 own trucks, not one truck\u2019s rate', () => {
+    expect(lossLaneView(LANE).note).toContain('each trip priced on its own truck');
+  });
+
+  it('says how many trips it left out when some could not be priced', () => {
+    const v = lossLaneView({ ...LANE, unpricedTrips: 3, unpricedKm: 120, pricedTrips: 9 });
+    expect(v.priced).toBe(true);
+    expect(v.note).toContain('3 of 12 could not be priced');
+    expect(v.note).toContain('not in this total');
   });
 
   it('shows the km and a reason when the rupees cannot be worked out', () => {
     const v = lossLaneView({
       ...LANE,
-      shortfallInrPerTrip: null,
-      shortfallInrPerMonth: null,
+      shortfallInrTotal: null,
+      litresTotal: null,
       kmPerL: null,
-      noMoneyReason: "this org has no measured km/L yet",
+      unpricedTrips: 12,
+      unpricedKm: 480,
+      noMoneyReason: 'this truck has no measured km/L yet',
     });
-    expect(v.kmPerMonthText).toBe('480 km');
-    expect(v.perMonthText).toBe('—');
+    expect(v.kmTotalText).toBe('480 km');
+    expect(v.totalText).toBe('—');
     expect(v.priced).toBe(false);
     expect(v.note).toContain('no measured km/L');
   });
 
   it('ranks the biggest loss first', () => {
     const rows = [
-      { shortfallInrPerMonth: 100, shortfallKmPerMonth: 10 },
-      { shortfallInrPerMonth: null, shortfallKmPerMonth: 900 },
+      { shortfallInrTotal: 100, shortfallKmTotal: 10 },
+      { shortfallInrTotal: null, shortfallKmTotal: 900 },
     ];
-    expect([...rows].sort(byLoss)[0].shortfallKmPerMonth).toBe(900);
+    expect([...rows].sort(byLoss)[0].shortfallKmTotal).toBe(900);
   });
 });
 

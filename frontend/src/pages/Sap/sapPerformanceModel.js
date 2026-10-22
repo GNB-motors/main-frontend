@@ -10,10 +10,14 @@
  *     number. `0` is never substituted for a missing figure — "₹0" and "we
  *     cannot price this" are different sentences.
  *
- *  2. **Never merge two SAP km values.** The row reports `sapKmPaid` (the value
- *     the resolver applied) and `multiSapTrips` (how many of its trips sit on a
- *     lane that lists more than one value). Those two numbers together are the
- *     warning; a single averaged km would erase it.
+ *  2. **Never merge two SAP km values.** The row reports `sapKmPaid` — the one
+ *     value the resolver applied to the route, verbatim. There is nothing to
+ *     average here: a trip carries one route and one applied value.
+ *
+ *  3. **Never price a group on one truck's figures.** Each trip arrives priced on
+ *     ITS OWN truck (`kmPerLSource`, `inrPerLSource`); a group over several trucks
+ *     is the sum of those trips and says `PER_TRIP_SUM`. An unpriceable trip is
+ *     counted in `unpricedTrips` / `unpricedKm` and never folded in silently.
  *
  * No threshold is invented here: the tolerance this page shows is the org's
  * own `tolerancePct`, which the resolver stamps on each trip.
@@ -41,13 +45,20 @@ export const TABS = [
   { id: 'settings', label: 'Settings & upload' },
 ];
 
-/** Words for where a figure came from. Never shown without the figure. */
+/**
+ * Words for where a figure came from. Never shown without the figure.
+ *
+ * Every code the API can send is worded here, so none can reach the screen raw:
+ * a per-trip sum, the truck's own km/L or its own fill rate, the shared
+ * configured diesel price, or — for a group spanning several trucks — the sum of
+ * the trips' own figures. There is no ‘org median’ entry on purpose: nothing here
+ * is priced on a median any more.
+ */
 const SOURCE_WORDS = {
   THIS_TRUCK: 'this truck',
   THIS_TRUCK_RATE: 'this truck’s fill rate',
-  ORG_MEDIAN: 'org median',
-  ORG_MEDIAN_RATE: 'org median rate',
-  CONFIG_FALLBACK: 'the shared diesel price',
+  CONFIG_PRICE: 'the shared configured diesel price',
+  PER_TRIP_SUM: 'the sum over these trips’ own trucks',
   NONE: 'not known',
 };
 
@@ -85,23 +96,12 @@ export function rowView(row) {
     extraKmText: row.extraKm > 0 ? KM(row.extraKm) : '—',
     savedKmText: row.savedKm > 0 ? KM(row.savedKm) : '—',
     cost,
-    // A lane with several SAP values is a live disagreement, not a footnote.
-    multiSap: (row.multiSapTrips || 0) > 0,
-    multiSapTrips: row.multiSapTrips || 0,
+    // Trips this group could not price on their own truck's figures. Counted,
+    // never filled in from anybody else's km/L.
+    unpricedTrips: row.unpricedTrips || 0,
+    unpricedKm: row.unpricedKm || 0,
     worstDeltaPct: row.worstDeltaPct,
   };
-}
-
-/**
- * The warning a multi-value lane deserves. Returns null when there is nothing to
- * warn about, so the caller can leave the cell plain.
- */
-export function multiSapNote(row) {
-  const n = row.multiSapTrips || 0;
-  if (!n) return null;
-  const trucks = (row.trucks || []).length;
-  const who = trucks > 1 ? ' across its trucks' : '';
-  return `${n} of its ${row.trips} trips sit on a lane the SAP sheet lists with more than one km${who}. Each value is shown on its own; none were averaged.`;
 }
 
 /** Totals line for the page footer, or null when nothing is priced. */
@@ -138,29 +138,36 @@ export function totalsOf(rows = []) {
 /**
  * A loss-lane row. Same rule as everywhere else: km always, rupees only with a
  * source and never a made-up rate.
+ *
+ * A route has no truck of its own, but every trip that ran it does, so the
+ * rupees are priced per trip and added up over the window — `shortfallInrTotal`,
+ * not a per-lane median.
  */
 export function lossLaneView(row) {
-  const perTrip = row.shortfallInrPerTrip;
-  const perMonth = row.shortfallInrPerMonth;
+  const total = row.shortfallInrTotal;
+  const unpriced = row.unpricedTrips || 0;
   return {
     lane: row.lane,
     trips: row.trips,
     kmPerTripText: KM(row.shortfallKmPerTrip),
-    kmPerMonthText: KM(row.shortfallKmPerMonth),
-    perTripText: perTrip == null ? '—' : IN(perTrip),
-    perMonthText: perMonth == null ? '—' : IN(perMonth),
-    priced: perMonth != null,
-    // The single most important caveat on this tab: a lane is not a truck.
+    kmTotalText: KM(row.shortfallKmTotal),
+    litresText: row.litresTotal == null ? '—' : L(row.litresTotal),
+    totalText: total == null ? '—' : IN(total),
+    priced: total != null,
+    unpricedTrips: unpriced,
+    unpricedKm: row.unpricedKm || 0,
     note:
-      perMonth == null
+      total == null
         ? row.noMoneyReason || 'cannot be priced yet'
-        : `priced on the ${sourceWords(row.kmPerLSource)} km/L and the ${sourceWords(row.inrPerLSource)} — a lane is not a truck`,
+        : unpriced
+          ? `each trip priced on its own truck; ${unpriced} of ${row.trips} could not be priced and are not in this total`
+          : `each trip priced on its own truck (${sourceWords(row.kmPerLSource)} km/L, ${sourceWords(row.inrPerLSource)})`,
   };
 }
 
 /** Sort key: money first, then km, so the worst rows are never buried. */
 export function byLoss(row) {
-  const money = row.shortfallInrPerMonth ?? row.shortfallKmPerMonth ?? 0;
+  const money = row.shortfallInrTotal ?? row.shortfallKmTotal ?? 0;
   return -money;
 }
 
