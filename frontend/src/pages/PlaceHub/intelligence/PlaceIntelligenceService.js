@@ -130,6 +130,88 @@ export const PlaceIntelligenceService = {
 
   decideHome: async ({ id, decision }, { signal } = {}) =>
     unwrap(await apiClient.post(`${BASE}/homes/${id}/decide`, { decision }, { signal })),
+
+  // ─── B6 — duplicate merges, confidence (shadow), ranked suggestions ────────
+  /**
+   * Duplicate groups the server found inside the org's own σc-derived cap
+   * (`duplicateCapM`, the same measurement the nightly merge uses — not a
+   * constant). Leave `radiusM` off to get that cap; pass it to widen or narrow
+   * one call. The response says which it used, in `radiusSource`.
+   */
+  previewMerges: async ({ radiusM } = {}, { signal } = {}) =>
+    parsed(
+      'mergePreviewSchema',
+      await apiClient.get(`${BASE}/merges/preview`, {
+        params: radiusM ? { radiusM } : undefined,
+        signal,
+      }),
+    ),
+
+  /** What a merge will do — the richer record and how many stoppages move. */
+  previewMergeApply: async ({ survivorId, memberIds }, { signal } = {}) =>
+    parsed(
+      'mergeApplyPreviewSchema',
+      await apiClient.post(
+        `${BASE}/merges/preview-apply`,
+        { survivorId, memberIds },
+        { signal },
+      ),
+    ),
+
+  applyMerge: async ({ survivorId, memberIds }, { signal } = {}) =>
+    unwrap(await apiClient.post(`${BASE}/merges/apply`, { survivorId, memberIds }, { signal })),
+
+  /**
+   * Rescore the SHADOW confidence for one site, or for the whole org when
+   * siteId is omitted. There is no threshold to send: the server re-measures
+   * the org's own circle and cut from its own stoppages (pass
+   * `relearn: false` to rescore against the cut already on record).
+   */
+  recomputeConfidence: async ({ siteId, relearn = true } = {}, { signal } = {}) =>
+    unwrap(
+      await apiClient.post(
+        `${BASE}/confidence/recompute`,
+        { ...(siteId ? { siteId } : {}), relearn },
+        { signal },
+      ),
+    ),
+
+  /**
+   * Ranked place picker. The server ranks by exact-prefix name match, then
+   * distance to `viewport` (the map centre), then stoppage frequency, then
+   * confidence. `includeLowConfidence` defaults to false HERE because the
+   * server also hides those by default — but the trip picker never sends
+   * false (see pickerVisibility in AutoTrips/placeSuggestions.js): the flag is
+   * shadow, and a shadow flag does not remove options from a live form.
+   */
+  suggestSites: async (
+    { q = '', viewport = null, role, status, includeLowConfidence = false, limit = 20 } = {},
+    { signal } = {},
+  ) =>
+    parsed(
+      'siteSuggestionListSchema',
+      await apiClient.get(`${BASE}/sites/suggestions`, {
+        params: {
+          q,
+          ...(viewport ? { viewport: JSON.stringify(viewport) } : {}),
+          ...(role ? { role } : {}),
+          ...(status ? { status } : {}),
+          includeLowConfidence,
+          limit,
+        },
+        signal,
+      }),
+    ),
+
+  /** Pin-drop check: places inside the org's learned σc cap of a point. */
+  nearbySites: async ({ lat, lng, radiusM, limit = 5 } = {}, { signal } = {}) =>
+    parsed(
+      'nearbySitesSchema',
+      await apiClient.get(`${BASE}/sites/nearby`, {
+        params: { lat, lng, ...(radiusM ? { radiusM } : {}), limit },
+        signal,
+      }),
+    ),
 };
 
 export default PlaceIntelligenceService;

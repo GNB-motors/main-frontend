@@ -1496,6 +1496,33 @@
 .atx-form-grid .atx-place-pick {
   gap: 8px;
 }
+/* B6 — confidence line under the place picker. The score is a SHADOW
+   measurement: both tones stay quiet, and neither one hides the place. Amber
+   says "a person may want to look at this", not "this is wrong". */
+.atx-place-confidence {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ds-ink3);
+}
+.atx-place-confidence__why {
+  color: var(--ds-ink3);
+}
+.atx-place-confidence__detail {
+  display: block;
+  color: var(--ds-ink4);
+}
+.atx-place-confidence--good strong,
+.atx-place-confidence--shadow strong {
+  color: var(--atx-green-ink, var(--ds-ink2));
+}
+.atx-place-confidence--fair strong,
+.atx-place-confidence--shadow-low strong {
+  color: var(--atx-amber-ink);
+}
+.atx-place-confidence--unknown {
+  color: var(--ds-ink4);
+}
 .atx-field--wide {
   grid-column: 1 / -1;
 }
