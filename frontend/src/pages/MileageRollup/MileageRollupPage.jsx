@@ -6,22 +6,29 @@ import EmptyState from '../../components/cluster/EmptyState';
 import { MileageRollupService } from '../../services/MileageRollupService';
 import {
   DEFAULT_WINDOW_DAYS,
-  SOURCES,
+  UNIT,
   WINDOW_CHOICES,
   fleetCards,
   gateNote,
-  vehicleRows,
+  groupRows,
+  truckRows,
 } from './mileageRollupView';
 import './MileageRollupPage.css';
 
 /**
  * MileageRollupPage — the one fleet-mileage surface (plan item 10, task C2).
  *
- * It shows two numbers per truck because there are two measurements of the
- * same truck: the provider-aware tile feed and the nightly odometer
- * reconciliation. They disagree, that disagreement is the signal, and the page
- * never collapses them into a single "best distance" — see
- * `mileageRollupView` for the wording rules.
+ * The headline is km per LITRE: Σ km ÷ Σ litres over completed fill-to-full
+ * cycles. This page used to headline km/DAY, which rewarded a truck that parks
+ * and was never what the column said.
+ *
+ * Three things are deliberately on screen at once, and none of them can be
+ * collapsed into the others:
+ *   - the billed km/L and the telemetry km/L, side by side, plus their difference;
+ *   - each figure's km and litres, because a ratio with no weight behind it is
+ *     not arguable and unarguable numbers are what this programme is removing;
+ *   - the duty-group split, so a quarry tipper is never ranked against a
+ *     highway tractor.
  */
 const TONE = {
   ok: { color: 'var(--ds-ink)' },
@@ -30,8 +37,8 @@ const TONE = {
 };
 
 /**
- * A cell prints either the rate or a dash with the reason in the tooltip. A dash
- * is never quietly filled in from the other source.
+ * A cell prints either the ratio or a dash with the reason in the tooltip. A dash
+ * is never quietly filled in from the other side.
  */
 function CellValue({ cell }) {
   if (cell.state === 'ok') {
@@ -79,15 +86,16 @@ export default function MileageRollupPage() {
   }, [load]);
 
   const chooseWindow = (next) => setParams({ days: String(next) }, { replace: true });
-  const rows = vehicleRows(rollup);
+  const rows = truckRows(rollup);
   const cards = fleetCards(rollup);
+  const groups = groupRows(rollup);
   const needle = search.trim().toUpperCase();
   const visible = needle ? rows.filter((r) => r.registrationNumber.includes(needle)) : rows;
 
   return (
     <PageShell
       title="Average mileage"
-      subtitle="How far your trucks actually go, from the one rollup. Two measurements, kept apart on purpose — the tile feed and the nightly reconciliation disagree, and that disagreement is worth seeing."
+      subtitle={`Kilometres per litre (${UNIT}), from completed fill-to-fill cycles. Σ km ÷ Σ litres over the window — never the average of each truck's ${UNIT}, and never km per day.`}
       actions={
         <button
           type="button"
@@ -136,17 +144,52 @@ export default function MileageRollupPage() {
               <div className="mr-card-value">
                 <CellValue cell={c.cell} />
               </div>
+              {c.cell.detail ? <div className="mr-card-detail">{c.cell.detail}</div> : null}
               <div className="mr-card-note">{c.note}</div>
             </div>
           ))}
         </div>
 
-        {rollup?.learned ? <p className="mr-footnote">{gateNote(rollup.learned)}</p> : null}
+        {groups.some((g) => g.note) ? (
+          <table className="mr-table mr-groups">
+            <caption className="sr-only">Billed efficiency by learned duty group</caption>
+            <thead>
+              <tr>
+                <th scope="col">Duty group</th>
+                <th scope="col">{UNIT}</th>
+                <th scope="col">What it is standing on</th>
+                <th scope="col">Trucks published</th>
+                <th scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.key}>
+                  <th scope="row">{g.label}</th>
+                  <td>
+                    <CellValue cell={{ state: g.kmPerL === '—' ? 'no-data' : 'ok', value: g.kmPerL }} />
+                  </td>
+                  <td>
+                    <span className="mr-cell-note">{g.coverage}</span>
+                  </td>
+                  <td>{g.vehicles}</td>
+                  <td>
+                    <span className="mr-cell-note" style={{ fontStyle: g.ranked ? 'normal' : 'italic' }}>
+                      {g.note}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+
+        {rollup ? <p className="mr-footnote">{gateNote(rollup)}</p> : null}
 
         {error ? (
           <EmptyState
             title="The rollup could not be read"
-            hint="The fleet's average mileage is written once a night and read from here. Nothing was returned this time, so no number is shown rather than a stale one."
+            hint={`The fleet's ${UNIT} is written once a night and read from here. Nothing was returned this time, so no number is shown rather than a stale one.`}
             action={
               <button type="button" className="pshell-btn" onClick={() => load()}>
                 Try again
@@ -156,12 +199,12 @@ export default function MileageRollupPage() {
         ) : loading && !rollup ? (
           <EmptyState
             title="Reading the rollup"
-            hint="Every truck's measured distance over the window you picked."
+            hint={`Every truck's completed fill-to-fill cycles over the window you picked.`}
           />
         ) : rows.length === 0 ? (
           <EmptyState
-            title="No measured distance in this window"
-            hint="This page fills with one row per truck the moment the nightly sweep finds a measured day for it. Until then there is no mileage to show — and an empty window is not a zero."
+            title="No completed fuel cycle in this window"
+            hint={`This page fills with one row per truck the moment the nightly sweep finds completed fill-to-fill cycles for it. Until then there is no ${UNIT} to show — and an empty window is not a zero.`}
           />
         ) : visible.length === 0 ? (
           <EmptyState
@@ -179,13 +222,16 @@ export default function MileageRollupPage() {
               <thead>
                 <tr>
                   <th scope="col">Truck</th>
-                  {SOURCES.map((s) => (
-                    <th key={s.key} scope="col" title={s.note}>
-                      {s.label}
-                      <span className="mr-th-note">{s.note}</span>
-                    </th>
-                  ))}
-                  <th scope="col">Difference</th>
+                  <th scope="col">Duty group</th>
+                  <th scope="col">
+                    Billed {UNIT}
+                    <span className="mr-th-note">Σ km ÷ Σ litres over completed cycles</span>
+                  </th>
+                  <th scope="col">
+                    ECU {UNIT}
+                    <span className="mr-th-note">Telemetry over the same cycle spans</span>
+                  </th>
+                  <th scope="col">Against its own expected</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,26 +241,27 @@ export default function MileageRollupPage() {
                       <Link to={`/vehicles/${encodeURIComponent(row.registrationNumber)}`}>
                         {row.registrationNumber}
                       </Link>
+                      {row.model ? <span className="mr-cell-note">{row.model}</span> : null}
                     </th>
-                    {SOURCES.map((s) => (
-                      <td key={s.key}>
-                        <CellValue cell={row[s.key]} />
-                        <span className="mr-cell-note">{row[s.key].detail}</span>
-                      </td>
-                    ))}
                     <td>
-                      {row.gap ? (
-                        <span className="mr-gap">{row.gap}</span>
-                      ) : row.only ? (
-                        <span className="mr-cell-note" style={{ fontStyle: 'italic' }}>
-                          Only {row.only === 'OURS' ? 'the tile feed' : 'the reconciliation'} has a rate
-                          here — the other is not standing in for it.
-                        </span>
-                      ) : (
-                        <span className="mr-cell-note" style={{ fontStyle: 'italic' }}>
-                          {row.blankReason}
-                        </span>
-                      )}
+                      <span className="mr-cell-note">
+                        {row.dutyGroup === 1 ? 'Long-haul' : 'Short-haul'}
+                        {row.rank != null ? ` · #${row.rank}` : ''}
+                      </span>
+                    </td>
+                    <td>
+                      <CellValue cell={row.cell} />
+                      <span className="mr-cell-note">{row.cell.detail}</span>
+                    </td>
+                    <td>
+                      <span className="mr-cell-note">
+                        {row.withheld ? 'Not published — not enough evidence' : 'Cross-check over the matched spans'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="mr-cell-note" style={{ fontStyle: row.variance ? 'normal' : 'italic' }}>
+                        {row.variance ?? 'No expected value yet'}
+                      </span>
                     </td>
                   </tr>
                 ))}

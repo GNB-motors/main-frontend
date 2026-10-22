@@ -14,7 +14,7 @@ import {
   daysSince,
   READING,
 } from './vehicle360Logic';
-import { gapText, sourceCell } from '../MileageRollup/mileageRollupView.js';
+import { ratioText, truckCell, varianceText } from '../MileageRollup/mileageRollupView.js';
 
 const VehicleModel3D = lazy(() => import('./VehicleModel3D'));
 const VehicleMiniMap = lazy(() => import('./VehicleMiniMap'));
@@ -227,9 +227,15 @@ function LevelRing({ reading, label }) {
 /**
  * Average mileage, from THE one fleet-mileage rollup (plan item 10, task C2).
  *
- * Two numbers, because there are two measurements of this truck: the
- * provider-aware tile feed and the nightly odometer reconciliation. They
- * disagree; the gap is shown, and neither one silently stands in for the other.
+ * This is km per LITRE — Σ km ÷ Σ litres over the truck's completed fill-to-fill
+ * cycles — which is the number "average mileage" has always meant in this
+ * product. It used to print km/day, which rewarded a truck that parks and was
+ * not what the label said.
+ *
+ * The billed ratio and the telemetry ratio are two separate measurements and are
+ * shown as two: they disagree, and neither one silently stands in for the other.
+ * The billed one prints the km and litres it is standing on, because a ratio with
+ * no weight behind it cannot be argued with.
  *
  * This replaces a "Distance, 30 d" ring that filled against a hard-coded 5000 km
  * and used a second, private distance rollup of the odometer history. There is
@@ -237,9 +243,10 @@ function LevelRing({ reading, label }) {
  * went and the measurement it was standing in for came with it.
  */
 export function MileageReadout({ mileage }) {
-  const ours = sourceCell(mileage?.ours);
-  const truth = sourceCell(mileage?.truth);
-  const gap = gapText(mileage?.gap);
+  const kmPerLitre = mileage?.kmPerLitre ?? mileage ?? null;
+  const billed = truckCell(kmPerLitre);
+  const ecuKmPerL = kmPerLitre?.ecuKmPerL ?? null;
+  const variance = varianceText(kmPerLitre);
 
   return (
     <div className="v360-mileage">
@@ -247,26 +254,24 @@ export function MileageReadout({ mileage }) {
         <span className="v360-mileage-label">Average mileage</span>
         <span className="v360-mileage-pair">
           <span className="v360-mileage-cell">
-            <span className="v360-mileage-value">{ours.value}</span>
-            <span className="v360-mileage-unit">km/day</span>
+            <span className="v360-mileage-value">{billed.value}</span>
+            <span className="v360-mileage-unit">km/L</span>
           </span>
           <span className="v360-mileage-sep" aria-hidden="true">
             /
           </span>
           <span className="v360-mileage-cell">
-            <span className="v360-mileage-value is-secondary">{truth.value}</span>
-            <span className="v360-mileage-unit">km/day</span>
+            <span className="v360-mileage-value is-secondary">
+              {ecuKmPerL == null ? '—' : ratioText(ecuKmPerL)}
+            </span>
+            <span className="v360-mileage-unit">km/L ECU</span>
           </span>
         </span>
       </Link>
       <span className="v360-mileage-note">
-        {gap
-          ? `${gap} · tile feed / reconciliation`
-          : mileage?.only
-            ? `only ${mileage.only === 'OURS' ? 'the tile feed' : 'the reconciliation'} has a rate here`
-            : ours.state === 'no-data' && truth.state === 'no-data'
-              ? 'no measured day in this window'
-              : ours.detail}
+        {billed.state === 'ok'
+          ? `${billed.detail}${variance ? ` · ${variance}` : ''}`
+          : billed.detail}
       </span>
     </div>
   );

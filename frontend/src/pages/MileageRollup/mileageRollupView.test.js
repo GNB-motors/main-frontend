@@ -1,181 +1,281 @@
 import { describe, it, expect } from 'vitest';
 import {
-  blankReason,
+  UNIT,
+  coverageText,
   fleetCards,
   gapText,
   gateNote,
-  rateText,
-  sourceCell,
-  vehicleRow,
-  vehicleRows,
+  groupRows,
+  ratioText,
+  truckCell,
+  truckRows,
+  varianceText,
 } from './mileageRollupView';
 
-/** What GET /api/mileage-rollup returns for one truck. */
+/**
+ * One truck's km/L block, as `kmPerLitre.byRegistration` carries it.
+ *
+ * The fixture is deliberately built so the MEAN of the trucks' km/L (5.63) is a
+ * different number from the Σkm ÷ ΣL fleet figure (4.44) — which is the whole
+ * reason this page sums before it divides.
+ */
 const truck = (over = {}) => ({
   registrationNumber: 'WB25V8040',
-  ours: {
-    source: 'TILE_FEED',
-    km: 6000,
-    coveredDays: 30,
-    minCoveredDays: 20,
-    kmPerDay: 200,
-    basis: 'TILE_DISTANCE_SUM',
-    samples: 240,
-    from: '2026-09-22T18:30:00.000Z',
-    to: '2026-10-21T18:30:00.000Z',
-    providers: ['FLEETEDGE'],
-  },
-  truth: {
-    source: 'ODO_WINDOWS',
-    km: 6600,
-    coveredDays: 28,
-    minCoveredDays: 18,
-    kmPerDay: 235.7,
-    basis: 'ODO_WINDOW_ODO_KM',
-    samples: 28,
-    from: '2026-09-23T18:30:00.000Z',
-    to: '2026-10-21T18:30:00.000Z',
-  },
-  gap: { kmPerDay: -35.7, pctOfTruth: -15.1 },
-  only: null,
+  model: 'TATA PRIMA 5532.S',
+  dutyGroup: 1,
+  cycles: 4,
+  km: 7200,
+  litres: 1620,
+  kmPerL: 4.44,
+  ecuKmPerL: 4.31,
+  ecuUncovered: { cycles: 0, km: 180, litres: 40 },
+  expectedKmPerL: 4.2,
+  expectedBasis: 'SHRUNK_TO_MODEL_POOLED',
+  medianCycleKm: 1800,
+  published: true,
+  withheldReason: null,
+  basis: 'BILL_CYCLES_SUM_KM_DIV_SUM_LITRES',
+  windowFrom: '2026-09-22T18:30:00.000Z',
+  windowTo: '2026-10-21T18:30:00.000Z',
   ...over,
 });
 
-const learned = { ours: 20, truth: 18, source: 'STORED', learnedAt: '2026-10-22T03:05:00.000Z' };
+const rollup = (over = {}) => ({
+  unit: 'KM_PER_LITRE',
+  kmPerLitre: {
+    basis: 'BILL_CYCLES_SUM_KM_DIV_SUM_LITRES',
+    fleet: { vehicles: 2, vehiclesPublished: 2, cycles: 6, km: 8100, litres: 2000, kmPerL: 4.05 },
+    ecu: { source: 'ECU_TILES_WITHIN_COUNTED_CYCLE_SPANS', km: 7000, litres: 1700, cycles: 96, kmPerL: 4.12 },
+    gap: { kmPerL: -0.07, pctOfEcu: -1.7, over: 'Bill minus ECU, both measured over the same counted cycle spans.' },
+    ecuUncovered: {
+      km: 1100,
+      litres: 300,
+      note: '1,100 km and 300 L of billed driving fell outside the spans the ECU side covers.',
+    },
+    duty: { basis: 'OTSU_ON_ORG_MEDIAN_CYCLE_KM', cutKmPerCycle: 640, trucksDescribed: 2 },
+    groups: [
+      {
+        group: 0,
+        label: 'Short-haul duty',
+        vehicles: 1,
+        vehiclesCounted: 1,
+        cycles: 2,
+        km: 900,
+        litres: 380,
+        kmPerL: 2.37,
+        ranked: true,
+        excludeNote: null,
+        excludedTrucks: [],
+      },
+      {
+        group: 1,
+        label: 'Long-haul duty',
+        vehicles: 1,
+        vehiclesCounted: 1,
+        cycles: 4,
+        km: 7200,
+        litres: 1620,
+        kmPerL: 4.44,
+        ranked: true,
+        excludeNote: null,
+        excludedTrucks: [],
+      },
+    ],
+    ranking: [truck()],
+    byRegistration: [truck()],
+    withheld: [],
+    learned: {
+      basis: 'LEARNED_PER_DUTY_GROUP_FROM_ORG_DISTRIBUTION',
+      groups: {
+        0: { minCycles: 2, minKm: 900, minLitres: 380, trucks: 1, source: 'STORED' },
+        1: { minCycles: 4, minKm: 7200, minLitres: 1620, trucks: 1, source: 'STORED' },
+      },
+      learnedAt: '2026-10-22T03:05:00.000Z',
+      source: 'STORED',
+    },
+    ...over,
+  },
+});
 
-describe('rateText', () => {
-  it('prints a null rate as a dash, never as zero', () => {
-    expect(rateText(null)).toBe('—');
-    expect(rateText(undefined)).toBe('—');
-    expect(rateText(NaN)).toBe('—');
-    expect(rateText(0)).toBe('0.0'); // a measured 0 is still a measurement
+describe('the headline is km per litre, and it is printed with its weight', () => {
+  it('labels the unit on every ratio', () => {
+    expect(UNIT).toBe('km/L');
+  });
+
+  it('Σ km ÷ Σ L, never the mean of the trucks', () => {
+    const k = rollup().kmPerLitre;
+    // Σ km ÷ Σ litres.
+    expect(k.fleet.kmPerL).toBeCloseTo(8100 / 2000, 2);
+    // The mean of the groups' own km/L is a different, meaningless number.
+    const meanOfGroups = k.groups.reduce((s, g) => s + g.kmPerL, 0) / k.groups.length;
+    expect(meanOfGroups).toBeCloseTo(3.41, 2);
+    expect(k.fleet.kmPerL).not.toBeCloseTo(meanOfGroups, 2);
+  });
+
+  it('never prints a ratio without the km and litres behind it', () => {
+    const cell = truckCell(truck());
+    expect(cell.state).toBe('ok');
+    expect(cell.value).toBe('4.44');
+    expect(cell.detail).toContain('7,200 km');
+    expect(cell.detail).toContain('1,620 L');
+    expect(cell.detail).toContain('4 cycles');
+  });
+
+  it('a null ratio is a dash, never a zero', () => {
+    expect(ratioText(null)).toBe('—');
+    expect(ratioText(0)).toBe('—'); // 0 km/L would read as a measurement
+    expect(ratioText(4.445)).toBe('4.45');
+  });
+
+  it('coverage names the unit parts, not days', () => {
+    expect(coverageText({ km: 900, litres: 380, cycles: 1 })).toBe('900 km · 380 L · 1 cycle');
   });
 });
 
-describe('sourceCell', () => {
-  it('shows the rate and what it is standing on', () => {
-    const cell = sourceCell(truck().ours, learned);
-    expect(cell.state).toBe('ok');
-    expect(cell.value).toBe('200.0');
-    expect(cell.detail).toBe('6000.0 km over 30 measured days');
+describe('a truck below the learned bar says why, in words', () => {
+  const thin = truck({
+    registrationNumber: 'WB25V9090',
+    published: false,
+    kmPerL: null,
+    cycles: 1,
+    km: 240,
+    litres: 60,
+    withheldReason: "1 usable cycle against this group's typical 4",
   });
 
-  it('withholds below the gate and says how far short it is', () => {
-    const cell = sourceCell({ kmPerDay: null, coveredDays: 9, minCoveredDays: 20, km: 900 }, learned);
+  it('withholds the number and carries the server\'s reason', () => {
+    const cell = truckCell(thin);
     expect(cell.state).toBe('withheld');
     expect(cell.value).toBe('—');
-    expect(cell.detail).toBe('9 of the 20 days this fleet typically covers');
+    expect(cell.detail).toMatch(/1 usable cycle against this group's typical 4/);
   });
 
-  it('says "no measurement" when the source never saw the truck', () => {
-    const cell = sourceCell({ kmPerDay: null, coveredDays: 0, minCoveredDays: null, km: null }, learned);
+  it('a truck with no cycles at all reads as no-data, not as withheld', () => {
+    const cell = truckCell(truck({ published: false, kmPerL: null, cycles: 0 }));
     expect(cell.state).toBe('no-data');
-    expect(cell.detail).toBe('no measurement in this window');
+    expect(cell.detail).toMatch(/no completed fill-to-fill cycle/);
   });
 
-  it('never fills the gap from the other source', () => {
-    const block = truck({ truth: { kmPerDay: null, coveredDays: 0, minCoveredDays: 18, km: null } });
-    const ours = sourceCell(block.ours, learned);
-    const truth = sourceCell(block.truth, learned);
-    expect(ours.value).toBe('200.0');
-    expect(truth.value).toBe('—');
-  });
-});
-
-describe('gapText', () => {
-  it('is a difference, worded as one', () => {
-    expect(gapText({ kmPerDay: -35.7, pctOfTruth: -15.1 })).toBe(
-      '−35.7 km/day (−15.1% vs reconciled)',
+  it('withheld trucks still appear in the table, unranked', () => {
+    const rows = truckRows(
+      rollup({ withheld: [thin], byRegistration: [truck(), thin] }),
     );
-    expect(gapText({ kmPerDay: 12, pctOfTruth: 3 })).toBe('+12.0 km/day (+3.0% vs reconciled)');
-    expect(gapText({ kmPerDay: 12, pctOfTruth: null })).toBe('+12.0 km/day');
-  });
-
-  it('is absent rather than computed when only one side has a rate', () => {
-    expect(gapText(null)).toBeNull();
-    expect(gapText({ kmPerDay: null, pctOfTruth: null })).toBeNull();
+    const row = rows.find((r) => r.registrationNumber === 'WB25V9090');
+    expect(row).toBeDefined();
+    expect(row.withheld).toBe(true);
+    expect(row.rank).toBeNull();
   });
 });
 
-describe('vehicleRow', () => {
-  it('names the single source that has a rate instead of blending', () => {
-    const row = vehicleRow(truck({ gap: null, only: 'TRUTH' }), learned);
-    expect(row.gap).toBeNull();
-    expect(row.only).toBe('TRUTH');
-    expect(row.blankReason).toBeNull();
-    expect(row.truth.value).toBe('235.7');
-    expect(row.ours.value).toBe('200.0');
+describe('a group never shows a number without its own coverage', () => {
+  it('prints the group km and litres next to the group ratio', () => {
+    const rows = groupRows(rollup());
+    const long = rows.find((g) => g.label === 'Long-haul duty');
+    expect(long.kmPerL).toBe('4.44');
+    expect(long.coverage).toContain('7,200 km');
+    expect(long.coverage).toContain('1,620 L');
+    expect(long.vehicles).toBe('1/1');
   });
 
-  it('explains the blank when nothing cleared the gate', () => {
-    const row = vehicleRow(
-      truck({
-        ours: { kmPerDay: null, coveredDays: 4, minCoveredDays: 20, km: 200 },
-        truth: { kmPerDay: null, coveredDays: 0, minCoveredDays: null, km: null },
-        gap: null,
-        only: null,
+  it('a group that does not clear its own bar is excluded with the reason', () => {
+    const noisy = rollup();
+    noisy.kmPerLitre.groups[0] = {
+      group: 0,
+      label: 'Short-haul duty',
+      vehicles: 3,
+      vehiclesCounted: 0,
+      cycles: 1,
+      km: 90,
+      litres: 45,
+      kmPerL: 2.0,
+      ranked: false,
+      excludeNote: "Not ranked: this group carries 1 cycle, 90 km and 45 L, which is below this group's own learned evidence bar — 1 usable cycle against this group's typical 2.",
+      excludedTrucks: [],
+    };
+    const rows = groupRows(noisy);
+    const short = rows.find((g) => g.label === 'Short-haul duty');
+    expect(short.ranked).toBe(false);
+    expect(short.note).toMatch(/below this group's own learned evidence bar/);
+    // It still prints its coverage — a reader must be able to see how thin it is.
+    expect(short.coverage).toContain('90 km');
+    expect(short.vehicles).toBe('0/3');
+  });
+});
+
+describe('trucks are ranked only inside a duty group', () => {
+  it('groups first, then ranks — a tipper is never listed against a tractor', () => {
+    const rows = truckRows(
+      rollup({
+        ranking: [
+          truck({ registrationNumber: 'WB25V8041', dutyGroup: 1, kmPerL: 4.1 }),
+          truck({ registrationNumber: 'WB25V8042', dutyGroup: 1, kmPerL: 4.2 }),
+        ],
       }),
-      learned,
     );
-    expect(row.blankReason).toBe(
-      'Measured days are below the 20-day gate this fleet\'s own coverage produced.',
-    );
-  });
-
-  it('is silent on the blank when one side did report', () => {
-    expect(blankReason(truck({ gap: null, only: 'OURS' }), learned)).toBe(
-      'Only the tile feed has enough history for this vehicle.',
-    );
-  });
-
-  it('maps the whole list', () => {
-    const rows = vehicleRows({ vehicles: [truck(), truck({ registrationNumber: 'ZZ00ZZ0001' })] });
-    expect(rows.map((r) => r.key)).toEqual(['WB25V8040', 'ZZ00ZZ0001']);
-    expect(vehicleRows(null)).toEqual([]);
+    expect(rows.map((r) => r.registrationNumber)).toEqual(['WB25V8041', 'WB25V8042']);
   });
 });
 
-describe('fleetCards', () => {
-  it('gives ours and truth a card each, and a card for the difference', () => {
-    const cards = fleetCards({
-      learned,
-      fleet: {
-        vehicles: 2,
-        vehiclesWithOurs: 2,
-        vehiclesWithTruth: 1,
-        ours: { source: 'TILE_FEED', km: 12000, coveredDays: 60, kmPerDay: 200 },
-        truth: { source: 'ODO_WINDOWS', km: 6600, coveredDays: 28, kmPerDay: 235.7 },
-        gap: { kmPerDay: -35.7, pctOfTruth: -15.1 },
-      },
-    });
-    expect(cards.map((c) => c.key)).toEqual(['ours', 'truth', 'gap', 'gate']);
-    expect(cards[0].cell.value).toBe('200.0');
-    expect(cards[1].cell.value).toBe('235.7');
-    expect(cards[2].cell.value).toContain('km/day');
-    expect(cards[3].cell.value).toBe('20 days');
+describe('the cross-check is a difference over the matched span only', () => {
+  it('renders the gap as a signed difference in km/L', () => {
+    expect(gapText({ kmPerL: 0.13, pctOfEcu: 3.1 })).toBe('+0.13 km/L (+3.1% vs ECU)');
+    expect(gapText({ kmPerL: -0.4, pctOfEcu: -9.3 })).toBe('−0.40 km/L (−9.3% vs ECU)');
   });
 
-  it('does not invent a fleet figure from an empty read', () => {
-    const cards = fleetCards({ learned: {}, fleet: null });
-    expect(cards[0].cell.value).toBe('—');
-    expect(cards[2].cell.value).toBe('—');
-    expect(cards[3].cell.state).toBe('withheld');
+  it('no gap is better than a gap against a missing number', () => {
+    expect(gapText(null)).toBeNull();
+    expect(gapText({})).toBeNull();
+  });
+
+  it('reports what the ECU side did not cover, apart from the gap', () => {
+    const cards = fleetCards(rollup());
+    const gap = cards.find((c) => c.key === 'gap');
+    const uncovered = rollup().kmPerLitre.ecuUncovered;
+    expect(gap.cell.value).toContain('−0.07');
+    expect(gap.note).toBe(uncovered.note);
+    expect(gap.cell.detail).toMatch(/same counted cycle spans/);
   });
 });
 
-describe('gateNote', () => {
-  it('says the gate is the fleet\'s own, not a number someone picked', () => {
-    const note = gateNote(learned);
-    expect(note).toContain('20 measured days on the tile feed');
-    expect(note).toContain('18 on the reconciliation');
-    expect(note).toContain('Re-learned nightly');
+describe('the learned bar is reported, with its numbers', () => {
+  it('the gate card shows what it was learned from', () => {
+    const card = fleetCards(rollup()).find((c) => c.key === 'gate');
+    expect(card.cell.state).toBe('ok');
+    expect(card.cell.value).toBe('a learned bar');
+    expect(card.cell.detail).toMatch(/4 cycles/);
+    expect(card.cell.detail).toMatch(/7,200 km/);
   });
 
-  it('flags a gate derived from the window instead of the nightly stamp', () => {
-    expect(gateNote({ ...learned, source: 'DERIVED' })).toContain('Derived from this window');
+  it('a fleet with nothing learned says so instead of inventing a bar', () => {
+    const blind = rollup();
+    blind.kmPerLitre.learned = { groups: {}, source: 'NONE' };
+    const card = fleetCards(blind).find((c) => c.key === 'gate');
+    expect(card.cell.state).toBe('withheld');
+    expect(card.cell.detail).toMatch(/No duty group in this fleet has enough measured trucks/);
   });
 
-  it('publishes nothing when the org has no learned history', () => {
-    expect(gateNote({})).toContain('until this fleet has been measured');
+  it('the footnote names the per-group bar and the learned duty cut', () => {
+    const note = gateNote(rollup());
+    expect(note).toMatch(/LEARNED per duty group/);
+    expect(note).toMatch(/4 cycles/);
+    expect(note).toMatch(/640 km per fill-to-fill cycle/);
+    // ...and says the window is not a threshold.
+    expect(note).toMatch(/only how much history is summed/);
+  });
+});
+
+describe('expected value is the truck\'s own history, shrunk', () => {
+  it('renders actual against expected as a percentage, with no band', () => {
+    expect(varianceText({ variancePct: 5.7, expectedKmPerL: 4.2 })).toBe(
+      '+5.7% vs its own expected 4.20',
+    );
+    expect(varianceText({ variancePct: -12.1, expectedKmPerL: 4.2 })).toBe(
+      '−12.1% vs its own expected 4.20',
+    );
+  });
+
+  it('no variance without an expected value — never a fake band verdict', () => {
+    expect(varianceText({ variancePct: null })).toBeNull();
+    expect(varianceText(null)).toBeNull();
   });
 });

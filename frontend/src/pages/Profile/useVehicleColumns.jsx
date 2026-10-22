@@ -7,7 +7,7 @@ import { Eye, Pencil, Plug, Trash2, ToggleRight, Unplug } from 'lucide-react';
 import { describeFleetEdgeAccount } from './vehicleList.js';
 import '../../components/FleetLink.css';
 import { manufacturerLabel } from './vehicleManufacturerOptions.js';
-import { gapText, sourceCell } from '../MileageRollup/mileageRollupView.js';
+import { truckCell } from '../MileageRollup/mileageRollupView.js';
 
 const mileageBadgeStyle = {
   display: 'inline-flex',
@@ -314,48 +314,40 @@ export function useVehicleColumns({
       // The ONE fleet-mileage rollup (plan item 10, task C2). This column read
       // `vehicle.averageMileage`, a field GET /api/vehicles never returned, and
       // then coloured the result against fixed 4.0/3.5 km/L bands — so it showed
-      // an em-dash forever. It now reads the rollup block the list ships, and
-      // shows the tile feed and the nightly reconciliation as the two separate
-      // measurements they are. No colour band: a good/bad cut-off is not the
-      // truck's own history.
+      // an em-dash forever.
+      //
+      // It now shows km per LITRE — `vehicle.kmPerLitre` — which is Σ km ÷ Σ L
+      // over the truck's completed fill-to-full cycles, and it prints the km and
+      // litres that number stands on. No colour band: a good/bad cut-off is not
+      // the truck's own history, and the bands this replaced were in km/L units
+      // anyway, so a km/day figure in this column would have been unreadable.
       key: 'mileage',
-      label: 'Avg Mileage',
+      label: 'Avg Mileage (km/L)',
       render: (vehicle) => {
-        const rollup = vehicle.mileage;
-        if (!rollup) {
+        const kmPerLitre = vehicle.kmPerLitre;
+        if (!kmPerLitre) {
           return (
-            <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 12 }} title="No measured day in the rollup window">
+            <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 12 }} title="No completed fill-to-fill cycle in the rollup window">
               —
             </span>
           );
         }
-        const ours = sourceCell(rollup.ours);
-        const truth = sourceCell(rollup.truth);
-        const gap = gapText(rollup.gap);
+        const cell = truckCell(kmPerLitre);
         return (
           <Link
             to={`/mileage-rollup?days=30`}
             onClick={(e) => e.stopPropagation()}
-            title={
-              gap
-                ? `Tile feed minus reconciliation: ${gap}`
-                : rollup.only
-                  ? `Only ${rollup.only === 'OURS' ? 'the tile feed' : 'the reconciliation'} has a rate here`
-                  : 'Below the fleet gate — no rate published'
-            }
+            title={cell.detail}
             style={{ textDecoration: 'none' }}
           >
             <span className="vehicle-badge" style={mileageBadgeStyle}>
               <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 12 }}>
-                {ours.value}
+                {cell.value}
               </span>
-              <span style={{ color: 'var(--ds-ink3)', fontSize: 11 }}> / </span>
-              <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--ds-ink2)' }}>
-                {truth.value}
-              </span>
+              <span style={{ color: 'var(--ds-ink3)', fontSize: 11 }}> km/L </span>
             </span>
             <span style={{ display: 'block', fontSize: 10, color: 'var(--ds-ink3)' }}>
-              {gap ? gap : rollup.only ? `${rollup.only} only` : 'no rate yet'}
+              {cell.state === 'ok' ? cell.detail : 'not enough evidence'}
             </span>
           </Link>
         );
