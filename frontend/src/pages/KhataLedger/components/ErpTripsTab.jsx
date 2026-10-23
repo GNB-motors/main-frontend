@@ -111,7 +111,7 @@ const ErpTripsTab = ({ vehicles = [], drivers = [] }) => {
         );
         setTripFinances(finances);
       } catch (err) {
-        console.error('Failed to load ERP Trips:', err);
+        logger.error('Failed to load ERP Trips:', err);
         setTrips([]);
       } finally {
         setLoading(false);
@@ -676,3 +676,4 @@ const ErpTripsTab = ({ vehicles = [], drivers = [] }) => {
 };
 
 export default ErpTripsTab;
+import logger from '../../../utils/logger.js';

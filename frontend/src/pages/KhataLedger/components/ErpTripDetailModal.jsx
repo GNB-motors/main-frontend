@@ -68,7 +68,7 @@ const ErpTripDetailModal = ({ isOpen, onClose, tripId, initialTripData = null })
           setTransactions(txRes?.results || txRes?.data || txRes || []);
         }
       } catch (err) {
-        console.error('Failed to load ERP Trip financial details:', err);
+        logger.error('Failed to load ERP Trip financial details:', err);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -548,3 +548,4 @@ const ErpTripDetailModal = ({ isOpen, onClose, tripId, initialTripData = null })
 };
 
 export default ErpTripDetailModal;
+import logger from '../../../utils/logger.js';

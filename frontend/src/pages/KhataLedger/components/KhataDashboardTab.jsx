@@ -132,7 +132,7 @@ const KhataDashboardTab = ({ vehicles = [], drivers = [] }) => {
       );
       setTripFinances(finances);
     } catch (err) {
-      console.error('Failed to load dashboard data:', err);
+      logger.error('Failed to load dashboard data:', err);
     } finally {
       setLoading(false);
     }
@@ -834,3 +834,4 @@ const KhataDashboardTab = ({ vehicles = [], drivers = [] }) => {
 };
 
 export default KhataDashboardTab;
+import logger from '../../../utils/logger.js';

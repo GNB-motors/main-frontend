@@ -103,7 +103,7 @@ apiClient.interceptors.response.use(
     if (requestId) {
       // Kept in production on purpose: support asks users for this request id.
       // eslint-disable-next-line no-console
-      console.error(
+      logger.error(
         `[API Error] status=${error.response?.status} url=${error.config?.url} requestId=${requestId}`,
       );
     }
@@ -148,3 +148,4 @@ apiClient.interceptors.response.use(
 );
 
 export default apiClient;
+import logger from './logger.js';

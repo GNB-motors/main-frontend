@@ -131,7 +131,7 @@ const KhataReportsTab = ({ vehicles = [], drivers = [] }) => {
       );
       setTripFinances(finances);
     } catch (err) {
-      console.error('Failed to load report data:', err);
+      logger.error('Failed to load report data:', err);
       toast.error('Failed to load report data');
     } finally {
       setLoading(false);
@@ -385,7 +385,7 @@ const KhataReportsTab = ({ vehicles = [], drivers = [] }) => {
       });
       toast.success(`Exported ${format.toUpperCase()} successfully`);
     } catch (err) {
-      console.error('Export failed:', err);
+      logger.error('Export failed:', err);
       toast.error('Export failed');
     } finally {
       setExporting(false);
@@ -622,3 +622,4 @@ const KhataReportsTab = ({ vehicles = [], drivers = [] }) => {
 };
 
 export default KhataReportsTab;
+import logger from '../../../utils/logger.js';
