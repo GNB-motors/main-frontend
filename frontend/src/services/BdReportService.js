@@ -50,6 +50,16 @@ export const filenameFromDisposition = (header) => {
 };
 
 export const BdReportService = {
+  rows: async (id, { signal } = {}) => {
+    try {
+      return bodyOf(
+        await apiClient.get(`/api/bd-reports/${encodeURIComponent(id)}/rows`, { signal }),
+      );
+    } catch (error) {
+      if (error?.name === 'CanceledError') throw error;
+      throw ApiError.from(error);
+    }
+  },
   /**
    * Every built report of one kind, newest first.
    * @param {'OIL'|'DEF'} kind
@@ -75,13 +85,12 @@ export const BdReportService = {
    */
   download: async (id, { fallbackName = null, signal } = {}) => {
     try {
-      const response = await apiClient.get(
-        `/api/bd-reports/${encodeURIComponent(id)}/download`,
-        { responseType: 'blob', signal },
-      );
+      const response = await apiClient.get(`/api/bd-reports/${encodeURIComponent(id)}/download`, {
+        responseType: 'blob',
+        signal,
+      });
       const headers = response.headers || {};
-      const disposition =
-        headers['content-disposition'] || headers['Content-Disposition'] || null;
+      const disposition = headers['content-disposition'] || headers['Content-Disposition'] || null;
       return {
         blob: response.data,
         fileName: filenameFromDisposition(disposition) || fallbackName || null,

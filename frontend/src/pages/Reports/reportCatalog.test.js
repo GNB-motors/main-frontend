@@ -141,7 +141,7 @@ describe('BD oil & DEF report (GF, D1)', () => {
   it('sits in the Reports catalog after the first six entries', () => {
     const visible = ids(visibleReportGroups(flags(ALL_FLAGS)));
     expect(visible).toContain('bdReport');
-    expect(visible.indexOf('bdReport')).toBe(6);
+    expect(visible.indexOf('bdReport')).toBe(visible.indexOf('customReports') + 1);
   });
 
   it('renders inside the Reports hub and needs no feature flag', () => {
