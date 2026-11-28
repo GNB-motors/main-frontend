@@ -108,6 +108,8 @@ export function mapUnifiedRow(row) {
     result: refuelResult(row.verificationStatus, sensor?.billVarianceL),
     litres: num(row.litres),
     slipLitres: num(slip?.litres),
+    acceptedBy: slip?.acceptedBy || null,
+    channel: slip?.channel || null,
     // Corrected figure (null for a glitch); rawLitres is how far the gauge rose.
     sensorLitres: num(sensor?.litres),
     rawLitres: num(sensor?.rawLitres),
