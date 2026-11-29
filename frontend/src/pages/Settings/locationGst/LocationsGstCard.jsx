@@ -1,98 +1,131 @@
 import { useState } from 'react';
-import { Landmark } from 'lucide-react';
-import { tripOpsOn } from '../../TripOps/shared/tripOpsAccess';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
-import OpsPill from '../../TripOps/shared/OpsPill';
-import { setupState, syncState } from '../../TripOps/EwayBills/gstStatus';
+import OpsEmpty from '../../TripOps/shared/OpsEmpty';
+import OpsError from '../../TripOps/shared/OpsError';
+import OpsNote from '../../TripOps/shared/OpsNote';
+import { tripOpsOn } from '../../TripOps/shared/tripOpsAccess';
 import { Card, Skeleton } from '../settingsAtoms';
-import LocationGstDialog from './LocationGstDialog';
+import { registrationsFrom } from './gstRegistrations';
+import useBranchGstSettings from './useBranchGstSettings';
+import GstRegistrationsTable from './GstRegistrationsTable';
+import GstRegistrationSheet from './GstRegistrationSheet';
 import '../../TripOps/shared/tripOps.css';
 import './locationGst.css';
 
+function namesOf(list) {
+  const names = list.map((b) => b.name);
+  if (names.length <= 2) return names.join(' and ');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 /**
- * Settings › Locations › GST (handoff doc §3.7, decisions A1, A11): each
- * branch's GSTIN and e-way bill portal login, edited per branch. With the GST
- * integration on, each row also shows the live setup and pull state [48].
+ * Settings › Locations › GST (handoff doc §3.7, decisions A1, A11; owner ask
+ * 29 Nov): set up at the business level. One GST registration — GSTIN plus
+ * e-way bill portal login — usually covers every location, so the first one
+ * starts assigned to all of them; Assign moves a location that is registered
+ * separately to its own registration.
  */
 export default function LocationsGstCard({ branches, loading, canManage, onChanged }) {
-  const gstOn = tripOpsOn('gstIntegration');
-  const [dialog, setDialog] = useState(null); // null | { kind: 'gst', branch }
+  const [sheet, setSheet] = useState(null); // null | { mode: 'new' } | { mode: 'edit' | 'assign', reg }
+  const settings = useBranchGstSettings(branches, { enabled: canManage && !loading });
   const status = useApi((signal) => TripOpsService.gstBranches(signal), [], {
-    enabled: gstOn && canManage,
+    enabled: canManage && tripOpsOn('gstIntegration'),
     scopeKey: 'gst-branches',
   });
   if (!canManage) return null;
-  const byId = new Map((status.data?.branches || []).map((b) => [String(b._id), b]));
+
+  const liveById = new Map((status.data?.branches || []).map((b) => [String(b._id), b]));
+  const { registrations, unassigned } = registrationsFrom(branches, settings.data?.byId);
+  const failed = branches.filter((b) => (settings.data?.failed || []).includes(String(b._id)));
+  const refresh = () => {
+    settings.refetch();
+    status.refetch();
+    onChanged?.();
+  };
+  const reading = loading || (settings.loading && !settings.data);
 
   return (
     <>
       <Card
         title="GST and e-way bills"
-        foot="Customers create e-way bills; you only receive the ones that name a branch GSTIN as transporter. Passwords are stored encrypted and never shown again."
+        aside={
+          !reading && registrations.length ? (
+            <button type="button" className="stx-btn" onClick={() => setSheet({ mode: 'new' })}>
+              Add GST registration
+            </button>
+          ) : null
+        }
+        foot="Customers create e-way bills; you receive the ones that name one of your GSTINs as transporter. One GST registration usually covers every location."
         flush
       >
-        {loading ? (
+        {reading ? (
           <Skeleton rows={2} />
         ) : !branches.length ? (
           <div className="stx-empty">
-            <p className="stx-empty-hint">Add a location first, then its GSTIN.</p>
+            <p className="stx-empty-hint">Add a location first, then its GST registration.</p>
+          </div>
+        ) : settings.error ? (
+          <div className="lgst-pad">
+            <OpsError error={settings.error} onRetry={settings.refetch} />
+          </div>
+        ) : !registrations.length ? (
+          <div className="lgst-pad">
+            <OpsEmpty
+              title="No GST registration yet"
+              action={
+                <button
+                  type="button"
+                  className="tops-btn tops-btn--primary tops-btn--sm"
+                  onClick={() => setSheet({ mode: 'new' })}
+                >
+                  Set up GST
+                </button>
+              }
+            >
+              One GSTIN usually covers the whole business, so it starts assigned to every location.
+              A location registered separately can get its own GSTIN later.
+            </OpsEmpty>
           </div>
         ) : (
-          <ul className="stx-rows">
-            {branches.map((b) => {
-              const live = byId.get(String(b._id));
-              const gstin = live?.gstin || b.gstin || null;
-              const setup = live ? setupState(live.setup) : null;
-              const pull = live ? syncState(live.sync) : null;
-              return (
-                <li key={b._id} className="stx-row">
-                  <span className="stx-row-icon" aria-hidden="true">
-                    <Landmark size={16} />
-                  </span>
-                  <div className="stx-row-main">
-                    <div className="stx-row-title">
-                      <span className="stx-row-name">{b.name}</span>
-                    </div>
-                    <p className="stx-row-sub">
-                      {gstin ? <span className="lgst-gstin">{gstin}</span> : 'No GSTIN on record'}
-                    </p>
-                    {setup ? (
-                      <div className="lgst-pills">
-                        <OpsPill tone={setup.tone} small>
-                          {setup.text}
-                        </OpsPill>
-                        <OpsPill tone={pull.tone} small>
-                          {pull.text}
-                        </OpsPill>
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="stx-row-actions">
-                    <button
-                      type="button"
-                      className="stx-btn"
-                      aria-label={`${gstin ? 'Edit' : 'Set up'} GST for ${b.name}`}
-                      onClick={() => setDialog({ kind: 'gst', branch: b })}
-                    >
-                      {gstin ? 'Edit GST' : 'Set up GST'}
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <GstRegistrationsTable
+              registrations={registrations}
+              branches={branches}
+              liveById={liveById}
+              onAssign={(reg) => setSheet({ mode: 'assign', reg })}
+              onEdit={(reg) => setSheet({ mode: 'edit', reg })}
+            />
+            {unassigned.length ? (
+              <div className="lgst-pad">
+                <OpsNote tone="warn">
+                  {namesOf(unassigned)} {unassigned.length === 1 ? 'has' : 'have'} no GST
+                  registration, so no e-way bills are pulled for{' '}
+                  {unassigned.length === 1 ? 'it' : 'them'}. Use Assign to add{' '}
+                  {unassigned.length === 1 ? 'it' : 'them'}.
+                </OpsNote>
+              </div>
+            ) : null}
+          </>
         )}
+        {failed.length ? (
+          <div className="lgst-pad">
+            <OpsNote tone="bad">
+              The GST settings of {namesOf(failed)} could not be read, so{' '}
+              {failed.length === 1 ? 'it is' : 'they are'} left out above.
+            </OpsNote>
+          </div>
+        ) : null}
       </Card>
-      {dialog?.kind === 'gst' ? (
-        <LocationGstDialog
-          branch={dialog.branch}
-          gstOn={gstOn}
-          onClose={() => setDialog(null)}
-          onSaved={() => {
-            status.refetch();
-            onChanged?.();
-          }}
+      {sheet ? (
+        <GstRegistrationSheet
+          mode={sheet.mode}
+          registration={sheet.reg || null}
+          branches={branches}
+          registrations={registrations}
+          unassigned={unassigned}
+          onClose={() => setSheet(null)}
+          onSaved={refresh}
         />
       ) : null}
     </>

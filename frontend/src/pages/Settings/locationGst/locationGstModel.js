@@ -20,33 +20,6 @@ export function formFromSettings(settings) {
   };
 }
 
-/**
- * The PATCH body: only what changed. The password is sent only when it is not
- * blank and differs from the one the backend sent; blank means "leave the
- * saved one".
- */
-export function patchFromForm(form, settings) {
-  const initial = formFromSettings(settings);
-  const body = {};
-  const gstin = String(form.gstin || '')
-    .trim()
-    .toUpperCase();
-  if (gstin !== initial.gstin) body.gstin = gstin;
-  const transporterId = String(form.transporterId || '')
-    .trim()
-    .toUpperCase();
-  if (transporterId !== initial.transporterId) body.transporterId = transporterId;
-  const ewbUsername = String(form.ewbUsername || '').trim();
-  if (ewbUsername !== initial.ewbUsername) body.ewbUsername = ewbUsername;
-  if (form.ewbPassword && form.ewbPassword !== initial.ewbPassword) {
-    body.ewbPassword = form.ewbPassword;
-  }
-  if (Boolean(form.registeredOnGsp) !== initial.registeredOnGsp) {
-    body.registeredOnGsp = Boolean(form.registeredOnGsp);
-  }
-  return body;
-}
-
 /** Problems that would make the server refuse the save; empty when it can go. */
 export function formProblems(form) {
   const problems = [];

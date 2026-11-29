@@ -1,12 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import TripOpsService from '../../../services/TripOpsService';
 import LocationsGstCard from './LocationsGstCard';
 
-const flags = { gstIntegration: true };
-vi.mock('../../../contexts/FeatureFlagsContext.jsx', () => ({
-  useFeatureFlags: () => ({ ready: true, isEnabled: (key) => flags[key] === true }),
-}));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../../services/TripOpsService', () => ({
   default: {
@@ -17,36 +13,31 @@ vi.mock('../../../services/TripOpsService', () => ({
   },
 }));
 
-const branches = [{ _id: 'b1', name: 'Durgapur', gstin: '' }];
-const settings = {
-  branchId: 'b1',
-  name: 'Durgapur',
-  gstin: '',
+const GSTIN = '27AAPFU0939F1ZV';
+const branches = [
+  { _id: 'b1', name: 'Chennai', isDefault: true },
+  { _id: 'b2', name: 'Durgapur' },
+  { _id: 'b3', name: 'Asansol' },
+];
+const none = { gstin: '', transporterId: '', ewbUsername: '', hasEwbPassword: false };
+const onReg = {
+  gstin: GSTIN,
   transporterId: '',
-  ewbUsername: '',
-  hasEwbPassword: false,
-  registeredOnGsp: false,
+  ewbUsername: 'gnb_ewb',
+  hasEwbPassword: true,
+  registeredOnGsp: true,
 };
 
-describe('Settings › Locations › GST', () => {
+function settingsFor(map) {
+  TripOpsService.branchGst.mockImplementation(async (id) => map[id]);
+}
+
+describe('Settings › Locations › GST registrations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    flags.gstIntegration = true;
-    TripOpsService.gstBranches.mockResolvedValue({
-      branches: [
-        {
-          _id: 'b1',
-          name: 'Durgapur',
-          gstin: null,
-          setup: { state: 'GSTIN_MISSING', missing: ['gstin'] },
-          sync: { status: 'NOT_CONFIGURED' },
-        },
-      ],
-    });
-    TripOpsService.gstBranchStatus.mockResolvedValue({
-      branch: { _id: 'b1', setup: { state: 'GSTIN_MISSING', missing: ['gstin'] }, sync: null },
-    });
-    TripOpsService.branchGst.mockResolvedValue(settings);
+    TripOpsService.gstBranches.mockResolvedValue({ branches: [] });
+    TripOpsService.gstBranchStatus.mockResolvedValue({ branch: null });
+    TripOpsService.saveBranchGst.mockResolvedValue({});
   });
 
   it('is not shown to someone who cannot manage locations', () => {
@@ -54,52 +45,103 @@ describe('Settings › Locations › GST', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows each branch with its setup state', async () => {
+  it('sets up one GSTIN for the business with every location ticked from the start', async () => {
+    settingsFor({ b1: none, b2: none, b3: none });
     render(<LocationsGstCard branches={branches} canManage />);
-    expect(await screen.findByText('GSTIN missing')).toBeInTheDocument();
-    expect(screen.getByText('No GSTIN on record')).toBeInTheDocument();
-  });
-
-  it('checks the GSTIN as it is typed and will not save a typo', async () => {
-    render(<LocationsGstCard branches={branches} canManage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up GST for Durgapur' }));
-    const input = await screen.findByLabelText('GSTIN');
-    fireEvent.change(input, { target: { value: '27AAPFU0939F1ZX' } });
-    expect(screen.getByText(/check digit/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save GST settings' })).toBeDisabled();
-    fireEvent.change(input, { target: { value: '27aapfu0939f1zv' } });
-    expect(screen.getByText('Looks right · state code 27')).toBeInTheDocument();
-  });
-
-  it('saves only what changed; a refusal keeps what was typed', async () => {
-    TripOpsService.saveBranchGst.mockRejectedValueOnce({
-      status: 400,
-      body: { message: 'Bad GSTIN' },
-    });
-    render(<LocationsGstCard branches={branches} canManage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up GST for Durgapur' }));
-    fireEvent.change(await screen.findByLabelText('GSTIN'), {
-      target: { value: '27AAPFU0939F1ZV' },
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up GST' }));
+    for (const name of ['Chennai', 'Durgapur', 'Asansol']) {
+      expect(screen.getByRole('checkbox', { name })).toBeChecked();
+    }
+    fireEvent.change(screen.getByLabelText('GSTIN'), { target: { value: GSTIN } });
+    fireEvent.change(screen.getByLabelText('E-way bill portal username'), {
+      target: { value: 'gnb_ewb' },
     });
     fireEvent.change(screen.getByLabelText('E-way bill portal password'), {
       target: { value: 'pw-12345' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save GST settings' }));
-    await waitFor(() =>
-      expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith({
-        id: 'b1',
-        gstin: '27AAPFU0939F1ZV',
-        ewbPassword: 'pw-12345',
-      }),
-    );
-    expect(screen.getByLabelText('GSTIN')).toHaveValue('27AAPFU0939F1ZV');
+    fireEvent.click(screen.getByRole('button', { name: 'Save GST' }));
+    await waitFor(() => expect(TripOpsService.saveBranchGst).toHaveBeenCalledTimes(3));
+    for (const id of ['b1', 'b2', 'b3']) {
+      expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id,
+          gstin: GSTIN,
+          ewbUsername: 'gnb_ewb',
+          ewbPassword: 'pw-12345',
+        }),
+      );
+    }
   });
 
-  it('reads the live pull state even with the old GST org flag off (access follows trips)', async () => {
-    flags.gstIntegration = false;
+  it('shows one registration covering all locations, with Assign', async () => {
+    settingsFor({ b1: onReg, b2: onReg, b3: onReg });
     render(<LocationsGstCard branches={branches} canManage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up GST for Durgapur' }));
-    await screen.findByLabelText('GSTIN');
-    await waitFor(() => expect(TripOpsService.gstBranchStatus).toHaveBeenCalled());
+    const row = (await screen.findByText(GSTIN)).closest('tr');
+    expect(within(row).getByText('All locations (3)')).toBeInTheDocument();
+    expect(within(row).getByText('gnb_ewb')).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: `Assign locations to ${GSTIN}` }),
+    ).toBeInTheDocument();
+  });
+
+  it('Assign: unticking a location takes the GSTIN off it and keeps the rest', async () => {
+    settingsFor({ b1: onReg, b2: onReg, b3: onReg });
+    render(<LocationsGstCard branches={branches} canManage />);
+    fireEvent.click(await screen.findByRole('button', { name: `Assign locations to ${GSTIN}` }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Asansol' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save locations' }));
+    await waitFor(() =>
+      expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith({
+        id: 'b3',
+        gstin: '',
+        transporterId: '',
+        registeredOnGsp: false,
+      }),
+    );
+    expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'b1', gstin: GSTIN }),
+    );
+  });
+
+  it('Assign: adding a location asks for the password once when it was not sent back', async () => {
+    settingsFor({ b1: onReg, b2: onReg, b3: none });
+    render(<LocationsGstCard branches={branches} canManage />);
+    expect(await screen.findByText(/Asansol has no GST registration/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Assign locations to ${GSTIN}` }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Asansol' }));
+    const save = screen.getByRole('button', { name: 'Save locations' });
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Portal password for the added locations'), {
+      target: { value: 'pw-12345' },
+    });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'b3', gstin: GSTIN, ewbPassword: 'pw-12345' }),
+      ),
+    );
+  });
+
+  it('a location on a second GSTIN is its own row, and ticking it elsewhere moves it', async () => {
+    const other = { ...onReg, gstin: '33AAACH7409R1Z8', ewbUsername: 'tn_ewb' };
+    settingsFor({ b1: other, b2: onReg, b3: onReg });
+    render(<LocationsGstCard branches={branches} canManage />);
+    expect(await screen.findByText('33AAACH7409R1Z8')).toBeInTheDocument();
+    expect(screen.getByText(GSTIN)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Assign locations to ${GSTIN}` }));
+    expect(screen.getByText('On 33AAACH7409R1Z8')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Chennai' }));
+    expect(screen.getByText(/moves to this registration/)).toBeInTheDocument();
+  });
+
+  it('shows the saved password the backend sends behind Show', async () => {
+    settingsFor({ b1: { ...onReg, ewbPassword: 'portal-pw' }, b2: onReg, b3: onReg });
+    render(<LocationsGstCard branches={branches} canManage />);
+    fireEvent.click(await screen.findByRole('button', { name: `Edit GST registration ${GSTIN}` }));
+    const input = screen.getByLabelText('E-way bill portal password');
+    expect(input).toHaveValue('portal-pw');
+    expect(input).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(input).toHaveAttribute('type', 'text');
   });
 });

@@ -166,3 +166,9 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
   The GET also returns the saved e-way bill portal password, decrypted, as
   `ewbPassword` (and `eInvPassword`), so the form can show it behind a Show
   button. Without it the field stays blank and blank means "keep the saved one".
+  Settings shows GST per **registration** (one GSTIN + portal login, usually
+  covering every location) with an Assign panel. Saving writes the same values
+  to each assigned location with this PATCH, and clears the GSTIN
+  (`{ gstin: '', transporterId: '', registeredOnGsp: false }`) on a location
+  taken off. The pull should fetch each GSTIN once per org (handoff E1), not
+  once per location.
