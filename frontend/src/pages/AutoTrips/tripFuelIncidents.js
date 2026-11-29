@@ -38,6 +38,78 @@ const ms = (v) => toDate(v)?.getTime() ?? null;
 export const incidentId = (incident) =>
   `fuel-${incident.key || `${incident.kind}-${ms(incident.startAt)}`}`;
 
+/**
+ * A person's answer about a drop (PUT …/fuel-incidents/:key/review). FALSE is a
+ * false alarm: the drop stays on the trip, struck through, and leaves its totals.
+ * CONFIRMED says the drop was real. No answer is no field at all.
+ */
+export const REVIEW = { FALSE: 'FALSE', CONFIRMED: 'CONFIRMED', WITHDRAWN: 'WITHDRAWN' };
+
+export const REVIEW_LABEL = {
+  FALSE: 'False alarm · not counted',
+  CONFIRMED: 'Checked · real drop',
+};
+
+const reviewOf = (incident) =>
+  incident?.review === REVIEW.FALSE || incident?.review === REVIEW.CONFIRMED
+    ? incident.review
+    : null;
+
+/** A false alarm: shown struck through, left out of every total. */
+export const isWaived = (incident) => reviewOf(incident) === REVIEW.FALSE;
+
+/**
+ * The review as the card shows it. `evidenceChanged` is the server's word: true
+ * when the litres or the sources moved after the answer (the answer stays), null
+ * when it cannot tell — and then no badge, never a guess.
+ */
+export function reviewView(incident) {
+  const review = reviewOf(incident);
+  return {
+    review,
+    waived: review === REVIEW.FALSE,
+    label: review ? REVIEW_LABEL[review] : null,
+    evidenceChanged: review != null && incident.evidenceChanged === true,
+  };
+}
+
+/** "2 drops to check · 1 false alarm", or the sentence for a trip with none. */
+export function dropsHeadline(incidents) {
+  const list = incidents || [];
+  if (!list.length) return 'No fuel drop on this trip';
+  const waived = list.filter(isWaived).length;
+  const open = list.length - waived;
+  const parts = [];
+  if (open) parts.push(`${open} drop${open === 1 ? '' : 's'} to check`);
+  if (waived) parts.push(`${waived} false alarm${waived === 1 ? '' : 's'}`);
+  return parts.join(' · ');
+}
+
+/**
+ * The incidents with a just-saved answer laid over them, until the trip's fuel
+ * summary is read again. `saved` maps an incident key to the incident the server
+ * sent back.
+ */
+export function withSavedReviews(incidents, saved) {
+  if (!saved || !Object.keys(saved).length) return incidents;
+  // Replace, never merge: an undone answer comes back without its review fields.
+  return incidents.map((i) => (i.key && saved[i.key] ? saved[i.key] : i));
+}
+
+/** The trips-table tooltip, with the false alarms the count leaves out. */
+export function fuelDropsCellTitle(summary) {
+  const count = Number(summary?.count);
+  const waived = Number(summary?.waivedCount);
+  const open = Number.isFinite(count) && count > 0;
+  const base = open
+    ? 'Fuel drops from Fuel checks · open the trip to see each one'
+    : 'No fuel drop from Fuel checks on this trip';
+  if (!Number.isFinite(waived) || waived <= 0) return base;
+  const litres = isMeasured(summary.waivedLitres) ? ` (${fmtLitres(summary.waivedLitres)})` : '';
+  const note = `${waived} marked false alarm${waived === 1 ? '' : 's'}${litres}, not counted`;
+  return open ? `${base} · ${note}` : `No open fuel drop · ${note}`;
+}
+
 /** "2 · 34.0 L" for the trips table; "—" when the trip has none or the server sent nothing. */
 export function fuelDropsCellText(summary) {
   const count = Number(summary?.count);
@@ -69,6 +141,7 @@ export function incidentView(incident) {
     leg: INCIDENT_LEG_LABEL[incident.leg] || null,
     source: sources.length ? `Seen by ${[...new Set(sources)].join(' and ')}` : null,
     at: incident.startAt ?? null,
+    ...reviewView(incident),
   };
 }
 
@@ -138,7 +211,8 @@ export function fuelIncidentMarks(incidents, cursorAt, { includeAll = false } = 
         id: incidentId(i),
         at: { lat: Number(i.lat), lng: Number(i.lng) },
         passed: now != null && ms(i.startAt) != null && ms(i.startAt) <= now,
-        title: [view.title, view.change, view.place].filter(Boolean).join(' · '),
+        waived: view.waived,
+        title: [view.title, view.change, view.place, view.label].filter(Boolean).join(' · '),
       };
     });
 }

@@ -18,6 +18,9 @@ export default function TripFuelCard({
   registrationNumber = null,
   playable,
   onPlay = null,
+  canReview = false,
+  onReview = null,
+  focusKey = null,
 }) {
   if (loading && !summary) {
     return (
@@ -82,6 +85,9 @@ export default function TripFuelCard({
             registrationNumber={registrationNumber}
             playable={playable}
             onPlay={onPlay}
+            canReview={canReview}
+            onReview={onReview}
+            focusKey={focusKey}
           />
         </div>
       )}

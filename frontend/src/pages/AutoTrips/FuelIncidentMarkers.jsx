@@ -18,7 +18,8 @@ export default function FuelIncidentMarkers({ marks }) {
         {
           size: m.passed ? PLACE_ICON_SIZES.tripTolls.visited : PLACE_ICON_SIZES.tripTolls.upcoming,
           hollow: !m.passed,
-          risk: true,
+          // A false alarm stays on the map as a plain pin, never as a risk.
+          risk: !m.waived,
         },
       )}
       title={m.title}

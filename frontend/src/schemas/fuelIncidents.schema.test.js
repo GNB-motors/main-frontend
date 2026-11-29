@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { autoTripFuelSummarySchema, autoTripSchema } from './autoTrip.schema.js';
+import {
+  autoTripFuelIncidentReviewSchema,
+  autoTripFuelSummarySchema,
+  autoTripSchema,
+} from './autoTrip.schema.js';
 import { hotspotIncidentsSchema } from './hotspotIncidents.schema.js';
 import { drainMapSchema } from './drainMap.schema.js';
 
@@ -55,5 +59,36 @@ describe('fuel incident fields are optional on every response', () => {
       buckets: [{ cell: 'c', events: [{ id: 'e', trip: { id: 't1' } }, { id: 'f' }] }],
     };
     expect(drainMapSchema.safeParse(map).success).toBe(true);
+  });
+});
+
+describe('the answer about a fuel drop', () => {
+  it('parses the answered drop and the trip totals the server sends back', () => {
+    const body = {
+      incident: {
+        ...incident,
+        review: 'FALSE',
+        reviewAt: '2026-11-30T04:00:00.000Z',
+        reviewBy: 'u1',
+        litresAtReview: 17,
+        evidenceChanged: false,
+      },
+      summary: { count: 0, litres: 0, waivedCount: 1, waivedLitres: 17, matchedAt: null, rev: 2 },
+    };
+    const parsed = autoTripFuelIncidentReviewSchema.parse(body);
+    expect(parsed.incident.review).toBe('FALSE');
+    expect(parsed.summary.waivedLitres).toBe(17);
+  });
+
+  it('an unanswered drop carries no review fields and still parses', () => {
+    expect(
+      autoTripFuelIncidentReviewSchema.parse({ incident, summary: null }).incident.review,
+    ).toBeUndefined();
+    expect(
+      autoTripSchema.parse({
+        _id: 't1',
+        fuelIncidentSummary: { count: 1, litres: 5, waivedCount: 2, waivedLitres: null },
+      }).fuelIncidentSummary.waivedCount,
+    ).toBe(2);
   });
 });

@@ -83,3 +83,71 @@
   background: var(--ui-bad-tint);
   color: var(--ui-bad-ink);
 }
+
+/* Answers about a drop: a false alarm stays listed, struck through, out of the totals. */
+.atx-fuel-drop.is-waived .atx-fuel-drop-change {
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop.is-waived .atx-fuel-drop-head strong {
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop.is-focus {
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ui-brand-wash);
+  box-shadow: inset 3px 0 0 var(--ui-link);
+}
+.atx-fuel-drop-status,
+.atx-fuel-drop-review {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.atx-fuel-drop-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.atx-fuel-drop-chip--waived {
+  background: var(--ui-ok-tint);
+  color: var(--ui-ok);
+}
+.atx-fuel-drop-chip--real {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+.atx-fuel-drop-chip--changed {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+  cursor: help;
+}
+.atx-fuel-drop-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.atx-fuel-drop-answer:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.atx-fuel-drop-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ui-warn-ink);
+}
+.atx-tl-step--fuel.is-waived .atx-tl-pill--fuel {
+  background: var(--rd-card-2, transparent);
+  color: var(--ui-ink-3);
+  text-decoration: line-through;
+}

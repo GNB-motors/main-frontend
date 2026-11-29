@@ -17,7 +17,7 @@ export default function FuelIncidentTimelineRow({
   const view = incidentView(item.incident);
   return (
     <li
-      className={`atx-tl-step atx-tl-step--fuel${first ? ' is-first' : ''}${last ? ' is-last' : ''}`}
+      className={`atx-tl-step atx-tl-step--fuel${view.waived ? ' is-waived' : ''}${first ? ' is-first' : ''}${last ? ' is-last' : ''}`}
     >
       <div className="atx-tl-when">
         <span className="atx-tl-day">{fmtDay(view.at)}</span>
@@ -32,7 +32,7 @@ export default function FuelIncidentTimelineRow({
           <span className="atx-tl-pill atx-tl-pill--fuel">{view.change}</span>
         </div>
         <p className="atx-tl-place">
-          {[view.place, view.leg, view.source].filter(Boolean).join(' · ') || '—'}
+          {[view.label, view.place, view.leg, view.source].filter(Boolean).join(' · ') || '—'}
         </p>
       </div>
       {playable(item.playAt) ? (

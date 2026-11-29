@@ -70,7 +70,10 @@ export const autoTripSchema = z
       .passthrough()
       .nullish(),
     // The /fuel-checks drops stamped onto this trip; null for other roles or an older server.
-    fuelIncidentSummary: z.object({ count: num, litres: num }).passthrough().nullish(),
+    fuelIncidentSummary: z
+      .object({ count: num, litres: num, waivedCount: num, waivedLitres: num })
+      .passthrough()
+      .nullish(),
     erpTripId: str,
     frozenAt: str,
     completedAt: str,
@@ -285,6 +288,23 @@ const fuelIncident = z
     lng: num,
     place: str,
     leg: str, // APPROACH | LADEN | RETURN
+    // Set only on a drop a person answered: FALSE (false alarm) | CONFIRMED.
+    review: str,
+    reviewAt: str,
+    reviewBy: str,
+    litresAtReview: num,
+    evidenceChanged: z.boolean().nullish(),
+  })
+  .passthrough();
+
+/** PUT /auto-trips/:id/fuel-incidents/:key/review — the answered drop and the trip's new totals. */
+export const autoTripFuelIncidentReviewSchema = z
+  .object({
+    incident: fuelIncident.nullish(),
+    summary: z
+      .object({ count: num, litres: num, waivedCount: num, waivedLitres: num })
+      .passthrough()
+      .nullish(),
   })
   .passthrough();
 

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dropsHeadline,
   fuelChecksHref,
   fuelDropsCellText,
+  fuelDropsCellTitle,
+  isWaived,
+  reviewView,
+  withSavedReviews,
   fuelIncidentMarks,
   incidentView,
   incidentsOf,
@@ -131,5 +136,66 @@ describe('fuelIncidentMarks', () => {
     expect(marks[0]).toMatchObject({ at: { lat: 22.3, lng: 87.3 }, passed: true });
     expect(marks[0].title).toBe('Fuel drop alert · −17 L (289 → 272 L) · Kharagpur');
     expect(fuelIncidentMarks([drop()], '2026-11-20T07:00:00.000Z')[0].passed).toBe(false);
+  });
+});
+
+describe('answers about a drop', () => {
+  it('a false alarm is a plain pin on the replay map, named as one', () => {
+    const [mark] = fuelIncidentMarks([drop({ review: 'FALSE' })], null);
+    expect(mark.waived).toBe(true);
+    expect(mark.title).toMatch(/False alarm · not counted$/);
+    expect(fuelIncidentMarks([drop()], null)[0].waived).toBe(false);
+  });
+
+  it('a false alarm is waived, a real drop is not, no answer is nothing', () => {
+    expect(isWaived(drop({ review: 'FALSE' }))).toBe(true);
+    expect(isWaived(drop({ review: 'CONFIRMED' }))).toBe(false);
+    expect(reviewView(drop())).toEqual({
+      review: null,
+      waived: false,
+      label: null,
+      evidenceChanged: false,
+    });
+    expect(reviewView(drop({ review: 'FALSE' })).label).toBe('False alarm · not counted');
+    expect(reviewView(drop({ review: 'CONFIRMED' })).label).toBe('Checked · real drop');
+  });
+
+  it('badges changed evidence only when the server says true', () => {
+    expect(reviewView(drop({ review: 'FALSE', evidenceChanged: true })).evidenceChanged).toBe(true);
+    expect(reviewView(drop({ review: 'FALSE', evidenceChanged: null })).evidenceChanged).toBe(
+      false,
+    );
+    // No answer, no badge, whatever the field says.
+    expect(reviewView(drop({ evidenceChanged: true })).evidenceChanged).toBe(false);
+  });
+
+  it('the headline counts open drops and false alarms apart', () => {
+    expect(dropsHeadline([])).toBe('No fuel drop on this trip');
+    expect(dropsHeadline([drop(), drop({ key: 'b' })])).toBe('2 drops to check');
+    expect(dropsHeadline([drop(), drop({ key: 'b', review: 'FALSE' })])).toBe(
+      '1 drop to check · 1 false alarm',
+    );
+    expect(dropsHeadline([drop({ review: 'FALSE' })])).toBe('1 false alarm');
+  });
+
+  it('a saved answer replaces the drop, so an undo clears the old answer', () => {
+    const list = [drop({ review: 'FALSE' }), drop({ key: 'theft:a2' })];
+    const undone = withSavedReviews(list, { 'theft:a1': drop() });
+    expect(undone[0].review).toBeUndefined();
+    expect(undone[1]).toBe(list[1]);
+    expect(withSavedReviews(list, null)).toBe(list);
+  });
+
+  it('the trips-table tooltip names the false alarms the count leaves out', () => {
+    expect(fuelDropsCellTitle({ count: 2, litres: 30 })).toBe(
+      'Fuel drops from Fuel checks · open the trip to see each one',
+    );
+    expect(fuelDropsCellTitle({ count: 1, waivedCount: 1, waivedLitres: 12 })).toBe(
+      'Fuel drops from Fuel checks · open the trip to see each one · 1 marked false alarm (12.0 L), not counted',
+    );
+    expect(fuelDropsCellTitle({ count: 0, waivedCount: 2, waivedLitres: null })).toBe(
+      'No open fuel drop · 2 marked false alarms, not counted',
+    );
+    expect(fuelDropsCellTitle(null)).toBe('No fuel drop from Fuel checks on this trip');
   });
 });
