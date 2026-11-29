@@ -1,12 +1,18 @@
-import './tripOps.css';
+import EmptyState from '../../../components/cluster/EmptyState';
 
-/** Says what is missing, why, and what to do next — never an empty frame (skill §10). */
-export default function OpsEmpty({ title, children, action = null }) {
+/**
+ * Says what is missing, why, and what to do next — never an empty frame
+ * (skill §10). The app's shared EmptyState: the small picture inside a table
+ * or card by default, `variant="page"` for a page or section with no data yet.
+ */
+export default function OpsEmpty({
+  title,
+  children,
+  action = null,
+  variant = 'table',
+  compact = false,
+}) {
   return (
-    <div className="tops-empty">
-      <strong>{title}</strong>
-      {children ? <p>{children}</p> : null}
-      {action}
-    </div>
+    <EmptyState title={title} hint={children} action={action} variant={variant} compact={compact} />
   );
 }

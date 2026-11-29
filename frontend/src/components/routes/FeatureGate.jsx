@@ -15,6 +15,7 @@ export default function FeatureGate({ flag, name, children }) {
   if (!ready || on) return children;
   return (
     <EmptyState
+      variant="page"
       className="min-h-[60vh]"
       title={`${name} is not switched on for your organisation`}
       hint="Ask your GNB contact to turn it on. Everything else keeps working as before."

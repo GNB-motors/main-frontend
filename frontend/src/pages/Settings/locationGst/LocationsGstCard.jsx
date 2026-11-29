@@ -72,6 +72,8 @@ export default function LocationsGstCard({ branches, loading, canManage, onChang
         ) : !registrations.length ? (
           <div className="lgst-pad">
             <OpsEmpty
+              variant="page"
+              compact
               title="No GST registration yet"
               action={
                 <button
