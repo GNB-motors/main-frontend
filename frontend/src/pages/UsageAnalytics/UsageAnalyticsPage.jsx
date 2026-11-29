@@ -1,18 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Activity,
-  ArrowUpRight,
-  LayoutGrid,
-  RefreshCw,
-  Search,
-  Users,
-  PanelLeft,
-} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Activity, ArrowLeft, LayoutGrid, RefreshCw, Search, Users, PanelLeft } from 'lucide-react';
 import PageShell from '../../components/ui/PageShell.jsx';
 import { Button } from '../../components/ui/button.jsx';
-import { getUsageSummary } from '../../services/UsageAnalyticsService.js';
-import { useUsageAnalytics } from '../../contexts/UsageAnalyticsContext';
+import EmptyState from '../../components/cluster/EmptyState';
+import { getOrgUsageSummary } from '../../services/UsageAnalyticsService.js';
+import { fullCatalog, surfacesOf } from './orgUsageCatalog.js';
 import { formatCount as number, navLabels, visibleUsageRows } from './usageModel.js';
 import UsageTrendPanel from './UsageTrendPanel.jsx';
 import './UsageAnalytics.css';
@@ -24,8 +17,15 @@ const STATUS_COPY = {
   NOT_MEASURED: 'Collecting history',
 };
 
+/**
+ * Superadmin › App usage › one organization (/superadmin/organizations/:orgId/usage):
+ * how many times that organization's team opens each screen. Organizations,
+ * not people: counts are per screen and per role, never per person.
+ */
 export default function UsageAnalyticsPage() {
-  const { catalog, surfaces, updateProfile } = useUsageAnalytics();
+  const { orgId } = useParams();
+  const catalog = React.useMemo(() => fullCatalog(), []);
+  const surfaces = React.useMemo(() => surfacesOf(catalog), [catalog]);
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
@@ -37,11 +37,9 @@ export default function UsageAnalyticsPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    getUsageSummary({ surfaces, signal: controller.signal })
+    getOrgUsageSummary({ orgId, surfaces, signal: controller.signal })
       .then((result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
-        updateProfile(result);
+        if (!controller.signal.aborted) setData(result);
       })
       .catch((err) => {
         if (!controller.signal.aborted)
@@ -51,7 +49,7 @@ export default function UsageAnalyticsPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [surfaces, updateProfile, revision]);
+  }, [orgId, surfaces, revision]);
 
   const labels = React.useMemo(() => navLabels(catalog), [catalog]);
   const rows = visibleUsageRows(data?.surfaces || [], labels, { query, disposition, sort });
@@ -63,9 +61,18 @@ export default function UsageAnalyticsPage() {
 
   return (
     <PageShell
-      title="App Usage"
-      subtitle="See how many times your team opens each screen."
+      title="App usage"
+      subtitle={
+        data?.org?.name
+          ? `${data.org.name} · how many times this organization’s team opens each screen.`
+          : 'How many times this organization’s team opens each screen.'
+      }
       freshnessAt={data?.computedAt}
+      leading={
+        <Link to="/superadmin/usage" className="usage-back" aria-label="All organizations">
+          <ArrowLeft size={16} aria-hidden="true" />
+        </Link>
+      }
       className="usage-page"
       actions={
         <Button size="sm" variant="secondary" onClick={refresh} disabled={loading}>
@@ -114,11 +121,13 @@ export default function UsageAnalyticsPage() {
           </div>
           <div className="usage-explanation">
             <strong>
-              {data.state === 'LEARNED' ? 'Compared with your own usage' : 'Collecting history'}
+              {data.state === 'LEARNED'
+                ? 'Compared with this organization’s own usage'
+                : 'Collecting history'}
             </strong>
             <p>
               {data.state === 'LEARNED'
-                ? `${number(lessUsed)} screens are opened less than your organization’s median of ${number(data.learned?.engagementFloor)} opens, or not at all. They stay in your menu.`
+                ? `${number(lessUsed)} screens are opened less than this organization’s median of ${number(data.learned?.engagementFloor)} opens, or not at all. They stay in its menu.`
                 : 'Less-used screens are flagged once there is enough history across multiple screens and completed days to compare usage.'}
             </p>
             <small>
@@ -193,14 +202,7 @@ export default function UsageAnalyticsPage() {
                     {rows.map((row) => (
                       <tr key={row.surfaceKey}>
                         <th scope="row">
-                          {row.canOpen ? (
-                            <Link to={row.surfaceKey}>
-                              {row.label}
-                              <ArrowUpRight size={13} aria-hidden="true" />
-                            </Link>
-                          ) : (
-                            row.label
-                          )}
+                          {row.label}
                           <small>{row.surfaceKey}</small>
                           <details className="usage-row-detail">
                             <summary>View breakdown</summary>
@@ -224,36 +226,37 @@ export default function UsageAnalyticsPage() {
                             {STATUS_COPY[row.disposition] || 'Collecting history'}
                           </span>
                         </td>
-                        <td>{row.canOpen ? 'Main menu' : 'Outside your menu'}</td>
+                        <td>{row.canOpen ? 'Main menu' : 'Not in the menu'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="usage-empty">
-                <LayoutGrid size={26} aria-hidden="true" />
-                <h3>{query || disposition ? 'No matching screens' : 'No screen history yet'}</h3>
-                <p>
-                  {query || disposition
+              <EmptyState
+                title={query || disposition ? 'No matching screens' : 'No screen history yet'}
+                hint={
+                  query || disposition
                     ? 'Try another search or clear the filters.'
-                    : 'As your team opens screens, their activity will appear after the nightly rollup.'}
-                </p>
-                {(query || disposition) && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setQuery('');
-                      setDisposition('');
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                )}
-              </div>
+                    : 'As this organization’s team opens screens, their activity appears after the nightly rollup.'
+                }
+                action={
+                  query || disposition ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setQuery('');
+                        setDisposition('');
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : null
+                }
+              />
             )}
             <footer className="usage-footer">
-              Counts are aggregated across your organization. No individual activity profiles are
+              Counts are aggregated across the organization. No individual activity profiles are
               shown.
             </footer>
           </section>

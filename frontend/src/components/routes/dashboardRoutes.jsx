@@ -69,7 +69,6 @@ const LiveTrackingPage = lazy(() => import('../../pages/LiveTracking/LiveTrackin
 const OwnerAlertsPage = lazy(() => import('../../pages/OwnerAlerts/OwnerAlertsPage.jsx'));
 // Item 26 — the one alert inbox and the usage numbers behind the nav cut.
 const AlertInboxPage = lazy(() => import('../../pages/AlertInbox/AlertInboxPage.jsx'));
-const UsageAnalyticsPage = lazy(() => import('../../pages/UsageAnalytics/UsageAnalyticsPage.jsx'));
 const FieldAgentFuelPage = lazy(() => import('../../pages/FieldAgentFuel/FieldAgentFuelPage.jsx'));
 const FieldAgentFuelUploadPage = lazy(
   () => import('../../pages/FieldAgentFuel/FieldAgentFuelUploadPage.jsx'),
@@ -183,7 +182,8 @@ const dashboardRoutes = (
     <Route path="/alert-inbox" element={<AlertInboxPage />} />
     {/* App Usage reports the current organization's page opens. The sidebar
         entry and summary API are restricted to owners and managers. */}
-    <Route path="/usage" element={<UsageAnalyticsPage />} />
+    {/* App usage moved to the superadmin page (organization by organization). */}
+    <Route path="/usage" element={<Navigate to="/" replace />} />
     <Route path="/geofence" element={<Navigate to="/live-tracking" replace />} />
     <Route path="/geofence/zones" element={<Navigate to="/live-tracking" replace />} />
     <Route path="/geofence-zones" element={<Navigate to="/live-tracking" replace />} />

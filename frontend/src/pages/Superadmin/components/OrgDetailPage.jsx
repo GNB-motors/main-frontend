@@ -189,12 +189,20 @@ const OrgDetailPage = () => {
           </p>
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
         </div>
-        <button
-          className="btn btn-secondary"
-          onClick={() => navigate(`/superadmin/organizations/${orgId}/audit-trail`)}
-        >
-          View Audit Trail
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate(`/superadmin/organizations/${orgId}/usage`)}
+          >
+            View App Usage
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate(`/superadmin/organizations/${orgId}/audit-trail`)}
+          >
+            View Audit Trail
+          </button>
+        </div>
       </div>
 
       {error && (

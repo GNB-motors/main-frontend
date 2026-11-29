@@ -19,7 +19,6 @@ import {
   Warehouse,
   Route,
   Bell,
-  Activity,
   Sparkles,
   MapPinned,
   Receipt,
@@ -459,15 +458,7 @@ export const SIDE_NAV_ITEMS = [
   },
 
   { type: 'section', label: 'Account' },
-  {
-    type: 'link',
-    key: null,
-    to: '/usage',
-    label: 'App Usage',
-    icon: Activity,
-    hint: 'How many times your team opens each screen.',
-    roles: ['OWNER', 'MANAGER'],
-  },
+  // App Usage moved to the superadmin page (organization by organization).
   // Data Imports — bulk CSV upload of drivers, driver↔vehicle assignments and
   // vehicle master fields (always preview first, then apply). The backend
   // route is authorize('OWNER','MANAGER'), so the menu entry carries the same
