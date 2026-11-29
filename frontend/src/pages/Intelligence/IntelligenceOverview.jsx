@@ -30,11 +30,20 @@ function groupLine(items, max = 2) {
     .join(' · ');
 }
 
-function useInstanceSummary(kind, { from, to, vehicle }) {
+function useInstanceSummary(kind, { from, to, vehicle, driver }) {
   const { data, loading, error } = useApi(
     (signal) =>
-      IntelligenceService.getInstances({ kind, from, to, vehicle, page: 1, limit: 1, signal }),
-    [kind, from, to, vehicle],
+      IntelligenceService.getInstances({
+        kind,
+        from,
+        to,
+        vehicle,
+        driver,
+        page: 1,
+        limit: 1,
+        signal,
+      }),
+    [kind, from, to, vehicle, driver],
   );
   if (loading) return { state: 'loading' };
   if (error || !data || data.held || !data.summary) return { state: 'unknown', why: data?.why };
@@ -60,13 +69,14 @@ export default function IntelligenceOverview({
   from,
   to,
   vehicle = '',
+  driver = '',
   kind = '',
   onOpenTab,
   compact = false,
   breadcrumb = [],
 }) {
-  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle });
-  const detours = useInstanceSummary('detour', { from, to, vehicle });
+  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle, driver });
+  const detours = useInstanceSummary('detour', { from, to, vehicle, driver });
 
   const issueItems = selectIssueRows(issues?.items ?? [], { vehicle, kind });
   const issuesKnown = Boolean(issues && !issues.held);

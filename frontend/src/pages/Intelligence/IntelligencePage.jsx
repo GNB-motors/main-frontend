@@ -297,7 +297,7 @@ export default function IntelligencePage() {
             What your trucks and drivers did, and what needs you
             <span className="intel-subtitle-period">{periodRangeLabel(from, to)}</span>
           </p>
-          {summary?.tiles?.length && !summary?.held ? (
+          {summary?.tiles?.length && !summary?.held && !vehicle && !driver && !kind ? (
             <IntelligenceSummaryTiles tiles={summary.tiles} onOpenTab={openTab} />
           ) : null}
         </div>
@@ -330,6 +330,7 @@ export default function IntelligencePage() {
           from={from}
           to={to}
           vehicle={vehicle}
+          driver={driver}
           kind={kind}
           onOpenTab={openTab}
           compact={drivingTask}
