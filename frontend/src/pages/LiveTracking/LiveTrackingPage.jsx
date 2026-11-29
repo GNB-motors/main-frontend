@@ -295,7 +295,6 @@ const LiveTrackingPage = () => {
   const {
     mapRef,
     mapZoom,
-    setMapZoom,
     mapBounds,
     onMapIdle,
     mapOptions,
@@ -442,13 +441,13 @@ const LiveTrackingPage = () => {
 
   // The live control room: idling, alerts and destinations, all from the
   // stream. The new map layers are asked for only when they are switched on.
-  const { idling: idlingRows, error: idlingError } = useLiveIdling({ enabled: true });
+  const { idling: idlingRows } = useLiveIdling({ enabled: true });
   const { alerts } = useLiveAlerts({ enabled: true });
   const { intents } = useLiveIntents({ enabled: Boolean(selectedId) });
   // Destinations we actually know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
   const idlingByPlate = useMemo(() => idlingMinutesByPlate(idlingRows), [idlingRows]);
-  const alertCounts = alertCountsByVehicle(alerts);
+  const alertCounts = useMemo(() => alertCountsByVehicle(alerts), [alerts]);
   const reviewQueue = useTrackReviewQueue({ enabled: isPlacesView && !isVehiclePlaces });
   const routes = useTrackRoutes({
     enabled: isPlacesView && !isVehiclePlaces && placesTab === 'routes',
@@ -510,6 +509,12 @@ const LiveTrackingPage = () => {
   useEffect(() => {
     if (isPlacesView && !isVehiclePlaces && layerSelection.ourPlaces) showPlaces();
   }, [isPlacesView, isVehiclePlaces, layerSelection.ourPlaces, showPlaces]);
+  // The Places tab has its own list even when the "Our places" map layer is
+  // hidden. Load the shared records for the list without turning map markers
+  // on; otherwise `PlacesListView` remains in its initial shimmer forever.
+  useEffect(() => {
+    if (isPlacesView && !isVehiclePlaces && placesTab === 'places') trackPlaces.ensureLoaded();
+  }, [isPlacesView, isVehiclePlaces, placesTab, trackPlaces.ensureLoaded]);
 
   const changeView = (view) => {
     reviewBeforeFence.current = null;
@@ -1229,7 +1234,6 @@ const LiveTrackingPage = () => {
               isLoaded={isLoaded}
               loadError={loadError}
               mapZoom={mapZoom}
-              setMapZoom={setMapZoom}
               onMapLoad={onMapLoad}
               onMapIdle={onMapIdle}
               mapRef={mapRef}
@@ -1447,7 +1451,7 @@ const LiveTrackingPage = () => {
                         : routes.error
                           ? null
                           : routes.lines.length,
-                      idling: idlingError ? null : idlingRows.length,
+                      idling: counts.idling ?? null,
                     }}
                   />
                 ) : null
@@ -1665,8 +1669,6 @@ const LiveTrackingPage = () => {
                         onRetry={handleRefresh}
                         idlingByPlate={idlingByPlate}
                         alertCounts={alertCounts}
-                        alerts={alerts}
-                        filter={filter}
                         knownEtas={knownEtas}
                       />
 
