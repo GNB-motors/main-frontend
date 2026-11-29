@@ -71,6 +71,7 @@ export default function TripOverviewPanel({
               roadTrail={replay.roadTrail}
               detours={detourSegments(replay.track?.points, deviations.records)}
               tolls={tolls}
+              fuelIncidents={replay.fuelIncidents}
               loading={replay.loading}
               error={replay.error}
               autoPlay={replay.autoPlay}
@@ -96,6 +97,9 @@ export default function TripOverviewPanel({
             measurement={trip.measurement}
             loading={fuel.loading}
             error={fuel.error}
+            registrationNumber={fuel.registrationNumber}
+            playable={fuel.playable}
+            onPlay={fuel.onPlay}
           />
           {showTripCost ? <TripCostCard trip={trip} tolls={tolls} role={getUserRole()} /> : null}
           <RouteSapCard key={id} trip={trip} />

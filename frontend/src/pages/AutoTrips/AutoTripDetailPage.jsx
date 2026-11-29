@@ -16,6 +16,7 @@ import { destinationOf } from './tripListModel';
 import { answerPlaceHref, inWindow } from './autoTripPlaces';
 import { timelinePlan, timelineTrip } from './timelineModel';
 import { withTollPasses } from './tripTolls';
+import { withFuelIncidents } from './tripFuelIncidents';
 import { fmtDayTime, notReachedYet } from './autoTripFormat';
 import OpsTabs from '../TripOps/shared/OpsTabs';
 import useUrlTab from '../TripOps/shared/useUrlTab';
@@ -168,10 +169,14 @@ export default function AutoTripDetailPage() {
 
   const plan = useMemo(
     () =>
-      withTollPasses(timelinePlan(timelineTrip(trip, replayScope)), tolls?.passes, {
-        includeReturn: replayScope === 'JOURNEY',
-      }),
-    [trip, tolls, replayScope],
+      withFuelIncidents(
+        withTollPasses(timelinePlan(timelineTrip(trip, replayScope)), tolls?.passes, {
+          includeReturn: replayScope === 'JOURNEY',
+        }),
+        fuelSummary?.fuelIncidents,
+        { includeAll: replayScope === 'JOURNEY' },
+      ),
+    [trip, tolls, fuelSummary, replayScope],
   );
 
   const tabs = [
@@ -297,6 +302,7 @@ export default function AutoTripDetailPage() {
               setScope: setReplayScope,
               track,
               roadTrail,
+              fuelIncidents: fuelSummary?.fuelIncidents,
               loading: trackLoading,
               error: trackError,
               autoPlay,
@@ -313,7 +319,14 @@ export default function AutoTripDetailPage() {
             // The P&L replaces the Trip cost card only once it answers (D6);
             // until /trips/:tripKey/pnl is live, today's card stays.
             showTripCost={!costsOn || !ops.pnl.data}
-            fuel={{ summary: fuelSummary, loading: fuelLoading, error: fuelError }}
+            fuel={{
+              summary: fuelSummary,
+              loading: fuelLoading,
+              error: fuelError,
+              registrationNumber: trip.registrationNumber,
+              playable,
+              onPlay: playFrom,
+            }}
             deviations={{
               show: canEdit,
               records: deviations,

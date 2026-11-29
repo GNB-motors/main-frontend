@@ -7,6 +7,7 @@ const LIST_KEYS = [
   'sapVerdict',
   'dropSiteId',
   'dropName',
+  'fuelDrops',
   'vehicleId',
   'search',
   'sortBy',

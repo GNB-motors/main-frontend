@@ -1,6 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import InfoTip from '../../components/redesign/InfoTip';
 import { FUEL_LOSS_TIP, fmtIstMinute, fmtLitres, fuelBurntView, fuelLossView } from './tripFuel';
+import TripFuelDrops from './TripFuelDrops';
 
 /**
  * The fuel this trip burnt, and the fuel that left the tank without the engine
@@ -14,6 +15,9 @@ export default function TripFuelCard({
   measurement = null,
   loading = false,
   error = null,
+  registrationNumber = null,
+  playable,
+  onPlay = null,
 }) {
   if (loading && !summary) {
     return (
@@ -73,6 +77,12 @@ export default function TripFuelCard({
               </ul>
             ) : null}
           </div>
+          <TripFuelDrops
+            summary={summary}
+            registrationNumber={registrationNumber}
+            playable={playable}
+            onPlay={onPlay}
+          />
         </div>
       )}
     </div>

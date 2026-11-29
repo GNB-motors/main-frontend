@@ -1,4 +1,4 @@
-import { trackLink } from '../../utils/redesign/links';
+import { trackLink, tripLink } from '../../utils/redesign/links';
 import { Link } from 'react-router-dom';
 import DataTable from '../../components/ui/DataTable';
 import { formatDateTimeIST } from '../../utils/dateUtils';
@@ -25,6 +25,12 @@ export default function DrainCellEvents({ cell, onClear }) {
           },
           { key: 'source', label: 'Evidence' },
           { key: 'litres', label: 'Sensor drop', render: (r) => formatLitres(r.litres) },
+          {
+            key: 'trip',
+            label: 'Trip',
+            render: (r) =>
+              r.trip?.id ? <Link to={tripLink(r.trip.id)}>Open the trip →</Link> : 'Not on a trip',
+          },
           {
             key: 'replay',
             label: '',
