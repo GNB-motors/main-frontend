@@ -1,4 +1,5 @@
 import OpsStat from '../shared/OpsStat';
+import { isNotFound } from '../shared/opsErrors';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { statsView } from './costsModel';
 
@@ -16,7 +17,11 @@ export default function CostStats({ summary, loading, error }) {
     );
   }
   const view = statsView(error ? null : summary);
-  const failed = error ? 'The cost summary could not load' : null;
+  const failed = error
+    ? isNotFound(error)
+      ? 'Not available on the server yet'
+      : 'The cost summary could not load'
+    : null;
   return (
     <div className="tops-stats">
       <OpsStat

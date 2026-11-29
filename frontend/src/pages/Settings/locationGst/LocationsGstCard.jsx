@@ -62,8 +62,10 @@ export default function LocationsGstCard({ branches, loading, canManage, onChang
         {reading ? (
           <Skeleton rows={2} />
         ) : !branches.length ? (
-          <div className="stx-empty">
-            <p className="stx-empty-hint">Add a location first, then its GST registration.</p>
+          <div className="lgst-pad">
+            <OpsEmpty compact title="No location yet">
+              Add a location first, then its GST registration.
+            </OpsEmpty>
           </div>
         ) : settings.error ? (
           <div className="lgst-pad">

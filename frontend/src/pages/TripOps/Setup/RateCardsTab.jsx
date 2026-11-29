@@ -20,11 +20,12 @@ export default function RateCardsTab() {
       <tr>
         <td colSpan={7} aria-label="No rate cards">
           <OpsEmpty
+            variant="page"
             title="No rate cards yet"
             action={
               <button
                 type="button"
-                className="tops-btn tops-btn--tinted tops-btn--sm"
+                className="tops-btn tops-btn--primary"
                 onClick={() => setDialog({ kind: 'new' })}
               >
                 Add a rate card

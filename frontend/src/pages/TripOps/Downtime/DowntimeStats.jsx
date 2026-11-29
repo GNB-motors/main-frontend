@@ -1,4 +1,5 @@
 import OpsStat from '../shared/OpsStat';
+import { isNotFound } from '../shared/opsErrors';
 import { boardStats } from './downtimeModel';
 
 /**
@@ -8,7 +9,11 @@ import { boardStats } from './downtimeModel';
 export default function DowntimeStats({ items, loading, error, now }) {
   const ready = Array.isArray(items) && !error;
   const stats = ready ? boardStats(items, now) : null;
-  const pending = loading ? 'Loading the board…' : 'The board did not load';
+  const pending = loading
+    ? 'Loading the board…'
+    : isNotFound(error)
+      ? 'Not available on the server yet'
+      : 'The board did not load';
   return (
     <div className="tops-stats" style={{ '--tops-cols': 4 }}>
       <OpsStat

@@ -57,7 +57,7 @@ export default function LoadsPanel({ trip, tripKey, loadsApi, canEdit, onChanged
   } else if (!loads.length) {
     body = (
       <OpsCard title="Loads">
-        <OpsEmpty title="No loads on this trip yet" action={addButton}>
+        <OpsEmpty variant="page" title="No loads on this trip yet" action={addButton}>
           Add the load this truck carried. Only the truck is needed; the e-way bill, weighment and
           rate can follow.
         </OpsEmpty>

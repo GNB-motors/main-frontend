@@ -1,3 +1,4 @@
+import OpsEmpty from '../shared/OpsEmpty';
 import { dayTime, tagText } from '../shared/opsFormat';
 import { stageText } from './downtimeModel';
 
@@ -11,7 +12,11 @@ export default function EpisodeStages({ stages = [], current }) {
     .slice()
     .sort((a, b) => new Date(a.at || 0).getTime() - new Date(b.at || 0).getTime());
   if (!list.length) {
-    return <p className="tops-stat-note">No stage recorded yet. Set the first one below.</p>;
+    return (
+      <OpsEmpty compact title="No stage recorded yet">
+        Set the first one below.
+      </OpsEmpty>
+    );
   }
   const lastId = list.at(-1)?._id;
   return (

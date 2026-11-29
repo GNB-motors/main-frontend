@@ -35,13 +35,10 @@ export default function DowntimeBoard({ data, loading, error, refetch, now, onOp
       ) : !items.length ? (
         <div style={{ padding: '0 20px 20px' }}>
           <OpsEmpty
+            variant="page"
             title="No truck is down right now"
             action={
-              <button
-                type="button"
-                className="tops-btn tops-btn--tinted tops-btn--sm"
-                onClick={onOpenNew}
-              >
+              <button type="button" className="tops-btn tops-btn--primary" onClick={onOpenNew}>
                 Open an episode
               </button>
             }
