@@ -12,10 +12,72 @@ import {
   isSuspiciousUnload,
 } from './tripSuspicion';
 import { tripDetailHref } from './tripWorkspace';
-import { allUnknown, loadedMin, minutesOnRoad } from './tripListModel';
+import { allUnknown, loadedMin, loadsCells, minutesOnRoad } from './tripListModel';
 import { DriverCell, RouteCell, TimeCell } from './TripCells';
 
 const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now);
+
+/** One load cell: the figure, a quiet note under it, and the reason in a tooltip when there is one. */
+function loadCell(label, cell) {
+  const body = (
+    <span className={`atx-num${cell.unknown ? ' atx-cell-quiet' : ''}`}>
+      {cell.tone === 'warn' ? (
+        <span className="atx-chip atx-chip--watch">{cell.text}</span>
+      ) : (
+        cell.text
+      )}
+      {cell.note ? <small className="block atx-cell-quiet">{cell.note}</small> : null}
+    </span>
+  );
+  if (!cell.why) return body;
+  return (
+    <CellHint
+      label={label}
+      value={cell.text}
+      details={[cell.why]}
+      ariaLabel={`${label}: ${cell.text}. ${cell.why}`}
+    >
+      {body}
+    </CellHint>
+  );
+}
+
+/** Tonnes, freight, missing papers and margin from each trip's loads (Trip Operations). */
+function loadColumns(showMargin) {
+  const columns = [
+    {
+      key: 'loadTonnes',
+      width: '96px',
+      label: 'Tonnes',
+      align: 'right',
+      render: (r) => loadCell('Tonnes', loadsCells(r).tonnes),
+    },
+    {
+      key: 'loadFreight',
+      width: '112px',
+      label: 'Freight',
+      align: 'right',
+      render: (r) => loadCell('Freight', loadsCells(r).freight),
+    },
+    {
+      key: 'loadMissingDocs',
+      width: '112px',
+      label: 'Missing docs',
+      align: 'right',
+      render: (r) => loadCell('Missing docs', loadsCells(r).missingDocs),
+    },
+  ];
+  if (showMargin) {
+    columns.push({
+      key: 'loadMargin',
+      width: '112px',
+      label: 'Margin',
+      align: 'right',
+      render: (r) => loadCell('Margin', loadsCells(r).margin),
+    });
+  }
+  return columns;
+}
 
 /**
  * The trip list's columns for the rows on screen. A column whose every value on
@@ -23,6 +85,8 @@ const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now)
  */
 export default function tripColumns({
   showSap,
+  showLoads = false,
+  showMargin = false,
   refetch,
   searchParams,
   knownEtas = [],
@@ -157,6 +221,7 @@ export default function tripColumns({
         );
       },
     },
+    ...(showLoads ? loadColumns(showMargin) : []),
     {
       key: 'status',
       width: '172px',

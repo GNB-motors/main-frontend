@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, cleanup, within, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AutoTripDetailPage from './AutoTripDetailPage';
 import AutoTripService from '../../services/AutoTripService';
 import { FUEL_LOSS_TIP } from './tripFuel';
@@ -69,27 +69,6 @@ function open() {
       <Routes>
         <Route path="/auto-trips/:id" element={<AutoTripDetailPage />} />
       </Routes>
-    </MemoryRouter>,
-  );
-}
-
-/** The page stays mounted while the trip under it changes. */
-function GoToOtherTrip() {
-  const navigate = useNavigate();
-  return (
-    <button type="button" onClick={() => navigate('/auto-trips/trip-2')}>
-      other trip
-    </button>
-  );
-}
-
-function openWithSwitch() {
-  render(
-    <MemoryRouter initialEntries={['/auto-trips/trip-1']}>
-      <Routes>
-        <Route path="/auto-trips/:id" element={<AutoTripDetailPage />} />
-      </Routes>
-      <GoToOtherTrip />
     </MemoryRouter>,
   );
 }
@@ -424,157 +403,27 @@ it('spec 3: the fuel card never names a crime', async () => {
   expect(FUEL_LOSS_TIP.toLowerCase()).not.toMatch(/theft|stolen|steal|siphon|thief/);
 });
 
-it('spec 4: the trip cost card adds the tolls to the running cost', async () => {
-  getUserRole.mockReturnValue('OWNER');
-  AutoTripService.tolls.mockResolvedValue({
-    tripId: 'trip-1',
-    status: 'OK',
-    passes: [{ at: '2026-11-03T01:00:00Z', lat: 22.8, lng: 88.3, name: 'Dankuni' }],
-    total: { inr: 1850, priced: 1, unknown: 0, complete: true },
-  });
-  open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(within(card).getByText('Running cost (fuel + wear)')).toBeInTheDocument();
-  expect(within(card).getByText('₹3,837')).toBeInTheDocument();
-  expect(within(card).getByText('Tolls (crossings on this trip)')).toBeInTheDocument();
-  expect(within(card).getByText('₹1,850')).toBeInTheDocument();
-  expect(within(card).getByText('₹3,837 + ₹1,850 = ₹5,687')).toBeInTheDocument();
-});
-
-it('spec 4: the trip cost card keeps an unknown part unknown', async () => {
-  getUserRole.mockReturnValue('OWNER');
-  AutoTripService.get.mockResolvedValue({ ...trip, totalCostInr: null, roleEconomics: null });
-  AutoTripService.tolls.mockResolvedValue({
-    tripId: 'trip-1',
-    status: 'OK',
-    passes: [{ at: '2026-11-03T01:00:00Z', lat: 22.8, lng: 88.3, name: 'Dankuni' }],
-    total: { inr: 1850, priced: 1, unknown: 0, complete: true },
-  });
-  open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(within(card).getAllByText('—').length).toBeGreaterThan(0);
-  expect(within(card).getByText('Partial: ₹1,850 known')).toBeInTheDocument();
-});
-
-it('spec 4: a role that may not see fares gets the running cost without tolls', async () => {
-  getUserRole.mockReturnValue('DRIVER');
-  AutoTripService.tolls.mockResolvedValue({
-    tripId: 'trip-1',
-    status: 'OK',
-    passes: [{ at: '2026-11-03T01:00:00Z', lat: 22.8, lng: 88.3, name: 'Dankuni' }],
-    total: null,
-  });
-  open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(within(card).queryByText('Tolls (crossings on this trip)')).not.toBeInTheDocument();
-  expect(within(card).getByText('Total (without tolls)')).toBeInTheDocument();
-  expect(within(card).getAllByText('₹3,837').length).toBe(2);
-});
-
-it('spec 4: a toll total of zero stays zero', async () => {
+it('D6: the old Trip cost card is gone; the trip P&L replaces it', async () => {
   getUserRole.mockReturnValue('OWNER');
   AutoTripService.tolls.mockResolvedValue({
     tripId: 'trip-1',
     status: 'OK',
     passes: [],
-    total: { inr: 0, priced: 0, unknown: 0, complete: true },
+    total: { inr: 1850, priced: 1, unknown: 0, complete: true },
   });
   open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(within(card).getByText('₹0')).toBeInTheDocument();
-  expect(within(card).getByText('₹3,837 + ₹0 = ₹3,837')).toBeInTheDocument();
+  await screen.findByRole('heading', { name: 'WB11F4262' });
+  expect(screen.queryByRole('heading', { name: 'Trip cost' })).not.toBeInTheDocument();
+  // The running cost still reads in the facts strip, with its reason.
+  const strip = within(document.querySelector('.atx-facts'));
+  expect(strip.getByText('₹3,837')).toBeInTheDocument();
 });
 
-const partlyCostedTrip = {
-  ...trip,
-  totalCostInr: null,
-  fuelPartial: true,
-  roleEconomics: {
-    approach: { fuelInr: null, wearInr: null },
-    laden: { fuelInr: 1000, wearInr: 0, fuelBasis: 'PARTIAL' },
-    return: { fuelInr: null, wearInr: null },
-  },
-};
-
-it('spec 4: a running cost that is only partly known does not become a complete total', async () => {
-  getUserRole.mockReturnValue('OWNER');
-  AutoTripService.get.mockResolvedValue(partlyCostedTrip);
-  AutoTripService.tolls.mockResolvedValue({
-    tripId: 'trip-1',
-    status: 'OK',
-    passes: [],
-    total: { inr: 200, priced: 1, unknown: 0, complete: true },
-  });
+it('heads the trip like vehicle details, without ops tabs while trip loads and costs are off', async () => {
   open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  // The known subtotal is on the line, but the total is not a complete one.
-  expect(within(card).getByText('₹1,000')).toBeInTheDocument();
-  expect(within(card).queryByText('₹1,000 + ₹200 = ₹1,200')).not.toBeInTheDocument();
-  expect(within(card).getByText('Partial: ₹1,200 known')).toBeInTheDocument();
-});
-
-it('spec 4: a partly known running cost is still partly known without tolls', async () => {
-  getUserRole.mockReturnValue('DRIVER');
-  AutoTripService.get.mockResolvedValue(partlyCostedTrip);
-  open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(within(card).getByText('Total (without tolls)')).toBeInTheDocument();
-  expect(within(card).getByText('Partial: ₹1,000 known')).toBeInTheDocument();
-});
-
-it('spec 4: the cost card says why there is no running cost', async () => {
-  AutoTripService.get.mockResolvedValue({
-    ...trip,
-    totalCostInr: null,
-    roleEconomics: null,
-    economicsAvailability: {
-      status: 'UNAVAILABLE',
-      reason: 'Cost calculation unavailable: more than one matching trip record was found.',
-    },
-  });
-  open();
-  const card = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  expect(
-    within(card).getByText(
-      'Cost calculation unavailable: more than one matching trip record was found.',
-    ),
-  ).toBeInTheDocument();
-});
-
-it('spec 4: the cost card never adds another trip’s tolls to this trip', async () => {
-  getUserRole.mockReturnValue('OWNER');
-  AutoTripService.get.mockImplementation(async (id) =>
-    id === 'trip-2' ? { ...trip, _id: 'trip-2', totalCostInr: 1000 } : trip,
-  );
-  AutoTripService.tolls.mockImplementation(async (id) => {
-    if (id === 'trip-2') {
-      // The new trip's tolls take their time; the old trip's must not stand
-      // in for them.
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    return {
-      tripId: id,
-      status: 'OK',
-      passes: [],
-      total: { inr: id === 'trip-1' ? 500 : 200, priced: 1, unknown: 0, complete: true },
-    };
-  });
-  openWithSwitch();
-  const first = (await screen.findByRole('heading', { name: 'Trip cost' })).closest('.atx-card');
-  await waitFor(() =>
-    expect(within(first).getByText('₹3,837 + ₹500 = ₹4,337')).toBeInTheDocument(),
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'other trip' }));
-  // The new trip's card never shows the old trip's tolls.
-  await waitFor(() =>
-    expect(screen.getByRole('heading', { name: 'Trip cost' })).toBeInTheDocument(),
-  );
-  const second = screen.getByRole('heading', { name: 'Trip cost' }).closest('.atx-card');
-  expect(within(second).queryByText('₹500')).not.toBeInTheDocument();
-  expect(within(second).getByText('₹1,000')).toBeInTheDocument();
-  // Once the new trip's own tolls arrive, they are the ones on the card.
-  await waitFor(
-    () => expect(within(second).getByText('₹1,000 + ₹200 = ₹1,200')).toBeInTheDocument(),
-    { timeout: 3000 },
-  );
+  const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
+  expect(header).toBeTruthy();
+  expect(within(header).getByText('Guddu Chaudhary')).toBeInTheDocument();
+  expect(screen.queryByRole('tablist', { name: 'Trip sections' })).not.toBeInTheDocument();
+  expect(header.querySelector('.tdx-kpis')).toBeNull();
 });

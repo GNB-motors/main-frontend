@@ -25,6 +25,11 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 - **Flag off** → `404` (the page shows "not switched on"). Wrong role → `403`.
 - Dates are ISO strings. Ids are strings.
 - `TagRef` = `{ tagId, path, label? }`. `path` looks like `COST/TOLL/FASTAG`.
+- A list filter that takes several values sends them comma-separated
+  (`status=UNMATCHED,SUGGESTED`).
+- Any row that points at a trip carries the trip's `_id` as `tripId` as well as
+  its key: the trip page route is `/auto-trips/:id` (by `_id`). Without it the
+  cell says the trip cannot be opened from here.
 
 ## Shapes
 
@@ -99,7 +104,7 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 | 11  | `GET /loads?unlinked=1`                 | `vehicleId?`, `from?`, `to?`, `limit`, `cursor`                                                                     | `{ items: [Load], nextCursor }` (with `candidates`)                                                                                                                                         |
 | 12  | `GET /rate-cards`                       | `partyId?`, `status?`, `limit`, `cursor`                                                                            | `{ items: [{ _id, partyId, party: { name }, routeId, route: { name }, material, materialTag, rate, unit, billOn, effectiveFrom, effectiveTo, status }], nextCursor }`                       |
 | 13  | `POST /rate-cards`                      | `{ partyId, routeId?, material?, materialTag?, rate, unit, billOn?, effectiveFrom }`                                | `{ rateCard }`                                                                                                                                                                              |
-| 14  | `GET /rate-cards/resolve`               | `partyId`, `material?`, `routeId?`, `on?`                                                                           | `{ found, rate, unit, billOn, rateCardId, matchedOn: 'PARTY_MATERIAL_ROUTE'\|'PARTY_MATERIAL'\|'PARTY', effectiveFrom }` or `{ found: false, reason }`                                      |
+| 14  | `GET /rate-cards/resolve`               | `partyId`, `material?` (text), `materialTag?` (MATERIAL tag path), `routeId?`, `on?`                                | `{ found, rate, unit, billOn, rateCardId, matchedOn: 'PARTY_MATERIAL_ROUTE'\|'PARTY_MATERIAL'\|'PARTY', effectiveFrom }` or `{ found: false, reason }`                                      |
 | 15  | `GET /gst/ewbs`                         | `status?`, `branchId?`, `gstin?`, `q?`, `limit`, `cursor`                                                           | `{ items: [Ewb], nextCursor }`                                                                                                                                                              |
 | 16  | `POST /gst/ewbs/:id/attach`             | `{ tripKey }` or `{ loadId }`                                                                                       | `{ ewb, load }`                                                                                                                                                                             |
 | 17  | `POST /gst/ewbs/:id/ignore`             | `{ reason? }`                                                                                                       | `{ ewb }`                                                                                                                                                                                   |
@@ -135,6 +140,18 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 | 47  | `DELETE /trips/:tripKey/costs/:costId`  | —                                                                                                                   | `{ deleted: true, costId }`                                                                                                                                                                 |
 | 48  | `GET /gst/branches`                     | —                                                                                                                   | `{ branches: [GstBranch] }`                                                                                                                                                                 |
 | 49  | `POST /gst/branches/:id/sync`           | —                                                                                                                   | `{ pulled, new, matched }`                                                                                                                                                                  |
+
+**Optional fields the pages use when present** (each reads `—` with a reason when absent)
+
+- `[35]` each cost also carries `autoTripId`, so its trip link opens the trip directly.
+- `[36]` the summary may add `refunds: { total: Measured, count }` and
+  `withoutTrip: { count, total: Measured }` for the Refunds and "Costs with no trip" cards.
+- `[12]` rate cards read `party.name` and `route.name`; a populated `partyId` / `routeId` also works.
+- `[24]` and `[11]` rows carry `tripId` (see Conventions).
+- `[25]` a truck with no compliance record yet answers `{ compliance: { registrations: [], rev: 0 } }`,
+  not 404 (a 404 reads as "not switched on").
+- `[38]` the vehicle page's Downtime tab finds the truck's open episode in the first
+  history page (`?vehicleId=`), so an open episode must be in that list (newest first).
 
 **Existing endpoints the pages also read**
 

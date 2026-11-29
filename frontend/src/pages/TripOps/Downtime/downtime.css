@@ -1,0 +1,152 @@
+/*
+ * Vehicle Downtime (prefix `dtx-`), on the tops- kit and the gnb-ui-design
+ * skill. Only what the kit does not already give.
+ */
+
+.dtx-truck {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dtx-truck:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.dtx-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.dtx-cell-stack small {
+  font-size: 11px;
+  color: var(--ui-ink-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtx-estimated {
+  text-decoration: underline dashed var(--ui-brand);
+  text-underline-offset: 4px;
+}
+.dtx-unknown {
+  color: var(--ui-ink-5);
+}
+
+/* Drawer */
+.dtx-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 20px 28px;
+  overflow-y: auto;
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+}
+.dtx-drawer-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dtx-drawer-head h2 {
+  margin: 0;
+  font: 500 22px/28px var(--ui-font-figure);
+}
+.dtx-drawer-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}
+.dtx-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+/* Stage timeline: what happened, in order; stages may be skipped or repeat. */
+.dtx-stages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.dtx-stages li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.dtx-stages li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-line-strong);
+  transform: translateY(-1px);
+}
+.dtx-stages li.is-current::before {
+  background: var(--ui-brand);
+}
+.dtx-stages li span:nth-child(2) small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ui-ink-5);
+}
+.dtx-stages time {
+  font: 11px var(--ui-font-mono);
+  color: var(--ui-ink-5);
+  white-space: nowrap;
+}
+
+.dtx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.dtx-chip-remove {
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+.dtx-chip-remove:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.dtx-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ui-line);
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.dtx-pager > span:last-child {
+  display: flex;
+  gap: 14px;
+}
+.dtx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+  padding: 0 20px 14px;
+}
+.dtx-filters .tops-field {
+  min-width: 180px;
+}
+.dtx-dialog-body {
+  padding: 18px 24px 22px;
+  font-family: var(--ui-font);
+}

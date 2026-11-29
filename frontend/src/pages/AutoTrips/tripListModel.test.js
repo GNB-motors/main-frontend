@@ -5,6 +5,7 @@ import {
   deliveredTripCount,
   destinationOf,
   median,
+  loadsCells,
   minutesOnRoad,
   needReasons,
   placeQueue,
@@ -230,4 +231,45 @@ describe('destinationOf for a multi-drop loaded run', () => {
       destinationOf({ status: 'COMPLETE', drop: { name: 'PATNA' }, extraDrops: [{ name: null }] }),
     ).toMatchObject({ state: 'unnamed' });
   });
+});
+
+it('load columns: no summary or no loads reads — with the reason, never 0', () => {
+  const none = loadsCells({ _id: 't1' });
+  expect(none.tonnes.text).toBe('—');
+  expect(none.freight.text).toBe('—');
+  expect(none.margin.why).toMatch(/No loads recorded/);
+  expect(loadsCells({ loads: { count: 0, tonnes: 0 } }).tonnes.text).toBe('—');
+});
+
+it('load columns: tonnes, papers and an estimated margin read as measured', () => {
+  const cells = loadsCells({
+    loads: {
+      count: 2,
+      tonnes: 48.25,
+      freight: { value: 60000, basis: 'ACTUAL' },
+      missingDocs: 1,
+      margin: { value: 12000, basis: 'ESTIMATED', source: 'fuel from km ÷ km/L' },
+    },
+  });
+  expect(cells.tonnes.text).toBe('48.3 t');
+  expect(cells.tonnes.note).toBe('2 loads');
+  expect(cells.freight.text).toBe('₹60,000');
+  expect(cells.freight.estimated).toBe(false);
+  expect(cells.missingDocs).toMatchObject({ text: '1 missing', tone: 'warn' });
+  expect(cells.margin.estimated).toBe(true);
+  expect(cells.margin.note).toBe('Estimated');
+});
+
+it('load columns: an unknown margin names what is missing and no papers missing reads None', () => {
+  const cells = loadsCells({
+    loads: {
+      count: 1,
+      tonnes: null,
+      missingDocs: 0,
+      margin: { value: null, basis: 'UNKNOWN', missing: ['revenue'] },
+    },
+  });
+  expect(cells.margin).toMatchObject({ text: '—', unknown: true, why: 'Missing: revenue' });
+  expect(cells.missingDocs).toMatchObject({ text: 'None', tone: 'ok' });
+  expect(cells.tonnes.why).toMatch(/Tonnes not recorded/);
 });

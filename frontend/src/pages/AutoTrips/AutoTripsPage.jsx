@@ -366,8 +366,13 @@ export default function AutoTripsPage() {
   const showSap = canEditSap(getUserRole()) && isEnabled('sapV2');
   // Destinations we know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
+  // Load columns (Trip Operations): tonnes, freight and papers with tripLoads;
+  // margin also needs the costs side.
+  const showLoads = isEnabled('tripLoads');
   const { columns, hidden } = tripColumns({
     showSap,
+    showLoads,
+    showMargin: showLoads && isEnabled('tripCosts'),
     refetch,
     searchParams,
     knownEtas,

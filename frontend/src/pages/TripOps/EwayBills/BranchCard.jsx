@@ -1,0 +1,108 @@
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { useMutation } from '../../../hooks/useMutation';
+import TripOpsService from '../../../services/TripOpsService';
+import OpsCard from '../shared/OpsCard';
+import OpsPill from '../shared/OpsPill';
+import OpsRows from '../shared/OpsRows';
+import { ago, dayTime } from '../shared/opsFormat';
+import { opsErrorMessage } from '../shared/opsErrors';
+import { nextStep, setupState, syncState } from './gstStatus';
+
+const SETTINGS_LINK = '/settings?section=locations';
+
+/**
+ * One branch GST registration (decisions A1, D1): its GSTIN, whether it is set
+ * up, how its last pull went, and "Sync now" [49]. The card head toggles the
+ * bill list to this branch's GSTIN.
+ */
+export default function BranchCard({ branch, selected, onSelect, onSynced }) {
+  const sync = useMutation((payload, opts) => TripOpsService.syncGstBranch(payload, opts));
+  const setup = setupState(branch.setup);
+  const pull = syncState(branch.sync);
+  const step = nextStep(branch);
+
+  const runSync = async () => {
+    try {
+      const res = await sync.mutate({ id: branch._id });
+      const pulled = res?.pulled;
+      toast.success(
+        pulled == null
+          ? `Pulled e-way bills for ${branch.name}`
+          : `${branch.name}: ${pulled} bills pulled, ${res?.new ?? 0} new`,
+      );
+      onSynced?.();
+    } catch (error) {
+      toast.error(opsErrorMessage(error));
+    }
+  };
+
+  return (
+    <OpsCard
+      title={branch.name || 'Unnamed branch'}
+      className={selected ? 'ewb-card--selected' : ''}
+      actions={
+        <button
+          type="button"
+          className="tops-link"
+          aria-pressed={selected}
+          onClick={() => onSelect(selected ? null : branch._id)}
+        >
+          {selected ? 'Show all branches' : 'Only this branch →'}
+        </button>
+      }
+    >
+      <span className={`ewb-branch-gstin${branch.gstin ? '' : ' is-missing'}`}>
+        {branch.gstin || 'No GSTIN on record'}
+      </span>
+      <div className="ewb-branch-pills">
+        <OpsPill tone={setup.tone} small>
+          {setup.text}
+        </OpsPill>
+        <OpsPill tone={pull.tone} small>
+          {pull.text}
+        </OpsPill>
+      </div>
+      <OpsRows
+        rows={[
+          {
+            label: 'Last good pull',
+            value: branch.sync?.lastOkAt ? ago(branch.sync.lastOkAt) : null,
+            missing: 'Never',
+          },
+          {
+            label: 'Last try',
+            value: branch.sync?.lastAttemptAt ? dayTime(branch.sync.lastAttemptAt) : null,
+            missing: 'Never',
+          },
+          {
+            label: 'Bills in last pull',
+            value:
+              branch.sync?.lastPulled != null
+                ? `${branch.sync.lastPulled} (${branch.sync.lastNew ?? '—'} new)`
+                : null,
+          },
+        ]}
+      />
+      {branch.sync?.lastError ? <p className="ewb-branch-error">{branch.sync.lastError}</p> : null}
+      {step ? <p className="ewb-branch-step">{step}</p> : null}
+      <div className="ewb-branch-foot">
+        {branch.canSync ? (
+          <button
+            type="button"
+            className="tops-btn tops-btn--tinted tops-btn--sm"
+            disabled={sync.loading}
+            onClick={runSync}
+          >
+            {sync.loading ? 'Pulling…' : 'Sync now'}
+          </button>
+        ) : null}
+        {step ? (
+          <Link className="tops-btn tops-btn--sm" to={SETTINGS_LINK}>
+            Open GST settings
+          </Link>
+        ) : null}
+      </div>
+    </OpsCard>
+  );
+}
