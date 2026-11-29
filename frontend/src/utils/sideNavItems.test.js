@@ -28,7 +28,7 @@ describe('side nav hints', () => {
 
   it('orders the requested Fleet items with trips and alerts first', () => {
     const requested = [
-      'Trip',
+      'Trip Operations',
       'Alert Inbox',
       'Intelligence',
       'Fuel Management',
@@ -38,7 +38,20 @@ describe('side nav hints', () => {
     ];
     const order = fleetItems.map((item) => item.label);
     expect(order.filter((label) => requested.includes(label))).toEqual(requested);
-    expect(order.indexOf('Track')).toBeLessThan(order.indexOf('Trip'));
+    expect(order.indexOf('Track')).toBeLessThan(order.indexOf('Trip Operations'));
+  });
+
+  it('groups trips, e-way bills, downtime, costs and setup under Trip Operations', () => {
+    const group = fleetItems.find((item) => item.label === 'Trip Operations');
+    expect(group.type).toBe('group');
+    expect(group.children.map((c) => [c.label, c.to, c.key || c.anyKey || null])).toEqual([
+      ['Trips', '/auto-trips', null],
+      ['E-way Bills', '/trip-ops/eway-bills', ['gstIntegration', 'tripLoads']],
+      ['Vehicle Downtime', '/trip-ops/downtime', 'vehicleDowntime'],
+      ['Costs', '/trip-ops/costs', 'tripCosts'],
+      ['Setup', '/trip-ops/setup', ['tripLoads', 'tripCosts', 'vehicleDowntime']],
+    ]);
+    expect(group.matchRoutes).toEqual(expect.arrayContaining(['/auto-trips', '/trip-ops']));
   });
 
   it('takes Place Hub out of the sidebar but keeps the route', () => {

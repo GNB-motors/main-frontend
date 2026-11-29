@@ -10,7 +10,9 @@ import EmptyState from '../cluster/EmptyState';
  */
 export default function FeatureGate({ flag, name, children }) {
   const { isEnabled, ready } = useFeatureFlags();
-  if (!ready || isEnabled(flag)) return children;
+  // An array opens the page when ANY of its flags is on (a page shared by features).
+  const on = Array.isArray(flag) ? flag.some((key) => isEnabled(key)) : isEnabled(flag);
+  if (!ready || on) return children;
   return (
     <EmptyState
       className="min-h-[60vh]"

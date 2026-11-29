@@ -49,6 +49,13 @@ const RouteHubPage = lazy(() => import('../../pages/RouteHub/RouteHubPage.jsx'))
 const AutoTripsPage = lazy(() => import('../../pages/AutoTrips/AutoTripsPage.jsx'));
 const TripPlansPage = lazy(() => import('../../pages/AutoTrips/TripPlansPage.jsx'));
 const AutoTripDetailPage = lazy(() => import('../../pages/AutoTrips/AutoTripDetailPage.jsx'));
+// Trip Operations (handoff 2026-11-29 §2): the Fleet › Trip Operations pages.
+const EwayBillsPage = lazy(() => import('../../pages/TripOps/EwayBills/EwayBillsPage.jsx'));
+const VehicleDowntimePage = lazy(
+  () => import('../../pages/TripOps/Downtime/VehicleDowntimePage.jsx'),
+);
+const TripCostsPage = lazy(() => import('../../pages/TripOps/Costs/TripCostsPage.jsx'));
+const TripOpsSetupPage = lazy(() => import('../../pages/TripOps/Setup/TripOpsSetupPage.jsx'));
 const ExcursionsPage = lazy(() => import('../../pages/AutoTrips/ExcursionsPage.jsx'));
 const ExcursionDetailPage = lazy(() => import('../../pages/AutoTrips/ExcursionDetailPage.jsx'));
 const PlaceHubPage = lazy(() => import('../../pages/PlaceHub/PlaceHubPage.jsx'));
@@ -161,6 +168,41 @@ const dashboardRoutes = (
       element={
         <FeatureGate flag="tolls" name="Tolls">
           <TollsPage />
+        </FeatureGate>
+      }
+    />
+    <Route
+      path="/trip-ops/eway-bills"
+      element={
+        <FeatureGate flag={['gstIntegration', 'tripLoads']} name="E-way Bills">
+          <EwayBillsPage />
+        </FeatureGate>
+      }
+    />
+    <Route
+      path="/trip-ops/downtime"
+      element={
+        <FeatureGate flag="vehicleDowntime" name="Vehicle Downtime">
+          <VehicleDowntimePage />
+        </FeatureGate>
+      }
+    />
+    <Route
+      path="/trip-ops/costs"
+      element={
+        <FeatureGate flag="tripCosts" name="Costs">
+          <TripCostsPage />
+        </FeatureGate>
+      }
+    />
+    <Route
+      path="/trip-ops/setup"
+      element={
+        <FeatureGate
+          flag={['tripLoads', 'tripCosts', 'vehicleDowntime']}
+          name="Trip Operations setup"
+        >
+          <TripOpsSetupPage />
         </FeatureGate>
       }
     />

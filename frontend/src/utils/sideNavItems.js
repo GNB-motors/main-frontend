@@ -234,14 +234,50 @@ export const SIDE_NAV_ITEMS = [
     icon: Radar,
     hint: 'Live map of every truck, with places, landmarks and each truck’s history.',
   },
+  // Trip Operations (handoff 2026-11-29, decision A5): trips and their paperwork,
+  // trucks that are down, costs and setup — the Fleet side of operations,
+  // distinct from the ERP Operations group. Replaces the single "Trip" link.
+  // Loads, parties, gate, documents and a trip's own P&L live inside Trip
+  // details (A6); tags get no sidebar item (A10), they are managed under Setup.
   {
-    type: 'link',
-    key: null,
+    type: 'group',
+    groupId: 'tripOperations',
     access: 'fleet',
-    to: '/auto-trips',
-    label: 'Trip',
+    label: 'Trip Operations',
     icon: Navigation,
-    hint: 'Every trip: loaded runs, empty runs, plant-to-plant runs, and history.',
+    hint: 'Trips with their loads and papers, e-way bills, trucks that are down, and trip costs.',
+    children: [
+      {
+        to: '/auto-trips',
+        label: 'Trips',
+        hint: 'Every trip: loaded runs, empty runs, plant-to-plant runs, and history.',
+      },
+      {
+        to: '/trip-ops/eway-bills',
+        label: 'E-way Bills',
+        anyKey: ['gstIntegration', 'tripLoads'],
+        hint: 'E-way bills received for your branches, loads with no trip, and transit passes.',
+      },
+      {
+        to: '/trip-ops/downtime',
+        label: 'Vehicle Downtime',
+        key: 'vehicleDowntime',
+        hint: 'Which trucks are down, why, where, and for how long.',
+      },
+      {
+        to: '/trip-ops/costs',
+        label: 'Costs',
+        key: 'tripCosts',
+        hint: 'Spend by trip, truck, cost head and month.',
+      },
+      {
+        to: '/trip-ops/setup',
+        label: 'Setup',
+        anyKey: ['tripLoads', 'tripCosts', 'vehicleDowntime'],
+        hint: 'Rate cards, document packs and the tags your forms use.',
+      },
+    ],
+    matchRoutes: ['/auto-trips', '/trip-ops'],
   },
   {
     type: 'link',
