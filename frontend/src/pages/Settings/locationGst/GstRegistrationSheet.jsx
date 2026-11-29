@@ -121,12 +121,14 @@ export default function GstRegistrationSheet({
     <Sheet open onOpenChange={(open) => !open && !save.loading && onClose()}>
       <SheetContent className="w-full !max-w-[min(560px,96vw)] gap-0 p-0">
         <form className="lgst-sheet" onSubmit={submit}>
-          <SheetHeader className="lgst-sheet-head">
-            <SheetTitle>
+          <SheetHeader className="flex-col items-start justify-start gap-1.5 px-6 pb-3.5 pt-[18px]">
+            <SheetTitle className="text-[16px] leading-snug">
               {TITLES[mode]}
               {registration ? <span className="lgst-gstin"> · {registration.gstin}</span> : null}
             </SheetTitle>
-            <SheetDescription>{DESCRIPTIONS[mode]}</SheetDescription>
+            <SheetDescription className="text-[13px] leading-normal text-[var(--ui-ink-3)]">
+              {DESCRIPTIONS[mode]}
+            </SheetDescription>
           </SheetHeader>
           <div className="lgst-sheet-body">
             {mode === 'assign' ? (
