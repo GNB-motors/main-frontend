@@ -14,6 +14,7 @@ import {
 import { tripDetailHref } from './tripWorkspace';
 import { allUnknown, loadedMin, minutesOnRoad } from './tripListModel';
 import { DriverCell, RouteCell, TimeCell } from './TripCells';
+import { fuelDropsCellText } from './tripFuelIncidents';
 
 const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now);
 
@@ -113,6 +114,27 @@ export default function tripColumns({
           ) : null}
         </span>
       ),
+    },
+    {
+      key: 'fuelDrops',
+      width: '104px',
+      label: 'Fuel drops',
+      align: 'right',
+      render: (r) => {
+        const text = fuelDropsCellText(r.fuelIncidentSummary);
+        return (
+          <span
+            className={`atx-num${text === '—' ? '' : ' atx-fuel-drops-cell'}`}
+            title={
+              text === '—'
+                ? 'No fuel drop from Fuel checks on this trip'
+                : 'Fuel drops from Fuel checks · open the trip to see each one'
+            }
+          >
+            {text}
+          </span>
+        );
+      },
     },
     {
       key: 'kmPerL',

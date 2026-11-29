@@ -27,6 +27,7 @@ export const drainMapSchema = z
                   startAt: str,
                   endAt: str,
                   litres: num,
+                  trip: z.object({ id: str }).passthrough().nullish(),
                 })
                 .passthrough(),
             )
