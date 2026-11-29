@@ -3,16 +3,13 @@ import { formatDuration, formatNumber } from '@/utils/redesign/format';
 import InfoTip from '@/components/redesign/InfoTip';
 import IntelligenceKpi from './IntelligenceKpi';
 import IntelligenceService from './IntelligenceService';
-import { ISSUE_GROUPS, groupIssuesByKind } from './intelligenceModel';
+import {
+  ISSUE_GROUPS,
+  groupIssuesByKind,
+  issueSubjects,
+  selectIssueRows,
+} from './intelligenceModel';
 import { truncatedNoteFor } from './truncatedLists';
-
-const sameReg = (a, b) =>
-  String(a ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase() ===
-  String(b ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase();
 
 /** "8 trucks with no data" — the biggest reasons behind a count, in words. */
 function reasonLine(items, max = 2) {
@@ -24,7 +21,7 @@ function reasonLine(items, max = 2) {
 function groupLine(items, max = 2) {
   return ISSUE_GROUPS.map((group) => ({
     label: group.label,
-    count: items.filter((issue) => group.kinds.includes(issue?.kind)).length,
+    count: issueSubjects(items.filter((issue) => group.kinds.includes(issue?.kind))).size,
   }))
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count)
@@ -63,6 +60,7 @@ export default function IntelligenceOverview({
   from,
   to,
   vehicle = '',
+  kind = '',
   onOpenTab,
   compact = false,
   breadcrumb = [],
@@ -70,9 +68,7 @@ export default function IntelligenceOverview({
   const overspeed = useInstanceSummary('overspeed', { from, to, vehicle });
   const detours = useInstanceSummary('detour', { from, to, vehicle });
 
-  const issueItems = (issues?.items ?? []).filter(
-    (issue) => !vehicle || sameReg(issue?.registrationNumber, vehicle),
-  );
+  const issueItems = selectIssueRows(issues?.items ?? [], { vehicle, kind });
   const issuesKnown = Boolean(issues && !issues.held);
   const act = issueItems.filter((issue) => issue?.severity === 'act');
   const watch = issueItems.filter((issue) => issue?.severity === 'watch');
@@ -114,15 +110,15 @@ export default function IntelligenceOverview({
     {
       key: 'needs',
       label: 'Needs you',
-      value: issuesKnown ? formatNumber(act.length) : null,
+      value: issuesKnown ? formatNumber(issueSubjects(act).size) : null,
       tone: issuesKnown ? (act.length ? 'act' : 'good') : 'info',
       context: issuesKnown
-        ? act.length
+        ? issueSubjects(act).size
           ? reasonLine(act)
           : 'Nothing needs you right now'
         : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `Needs you: ${act.length} open issues. Open the issues`,
+      openLabel: `Needs you: ${issueSubjects(act).size} affected subjects. Open the issues`,
     },
     {
       key: 'reporting',
@@ -140,11 +136,11 @@ export default function IntelligenceOverview({
     {
       key: 'watch',
       label: 'To watch',
-      value: issuesKnown ? formatNumber(watch.length) : null,
+      value: issuesKnown ? formatNumber(issueSubjects(watch).size) : null,
       tone: issuesKnown && watch.length ? 'watch' : 'info',
       context: issuesKnown ? (watch.length ? groupLine(watch) : 'Nothing to watch') : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `To watch: ${watch.length} open issues. Open the issues`,
+      openLabel: `To watch: ${issueSubjects(watch).size} affected subjects. Open the issues`,
     },
     {
       key: 'overspeed',

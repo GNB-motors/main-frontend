@@ -148,6 +148,38 @@ describe('IssuesTab', () => {
     expect(screen.getByText('Last checked')).toBeInTheDocument();
   });
 
+  it('collapses repeated daily snapshots before counts and keeps different kinds separate', async () => {
+    const snapshot = (id, kind, date) => ({
+      id,
+      kind,
+      severity: 'act',
+      registrationNumber: 'WB11A1234',
+      title: `${kind} finding`,
+      detail: 'Review the latest recorded finding.',
+      firstSeenAt: `${date}T08:00:00Z`,
+      lastSeenAt: `${date}T08:00:00Z`,
+      occurrences: 1,
+      evidence: [],
+    });
+    IntelligenceService.getIssues.mockResolvedValue({
+      items: [
+        snapshot('old', 'NO_DATA', '2026-11-01'),
+        snapshot('new', 'NO_DATA', '2026-11-02'),
+        snapshot('gps', 'GPS_FROZEN', '2026-11-02'),
+      ],
+      total: 3,
+    });
+    render(
+      <MemoryRouter>
+        <IssuesTab from="2026-10-27" to="2026-11-02" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('button', { name: 'Needs you 1' })).toBeInTheDocument();
+    expect(screen.getAllByText('1 truck')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /WB11A1234: show details/ })).toHaveLength(2);
+  });
+
   it('opens a row to its own detail and evidence', async () => {
     IntelligenceService.getIssues.mockResolvedValue({
       ...issues,

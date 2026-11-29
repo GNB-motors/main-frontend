@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Suspense } from 'react';
 
 vi.mock('../../pages/Approvals/ApprovalsPage.jsx', () => ({
@@ -9,18 +9,48 @@ vi.mock('../../pages/Approvals/ApprovalsPage.jsx', () => ({
 vi.mock('../../pages/Superadmin/components/ReceiptApprovalDetailPage.jsx', () => ({
   default: () => <div>Receipt approval detail</div>,
 }));
+vi.mock('../../pages/Mileage/MileagePage.jsx', () => ({
+  default: () => <div>Mileage target</div>,
+}));
+vi.mock('../../pages/KhataLedger/KhataLedgerPage.jsx', () => ({
+  default: () => <div>Assignments ledger target</div>,
+}));
+vi.mock('../../pages/Trip/TripDetailPage.jsx', () => ({
+  default: () => <div>Legacy trip detail target</div>,
+}));
+vi.mock('../../pages/Drivers/DriverProfilePage.jsx', () => ({
+  default: () => <div>Employee profile target</div>,
+}));
+vi.mock('../../pages/TripOps/EwayBills/EwayBillsPage.jsx', () => ({
+  default: () => <div>E-way Bills page</div>,
+}));
+vi.mock('../../pages/TripOps/Downtime/VehicleDowntimePage.jsx', () => ({
+  default: () => <div>Downtime page</div>,
+}));
+vi.mock('../../pages/TripOps/Costs/TripCostsPage.jsx', () => ({
+  default: () => <div>Trip costs page</div>,
+}));
+vi.mock('../../pages/TripOps/Setup/TripOpsSetupPage.jsx', () => ({
+  default: () => <div>Trip setup page</div>,
+}));
 
 import dashboardRoutes from './dashboardRoutes';
 
 const renderAt = (path) =>
   render(
     <MemoryRouter initialEntries={[path]}>
+      <CurrentLocation />
       {/* The shell's own loader — the route's inner fallback must win. */}
       <Suspense fallback={<div>outer shell</div>}>
         <Routes>{dashboardRoutes}</Routes>
       </Suspense>
     </MemoryRouter>,
   );
+
+function CurrentLocation() {
+  const { pathname, search, hash } = useLocation();
+  return <output aria-label="current route">{pathname + search + hash}</output>;
+}
 
 describe('dashboard routes', () => {
   // U09 — the approval routes used `fallback={null}`, so the content area went
@@ -34,5 +64,47 @@ describe('dashboard routes', () => {
     // The real page replaces the placeholder once the chunk is in.
     await screen.findByText('Approvals page');
     expect(screen.queryByTestId('route-fallback')).not.toBeInTheDocument();
+  });
+
+  it('redirects legacy fuel and assignment links to their actual pages with filters intact', async () => {
+    renderAt('/fuel-ledger?vehicle=WB11A1234&from=2026-11-01#fills');
+    expect(await screen.findByText('Mileage target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/mileage?vehicle=WB11A1234&from=2026-11-01&tab=live#fills',
+    );
+
+    cleanup();
+    renderAt('/vehicle-assignments?vehicleId=v1#current');
+    expect(await screen.findByText('Assignments ledger target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/khata-ledger?vehicleId=v1&tab=assignments#current',
+    );
+  });
+
+  it('redirects the old singular trip URL to its detail route without dropping context', async () => {
+    renderAt('/trip/t%201?source=legacy#summary');
+    expect(await screen.findByText('Legacy trip detail target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/trip-management/trip/t%201?source=legacy#summary',
+    );
+  });
+
+  it('opens an employee profile as a route distinct from the add/edit form', async () => {
+    renderAt('/drivers/employee-42');
+    expect(await screen.findByText('Employee profile target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent('/drivers/employee-42');
+  });
+
+  it.each([
+    ['/trip-ops/eway-bills', 'E-way Bills page'],
+    ['/trip-ops/downtime', 'Downtime page'],
+    ['/trip-ops/costs', 'Trip costs page'],
+    ['/trip-ops/setup', 'Trip setup page'],
+  ])('opens Trip Operations child route %s directly', async (path, pageName) => {
+    renderAt(`${path}?from=deep-link#panel`);
+    expect(await screen.findByText(pageName)).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      `${path}?from=deep-link#panel`,
+    );
   });
 });

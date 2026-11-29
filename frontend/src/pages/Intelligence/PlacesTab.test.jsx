@@ -76,7 +76,7 @@ describe('PlacesTab', () => {
     ).toHaveAttribute('href', '/auto-trips/trip-88213');
     expect(screen.getByRole('link', { name: /See all/ })).toHaveAttribute(
       'href',
-      '/auto-trips?tab=questions',
+      '/auto-trips?tab=questions&range=custom&from=2026-10-27&to=2026-11-02',
     );
   });
 

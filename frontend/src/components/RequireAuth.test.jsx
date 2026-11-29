@@ -1,20 +1,38 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import RequireAuth from './RequireAuth';
 import { setSession, clearSession } from '../utils/session';
 
 const jwtExpiringAt = (exp) => `header.${btoa(JSON.stringify({ exp }))}.signature`;
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-function renderProtected() {
+function LoginDestination() {
+  const location = useLocation();
+  return (
+    <>
+      <p>login page</p>
+      <output aria-label="login return">{location.state?.returnTo || ''}</output>
+    </>
+  );
+}
+
+function renderProtected(initialEntry = '/profile') {
   render(
-    <MemoryRouter initialEntries={['/profile']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/login" element={<p>login page</p>} />
+        <Route path="/login" element={<LoginDestination />} />
         <Route
-          path="/profile"
+          path="/trip-ops/*"
+          element={
+            <RequireAuth>
+              <p>dashboard shell</p>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="*"
           element={
             <RequireAuth>
               <p>dashboard shell</p>
@@ -35,6 +53,14 @@ describe('RequireAuth', () => {
     renderProtected();
     expect(screen.getByText('login page')).toBeInTheDocument();
     expect(screen.queryByText('dashboard shell')).not.toBeInTheDocument();
+  });
+
+  it('keeps the intended path, query and hash for the login redirect', () => {
+    renderProtected('/trip-ops/eway-bills?branch=west#pending');
+    expect(screen.getByText('login page')).toBeInTheDocument();
+    expect(screen.getByLabelText('login return')).toHaveTextContent(
+      '/trip-ops/eway-bills?branch=west#pending',
+    );
   });
 
   it('treats an expired token as signed out', () => {

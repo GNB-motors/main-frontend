@@ -36,6 +36,14 @@ describe('the Intelligence tabs', () => {
     });
   });
 
+  it('gives score cards and measured performance tables distinct names', () => {
+    const labels = new Map(INTELLIGENCE_TABS.map((tab) => [tab.id, tab.label]));
+    expect(labels.get('vehicles')).toBe('Truck scores');
+    expect(labels.get('drivers')).toBe('Driver scores');
+    expect(labels.get('perfVehicles')).toBe('Truck measurements');
+    expect(labels.get('perfDrivers')).toBe('Driver measurements');
+  });
+
   it('puts every tab in exactly one section or on its own page, so none is dropped', () => {
     const placed = [
       ...INTELLIGENCE_SECTIONS.flatMap((section) => section.tabs),

@@ -4,6 +4,7 @@ import RedirectWithState from './RedirectWithState';
 import PlacesRedirect from './PlacesRedirect';
 import MileageDefRedirect from './MileageDefRedirect';
 import TripsRedirect from './TripsRedirect';
+import LegacyTripRedirect from './LegacyTripRedirect';
 import LegacyReceiptRedirect from './LegacyReceiptRedirect';
 import RouteFallback from './RouteFallback';
 import FeatureGate from './FeatureGate';
@@ -17,6 +18,7 @@ const FleetEdgeAccountsPage = lazy(() => import('../../pages/Settings/FleetEdgeA
 const IalertAccountsPage = lazy(() => import('../../pages/Settings/IalertAccountsPage.jsx'));
 const IalertFleetPage = lazy(() => import('../../pages/IalertFleet/IalertFleetPage.jsx'));
 const DriversPage = lazy(() => import('../../pages/Drivers/DriversPage.jsx'));
+const DriverProfilePage = lazy(() => import('../../pages/Drivers/DriverProfilePage.jsx'));
 const AddDriverPage = lazy(() => import('../../pages/Drivers/AddDriverPage.jsx'));
 const BulkUploadDriversPage = lazy(() => import('../../pages/Drivers/BulkUploadDriversPage.jsx'));
 const BulkUploadVehiclesPage = lazy(() => import('../../pages/Profile/BulkUploadVehiclesPage.jsx'));
@@ -200,8 +202,12 @@ const dashboardRoutes = (
     {/* Fleet Intelligence Routes */}
     <Route path="/route-hub" element={<RouteHubPage />} />
     <Route path="/drivers" element={<DriversPage />} />
+    <Route path="/drivers/:id" element={<DriverProfilePage />} />
     {/* Truck ↔ driver assignment lives on each employee's page. */}
-    <Route path="/vehicle-assignments" element={<Navigate to="/drivers" replace />} />
+    <Route
+      path="/vehicle-assignments"
+      element={<RedirectWithState to="/khata-ledger?tab=assignments" />}
+    />
     <Route path="/access-control" element={<AccessControlPage />} />
     <Route path="/access-control/assigned-employees" element={<AssignedEmployeesPage />} />
     <Route path="/drivers/add" element={<AddDriverPage />} />
@@ -210,10 +216,11 @@ const dashboardRoutes = (
     <Route path="/trip-management/trip/:id" element={<TripDetailPage />} />
     {/* The old weight-slip trip form was retired with its backend; adding a trip now happens on the Trips page. */}
     <Route path="/trip/new" element={<Navigate to="/auto-trips?new=manual" replace />} />
-    <Route path="/trip/:tripId" element={<TripManagementPage />} />
+    <Route path="/trip/:tripId" element={<LegacyTripRedirect />} />
     <Route path="/trips/:id" element={<TripsRedirect />} />
     {/* Fuel Management Routes */}
     <Route path="/mileage" element={<MileagePage />} />
+    <Route path="/fuel-ledger" element={<RedirectWithState to="/mileage?tab=live" />} />
     <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     <Route path="/def-ledger/log" element={<AdBlueLogPage />} />

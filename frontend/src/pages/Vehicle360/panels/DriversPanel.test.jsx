@@ -100,3 +100,11 @@ it('discloses undated arrivals and excludes their receipt times from the event t
   ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /HarshBraking/ })).not.toBeInTheDocument();
 });
+
+it('sends assignment actions to the assignments ledger', async () => {
+  renderPanel({ vehicleId: 'vehicle-1' });
+  expect(screen.getByRole('link', { name: 'Assign driver' })).toHaveAttribute(
+    'href',
+    '/khata-ledger?tab=assignments',
+  );
+});

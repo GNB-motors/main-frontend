@@ -3,12 +3,16 @@ import { isNum, toNum } from './placeGeometry.js';
 
 export function fromHotspot(h) {
   const provenance = provenanceOf(h);
+  const reportedName = h.placeName || h.name || '';
+  const coordinateOnly = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(
+    String(reportedName).trim(),
+  );
   return {
     id: `hotspot:${h._id}`,
     sourceId: String(h._id),
     // A learned hotspot's place name ("Kharagpur Bypass, Baligerya") rather
     // than the coordinates its stored name was built from.
-    name: h.placeName || h.name || 'Fuel risk hotspot',
+    name: coordinateOnly ? 'Fuel risk hotspot' : reportedName || 'Fuel risk hotspot',
     lat: toNum(h.centerLat),
     lng: toNum(h.centerLng),
     radiusM: Number(h.radiusM) || 500,

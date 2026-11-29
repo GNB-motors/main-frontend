@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import tripColumns from './tripColumns';
 
 const rows = [{ _id: 't1', registrationNumber: 'WB1', status: 'OPEN', driver: { name: 'A' } }];
@@ -19,4 +20,19 @@ describe('trip list load columns', () => {
     expect(keys({ showLoads: true })).not.toContain('loadMargin');
     expect(keys({ showLoads: true, showMargin: true })).toContain('loadMargin');
   });
+});
+
+it('flags a suspicious short completed trip without changing its completed status', () => {
+  const trip = {
+    _id: 'short',
+    status: 'COMPLETE',
+    km: { laden: 7 },
+    durations: { ladenMin: 900 },
+  };
+  const status = tripColumns({ showSap: false, rows: [trip] }).columns.find(
+    (column) => column.key === 'status',
+  );
+  render(status.render(trip));
+  expect(screen.getByText('Short run · check')).toBeInTheDocument();
+  expect(trip.status).toBe('COMPLETE');
 });

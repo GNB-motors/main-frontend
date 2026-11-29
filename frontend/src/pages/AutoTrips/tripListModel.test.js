@@ -4,6 +4,7 @@ import {
   actualTripCount,
   deliveredTripCount,
   destinationOf,
+  isShortCompletedRun,
   median,
   loadsCells,
   minutesOnRoad,
@@ -15,6 +16,28 @@ import {
   typicalMileage,
   typicalRun,
 } from './tripListModel';
+
+describe('isShortCompletedRun', () => {
+  it('flags measured zero and a very short completed run, but not missing or partial data', () => {
+    expect(isShortCompletedRun({ status: 'COMPLETE', km: { laden: 0 } })).toBe(true);
+    expect(
+      isShortCompletedRun({ status: 'COMPLETE', km: { laden: 7 }, durations: { ladenMin: 900 } }),
+    ).toBe(true);
+    expect(isShortCompletedRun({ status: 'COMPLETE', km: {} })).toBe(false);
+    expect(
+      isShortCompletedRun({
+        status: 'COMPLETE',
+        km: { laden: 7 },
+        durations: { ladenMin: 900 },
+        kmPartial: true,
+      }),
+    ).toBe(false);
+    expect(
+      isShortCompletedRun({ status: 'COMPLETE', km: { laden: 7 }, durations: { ladenMin: 30 } }),
+    ).toBe(false);
+    expect(isShortCompletedRun({ status: 'OPEN', km: { laden: 0 } })).toBe(false);
+  });
+});
 
 it('confirmation preserves delivered counts and rejected detections never enter actual totals', () => {
   expect(deliveredTripCount({ COMPLETE: 100, CONFIRMED: 0 })).toBe(100);

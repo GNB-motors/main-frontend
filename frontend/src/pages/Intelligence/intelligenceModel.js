@@ -151,6 +151,61 @@ export function isAccountIssue(issue) {
 
 const TONE_ORDER = { act: 0, watch: 1, info: 2, good: 3 };
 
+/** Daily snapshots describe one current issue for a truck and kind. */
+export function latestVehicleIssues(items = []) {
+  const newest = new Map();
+  for (const issue of items) {
+    const reg = String(issue?.registrationNumber || '')
+      .replace(/\s/g, '')
+      .toUpperCase();
+    // Account findings can include an example truck. Keep the account row intact.
+    const account = String(issue?.accountName || '')
+      .replace(/\s/g, '')
+      .toUpperCase();
+    const key =
+      isAccountIssue(issue) && account
+        ? `${issue?.kind}:account:${account}`
+        : reg
+          ? `${issue?.kind}:truck:${reg}`
+          : issue;
+    const previous = newest.get(key);
+    const time = (row) => Date.parse(row?.lastSeenAt) || 0;
+    if (!previous || time(issue) > time(previous)) newest.set(key, issue);
+  }
+  return [...newest.values()];
+}
+
+/** Apply the page's subject and kind filters to the same canonical list. */
+export function selectIssueRows(items = [], { vehicle = '', kind = '' } = {}) {
+  const plate = (value) =>
+    String(value || '')
+      .replace(/\s/g, '')
+      .toUpperCase();
+  return latestVehicleIssues(items).filter(
+    (issue) =>
+      (!vehicle || plate(issue?.registrationNumber) === plate(vehicle)) &&
+      (!kind || issue?.kind === kind),
+  );
+}
+
+/** A truck or account is one affected subject per severity, even with snapshots. */
+export function issueSubjects(items = []) {
+  return new Set(
+    items.map(
+      (issue) =>
+        (isAccountIssue(issue) && issue?.accountName
+          ? `account:${String(issue.accountName).trim().toUpperCase()}`
+          : null) ||
+        (!isAccountIssue(issue) && issue?.registrationNumber
+          ? `truck:${String(issue.registrationNumber).replace(/\s/g, '').toUpperCase()}`
+          : null) ||
+        (issue?.accountName ? `account:${String(issue.accountName).trim().toUpperCase()}` : null) ||
+        issue?.id ||
+        issue,
+    ),
+  );
+}
+
 /**
  * The issues of the period, in the order the owner should read them:
  * an account that stopped sending data first (it takes many trucks down with
@@ -303,6 +358,9 @@ function daysIn(text) {
  * the same name are still two different things.
  */
 function issueSubjectKey(issue) {
+  if (isAccountIssue(issue) && issue?.accountName) {
+    return `account:${String(issue.accountName).replace(/\s/g, '').toUpperCase()}`;
+  }
   const reg = String(issue?.registrationNumber ?? '')
     .replace(/\s/g, '')
     .toUpperCase();
@@ -411,9 +469,7 @@ export function groupIssuesByKind(items = []) {
       sorted[0]?.severity ?? 'info',
     );
     const advices = new Set(sorted.map((issue) => issue?.advice).filter(Boolean));
-    const subjects = new Set(
-      sorted.map((issue) => issue?.registrationNumber || issue?.accountName || issue?.id),
-    );
+    const subjects = issueSubjects(sorted);
     const noun = meta.noun ?? 'truck';
     const days = sorted.map((issue) => daysIn(meta.columns?.[0]?.read?.(issue)));
     const knownDays = days.filter((d) => d !== null);
@@ -551,15 +607,16 @@ export function issuesWithFilter(items = [], filter = 'all') {
 
 /** The count each filter chip shows. */
 export function issueCounts(items = []) {
-  const counts = { all: items.length, act: 0, watch: 0, groups: {} };
+  const counts = {
+    all: items.length,
+    act: issueSubjects(items.filter((issue) => issue?.severity === 'act')).size,
+    watch: issueSubjects(items.filter((issue) => issue?.severity === 'watch')).size,
+    groups: {},
+  };
   ISSUE_GROUPS.forEach((group) => {
-    counts.groups[group.id] = 0;
-  });
-  items.forEach((issue) => {
-    if (issue?.severity === 'act') counts.act += 1;
-    if (issue?.severity === 'watch') counts.watch += 1;
-    const group = ISSUE_GROUPS.find((entry) => entry.kinds.includes(issue?.kind));
-    if (group) counts.groups[group.id] += 1;
+    counts.groups[group.id] = issueSubjects(
+      items.filter((issue) => group.kinds.includes(issue?.kind)),
+    ).size;
   });
   return counts;
 }

@@ -218,6 +218,21 @@ it('keeps the Trip cost card when the trip P&L is not available yet', async () =
   expect(await screen.findByRole('heading', { name: 'Trip cost' })).toBeInTheDocument();
 });
 
+it('retries a failed loads read independently from the trip P&L read', async () => {
+  TripOpsService.tripLoads
+    .mockRejectedValueOnce(new Error('Loads temporarily unavailable'))
+    .mockResolvedValueOnce({ trip: { key: trip.key }, loads: [load] });
+
+  open();
+  fireEvent.click(await screen.findByRole('tab', { name: /^Loads/ }));
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  fireEvent.click(retry);
+
+  expect(await screen.findByText('Cement')).toBeInTheDocument();
+  expect(TripOpsService.tripLoads).toHaveBeenCalledTimes(2);
+  expect(TripOpsService.tripPnl).toHaveBeenCalledTimes(1);
+});
+
 it('opens the Loads tab from a tile and shows the load with its rate and shortage', async () => {
   open();
   const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');

@@ -52,6 +52,7 @@ export default function AlertInboxPage() {
   const [query, setQuery] = useUrlFilter('inboxSearch');
   const [severity, setSeverity] = useUrlFilter('inboxSeverity');
   const [source, setSource] = useUrlFilter('inboxSource');
+  const [topic, setTopic] = useUrlFilter('inboxTopic', '', ['', 'fuel']);
   const [detailId, setDetailId] = React.useState(null);
   const [view, setView] = useUrlFilter('inboxView', 'ALERTS', ['ALERTS', 'INCIDENTS']);
   const [ackAllOpen, setAckAllOpen] = React.useState(false);
@@ -142,7 +143,10 @@ export default function AlertInboxPage() {
     }
   };
 
-  const all = data?.items || [];
+  const all =
+    topic === 'fuel'
+      ? filterInbox(data?.items || [], { status: 'ALL', fuelOnly: true })
+      : data?.items || [];
   const open = all.filter((item) => item.status === 'OPEN');
   const items = filterInbox(all, { status, query, severity, source });
   const detail = all.find((item) => item.id === detailId);
@@ -191,6 +195,14 @@ export default function AlertInboxPage() {
       }
     >
       <AlertPageGuide page="inbox" />
+      {topic === 'fuel' ? (
+        <div className="ai-toolbar-controls">
+          <span>Fuel reports</span>
+          <Button size="sm" variant="ghost" onClick={() => setTopic('')}>
+            Show all alert topics
+          </Button>
+        </div>
+      ) : null}
 
       {/* A vendor account that stopped sending data explains why the trucks
           went quiet, and carries the one button that fixes it (F6). */}
@@ -287,7 +299,7 @@ export default function AlertInboxPage() {
                     </option>
                   ))}
                 </SearchableSelect>
-                {ackAllOpen ? (
+                {topic === 'fuel' ? null : ackAllOpen ? (
                   <span
                     className="ai-confirm"
                     role="group"

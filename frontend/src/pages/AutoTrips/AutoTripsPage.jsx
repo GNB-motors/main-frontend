@@ -308,6 +308,13 @@ export default function AutoTripsPage() {
     { scopeKey: `questions:${periodKey}` },
   );
 
+  const retryTripList = () => {
+    refetch();
+    [deliveredSample, waitingSample, today, questions].forEach((read) => {
+      if (read.error && !read.loading) read.refetch();
+    });
+  };
+
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   // The counts to show: the list's own, or the ones the other reads carry
@@ -673,7 +680,7 @@ export default function AutoTripsPage() {
             rowKey={(r) => r._id}
             loading={loading}
             error={error}
-            onRetry={refetch}
+            onRetry={retryTripList}
             showing={items.length}
             total={total}
             pagination={pagination}

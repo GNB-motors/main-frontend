@@ -39,6 +39,16 @@ describe('flag reasons', () => {
   it('does not call a stale trip “on the road”', () => {
     expect(flagLabel('STALE_OPEN')).toBe('Open longer than usual, no drop yet');
   });
+
+  it('does not carry a stale-open explanation into a completed trip', () => {
+    const delivered = {
+      ...staleTrip,
+      status: 'COMPLETE',
+      flags: ['STALE_OPEN', 'GPS_GAP'],
+    };
+    expect(staleDetail(delivered)).toBeNull();
+    expect(flagReasons(delivered)).toEqual(['GPS went quiet on the way']);
+  });
 });
 
 describe('a flag the server has no label for', () => {

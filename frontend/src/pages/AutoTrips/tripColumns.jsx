@@ -12,7 +12,13 @@ import {
   isSuspiciousUnload,
 } from './tripSuspicion';
 import { tripDetailHref } from './tripWorkspace';
-import { allUnknown, loadedMin, loadsCells, minutesOnRoad } from './tripListModel';
+import {
+  allUnknown,
+  isShortCompletedRun,
+  loadedMin,
+  loadsCells,
+  minutesOnRoad,
+} from './tripListModel';
 import { DriverCell, RouteCell, TimeCell } from './TripCells';
 
 const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now);
@@ -227,6 +233,16 @@ export default function tripColumns({
       width: '172px',
       label: 'Status',
       render: (r) => {
+        if (isShortCompletedRun(r)) {
+          return (
+            <span
+              className="atx-chip atx-chip--watch"
+              title="The measured distance is unusually short for this completed trip."
+            >
+              Short run · check
+            </span>
+          );
+        }
         const reasons = flagReasons(r);
         if (!reasons.length) return <TripStatus status={r.status} />;
         // A suspicious unload is worth a person's attention, so the row shows a

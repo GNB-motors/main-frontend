@@ -126,10 +126,19 @@ const IntelligenceService = {
       importer: importIntelligence,
     }),
 
+  /** GET /api/intelligence/cruise-share — time weighted CAN cruise share. */
+  getCruiseShare: ({ from, to, vehicle, signal } = {}) =>
+    get('/api/intelligence/cruise-share', {
+      params: { from, to, vehicle },
+      signal,
+      schema: 'CruiseShareResponseSchema',
+      importer: importIntelligence,
+    }),
+
   /** GET /api/fleet-view/mileage — km/L and DEF for the period that was asked for. */
   getMileage: ({ from, to, vehicle, signal } = {}) =>
     get('/api/fleet-view/mileage', {
-      params: { groupBy: 'truck', from, to, vehicle },
+      params: { groupBy: 'truck', from, to, vehicle, telemetry: 'true' },
       signal,
       schema: 'MileageResponseSchema',
       importer: importMileage,

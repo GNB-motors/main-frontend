@@ -211,19 +211,21 @@ export default function AutoTripDetailPage() {
   const open = notReachedYet(trip);
   // "Heading to <place> · ~<km> km · ETA <time>" — parts the prediction lacks
   // are omitted; nothing renders without a candidate place.
-  const nextDest = open ? (whereNext?.destinations?.[0] ?? null) : null;
-  const nextLine = nextDest?.place?.name
-    ? [
-        `Heading to ${nextDest.place.name}`,
-        nextDest?.route?.km != null ? `~${Math.round(Number(nextDest.route.km))} km` : null,
-        // An ETA already in the past is a prediction from stale data, not a time to show.
-        nextDest?.eta?.at && new Date(nextDest.eta.at).getTime() > Date.now()
-          ? `ETA ${fmtDayTime(nextDest.eta.at)}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
+  const nextDest = open && !whereNext?.held ? (whereNext?.destinations?.[0] ?? null) : null;
+  const destinationName = nextDest?.place?.name?.trim();
+  const nextLine =
+    destinationName && !/^unnamed\b/i.test(destinationName)
+      ? [
+          `Heading to ${destinationName}`,
+          nextDest?.route?.km != null ? `~${Math.round(Number(nextDest.route.km))} km` : null,
+          // An ETA already in the past is a prediction from stale data, not a time to show.
+          nextDest?.eta?.at && new Date(nextDest.eta.at).getTime() > Date.now()
+            ? `ETA ${fmtDayTime(nextDest.eta.at)}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
   const hasTrack = (track?.points?.length || 0) > 1;
   const playable = (at) => hasTrack && inWindow(at, track);
   const playFrom = (at) => replayRef.current?.playFrom(at);

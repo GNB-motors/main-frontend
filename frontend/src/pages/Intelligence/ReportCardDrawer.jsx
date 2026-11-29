@@ -95,8 +95,13 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
           ) : null}
           {card.periodFrom && card.periodTo ? (
             <p className="intel-assessment-period">
-              Assessment period · {String(card.periodFrom).slice(0, 10)} →{' '}
-              {String(card.periodTo).slice(0, 10)}
+              Assessment period · {periodFrom} → {periodTo}
+            </p>
+          ) : null}
+          {card?.score != null ? (
+            <p className="intel-assessment-period">
+              {(card.strengths?.length || 0) + (card.problems?.length || 0)} recorded measures
+              support this assessment.
             </p>
           ) : null}
           {isDriver && card.assignmentCoverage ? (
@@ -111,6 +116,12 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
                   <dt>Measured days</dt>
                   <dd>{formatNumber(card.assignmentCoverage.measuredDays)}</dd>
                 </div>
+                {card.assignmentCoverage.completedTrips != null ? (
+                  <div>
+                    <dt>Recorded deliveries</dt>
+                    <dd>{formatNumber(card.assignmentCoverage.completedTrips)}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Distance</dt>
                   <dd>
@@ -198,8 +209,8 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
               <Link
                 to={intelligenceLink(
                   isDriver
-                    ? { tab: 'overspeed', driver: card?.id }
-                    : { tab: 'overspeed', vehicle: card?.id },
+                    ? { tab: 'overspeed', driver: card?.id, from: periodFrom, to: periodTo }
+                    : { tab: 'overspeed', vehicle: card?.id, from: periodFrom, to: periodTo },
                 )}
                 className="inline-flex items-center gap-1.5 rounded-[var(--rd-radius-xs)] border border-[var(--rd-line-strong)] bg-[var(--rd-card)] px-2.5 py-1 text-[13px] font-semibold text-[var(--rd-ink)] no-underline hover:bg-[var(--rd-card-2)]"
               >

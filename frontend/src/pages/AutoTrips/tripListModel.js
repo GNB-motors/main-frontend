@@ -102,6 +102,18 @@ export const loadedKm = (trip) => trip?.km?.ladenOdo ?? trip?.km?.laden ?? null;
 /** Minutes from leaving the plant to the last drop (transit time when that is all we have). */
 export const loadedMin = (trip) => trip?.durations?.ladenMin ?? trip?.durations?.transitMin ?? null;
 
+/** A completed trip with a measured zero or implausibly short, long run needs review. */
+export function isShortCompletedRun(trip) {
+  const km = loadedKm(trip);
+  const minutes = loadedMin(trip);
+  return (
+    ['COMPLETE', 'DELIVERED'].includes(trip?.status) &&
+    !trip?.kmPartial &&
+    km != null &&
+    (km === 0 || (km < 10 && minutes != null && minutes >= 360))
+  );
+}
+
 /** Minutes since a truck still on the road left the plant; null for any other trip. */
 export function minutesOnRoad(trip, now = new Date()) {
   if (trip?.status !== 'OPEN' || trip?.drop?.arrivedAt) return null;

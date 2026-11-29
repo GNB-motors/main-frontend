@@ -95,6 +95,17 @@ export const SOURCE_LABELS = Object.freeze({
   deviations: 'Route checks',
 });
 
+const FUEL_CONDITIONS = new Set([
+  'FUEL_RISK',
+  'LEVEL_DROP_PARKED',
+  'GAUGE_FAULT',
+  'FUEL_DATA_REVIEW',
+]);
+
+export function isFuelIssue(item) {
+  return FUEL_CONDITIONS.has(item?.condition);
+}
+
 // Only known internal destinations are used; API text never becomes a URL.
 export function reviewTarget(item) {
   const ticket = item.sources?.find((s) => s.source === 'supportTicket' && s.refId);
@@ -114,12 +125,13 @@ export function reviewTarget(item) {
 
 export function filterInbox(
   items,
-  { status = 'OPEN', query = '', severity = '', source = '' } = {},
+  { status = 'OPEN', query = '', severity = '', source = '', fuelOnly = false } = {},
 ) {
   const needle = query.trim().toLowerCase();
   return items.filter(
     (item) =>
-      item.status === status &&
+      (status === 'ALL' || item.status === status) &&
+      (!fuelOnly || isFuelIssue(item)) &&
       (!severity || item.severity === severity) &&
       (!source || item.sources?.some((s) => s.source === source)) &&
       (!needle ||

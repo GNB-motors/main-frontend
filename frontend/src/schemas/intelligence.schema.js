@@ -149,3 +149,22 @@ export const InstancesPayloadSchema = z
   .passthrough();
 
 export const InstancesResponseSchema = heldOr(InstancesPayloadSchema);
+
+/** Time weighted cruise-band share by truck. */
+export const CruiseShareResponseSchema = heldOr(
+  z
+    .object({
+      items: z
+        .array(
+          z
+            .object({
+              registrationNumber: z.string(),
+              drivingMinutes: z.number().nonnegative(),
+              cruisePct: z.number().min(0).max(100),
+            })
+            .passthrough(),
+        )
+        .default([]),
+    })
+    .passthrough(),
+);
