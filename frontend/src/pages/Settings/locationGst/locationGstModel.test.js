@@ -10,8 +10,19 @@ const saved = {
 };
 
 describe('locationGstModel', () => {
-  it('never reads the password back', () => {
+  it('shows the saved password the backend sends, and stays blank without it', () => {
+    expect(formFromSettings({ ...saved, ewbPassword: 'portal-pw' }).ewbPassword).toBe('portal-pw');
     expect(formFromSettings(saved).ewbPassword).toBe('');
+  });
+
+  it('does not resend the password the backend sent unless it was changed', () => {
+    const withPw = { ...saved, ewbPassword: 'portal-pw' };
+    const form = formFromSettings(withPw);
+    expect(patchFromForm(form, withPw)).toEqual({});
+    expect(patchFromForm({ ...form, ewbPassword: 'new-pw' }, withPw)).toEqual({
+      ewbPassword: 'new-pw',
+    });
+    expect(patchFromForm({ ...form, ewbPassword: '' }, withPw)).toEqual({});
   });
 
   it('sends only what changed, and the password only when typed', () => {

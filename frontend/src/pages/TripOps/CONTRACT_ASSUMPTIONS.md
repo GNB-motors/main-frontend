@@ -158,3 +158,6 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 - `GET /api/auto-trips` — each item gains `loads: { count, tonnes, freight: Measured, missingDocs, margin: Measured }` (handoff §3.1). Absent = the columns show `—`.
 - `GET /api/auto-trips/:id` — the page needs `key` to call every `/trips/:tripKey/*` route.
 - `GET` / `PATCH /api/branches/:id/gst` — the GST section on Settings › Locations.
+  The GET also returns the saved e-way bill portal password, decrypted, as
+  `ewbPassword` (and `eInvPassword`), so the form can show it behind a Show
+  button. Without it the field stays blank and blank means "keep the saved one".

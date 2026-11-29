@@ -6,12 +6,13 @@ import './locationGst.css';
 
 /**
  * GSTIN, transporter id, the e-way bill portal login and the "registered on
- * GSP" step for one branch (handoff doc §3.7, A11). The password is
- * write-only: blank keeps the saved one. What the user typed stays when the
- * server refuses the save.
+ * GSP" step for one branch (handoff doc §3.7, A11). The saved password is shown
+ * (hidden until Show is pressed) when the backend sends it; blank keeps the
+ * saved one. What the user typed stays when the server refuses the save.
  */
 export default function LocationGstForm({ settings, busy, onSubmit, onCancel, children }) {
   const [form, setForm] = useState(() => formFromSettings(settings));
+  const [showPassword, setShowPassword] = useState(false);
   const set = (field) => (event) =>
     setForm((f) => ({
       ...f,
@@ -84,19 +85,32 @@ export default function LocationGstForm({ settings, busy, onSubmit, onCancel, ch
           </div>
           <div className="tops-field">
             <label htmlFor="lgst-pass">E-way bill portal password</label>
-            <input
-              id="lgst-pass"
-              aria-label="E-way bill portal password"
-              type="password"
-              className="tops-input"
-              value={form.ewbPassword}
-              autoComplete="new-password"
-              placeholder={
-                settings?.hasEwbPassword ? 'Saved · leave blank to keep' : 'Not saved yet'
-              }
-              disabled={busy}
-              onChange={set('ewbPassword')}
-            />
+            <div className="lgst-pass">
+              <input
+                id="lgst-pass"
+                aria-label="E-way bill portal password"
+                type={showPassword ? 'text' : 'password'}
+                className="tops-input"
+                value={form.ewbPassword}
+                autoComplete="new-password"
+                spellCheck={false}
+                placeholder={
+                  settings?.hasEwbPassword ? 'Saved · leave blank to keep' : 'Not saved yet'
+                }
+                disabled={busy}
+                onChange={set('ewbPassword')}
+              />
+              <button
+                type="button"
+                className="tops-btn tops-btn--sm"
+                aria-pressed={showPassword}
+                aria-controls="lgst-pass"
+                disabled={busy || !form.ewbPassword}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
         </div>
         <label className="lgst-step" htmlFor="lgst-gsp">

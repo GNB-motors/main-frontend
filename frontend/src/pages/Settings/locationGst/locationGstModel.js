@@ -4,21 +4,26 @@
  */
 import { checkGstin } from './gstin';
 
-/** Form values from GET /api/branches/:id/gst. The password is never read back. */
+/**
+ * Form values from GET /api/branches/:id/gst. The backend sends the saved
+ * portal password (`ewbPassword`) so the owner can see it; an older backend
+ * that sends only `hasEwbPassword` leaves the field blank (= keep the saved one).
+ */
 export function formFromSettings(settings) {
   const s = settings || {};
   return {
     gstin: s.gstin || '',
     transporterId: s.transporterId || '',
     ewbUsername: s.ewbUsername || '',
-    ewbPassword: '',
+    ewbPassword: s.ewbPassword || '',
     registeredOnGsp: Boolean(s.registeredOnGsp),
   };
 }
 
 /**
- * The PATCH body: only what changed. A blank password means "leave the saved
- * one", so it is sent only when typed.
+ * The PATCH body: only what changed. The password is sent only when it is not
+ * blank and differs from the one the backend sent; blank means "leave the
+ * saved one".
  */
 export function patchFromForm(form, settings) {
   const initial = formFromSettings(settings);
@@ -33,7 +38,9 @@ export function patchFromForm(form, settings) {
   if (transporterId !== initial.transporterId) body.transporterId = transporterId;
   const ewbUsername = String(form.ewbUsername || '').trim();
   if (ewbUsername !== initial.ewbUsername) body.ewbUsername = ewbUsername;
-  if (form.ewbPassword) body.ewbPassword = form.ewbPassword;
+  if (form.ewbPassword && form.ewbPassword !== initial.ewbPassword) {
+    body.ewbPassword = form.ewbPassword;
+  }
   if (Boolean(form.registeredOnGsp) !== initial.registeredOnGsp) {
     body.registeredOnGsp = Boolean(form.registeredOnGsp);
   }
