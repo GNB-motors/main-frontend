@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import { getUserRole } from '../../utils/session';
 import DataTable from '../../components/ui/DataTable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
@@ -368,11 +369,11 @@ export default function AutoTripsPage() {
   const knownEtas = useKnownEtas();
   // Load columns (Trip Operations): tonnes, freight and papers with tripLoads;
   // margin also needs the costs side.
-  const showLoads = isEnabled('tripLoads');
+  const showLoads = tripOpsOn('tripLoads');
   const { columns, hidden } = tripColumns({
     showSap,
     showLoads,
-    showMargin: showLoads && isEnabled('tripCosts'),
+    showMargin: showLoads && tripOpsOn('tripCosts'),
     refetch,
     searchParams,
     knownEtas,

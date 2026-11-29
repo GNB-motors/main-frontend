@@ -171,41 +171,11 @@ const dashboardRoutes = (
         </FeatureGate>
       }
     />
-    <Route
-      path="/trip-ops/eway-bills"
-      element={
-        <FeatureGate flag={['gstIntegration', 'tripLoads']} name="E-way Bills">
-          <EwayBillsPage />
-        </FeatureGate>
-      }
-    />
-    <Route
-      path="/trip-ops/downtime"
-      element={
-        <FeatureGate flag="vehicleDowntime" name="Vehicle Downtime">
-          <VehicleDowntimePage />
-        </FeatureGate>
-      }
-    />
-    <Route
-      path="/trip-ops/costs"
-      element={
-        <FeatureGate flag="tripCosts" name="Costs">
-          <TripCostsPage />
-        </FeatureGate>
-      }
-    />
-    <Route
-      path="/trip-ops/setup"
-      element={
-        <FeatureGate
-          flag={['tripLoads', 'tripCosts', 'vehicleDowntime']}
-          name="Trip Operations setup"
-        >
-          <TripOpsSetupPage />
-        </FeatureGate>
-      }
-    />
+    {/* Trip Operations follows trip access: no feature gate (tripOpsAccess.js). */}
+    <Route path="/trip-ops/eway-bills" element={<EwayBillsPage />} />
+    <Route path="/trip-ops/downtime" element={<VehicleDowntimePage />} />
+    <Route path="/trip-ops/costs" element={<TripCostsPage />} />
+    <Route path="/trip-ops/setup" element={<TripOpsSetupPage />} />
     <Route path="/live-tracking" element={<LiveTrackingPage />} />
     <Route path="/owner-alerts" element={<OwnerAlertsPage />} />
     {/* Item 26.5: ONE inbox over the scattered alert sources. The pages it reads

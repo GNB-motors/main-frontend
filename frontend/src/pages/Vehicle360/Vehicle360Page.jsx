@@ -18,7 +18,7 @@ import TripsPanel from './panels/TripsPanel';
 import DriversPanel from './panels/DriversPanel';
 import DowntimePanel from './panels/DowntimePanel';
 import CompliancePanel from './panels/CompliancePanel';
-import { useFeatureFlags } from '../../contexts/FeatureFlagsContext.jsx';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import './vehicle360.css';
 
 /**
@@ -37,7 +37,6 @@ export default function Vehicle360Page() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   // Trip Operations tabs (handoff §3.8): each shows only while its feature is on.
-  const { isEnabled } = useFeatureFlags();
 
   // The screen endpoint answers the whole page in one read (profile + health +
   // overview). A backend that does not have it yet answers 404, and the page
@@ -103,8 +102,8 @@ export default function Vehicle360Page() {
     { id: 'drivers', label: 'Drivers' },
     { id: 'telemetry', label: 'Telemetry' },
     { id: 'tyres', label: 'Tyres & Axles' },
-    ...(isEnabled('vehicleDowntime') ? [{ id: 'downtime', label: 'Downtime' }] : []),
-    ...(isEnabled('tripLoads') ? [{ id: 'compliance', label: 'Compliance' }] : []),
+    ...(tripOpsOn('vehicleDowntime') ? [{ id: 'downtime', label: 'Downtime' }] : []),
+    ...(tripOpsOn('tripLoads') ? [{ id: 'compliance', label: 'Compliance' }] : []),
   ];
 
   // Tab lives in the URL so a vehicle view is shareable and the back button works.

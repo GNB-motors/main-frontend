@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsScopePill from '../shared/OpsScopePill';
 import OpsTabs from '../shared/OpsTabs';
 import useUrlTab from '../shared/useUrlTab';
 import DowntimeStats from './DowntimeStats';
@@ -55,6 +56,7 @@ export default function VehicleDowntimePage() {
     <div className="tops-page">
       <OpsSectionHead
         title="Vehicle downtime"
+        pill={<OpsScopePill />}
         count={board.data ? `${board.data.items?.length ?? 0} down` : null}
         subtitle="Which trucks are off the road, why, where, for how long, and what they are waiting for."
         actions={

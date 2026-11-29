@@ -39,6 +39,11 @@
   font-weight: 500;
   color: var(--ui-ink-3);
 }
+.tops-section-pill {
+  display: inline-flex;
+  margin-left: 10px;
+  vertical-align: middle;
+}
 .tops-section-sub {
   margin: 6px 0 0;
   font-size: 13.5px;

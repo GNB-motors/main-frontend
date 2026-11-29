@@ -1,5 +1,6 @@
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsNote from '../shared/OpsNote';
 import OpsSkeleton from '../shared/OpsSkeleton';
@@ -22,9 +23,7 @@ export default function PnlCard({ pnlApi }) {
   if (pnlApi.loading && !pnlApi.data) body = <OpsSkeleton rows={5} height={28} />;
   else if (pnlApi.error) {
     body = isNotFound(pnlApi.error) ? (
-      <OpsEmpty title="The trip P&L is not switched on for your organisation">
-        Ask your GNB contact to turn on trip costs.
-      </OpsEmpty>
+      <OpsUnavailable what="The trip P&L is" />
     ) : (
       <OpsError error={pnlApi.error} onRetry={pnlApi.refetch} />
     );

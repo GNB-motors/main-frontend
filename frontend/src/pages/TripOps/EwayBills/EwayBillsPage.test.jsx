@@ -8,8 +8,16 @@ const flags = { gstIntegration: true, tripLoads: true };
 vi.mock('../../../contexts/FeatureFlagsContext.jsx', () => ({
   useFeatureFlags: () => ({ ready: true, isEnabled: (key) => flags[key] === true }),
 }));
+// The header's location switcher: activeBranch null = enterprise view (All locations).
+const { location } = vi.hoisted(() => ({ location: { activeBranch: null } }));
 vi.mock('../../../contexts/BranchContext.jsx', () => ({
-  useActiveBranch: () => ({ branches: [{ _id: 'b1', name: 'Durgapur' }] }),
+  useActiveBranch: () => ({
+    branches: [
+      { _id: 'b1', name: 'Durgapur' },
+      { _id: 'b2', name: 'Asansol' },
+    ],
+    activeBranch: location.activeBranch,
+  }),
 }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../../../services/vehicleListService', () => ({ getVehicleList: vi.fn(async () => []) }));
@@ -39,6 +47,14 @@ const branch = {
     lastError: 'Invalid credentials',
     lastAttemptAt: '2026-11-29T04:00:00Z',
   },
+  canSync: true,
+};
+const branchB = {
+  _id: 'b2',
+  name: 'Asansol',
+  gstin: '19AAACR5055K1Z5',
+  setup: { state: 'READY', missing: [] },
+  sync: { status: 'OK', lastOkAt: '2026-11-29T04:00:00Z' },
   canSync: true,
 };
 const ewb = {
@@ -81,7 +97,8 @@ describe('E-way Bills page', () => {
     vi.clearAllMocks();
     flags.gstIntegration = true;
     flags.tripLoads = true;
-    TripOpsService.gstBranches.mockResolvedValue({ branches: [branch] });
+    location.activeBranch = null;
+    TripOpsService.gstBranches.mockResolvedValue({ branches: [branch, branchB] });
     TripOpsService.listEwbs.mockResolvedValue({ items: [ewb, erpLinked], nextCursor: null });
     TripOpsService.unlinkedLoads.mockResolvedValue({ items: [], nextCursor: null });
     TripOpsService.listPasses.mockResolvedValue({ items: [], nextCursor: null });
@@ -147,7 +164,7 @@ describe('E-way Bills page', () => {
 
   it('filters the bills to one branch from its card', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Only this branch →' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Only this branch →' }))[0]);
     await waitFor(() =>
       expect(TripOpsService.listEwbs).toHaveBeenLastCalledWith(
         expect.objectContaining({ branchId: 'b1' }),
@@ -156,13 +173,38 @@ describe('E-way Bills page', () => {
     );
   });
 
-  it('hides the bill tab and strip when GST is off, keeping loads and passes', async () => {
+  it('shows every tab and the branch strip on trip access, even with the old org flags off', async () => {
     flags.gstIntegration = false;
+    flags.tripLoads = false;
     renderPage();
-    expect(await screen.findByText('Every load is on a trip')).toBeInTheDocument();
-    expect(screen.queryByText('Branch GST setup')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Passes' })).toBeInTheDocument();
-    expect(TripOpsService.gstBranches).not.toHaveBeenCalled();
+    for (const name of ['E-way bills', 'Unlinked loads', 'Passes']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument();
+    }
+    await waitFor(() => expect(TripOpsService.gstBranches).toHaveBeenCalled());
+  });
+
+  it('enterprise view: every branch, All locations, and a card can filter to one branch', async () => {
+    renderPage();
+    expect(screen.getByText('All locations')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Durgapur' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Asansol' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Only this branch →' })).toHaveLength(2);
+  });
+
+  it('branch view: only the selected location, its bills, and nothing to pick', async () => {
+    location.activeBranch = { _id: 'b2', name: 'Asansol' };
+    renderPage();
+    expect(screen.getByText('Asansol', { selector: '.tops-pill' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Asansol' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Durgapur' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Only this branch →' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all branches' })).toBeNull();
+    await waitFor(() =>
+      expect(TripOpsService.listEwbs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ branchId: 'b2' }),
+        expect.anything(),
+      ),
+    );
   });
 
   it('links an unlinked load to a candidate trip with its rev', async () => {
@@ -204,15 +246,12 @@ describe('E-way Bills page', () => {
     );
   });
 
-  it('says the GST feature is not switched on when the strip answers 404', async () => {
+  it('says a 404 is not available yet, without asking anyone to switch it on', async () => {
     TripOpsService.gstBranches.mockRejectedValue({ status: 404 });
     TripOpsService.listEwbs.mockRejectedValue({ status: 404 });
     renderPage();
-    expect(
-      await screen.findByText('GST e-way bills are not switched on for your organisation'),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText('E-way bills are not switched on for your organisation'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Branch GST setup is not available yet')).toBeInTheDocument();
+    expect(await screen.findByText('E-way bills are not available yet')).toBeInTheDocument();
+    expect(screen.queryByText(/switched on|GNB contact/)).toBeNull();
   });
 });

@@ -22,7 +22,12 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 - **A number that may be unknown** is a `Measured` object, never a bare `0`:
   `{ value: number|null, basis: 'ACTUAL'|'ESTIMATED'|'UNKNOWN'|'PEER_ESTIMATE'|'DEFAULT', source?: string, missing?: string[] }`.
 - **Lists** are keyset: `?limit` (≤ 100) and `?cursor`, answered as `{ items, nextCursor }`.
-- **Flag off** → `404` (the page shows "not switched on"). Wrong role → `403`.
+- **Access follows trip access** (owner, 29 Nov 2026): whoever sees Trips sees
+  every Trip Operations page and tab. The frontend does not check the
+  `tripLoads` / `vehicleDowntime` / `tripCosts` / `gstIntegration` flags from the
+  handoff doc (D8); the backend should gate `/api/ops/v1` the same way as the
+  trip routes. A `404` shows "not available yet" in that card only. Wrong
+  role → `403`.
 - Dates are ISO strings. Ids are strings.
 - `TagRef` = `{ tagId, path, label? }`. `path` looks like `COST/TOLL/FASTAG`.
 - A list filter that takes several values sends them comma-separated
@@ -149,7 +154,7 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 - `[12]` rate cards read `party.name` and `route.name`; a populated `partyId` / `routeId` also works.
 - `[24]` and `[11]` rows carry `tripId` (see Conventions).
 - `[25]` a truck with no compliance record yet answers `{ compliance: { registrations: [], rev: 0 } }`,
-  not 404 (a 404 reads as "not switched on").
+  not 404 (a 404 reads as "not available yet").
 - `[38]` the vehicle page's Downtime tab finds the truck's open episode in the first
   history page (`?vehicleId=`), so an open episode must be in that list (newest first).
 

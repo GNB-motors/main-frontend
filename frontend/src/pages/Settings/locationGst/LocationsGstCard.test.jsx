@@ -95,12 +95,11 @@ describe('Settings › Locations › GST', () => {
     expect(screen.getByLabelText('GSTIN')).toHaveValue('27AAPFU0939F1ZV');
   });
 
-  it('shows the live pull state only with the GST integration on', async () => {
+  it('reads the live pull state even with the old GST org flag off (access follows trips)', async () => {
     flags.gstIntegration = false;
     render(<LocationsGstCard branches={branches} canManage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Set up GST for Durgapur' }));
     await screen.findByLabelText('GSTIN');
-    expect(screen.queryByText('Live state')).toBeNull();
-    expect(TripOpsService.gstBranchStatus).not.toHaveBeenCalled();
+    await waitFor(() => expect(TripOpsService.gstBranchStatus).toHaveBeenCalled());
   });
 });

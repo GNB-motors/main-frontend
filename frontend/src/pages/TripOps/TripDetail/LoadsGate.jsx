@@ -1,5 +1,6 @@
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { isNotFound } from '../shared/opsErrors';
@@ -21,9 +22,7 @@ export default function LoadsGate({ title, loadsApi, onGoLoads }) {
     return (
       <OpsCard title={title}>
         {isNotFound(loadsApi.error) ? (
-          <OpsEmpty title="Loads are not switched on for your organisation">
-            Ask your GNB contact to turn on trip loads.
-          </OpsEmpty>
+          <OpsUnavailable what="Loads are" />
         ) : (
           <OpsError error={loadsApi.error} onRetry={loadsApi.refetch} />
         )}

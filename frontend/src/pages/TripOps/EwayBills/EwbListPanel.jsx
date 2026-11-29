@@ -4,6 +4,7 @@ import { useMutation } from '../../../hooks/useMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { isNotFound, opsErrorMessage } from '../shared/opsErrors';
@@ -96,7 +97,7 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
           : 'Bills for every branch you can see. The source branch and GSTIN are on each row.'
       }
       actions={
-        branchName ? (
+        branchName && onClearBranch ? (
           <button type="button" className="tops-link" onClick={onClearBranch}>
             Show all branches
           </button>
@@ -132,9 +133,7 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
       ) : list.error ? (
         <div className="ewb-card-body">
           {isNotFound(list.error) ? (
-            <OpsEmpty title="E-way bills are not switched on for your organisation">
-              Ask your GNB contact to turn them on.
-            </OpsEmpty>
+            <OpsUnavailable what="E-way bills are" />
           ) : (
             <OpsError error={list.error} onRetry={list.refetch} />
           )}

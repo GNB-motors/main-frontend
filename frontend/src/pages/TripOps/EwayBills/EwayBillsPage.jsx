@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext.jsx';
 import { useActiveBranch } from '../../../contexts/BranchContext.jsx';
 import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsScopePill from '../shared/OpsScopePill';
 import OpsTabs from '../shared/OpsTabs';
-import OpsSkeleton from '../shared/OpsSkeleton';
 import useUrlTab from '../shared/useUrlTab';
+import { tripOpsOn } from '../shared/tripOpsAccess';
 import BranchStrip from './BranchStrip';
 import EwbListPanel from './EwbListPanel';
 import UnlinkedLoadsPanel from './UnlinkedLoadsPanel';
@@ -13,45 +13,63 @@ import '../shared/tripOps.css';
 import './ewb.css';
 
 /**
- * Fleet › Trip Operations › E-way Bills (handoff doc §3.3, decision D3).
+ * Fleet › Trip Operations › E-way Bills (handoff doc §3.3, decisions A2, D3).
  *
  * Customers create e-way bills; we receive the ones that name a branch GSTIN
- * as transporter (A3, no create screen). The branch strip shows each branch
- * registration's setup and pull state; the tabs hold the received bills, the
- * loads that matched no trip, and the transit passes that need a look. The
- * bill tab and strip need gstIntegration; the other two need tripLoads.
+ * as transporter (A3, no create screen). The view follows the header's
+ * location switcher (A2):
+ *  - Enterprise view (All locations): every branch the user may see in the
+ *    strip, bills from all of them, and a card filters the list to one branch.
+ *  - Branch view (a location selected): only that branch's card and its bills.
+ *    The switcher, not this page, changes the branch.
+ * The source branch and transporter GSTIN stay on every row in both views: a
+ * GSTIN shared by two branches means a bill may have been pulled via the other.
  */
 export default function EwayBillsPage() {
-  const { isEnabled, ready } = useFeatureFlags();
-  const { branches } = useActiveBranch();
-  const gst = isEnabled('gstIntegration');
-  const loads = isEnabled('tripLoads');
+  const { activeBranch, branches } = useActiveBranch();
+  const gst = tripOpsOn('gstIntegration');
+  const loads = tripOpsOn('tripLoads');
   const tabs = [
     gst ? { id: 'bills', label: 'E-way bills' } : null,
     loads ? { id: 'unlinked', label: 'Unlinked loads' } : null,
     loads ? { id: 'passes', label: 'Passes' } : null,
   ].filter(Boolean);
   const [active, setActive] = useUrlTab(tabs.map((t) => t.id));
-  const [branchId, setBranchId] = useState(null);
+  const [pickedBranchId, setPickedBranchId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const branchName = branchId
-    ? (branches || []).find((b) => String(b._id) === String(branchId))?.name || 'this branch'
-    : null;
+
+  const branchView = Boolean(activeBranch);
+  const branchId = branchView ? activeBranch._id : pickedBranchId;
+  const branchName = branchView
+    ? activeBranch.name
+    : pickedBranchId
+      ? (branches || []).find((b) => String(b._id) === String(pickedBranchId))?.name ||
+        'this branch'
+      : null;
 
   return (
     <div className="tops-page ewb-page">
       <OpsSectionHead
         title="E-way bills"
-        subtitle="Bills your customers created that name one of your branch GSTINs as transporter, loads still waiting for a trip, and transit passes."
+        pill={<OpsScopePill />}
+        subtitle={
+          branchView
+            ? `Bills that name ${activeBranch.name}’s GSTIN as transporter, its loads still waiting for a trip, and its transit passes.`
+            : 'Bills your customers created for any of your branch GSTINs, loads still waiting for a trip, and transit passes, across every location.'
+        }
       />
-      {!ready ? <OpsSkeleton rows={3} height={48} /> : null}
-      {ready && gst ? (
+      {gst ? (
         <BranchStrip
-          selectedId={branchId}
-          onSelect={(id) => {
-            setBranchId(id);
-            if (id && active !== 'bills') setActive('bills');
-          }}
+          onlyBranchId={branchView ? activeBranch._id : null}
+          selectedId={branchView ? null : pickedBranchId}
+          onSelect={
+            branchView
+              ? null
+              : (id) => {
+                  setPickedBranchId(id);
+                  if (id && active !== 'bills') setActive('bills');
+                }
+          }
           onSynced={() => setRefreshKey((k) => k + 1)}
         />
       ) : null}
@@ -63,7 +81,7 @@ export default function EwayBillsPage() {
           branchId={branchId}
           branchName={branchName}
           refreshKey={refreshKey}
-          onClearBranch={() => setBranchId(null)}
+          onClearBranch={branchView ? null : () => setPickedBranchId(null)}
         />
       ) : null}
       {active === 'unlinked' && loads ? <UnlinkedLoadsPanel /> : null}

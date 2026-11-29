@@ -6,6 +6,7 @@ import TripOpsService from '../../../services/TripOpsService';
 import { getVehicleList } from '../../../services/vehicleListService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { isConflict, isNotFound, opsErrorMessage } from '../shared/opsErrors';
@@ -108,9 +109,7 @@ export default function UnlinkedLoadsPanel() {
       ) : list.error ? (
         <div className="ewb-card-body">
           {isNotFound(list.error) ? (
-            <OpsEmpty title="Trip loads are not switched on for your organisation">
-              Ask your GNB contact to turn them on.
-            </OpsEmpty>
+            <OpsUnavailable what="Unlinked loads are" />
           ) : (
             <OpsError error={list.error} onRetry={list.refetch} />
           )}

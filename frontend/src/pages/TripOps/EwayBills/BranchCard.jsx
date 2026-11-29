@@ -42,14 +42,16 @@ export default function BranchCard({ branch, selected, onSelect, onSynced }) {
       title={branch.name || 'Unnamed branch'}
       className={selected ? 'ewb-card--selected' : ''}
       actions={
-        <button
-          type="button"
-          className="tops-link"
-          aria-pressed={selected}
-          onClick={() => onSelect(selected ? null : branch._id)}
-        >
-          {selected ? 'Show all branches' : 'Only this branch →'}
-        </button>
+        onSelect ? (
+          <button
+            type="button"
+            className="tops-link"
+            aria-pressed={selected}
+            onClick={() => onSelect(selected ? null : branch._id)}
+          >
+            {selected ? 'Show all branches' : 'Only this branch →'}
+          </button>
+        ) : null
       }
     >
       <span className={`ewb-branch-gstin${branch.gstin ? '' : ' is-missing'}`}>

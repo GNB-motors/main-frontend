@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useApi } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
-import { useFeatureFlags } from '../../contexts/FeatureFlagsContext.jsx';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import AutoTripService from '../../services/AutoTripService';
 import RoadService from '../../services/RoadService';
 import { getWhereNext } from '../../services/fleetViewService.js';
@@ -63,10 +63,10 @@ export default function AutoTripDetailPage() {
   const [replayScope, setReplayScope] = useState('DELIVERY');
   const role = getUserRole();
   const canEdit = CAN_EDIT.includes(role);
-  const { isEnabled } = useFeatureFlags();
-  const loadsOn = isEnabled('tripLoads');
-  const costsOn = isEnabled('tripCosts');
-  const gstOn = isEnabled('gstIntegration');
+  // Trip Operations follows trip access: these parts show to anyone on a trip page.
+  const loadsOn = tripOpsOn('tripLoads');
+  const costsOn = tripOpsOn('tripCosts');
+  const gstOn = tripOpsOn('gstIntegration');
 
   // The trip itself, scoped to this trip: when the route changes to another
   // one, the last trip's numbers go with it and never stand in for the new.

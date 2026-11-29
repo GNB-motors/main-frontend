@@ -239,6 +239,8 @@ export const SIDE_NAV_ITEMS = [
   // distinct from the ERP Operations group. Replaces the single "Trip" link.
   // Loads, parties, gate, documents and a trip's own P&L live inside Trip
   // details (A6); tags get no sidebar item (A10), they are managed under Setup.
+  // Access follows Trips (owner, 29 Nov): whoever sees Trips sees every child,
+  // so no child carries a feature-flag key (pages/TripOps/shared/tripOpsAccess.js).
   {
     type: 'group',
     groupId: 'tripOperations',
@@ -255,25 +257,21 @@ export const SIDE_NAV_ITEMS = [
       {
         to: '/trip-ops/eway-bills',
         label: 'E-way Bills',
-        anyKey: ['gstIntegration', 'tripLoads'],
         hint: 'E-way bills received for your branches, loads with no trip, and transit passes.',
       },
       {
         to: '/trip-ops/downtime',
         label: 'Vehicle Downtime',
-        key: 'vehicleDowntime',
         hint: 'Which trucks are down, why, where, and for how long.',
       },
       {
         to: '/trip-ops/costs',
         label: 'Costs',
-        key: 'tripCosts',
         hint: 'Spend by trip, truck, cost head and month.',
       },
       {
         to: '/trip-ops/setup',
         label: 'Setup',
-        anyKey: ['tripLoads', 'tripCosts', 'vehicleDowntime'],
         hint: 'Rate cards, document packs and the tags your forms use.',
       },
     ],

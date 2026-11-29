@@ -62,7 +62,8 @@ describe('opsErrors', () => {
     expect(opsErrorMessage(error)).toMatch(/Someone else changed this first/);
   });
 
-  it('says a 404 may mean switched off', () => {
-    expect(opsErrorMessage({ status: 404 })).toMatch(/not switched on/);
+  it('says a 404 is not available yet, never "ask to switch it on"', () => {
+    expect(opsErrorMessage({ status: 404 })).toMatch(/not available on the server yet/);
+    expect(opsErrorMessage({ status: 404 })).not.toMatch(/switch/);
   });
 });

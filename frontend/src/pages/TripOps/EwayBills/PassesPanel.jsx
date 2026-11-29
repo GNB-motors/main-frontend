@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsPill from '../shared/OpsPill';
 import OpsSkeleton from '../shared/OpsSkeleton';
@@ -91,9 +92,7 @@ export default function PassesPanel() {
       ) : list.error ? (
         <div className="ewb-card-body">
           {isNotFound(list.error) ? (
-            <OpsEmpty title="Trip loads are not switched on for your organisation">
-              Ask your GNB contact to turn them on.
-            </OpsEmpty>
+            <OpsUnavailable what="Transit passes are" />
           ) : (
             <OpsError error={list.error} onRetry={list.refetch} />
           )}

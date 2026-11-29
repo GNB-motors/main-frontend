@@ -65,12 +65,14 @@ beforeEach(() => {
   TripOpsService.updateTag.mockResolvedValue({ tag: {} });
 });
 
-it('shows only the tabs whose feature is on', async () => {
-  flags.current = { tripCosts: true };
+it('shows every setup tab on trip access alone, whatever the org flags say', async () => {
+  flags.current = {};
   open();
-  expect(screen.queryByRole('tab', { name: 'Rate cards' })).not.toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: 'Tags' })).toHaveAttribute('aria-selected', 'true');
-  expect(await screen.findByText('Gate fee')).toBeInTheDocument();
+  for (const name of ['Rate cards', 'Document packs', 'Tags']) {
+    expect(screen.getByRole('tab', { name })).toBeInTheDocument();
+  }
+  expect(screen.getByRole('tab', { name: 'Rate cards' })).toHaveAttribute('aria-selected', 'true');
+  expect(await screen.findByText('Ultratech')).toBeInTheDocument();
 });
 
 it('lists rate cards with a blank lane as any lane and the default bill-on labelled', async () => {

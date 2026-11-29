@@ -41,15 +41,15 @@ describe('side nav hints', () => {
     expect(order.indexOf('Track')).toBeLessThan(order.indexOf('Trip Operations'));
   });
 
-  it('groups trips, e-way bills, downtime, costs and setup under Trip Operations', () => {
+  it('groups trips, e-way bills, downtime, costs and setup under Trip Operations, all on trip access', () => {
     const group = fleetItems.find((item) => item.label === 'Trip Operations');
     expect(group.type).toBe('group');
     expect(group.children.map((c) => [c.label, c.to, c.key || c.anyKey || null])).toEqual([
       ['Trips', '/auto-trips', null],
-      ['E-way Bills', '/trip-ops/eway-bills', ['gstIntegration', 'tripLoads']],
-      ['Vehicle Downtime', '/trip-ops/downtime', 'vehicleDowntime'],
-      ['Costs', '/trip-ops/costs', 'tripCosts'],
-      ['Setup', '/trip-ops/setup', ['tripLoads', 'tripCosts', 'vehicleDowntime']],
+      ['E-way Bills', '/trip-ops/eway-bills', null],
+      ['Vehicle Downtime', '/trip-ops/downtime', null],
+      ['Costs', '/trip-ops/costs', null],
+      ['Setup', '/trip-ops/setup', null],
     ]);
     expect(group.matchRoutes).toEqual(expect.arrayContaining(['/auto-trips', '/trip-ops']));
   });

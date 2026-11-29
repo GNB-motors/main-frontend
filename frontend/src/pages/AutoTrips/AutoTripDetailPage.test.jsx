@@ -419,11 +419,14 @@ it('D6: the old Trip cost card is gone; the trip P&L replaces it', async () => {
   expect(strip.getByText('₹3,837')).toBeInTheDocument();
 });
 
-it('heads the trip like vehicle details, without ops tabs while trip loads and costs are off', async () => {
+it('heads the trip like vehicle details, with every Trip Operations tab on trip access alone', async () => {
   open();
   const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
   expect(header).toBeTruthy();
   expect(within(header).getByText('Guddu Chaudhary')).toBeInTheDocument();
-  expect(screen.queryByRole('tablist', { name: 'Trip sections' })).not.toBeInTheDocument();
-  expect(header.querySelector('.tdx-kpis')).toBeNull();
+  const tablist = screen.getByRole('tablist', { name: 'Trip sections' });
+  for (const name of ['Overview', /^Loads/, 'Papers', 'Parties & gate', 'Costs & P&L']) {
+    expect(within(tablist).getByRole('tab', { name })).toBeInTheDocument();
+  }
+  expect(header.querySelector('.tdx-kpis')).not.toBeNull();
 });

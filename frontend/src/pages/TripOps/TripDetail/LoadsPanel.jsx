@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsNote from '../shared/OpsNote';
 import OpsSkeleton from '../shared/OpsSkeleton';
@@ -47,9 +48,7 @@ export default function LoadsPanel({ trip, tripKey, loadsApi, canEdit, onChanged
     body = (
       <OpsCard title="Loads">
         {isNotFound(loadsApi.error) ? (
-          <OpsEmpty title="Loads are not switched on for your organisation">
-            Ask your GNB contact to turn on trip loads.
-          </OpsEmpty>
+          <OpsUnavailable what="Loads are" />
         ) : (
           <OpsError error={loadsApi.error} onRetry={loadsApi.refetch} />
         )}

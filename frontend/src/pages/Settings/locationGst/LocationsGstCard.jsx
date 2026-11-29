@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Landmark } from 'lucide-react';
-import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext.jsx';
+import { tripOpsOn } from '../../TripOps/shared/tripOpsAccess';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsPill from '../../TripOps/shared/OpsPill';
@@ -16,8 +16,7 @@ import './locationGst.css';
  * integration on, each row also shows the live setup and pull state [48].
  */
 export default function LocationsGstCard({ branches, loading, canManage, onChanged }) {
-  const { isEnabled } = useFeatureFlags();
-  const gstOn = isEnabled('gstIntegration');
+  const gstOn = tripOpsOn('gstIntegration');
   const [dialog, setDialog] = useState(null); // null | { kind: 'gst', branch }
   const status = useApi((signal) => TripOpsService.gstBranches(signal), [], {
     enabled: gstOn && canManage,

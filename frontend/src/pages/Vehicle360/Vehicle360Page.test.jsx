@@ -42,11 +42,6 @@ vi.mock('./panels/DowntimePanel', () => ({
 vi.mock('./panels/CompliancePanel', () => ({
   default: ({ vehicleId }) => <div>Compliance panel for {vehicleId}</div>,
 }));
-// Trip Operations tabs follow the org's flags; each test sets the ones it needs.
-const flags = new Set();
-vi.mock('../../contexts/FeatureFlagsContext.jsx', () => ({
-  useFeatureFlags: () => ({ isEnabled: (key) => flags.has(key) }),
-}));
 
 function Navigation() {
   const navigate = useNavigate();
@@ -64,7 +59,6 @@ const renderPage = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  flags.clear();
   resetScreenSupport();
   FleetDataService.getVehicleHealth.mockResolvedValue({ history: [] });
   // The backend has no screen route yet: every vehicle falls back.
@@ -156,19 +150,11 @@ it('does not ask for the screen read again once it is known to be missing', asyn
   expect(FleetDataService.getVehicleScreen).toHaveBeenCalledTimes(1);
 });
 
-it('shows the Downtime and Compliance tabs only while their features are on', async () => {
+it('adds the Downtime and Compliance tabs after the existing ones, on trip access alone', async () => {
   FleetDataService.getVehicleProfile.mockResolvedValue({
     fleetMaster: { id: 'v1', registrationNumber: 'REGISTERED' },
     health: { canOdo: 100 },
   });
-  const { unmount } = renderPage();
-  expect(await screen.findByText('Profile for REGISTERED')).toBeInTheDocument();
-  expect(screen.queryByRole('tab', { name: 'Downtime' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('tab', { name: 'Compliance' })).not.toBeInTheDocument();
-  unmount();
-
-  flags.add('vehicleDowntime');
-  flags.add('tripLoads');
   renderPage();
   expect(await screen.findByText('Profile for REGISTERED')).toBeInTheDocument();
   const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);

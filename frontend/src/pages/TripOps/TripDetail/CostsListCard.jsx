@@ -5,6 +5,7 @@ import { useMutation } from '../../../hooks/useMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
+import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsNote from '../shared/OpsNote';
 import OpsPill from '../shared/OpsPill';
@@ -59,9 +60,7 @@ export default function CostsListCard({ tripKey, canEdit, onAdd, onEdit, onChang
   if (costs.loading && !costs.data) body = <OpsSkeleton rows={4} />;
   else if (costs.error) {
     body = isNotFound(costs.error) ? (
-      <OpsEmpty title="Trip costs are not switched on for your organisation">
-        Ask your GNB contact to turn them on.
-      </OpsEmpty>
+      <OpsUnavailable what="Trip costs are" />
     ) : (
       <OpsError error={costs.error} onRetry={costs.refetch} />
     );
