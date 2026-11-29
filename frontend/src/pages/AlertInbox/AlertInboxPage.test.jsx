@@ -277,7 +277,12 @@ it('opens a fuel-only inbox and can return to all alert topics', async () => {
   mount('/alert-inbox?inboxTopic=fuel');
   expect(await screen.findByText('Fuel loss')).toBeInTheDocument();
   expect(screen.queryByText('Support waiting')).not.toBeInTheDocument();
-  expect(screen.getByText('Fuel reports')).toBeInTheDocument();
+  expect(screen.getByText('Fuel reports · current inbox queue')).toBeInTheDocument();
+  expect(
+    screen.getByText(/including reports outside the Fuel Checks date range/),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Open fuel reports')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Fuel report queue' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /matching reviewed/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Show all alert topics' }));
   expect(await screen.findByText('Support waiting')).toBeInTheDocument();

@@ -274,7 +274,7 @@ export default function IntelligencePage() {
   const { data: issues, loading: issuesLoading, error: issuesError } = issuesRead;
 
   const actCount =
-    !issuesLoading && !issuesError && issues && !issues.held
+    !driver && !issuesLoading && !issuesError && issues && !issues.held
       ? issueCounts(selectIssueRows(issues.items, { vehicle, kind })).act
       : null;
   const active = resolveIntelligenceTab(requested, actCount);

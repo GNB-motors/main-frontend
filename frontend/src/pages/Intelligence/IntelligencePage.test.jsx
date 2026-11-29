@@ -178,6 +178,49 @@ describe('IntelligencePage', () => {
     expect(glance).toHaveTextContent('Not available for this period');
   });
 
+  it('keeps driver-filtered summaries scoped and hides fleet-only issue counts', async () => {
+    IntelligenceService.getInstances.mockImplementation(({ kind, driver, from, to }) =>
+      Promise.resolve({
+        summary: { count: 2, totalMin: 12 },
+        items: [],
+        total: 2,
+        kind,
+        driver,
+        from,
+        to,
+      }),
+    );
+    renderPage('/intelligence?tab=overspeed&driver=driver-7&from=2026-11-01&to=2026-11-07');
+
+    const glance = await screen.findByRole('region', { name: 'This period at a glance' });
+    await waitFor(() =>
+      expect(IntelligenceService.getInstances).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'overspeed',
+          driver: 'driver-7',
+          from: '2026-11-01',
+          to: '2026-11-07',
+        }),
+      ),
+    );
+    expect(glance).toHaveTextContent('Issue counts are not broken down by driver');
+    expect(glance).toHaveTextContent('2');
+    expect(screen.queryByText('112 h')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Issues \d/ })).not.toBeInTheDocument();
+  });
+
+  it('does not keep the previous period summary tiles visible while a new period loads', async () => {
+    IntelligenceService.getSummary
+      .mockResolvedValueOnce(summary)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    renderPage('/intelligence?tab=issues&from=2026-10-01&to=2026-10-07');
+
+    expect(await screen.findByText('112 h')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+
+    await waitFor(() => expect(screen.queryByText('112 h')).not.toBeInTheDocument());
+  });
+
   it('uses one affected-subject count across the overview, section, briefing and issue filters', async () => {
     IntelligenceService.getIssues.mockResolvedValue({
       items: [

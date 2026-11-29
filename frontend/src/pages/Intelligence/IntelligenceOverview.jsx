@@ -79,7 +79,7 @@ export default function IntelligenceOverview({
   const detours = useInstanceSummary('detour', { from, to, vehicle, driver });
 
   const issueItems = selectIssueRows(issues?.items ?? [], { vehicle, kind });
-  const issuesKnown = Boolean(issues && !issues.held);
+  const issuesKnown = Boolean(issues && !issues.held && !driver);
   const act = issueItems.filter((issue) => issue?.severity === 'act');
   const watch = issueItems.filter((issue) => issue?.severity === 'watch');
   const silent = groupIssuesByKind(issueItems.filter((issue) => issue?.kind === 'NO_DATA'))[0];
@@ -87,7 +87,11 @@ export default function IntelligenceOverview({
   const fleetTrucks = summary?.fleet?.trucks;
   const disconnected = summary?.fleet?.disconnected ?? 0;
 
-  const pending = issuesLoading ? 'Loading…' : 'Issues are not available yet';
+  const pending = issuesLoading
+    ? 'Loading…'
+    : driver
+      ? 'Issue counts are not broken down by driver'
+      : 'Issues are not available yet';
 
   // Trucks reporting: the fleet minus the trucks that went silent.
   let reportingValue = null;
@@ -210,6 +214,11 @@ export default function IntelligenceOverview({
                 {part}
               </span>
             ))}
+          </p>
+        ) : null}
+        {driver ? (
+          <p className="intel-task-breadcrumb" role="status">
+            Issue counts are not broken down by driver.
           </p>
         ) : null}
         <ul className="intel-kpi-compact">

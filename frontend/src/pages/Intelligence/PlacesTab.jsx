@@ -126,8 +126,8 @@ export default function PlacesTab({ from, to }) {
     loading: questionsLoading,
     error: questionsError,
     refetch: refetchQuestions,
-  } = useApi((signal) => IntelligenceService.getPlaceQuestions({ from, to, signal }), [from, to], {
-    scopeKey: `${from}:${to}`,
+  } = useApi((signal) => IntelligenceService.getPlaceQuestions({ signal }), [], {
+    scopeKey: 'all-place-questions',
   });
   const {
     data: history,
@@ -137,12 +137,12 @@ export default function PlacesTab({ from, to }) {
   } = useApi(
     (signal) => IntelligenceService.getTripsHistory({ from, to, limit: 200, signal }),
     [from, to],
+    { scopeKey: `${from}:${to}` },
   );
   const questionItems = questions?.items || [];
   const questionTotal = questions?.total ?? questionItems.length;
   const questionsPath = `/auto-trips?${new URLSearchParams({
     tab: 'questions',
-    ...(from && to ? { range: 'custom', from, to } : {}),
   })}`;
   const places = summarisePlacesByPlace(history?.countsByPlace || [], history?.items || []);
   const types = [...new Set(places.map((row) => row.place?.category || 'UNKNOWN'))];
@@ -155,18 +155,22 @@ export default function PlacesTab({ from, to }) {
       <section className="intel-place-card intel-place-card--questions">
         <header>
           <div className="intel-place-question-heading">
-            <h3 className="intel-place-eyebrow">✧ Places waiting for your answer</h3>
+            <h3 className="intel-place-eyebrow">✧ Places waiting for your answer · all dates</h3>
             <p>
               {questionsLoading
                 ? 'Loading place questions…'
-                : `${formatNumber(questionTotal)} places need a name or confirmation.`}
+                : questionsError
+                  ? 'Place question count is unavailable.'
+                  : `${formatNumber(questionTotal)} places need a name or confirmation across all dates.`}
             </p>
             <small>
               Suggestions are inferred from recorded stops and place matches. Confirm after
               reviewing the trip.
             </small>
           </div>
-          <Link to={questionsPath}>{`See all ${formatNumber(questionTotal)} and answer`}</Link>
+          {!questionsLoading && !questionsError ? (
+            <Link to={questionsPath}>{`See all ${formatNumber(questionTotal)} and answer`}</Link>
+          ) : null}
         </header>
         <IntelligenceDataState
           loading={questionsLoading}
@@ -249,23 +253,32 @@ export default function PlacesTab({ from, to }) {
       <section className="intel-place-card">
         <header>
           <h3>
-            Busiest places <small>{places.length} places returned</small>
+            Busiest places{' '}
+            <small>
+              {historyLoading
+                ? 'Loading selected period…'
+                : historyError
+                  ? 'Period count unavailable'
+                  : `${places.length} places returned for this period`}
+            </small>
           </h3>
-          <div className="intel-place-type-filters" role="group" aria-label="Filter place type">
-            <button aria-pressed={type === 'all'} onClick={() => setType('all')}>
-              All {places.length}
-            </button>
-            {types.map((category) => (
-              <button
-                key={category}
-                aria-pressed={type === category}
-                onClick={() => setType(category)}
-              >
-                {placeCategoryLabel(category)}{' '}
-                {places.filter((row) => (row.place?.category || 'UNKNOWN') === category).length}
+          {!historyLoading && !historyError ? (
+            <div className="intel-place-type-filters" role="group" aria-label="Filter place type">
+              <button aria-pressed={type === 'all'} onClick={() => setType('all')}>
+                All {places.length}
               </button>
-            ))}
-          </div>
+              {types.map((category) => (
+                <button
+                  key={category}
+                  aria-pressed={type === category}
+                  onClick={() => setType(category)}
+                >
+                  {placeCategoryLabel(category)}{' '}
+                  {places.filter((row) => (row.place?.category || 'UNKNOWN') === category).length}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </header>
         <IntelligenceDataState
           loading={historyLoading}

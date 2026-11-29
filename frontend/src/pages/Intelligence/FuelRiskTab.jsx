@@ -120,8 +120,9 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
           <div className="intel-fuel-scope-note" role="region" aria-label="Fuel source comparison">
             Mapped drops count events in the selected period that have a recorded position. Alert
             Inbox counts open fuel reports across its current queue, including reports without a
-            mapped position and reports outside this date range. These two counts have different
-            scopes and should not be read as matching totals.{' '}
+            mapped position and reports outside this date range. The inbox count is also not
+            filtered by the selected truck or driver. These counts have different scopes and should
+            not be read as matching totals.{' '}
             {inboxRead.loading
               ? ' Loading open fuel-report count…'
               : inboxRead.error

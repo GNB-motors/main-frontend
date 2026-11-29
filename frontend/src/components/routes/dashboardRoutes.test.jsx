@@ -33,6 +33,12 @@ vi.mock('../../pages/TripOps/Costs/TripCostsPage.jsx', () => ({
 vi.mock('../../pages/TripOps/Setup/TripOpsSetupPage.jsx', () => ({
   default: () => <div>Trip setup page</div>,
 }));
+vi.mock('../../pages/Intelligence/IntelligencePage.jsx', () => ({
+  default: () => <div>Intelligence target</div>,
+}));
+vi.mock('../../pages/PlaceHub/PlaceHubPage.jsx', () => ({
+  default: () => <div>Place Hub target</div>,
+}));
 
 import dashboardRoutes from './dashboardRoutes';
 
@@ -86,6 +92,21 @@ describe('dashboard routes', () => {
     expect(await screen.findByText('Legacy trip detail target')).toBeInTheDocument();
     expect(screen.getByLabelText('current route')).toHaveTextContent(
       '/trip-management/trip/t%201?source=legacy#summary',
+    );
+  });
+
+  it('keeps dates, filters and hash when old Intelligence and Places URLs redirect', async () => {
+    renderAt('/performance?from=2026-11-01&to=2026-11-07&vehicle=WB11A1234#scores');
+    expect(await screen.findByText('Intelligence target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/intelligence?from=2026-11-01&to=2026-11-07&vehicle=WB11A1234&tab=perfVehicles#scores',
+    );
+
+    cleanup();
+    renderAt('/places?place=poi-7&from=2026-11-01&to=2026-11-07#map');
+    expect(await screen.findByText('Place Hub target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/place-hub?place=site%3Apoi-7&from=2026-11-01&to=2026-11-07#map',
     );
   });
 
