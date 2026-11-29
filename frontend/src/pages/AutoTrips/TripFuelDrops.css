@@ -1,0 +1,85 @@
+/* Fuel drops from /fuel-checks on the trips table and the trip page. */
+
+.atx-fuel-drops-cell {
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+}
+
+.atx-fuel-filter[aria-pressed='true'] {
+  background: var(--ui-brand-wash);
+  border-color: var(--ui-brand-tint-2);
+  color: var(--ui-brand-deep);
+  font-weight: 600;
+}
+
+.atx-fuel-drop-list {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.atx-fuel-drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.atx-fuel-drop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.atx-fuel-drop-head strong {
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.atx-fuel-drop-when {
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop-change {
+  grid-column: 1;
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.atx-fuel-drop-meta {
+  grid-column: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop-play {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+.atx-fuel-drop-link {
+  margin-top: 4px;
+  color: var(--ui-link);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.atx-fuel-drop-link:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.atx-fuel-drop-link:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}
+
+.atx-tl-mark--fuel {
+  color: var(--ui-bad);
+}
+.atx-tl-pill--fuel {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}

@@ -4,6 +4,7 @@ import { canMarkPlace } from './autoTripPlaces';
 import { fmtClock, fmtDay, fmtDayTime, fmtDuration } from './autoTripFormat';
 import { fareText } from './tripTolls';
 import TollTimelineRow from './TollTimelineRow';
+import FuelIncidentTimelineRow from './FuelIncidentTimelineRow';
 import TimelineEventIcon from './TimelineEventIcon';
 import { titleCasePlace } from './tripListModel';
 
@@ -48,7 +49,9 @@ function placeText(step, asking) {
  * the drive before it. A stop after the plant that is not the drop can be made the drop.
  */
 export default function AutoTripTimeline({ plan, canEdit, busy, playable, onPlay, onSetDrop }) {
-  const events = plan.items.filter((it) => it.type === 'step' || it.type === 'toll');
+  const events = plan.items.filter(
+    (it) => it.type === 'step' || it.type === 'toll' || it.type === 'fuel',
+  );
   const firstEventId = events[0]?.id;
   const lastEventId = events.at(-1)?.id;
 
@@ -100,6 +103,18 @@ export default function AutoTripTimeline({ plan, canEdit, busy, playable, onPlay
             if (it.type === 'toll') {
               return (
                 <TollTimelineRow
+                  key={it.id}
+                  item={it}
+                  first={it.id === firstEventId}
+                  last={it.id === lastEventId}
+                  playable={playable}
+                  onPlay={onPlay}
+                />
+              );
+            }
+            if (it.type === 'fuel') {
+              return (
+                <FuelIncidentTimelineRow
                   key={it.id}
                   item={it}
                   first={it.id === firstEventId}

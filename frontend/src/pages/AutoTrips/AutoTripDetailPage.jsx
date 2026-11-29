@@ -32,6 +32,7 @@ import TripFuelCard from './TripFuelCard';
 import TripStatusNotes, { TripFlagChips } from './TripStatusNotes';
 import { PARTIAL_LABEL } from '../../utils/measured';
 import { tollClassText, tollSummary, tollLedgerText, withTollPasses } from './tripTolls';
+import { withFuelIncidents } from './tripFuelIncidents';
 import {
   fmtDayTime,
   fmtDuration,
@@ -191,10 +192,14 @@ export default function AutoTripDetailPage() {
 
   const plan = useMemo(
     () =>
-      withTollPasses(timelinePlan(timelineTrip(trip, replayScope)), tolls?.passes, {
-        includeReturn: replayScope === 'JOURNEY',
-      }),
-    [trip, tolls, replayScope],
+      withFuelIncidents(
+        withTollPasses(timelinePlan(timelineTrip(trip, replayScope)), tolls?.passes, {
+          includeReturn: replayScope === 'JOURNEY',
+        }),
+        fuelSummary?.fuelIncidents,
+        { includeAll: replayScope === 'JOURNEY' },
+      ),
+    [trip, tolls, fuelSummary, replayScope],
   );
 
   if (loading && !trip) {
@@ -487,6 +492,7 @@ export default function AutoTripDetailPage() {
                 roadTrail={roadTrail}
                 detours={detourSegments(track?.points, deviations)}
                 tolls={tolls}
+                fuelIncidents={fuelSummary?.fuelIncidents}
                 loading={trackLoading}
                 error={trackError}
                 autoPlay={autoPlay}
@@ -628,6 +634,9 @@ export default function AutoTripDetailPage() {
               measurement={trip.measurement}
               loading={fuelLoading}
               error={fuelError}
+              registrationNumber={trip.registrationNumber}
+              playable={playable}
+              onPlay={playFrom}
             />
             <TripCostCard trip={trip} tolls={tolls} role={getUserRole()} />
             <RouteSapCard key={id} trip={trip} />

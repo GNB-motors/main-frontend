@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 import { formatNumber } from '@/utils/redesign/format';
+import { fuelChangeLine, signedFuelChange } from '@/utils/fuelChange';
+import { tripLink } from '@/utils/redesign/links';
 import { formatDateTimeIST, toISTDateString } from '../../utils/dateUtils';
 import { getHotspotIncidents } from '../../services/HotspotService.js';
 
@@ -9,30 +11,12 @@ const KIND_LABEL = {
   UNAUTHORISED_REFUEL: 'Refuel at an unapproved pump',
 };
 
-/**
- * The signed fuel change. FleetEdge reports the difference as a size, not a
- * direction (a 289 → 272 L drop arrives as 17), so the levels decide the sign;
- * without them a fuel drop is a loss and a refuel a gain.
- */
-function signedChange(item) {
-  if (item.fuelBeforeL != null && item.fuelAfterL != null)
-    return item.fuelAfterL - item.fuelBeforeL;
-  if (item.fuelChangeL == null) return null;
-  const size = Math.abs(item.fuelChangeL);
-  return item.kind === 'THEFT' ? -size : size;
-}
-
-/** "−17 L (289 → 272 L)", or what is known of it. */
-function fuelLine(item) {
-  const change = signedChange(item);
-  const levels =
-    item.fuelBeforeL != null && item.fuelAfterL != null
-      ? ` (${formatNumber(item.fuelBeforeL)} → ${formatNumber(item.fuelAfterL)} L)`
-      : '';
-  if (change == null) return 'Fuel change not reported';
-  const sign = change > 0 ? '+' : change < 0 ? '−' : '';
-  return `${sign}${formatNumber(Math.abs(change))} L${levels}`;
-}
+const fuelInput = (item) => ({
+  before: item.fuelBeforeL,
+  after: item.fuelAfterL,
+  change: item.fuelChangeL,
+  drop: item.kind === 'THEFT',
+});
 
 /**
  * One review per truck, over the IST days its incidents here fall on, so the
@@ -101,14 +85,19 @@ export default function HotspotIncidents({ hotspotId, onReview }) {
                 </span>
               </div>
               <span
-                className={`intel-fuel-incident-fuel${(signedChange(item) ?? 0) < 0 ? ' is-drop' : ''}`}
+                className={`intel-fuel-incident-fuel${(signedFuelChange(fuelInput(item)) ?? 0) < 0 ? ' is-drop' : ''}`}
               >
-                {fuelLine(item)}
+                {fuelChangeLine(fuelInput(item))}
               </span>
               {item.pumpName || item.place ? (
                 <span className="intel-fuel-incident-where" title={item.place || undefined}>
                   {[item.pumpName, item.place].filter(Boolean).join(' · ')}
                 </span>
+              ) : null}
+              {item.trip?.id ? (
+                <Link className="intel-fuel-incident-trip" to={tripLink(item.trip.id)}>
+                  Open the trip →
+                </Link>
               ) : null}
             </li>
           ))}
