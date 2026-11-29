@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { conflictCurrent, isConflict, opsErrorMessage } from '../shared/opsErrors';
 import { QTY_UNITS } from './loadForm';
@@ -35,7 +35,7 @@ export default function PassDialog({ load, pass = null, tripReg, onClose, onSave
   const [form, setForm] = useState(() => initialPassForm({ pass, tripReg }));
   const [rev, setRev] = useState(load.rev ?? 0);
   const [error, setError] = useState(null);
-  const saveM = useMutation((body, opts) =>
+  const saveM = useOpsMutation((body, opts) =>
     pass
       ? TripOpsService.updatePass({ id: load._id, passId: pass._id, rev, ...body }, opts)
       : TripOpsService.addPass({ id: load._id, ...body }, opts),

@@ -52,12 +52,12 @@ describe('gstRegistrations', () => {
     expect(patches[0].body).not.toHaveProperty('ewbPassword');
   });
 
-  it('asks for the password only when adding locations and it was not sent back', () => {
+  it('asks for the password only when adding locations to a registration that has one', () => {
     const { registrations } = registrationsFrom(branches, settings);
     const plan = assignmentPlan(registrations[0], ['b1', 'b2', 'b3']);
     expect(needsPassword(registrations[0], plan, '')).toBe(true);
     expect(needsPassword(registrations[0], plan, 'typed')).toBe(false);
-    expect(needsPassword({ ...registrations[0], ewbPassword: 'known' }, plan, '')).toBe(false);
+    expect(needsPassword({ ...registrations[0], hasEwbPassword: false }, plan, '')).toBe(false);
     expect(needsPassword(registrations[0], assignmentPlan(registrations[0], ['b1']), '')).toBe(
       false,
     );

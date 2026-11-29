@@ -2,7 +2,7 @@ import { useReducer, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useApi } from '../../../hooks/useApi';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import OpsNote from '../shared/OpsNote';
@@ -61,7 +61,7 @@ export default function LoadFormDialog({ trip, tripKey, load = null, onClose, on
   );
   const resolved = resolve.data;
 
-  const saveM = useMutation((body, opts) =>
+  const saveM = useOpsMutation((body, opts) =>
     load
       ? TripOpsService.updateLoad({ id: load._id, ...body }, opts)
       : TripOpsService.createLoad(body, opts),

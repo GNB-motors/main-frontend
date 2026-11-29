@@ -7,7 +7,7 @@ const summary = {
   freight: { value: null, known: 0, unknown: 2 },
   costs: { value: 5000, basis: 'ACTUAL' },
   margin: { value: null, basis: 'UNKNOWN', missing: ['revenue'] },
-  papersMissing: 3,
+  papers: { value: 3, known: 2, unknown: 0, notChecked: 0 },
 };
 
 describe('opsTiles', () => {
@@ -41,5 +41,26 @@ describe('opsTiles', () => {
       note: 'Known on 1 of 2 loads',
     });
     expect(tiles.find((t) => t.id === 'papers')).toMatchObject({ value: '3', bad: true });
+  });
+
+  it('shows partial papers as partial, and never "Pack complete" while a pack is unknown', () => {
+    const tile = (papers) =>
+      opsTiles({ ...summary, papers }, { loadsOn: true, costsOn: false }).find(
+        (t) => t.id === 'papers',
+      );
+    expect(tile({ value: 2, known: 1, unknown: 1, notChecked: 1 })).toMatchObject({
+      value: '2',
+      estimated: true,
+      note: 'At least this many · checked on 1 of 2 loads',
+    });
+    expect(tile({ value: 0, known: 1, unknown: 1, notChecked: 1 })).toMatchObject({
+      value: '—',
+      unknown: true,
+      note: 'None missing on 1 of 2 loads; the rest not checked',
+    });
+    expect(tile({ value: 0, known: 2, unknown: 0, notChecked: 0 })).toMatchObject({
+      value: '0',
+      note: 'Pack complete',
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../../TripOps/shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsError from '../../TripOps/shared/OpsError';
 import { isConflict } from '../../TripOps/shared/opsErrors';
@@ -23,7 +23,9 @@ export default function ComplianceEditor({
   const [rows, setRows] = useState(() =>
     registrations.length ? registrations.map(editableRow) : [editableRow()],
   );
-  const save = useMutation(TripOpsService.saveVehicleCompliance);
+  const save = useOpsMutation(TripOpsService.saveVehicleCompliance, {
+    scopeOf: (p) => p.vehicleId,
+  });
   const update = (key, patch) =>
     setRows((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 

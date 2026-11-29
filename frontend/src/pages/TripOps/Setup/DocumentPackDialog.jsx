@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import EntityPicker from '@/components/Erp/EntityPicker';
 import { useApi } from '../../../hooks/useApi';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import OpsError from '../shared/OpsError';
@@ -30,7 +30,7 @@ export default function DocumentPackDialog({ packs, editing, onClose, onSaved })
     cacheKey: 'ops-tags:DOC_KIND',
     cacheMs: 60000,
   });
-  const save = useMutation((body, opts) => TripOpsService.saveDocumentPacks(body, opts));
+  const save = useOpsMutation((body, opts) => TripOpsService.saveDocumentPacks(body, opts));
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const submit = async (event) => {

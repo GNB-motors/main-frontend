@@ -1,5 +1,5 @@
 import { toast } from 'react-toastify';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsPill from '../shared/OpsPill';
@@ -16,7 +16,7 @@ import './tripDetail.css';
  * unknown reads 0; a gain is shown as a gain.
  */
 export default function LoadCard({ load, label, canEdit, onEdit, onPod, onChanged }) {
-  const unlinkM = useMutation(TripOpsService.unlinkLoad);
+  const unlinkM = useOpsMutation(TripOpsService.unlinkLoad);
   const status = loadStatus(load);
   const shortage = shortageText(load.shortage);
   const freight = measured(load.freight);

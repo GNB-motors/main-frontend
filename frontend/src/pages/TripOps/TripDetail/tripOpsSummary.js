@@ -20,6 +20,28 @@ function sumKnown(values) {
 }
 
 /**
+ * Papers missing over every load's pack. A pack that is still loading, failed,
+ * was past the read cap (`skipped`) or has no count is unknown, never 0: the
+ * total is then partial (`unknown` > 0), and `notChecked` counts the loads
+ * that will not be checked on this view (failed, skipped, no count).
+ */
+function papersOver(loads, packs) {
+  let value = null;
+  let known = 0;
+  let notChecked = 0;
+  for (const load of loads) {
+    const pack = packs[load._id];
+    if (pack && !pack.error && !pack.skipped && isKnown(pack.missingCount)) {
+      value = (value ?? 0) + Number(pack.missingCount);
+      known += 1;
+    } else if (pack) {
+      notChecked += 1;
+    }
+  }
+  return { value, known, unknown: loads.length - known, notChecked };
+}
+
+/**
  * @param {{ loads?: Object[] }|null} loadsData  GET /trips/:tripKey/loads
  * @param {Object|null} pnl                       GET /trips/:tripKey/pnl
  * @param {Object} packs                          loadId -> pack-status or { error }
@@ -28,10 +50,7 @@ export function tripOpsSummary(loadsData, pnl, packs = {}) {
   const loads = Array.isArray(loadsData?.loads) ? loadsData.loads : null;
   const tonnes = loads ? sumKnown(loads.map((l) => l.tonnes)) : null;
   const freight = loads ? sumKnown(loads.map((l) => l.freight?.value)) : null;
-  const packList = loads ? loads.map((l) => packs[l._id]).filter((p) => p && !p.error) : [];
-  const missing = packList.length
-    ? packList.reduce((n, p) => n + (isKnown(p.missingCount) ? Number(p.missingCount) : 0), 0)
-    : null;
+  const papers = loads ? papersOver(loads, packs) : null;
   const revenueKnown = isKnown(pnl?.revenue?.value) && pnl?.revenue?.basis !== 'UNKNOWN';
   return {
     loadCount: loads ? loads.length : null,
@@ -42,8 +61,7 @@ export function tripOpsSummary(loadsData, pnl, packs = {}) {
     margin: revenueKnown
       ? pnl?.margin || null
       : { value: null, basis: 'UNKNOWN', missing: ['revenue'] },
-    papersMissing: missing,
-    packsChecked: packList.length,
+    papers,
   };
 }
 
@@ -66,9 +84,16 @@ export function tripOpsNotices(loads, summary, { tripReg, now = Date.now() } = {
         );
     }
   }
-  if (isKnown(summary?.papersMissing) && summary.papersMissing > 0) {
+  const papers = summary?.papers;
+  if (papers?.value > 0) {
+    const n = papers.value;
     out.push(
-      `${summary.papersMissing} paper${summary.papersMissing === 1 ? '' : 's'} missing from the document pack.`,
+      `${papers.unknown > 0 ? 'At least ' : ''}${n} paper${n === 1 ? '' : 's'} missing from the document pack.`,
+    );
+  }
+  if (papers?.notChecked > 0) {
+    out.push(
+      `Document pack not checked on ${papers.notChecked} load${papers.notChecked === 1 ? '' : 's'}.`,
     );
   }
   if (summary?.freight?.unknown > 0) {

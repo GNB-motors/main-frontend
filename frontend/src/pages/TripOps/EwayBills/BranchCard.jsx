@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsPill from '../shared/OpsPill';
@@ -17,7 +17,7 @@ const SETTINGS_LINK = '/settings?section=locations';
  * bill list to this branch's GSTIN.
  */
 export default function BranchCard({ branch, selected, onSelect, onSynced }) {
-  const sync = useMutation((payload, opts) => TripOpsService.syncGstBranch(payload, opts));
+  const sync = useOpsMutation((payload, opts) => TripOpsService.syncGstBranch(payload, opts));
   const setup = setupState(branch.setup);
   const pull = syncState(branch.sync);
   const step = nextStep(branch);

@@ -122,7 +122,9 @@ export default function PassesPanel() {
               <tbody>
                 {list.items.map((row) => {
                   const pass = row.pass || {};
-                  const validity = validityOf(pass.validUpto);
+                  const validity = validityOf(pass.validUpto, {
+                    expiring: (row.flags || []).includes('EXPIRING'),
+                  });
                   const verify = verificationOf(pass);
                   const tripId = tripIdOf(row);
                   return (

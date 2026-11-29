@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boardStats,
   causeText,
+  earningPerDay,
   hoursDown,
   latestPromise,
   lossSoFar,
@@ -22,30 +23,46 @@ describe('downtimeModel', () => {
     expect(hoursDown({}, NOW)).toBeNull();
   });
 
-  it('never makes up a loss when the rate is unknown', () => {
+  it('never makes up a loss when the earning per day is unknown', () => {
     const loss = lossSoFar(
       {
         startedAt: hoursAgo(10),
-        loss: { lossPerHour: { value: null, basis: 'UNKNOWN', missing: ['tonnes'] } },
+        loss: {
+          perDay: { value: null, basis: 'UNKNOWN', reason: 'No loaded trips or same-model trucks' },
+        },
       },
       NOW,
     );
     expect(loss.text).toBe('—');
     expect(loss.unknown).toBe(true);
-    expect(loss.why).toBe('Missing: tonnes');
+    expect(loss.why).toBe('No loaded trips or same-model trucks');
+    expect(lossSoFar({ startedAt: hoursAgo(10) }, NOW).text).toBe('—');
   });
 
-  it('ticks the loss from lossPerHour × hours since `since`', () => {
+  it('works the loss from the one per-day number × time since `since`', () => {
     const loss = lossSoFar(
       {
         startedAt: hoursAgo(10),
-        since: hoursAgo(4),
-        loss: { lossPerHour: { value: 250, basis: 'ESTIMATED' } },
+        since: hoursAgo(12),
+        loss: { perDay: { value: 6000, basis: 'ACTUAL', source: 'OWN_TRIPS_90D' } },
       },
       NOW,
     );
-    expect(loss.text).toBe('₹1,000');
-    expect(loss.estimated).toBe(true);
+    expect(loss.text).toBe('₹3,000');
+    expect(loss.estimated).toBe(false);
+  });
+
+  it('labels a peer estimate with how many same-model trucks it comes from', () => {
+    const episode = {
+      startedAt: hoursAgo(24),
+      loss: { perDay: { value: 4800, basis: 'PEER_ESTIMATE', n: 6 } },
+    };
+    expect(earningPerDay(episode)).toMatchObject({
+      text: '₹4,800',
+      estimated: true,
+      note: 'Peer estimate: 6 same-model trucks',
+    });
+    expect(lossSoFar(episode, NOW)).toMatchObject({ text: '₹4,800', estimated: true });
   });
 
   it('counts promise slips and picks the newest promise', () => {

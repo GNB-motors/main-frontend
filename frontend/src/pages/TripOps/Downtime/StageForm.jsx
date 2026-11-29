@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import OpsError from '../shared/OpsError';
@@ -18,7 +18,7 @@ export default function StageForm({ episode, onDone }) {
     note: '',
   }));
   const [tags, setTags] = useState([]);
-  const save = useMutation(TripOpsService.setDowntimeStage);
+  const save = useOpsMutation(TripOpsService.setDowntimeStage);
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
   const submit = async (event) => {

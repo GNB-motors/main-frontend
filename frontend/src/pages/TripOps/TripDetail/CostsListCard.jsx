@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../hooks/useApi';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
@@ -14,6 +14,9 @@ import { day, inr, tagText, words } from '../shared/opsFormat';
 import { isNotFound, opsErrorMessage } from '../shared/opsErrors';
 import '../shared/tripOps.css';
 
+/** Each row keeps its own Idempotency-Key. */
+const byCost = { scopeOf: (payload) => payload.costId };
+
 /**
  * Costs added on this trip (GET /costs?tripKey=…): add, edit, delete. A delete
  * leaves an Undo on the card (PATCH { restore: true }); nothing is lost.
@@ -25,8 +28,8 @@ export default function CostsListCard({ tripKey, canEdit, onAdd, onEdit, onChang
     [tripKey, refreshKey],
     { scopeKey: `ops-trip-costs:${tripKey}` },
   );
-  const deleteM = useMutation(TripOpsService.deleteTripCost);
-  const restoreM = useMutation(TripOpsService.updateTripCost);
+  const deleteM = useOpsMutation(TripOpsService.deleteTripCost, byCost);
+  const restoreM = useOpsMutation(TripOpsService.updateTripCost, byCost);
   const items = costs.data?.items || [];
 
   async function remove(cost) {

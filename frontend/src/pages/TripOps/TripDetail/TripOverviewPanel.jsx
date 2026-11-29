@@ -4,6 +4,8 @@ import TripMeasurement from '../../AutoTrips/TripMeasurement';
 import TripFuelCard from '../../AutoTrips/TripFuelCard';
 import TripDeviationsCard from '../../AutoTrips/TripDeviationsCard';
 import RouteSapCard from '../../Sap/RouteSapCard';
+import TripCostCard from '../../AutoTrips/TripCostCard';
+import { getUserRole } from '../../../utils/session';
 import { detourSegments } from '../../AutoTrips/tripDeviations';
 import TripFactsStrip from './TripFactsStrip';
 import TripSummaryCard from './TripSummaryCard';
@@ -11,9 +13,10 @@ import TripSummaryCard from './TripSummaryCard';
 /**
  * The Overview tab: everything the trip page showed before the redesign — the
  * measured numbers, the replay map and timeline, the trip details, fuel, the
- * SAP lane and route deviations. The old Trip cost card is gone: the trip's
- * P&L on the Costs & P&L tab replaces it (handoff decision D6), so a trip
- * never shows two cost cards with different fuel figures.
+ * SAP lane and route deviations. The Trip cost card (running cost + tolls)
+ * stays until the trip's P&L actually answers: then the P&L on the Costs & P&L
+ * tab replaces it (handoff decision D6), so a trip never shows two cost cards
+ * with different fuel figures, and never loses the one that works today.
  */
 export default function TripOverviewPanel({
   id,
@@ -28,6 +31,7 @@ export default function TripOverviewPanel({
   tolls,
   fuel,
   deviations,
+  showTripCost = true,
 }) {
   return (
     <>
@@ -93,6 +97,7 @@ export default function TripOverviewPanel({
             loading={fuel.loading}
             error={fuel.error}
           />
+          {showTripCost ? <TripCostCard trip={trip} tolls={tolls} role={getUserRole()} /> : null}
           <RouteSapCard key={id} trip={trip} />
           {deviations.show ? (
             <TripDeviationsCard

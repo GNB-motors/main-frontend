@@ -7,8 +7,9 @@
  *   permissive schemas in schemas/tripOps.schema.js (drift is logged, never an
  *   outage).
  * - Every write sends an `Idempotency-Key`, so a double tap or a retried request
- *   is applied once (§8 rule 9). Pass `idempotencyKey` to reuse a key for a
- *   deliberate retry of the same write.
+ *   is applied once (§8 rule 9). Forms pass `idempotencyKey` through
+ *   pages/TripOps/shared/useOpsMutation.js so a retry of the same form reuses
+ *   it; a call without one gets a fresh key.
  * - Edits carry the `rev` the page last read; a newer version on the server is a
  *   409 whose body carries `{ yours, current }` (see pages/TripOps/shared/opsErrors.js).
  * - X-Branch-Id is added by the shared client from the location switcher.
@@ -19,14 +20,10 @@
 import apiClient from '../utils/axiosConfig';
 import ApiError from '../errors/ApiError';
 import { parseSafe } from '../schemas/validate.js';
+import { newIdempotencyKey } from '../utils/idempotencyKey';
 
 const BASE = '/api/ops/v1';
 const schemas = () => import('../schemas/tripOps.schema.js');
-
-function newKey() {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
 
 async function get(path, params, signal, schemaName) {
   try {
@@ -48,7 +45,7 @@ async function send(method, path, body, { signal, idempotencyKey, params } = {},
       data: body,
       params,
       signal,
-      headers: write ? { 'Idempotency-Key': idempotencyKey || newKey() } : undefined,
+      headers: write ? { 'Idempotency-Key': idempotencyKey || newIdempotencyKey() } : undefined,
     });
     const data = response.data?.data ?? response.data ?? null;
     return schemaName ? parseSafe(schemaName, schemas, data) : data;

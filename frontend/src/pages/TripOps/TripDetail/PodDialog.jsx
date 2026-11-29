@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { conflictCurrent, isConflict, opsErrorMessage } from '../shared/opsErrors';
 import { dateTimeInput, fromDateTimeInput } from '../shared/opsFormat';
@@ -19,7 +19,7 @@ export default function PodDialog({ load, onClose, onSaved }) {
     rev: load.rev ?? 0,
   }));
   const [error, setError] = useState(null);
-  const saveM = useMutation(TripOpsService.savePod);
+  const saveM = useOpsMutation(TripOpsService.savePod);
   const set = (field) => (event) => setForm((f) => ({ ...f, [field]: event.target.value }));
 
   async function submit(event) {

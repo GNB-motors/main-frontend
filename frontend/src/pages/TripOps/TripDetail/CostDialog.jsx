@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import { tagRefFor } from '../shared/tagOptions';
@@ -21,7 +21,7 @@ export default function CostDialog({ tripKey, cost = null, onClose, onSaved }) {
   const [form, setForm] = useState(() => initialCostForm(cost));
   const [tags, setTags] = useState([]);
   const [errors, setErrors] = useState({});
-  const saveM = useMutation((body, opts) =>
+  const saveM = useOpsMutation((body, opts) =>
     cost
       ? TripOpsService.updateTripCost({ tripKey, costId: cost._id, ...body }, opts)
       : TripOpsService.addTripCost({ tripKey, ...body }, opts),

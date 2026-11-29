@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsError from '../shared/OpsError';
 import './tripOpsSetup.css';
@@ -20,7 +20,7 @@ export default function TagDialog({ mode, onClose, onSaved }) {
   const isRename = mode.kind === 'rename';
   const [label, setLabel] = useState(isRename ? mode.tag.label : '');
   const inputId = useId();
-  const save = useMutation((body, opts) =>
+  const save = useOpsMutation((body, opts) =>
     isRename ? TripOpsService.updateTag(body, opts) : TripOpsService.createTag(body, opts),
   );
 

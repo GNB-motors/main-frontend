@@ -110,7 +110,9 @@ export default function CompliancePanel({ vehicleId }) {
                   </thead>
                   <tbody>
                     {registrations.map((row, index) => {
-                      const expiry = expiryState(row.validUpto);
+                      const expiry = expiryState(row.validUpto, {
+                        expiring: row.expiring === true,
+                      });
                       return (
                         <tr key={row._id || `${row.portal}-${row.registrationNumber}-${index}`}>
                           <td>{portalLabel(row.portal)}</td>

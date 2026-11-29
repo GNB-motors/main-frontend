@@ -41,6 +41,25 @@ describe('costsModel', () => {
     expect(statsView({ rows: [] }).lines.text).toBe('—');
   });
 
+  it('shows the line total as partial when a group’s count is unknown', () => {
+    const view = statsView({
+      rows: [
+        { key: 'a', count: 3 },
+        { key: 'b', count: null },
+      ],
+    });
+    expect(view.lines).toEqual({
+      text: '3',
+      partial: true,
+      why: 'Partial: counted in 1 of 2 groups',
+    });
+    expect(statsView({ rows: [{ key: 'a' }] }).lines).toMatchObject({
+      text: '—',
+      why: 'Line counts not reported',
+    });
+    expect(statsView({ rows: [{ key: 'a', count: 3 }] }).lines.partial).toBe(false);
+  });
+
   it('labels summary rows by month and tag and spots optional columns', () => {
     expect(monthLabel('2026-11')).toBe('Nov 2026');
     const row = summaryRow({ key: 'COST/TOLL/FASTAG', total: 1200, count: 4 }, 'tag');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../hooks/useApi';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { getVehicleList } from '../../../services/vehicleListService';
 import OpsCard from '../shared/OpsCard';
@@ -14,6 +14,9 @@ import useKeysetPages from './useKeysetPages';
 import UnlinkedLoadRow from './UnlinkedLoadRow';
 import LoadMoreFoot from './LoadMoreFoot';
 import './ewb.css';
+
+/** Each row keeps its own Idempotency-Key. */
+const byId = { scopeOf: (payload) => payload.id };
 
 /** An IST calendar day as the instant it starts (`from`) or ends (`to`). */
 function istBound(ymd, end) {
@@ -43,7 +46,7 @@ export default function UnlinkedLoadsPanel() {
     [vehicleId, from, to],
     scopeKey,
   );
-  const link = useMutation((payload, opts) => TripOpsService.linkLoad(payload, opts));
+  const link = useOpsMutation((payload, opts) => TripOpsService.linkLoad(payload, opts), byId);
 
   const doLink = async (load, tripKey) => {
     try {

@@ -22,6 +22,13 @@ export default function PackChecklistCard({ status, loading, onRetry }) {
     ) : (
       <OpsError error={status.error} onRetry={onRetry} />
     );
+  } else if (status?.skipped) {
+    body = (
+      <OpsEmpty title="Not checked on this page">
+        This trip has more loads than the page checks at once, so this load’s pack is not counted in
+        the header. Open the load to check its papers.
+      </OpsEmpty>
+    );
   } else if (!status) {
     body = <OpsEmpty title="Not checked yet">The pack is checked once the load is saved.</OpsEmpty>;
   } else if (!status.beforeGateOut?.length && !status.atDelivery?.length) {
@@ -40,7 +47,7 @@ export default function PackChecklistCard({ status, loading, onRetry }) {
       </>
     );
   }
-  const missing = status && !status.error ? status.missingCount : null;
+  const missing = status && !status.error && !status.skipped ? status.missingCount : null;
   return (
     <OpsCard
       title="Document pack"

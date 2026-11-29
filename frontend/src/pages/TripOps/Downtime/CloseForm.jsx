@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsError from '../shared/OpsError';
 import { dateTimeInput, fromDateTimeInput } from '../shared/opsFormat';
@@ -9,7 +9,7 @@ import { isConflict } from '../shared/opsErrors';
 export default function CloseForm({ episode, onDone }) {
   const uid = useId();
   const [form, setForm] = useState(() => ({ endedAt: dateTimeInput(), note: '' }));
-  const save = useMutation(TripOpsService.closeDowntime);
+  const save = useOpsMutation(TripOpsService.closeDowntime);
 
   const submit = async (event) => {
     event.preventDefault();

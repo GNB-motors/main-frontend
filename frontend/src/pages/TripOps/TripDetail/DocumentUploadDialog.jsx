@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import { opsErrorMessage } from '../shared/opsErrors';
@@ -15,10 +15,10 @@ import './tripDetail.css';
  * straight to storage on the URL that call returns. A file that fails to
  * upload leaves the paper saved and says so — nothing typed is lost.
  */
-async function saveDocument({ id, body, file }, { signal } = {}) {
+async function saveDocument({ id, body, file }, { signal, idempotencyKey } = {}) {
   const res = await TripOpsService.presignLoadDocument(
     { id, ...body, fileName: file?.name || null, mimeType: file?.type || null },
-    { signal },
+    { signal, idempotencyKey },
   );
   if (file && res?.upload?.url) {
     try {
@@ -33,7 +33,7 @@ async function saveDocument({ id, body, file }, { signal } = {}) {
 export default function DocumentUploadDialog({ load, onClose, onSaved }) {
   const [form, setForm] = useState({ kindPath: null, number: '', documentAt: '', file: null });
   const [error, setError] = useState(null);
-  const saveM = useMutation(saveDocument);
+  const saveM = useOpsMutation(saveDocument);
 
   async function submit(event) {
     event.preventDefault();

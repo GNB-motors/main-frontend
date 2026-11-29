@@ -260,17 +260,20 @@ export function placeQueue(items, top = 10) {
 // ─── Loads on a trip (Trip Operations, handoff §3.1) ─────────────────────────
 
 const NO_LOADS = 'No loads recorded on this trip yet';
+const NO_SUMMARY = 'Loads not known for this trip';
 
 /**
  * The four load columns of one row, from the `loads` summary the list sends per
  * trip: `{ count, tonnes, freight: Measured, missingDocs, margin: Measured }`.
- * A missing summary or a missing figure is `—` with the reason — never 0.
+ * A missing summary or a missing figure is `—` with the reason — never 0, and an
+ * unknown count is never read as "no loads".
  */
 export function loadsCells(trip) {
   const s = trip?.loads;
-  const count = isKnown(s?.count) ? Number(s.count) : 0;
+  const count = isKnown(s?.count) ? Number(s.count) : null;
   if (!s || count === 0) {
-    const none = { text: '—', unknown: true, estimated: false, why: NO_LOADS, note: null };
+    const why = s ? NO_LOADS : NO_SUMMARY;
+    const none = { text: '—', unknown: true, estimated: false, why, note: null };
     return {
       count,
       tonnes: none,
@@ -279,7 +282,7 @@ export function loadsCells(trip) {
       margin: none,
     };
   }
-  const loadsNote = `${count} ${count === 1 ? 'load' : 'loads'}`;
+  const loadsNote = count == null ? null : `${count} ${count === 1 ? 'load' : 'loads'}`;
   const tonnes = isKnown(s.tonnes)
     ? {
         text: `${formatNum(Number(s.tonnes), { decimals: 1 })} t`,

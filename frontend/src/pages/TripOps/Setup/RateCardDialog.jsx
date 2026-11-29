@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import EntityPicker from '@/components/Erp/EntityPicker';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import OpsError from '../shared/OpsError';
@@ -24,7 +24,7 @@ export default function RateCardDialog({ onClose, onSaved }) {
   const [form, setForm] = useState(() => emptyRateForm(dateInput()));
   const [materialTags, setMaterialTags] = useState([]);
   const [tried, setTried] = useState(false);
-  const save = useMutation((body, opts) => TripOpsService.createRateCard(body, opts));
+  const save = useOpsMutation((body, opts) => TripOpsService.createRateCard(body, opts));
   const ids = {
     payer: useId(),
     material: useId(),

@@ -2,7 +2,7 @@ import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
 
 /** At most this many pack-status reads per page view (a trip carries a handful of loads). */
-const MAX_PACK_READS = 10;
+export const MAX_PACK_READS = 10;
 
 /**
  * The trip's operations data the header and several tabs share: its loads
@@ -19,8 +19,11 @@ export default function useTripOpsData(tripKey, { loadsOn, costsOn }) {
     enabled: Boolean(tripKey) && costsOn,
     scopeKey: `ops-pnl:${tripKey}`,
   });
-  const loadIds = (loads.data?.loads || []).map((l) => l._id).slice(0, MAX_PACK_READS);
-  const idsKey = loadIds.join(',');
+  const allIds = (loads.data?.loads || []).map((l) => l._id);
+  const loadIds = allIds.slice(0, MAX_PACK_READS);
+  const idsKey = allIds.join(',');
+  // Loads past the cap are marked skipped, so the header says some papers
+  // were not checked instead of adding up only the loads it read.
   const packs = useApi(
     async (signal) => {
       const rows = await Promise.all(
@@ -31,10 +34,11 @@ export default function useTripOpsData(tripKey, { loadsOn, costsOn }) {
           ),
         ),
       );
-      return Object.fromEntries(rows);
+      const skipped = allIds.slice(MAX_PACK_READS).map((id) => [id, { skipped: true }]);
+      return Object.fromEntries([...rows, ...skipped]);
     },
     [idsKey],
-    { enabled: loadsOn && loadIds.length > 0, scopeKey: `ops-packs:${tripKey}:${idsKey}` },
+    { enabled: loadsOn && allIds.length > 0, scopeKey: `ops-packs:${tripKey}:${idsKey}` },
   );
   return { loads, pnl, packs };
 }

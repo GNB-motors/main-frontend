@@ -36,8 +36,7 @@ export function registrationsFrom(branches = [], settingsById = new Map()) {
         gstin,
         transporterId: s.transporterId || '',
         ewbUsername: s.ewbUsername || '',
-        ewbPassword: s.ewbPassword || '',
-        hasEwbPassword: Boolean(s.hasEwbPassword || s.ewbPassword),
+        hasEwbPassword: Boolean(s.hasEwbPassword),
         registeredOnGsp: Boolean(s.registeredOnGsp),
         branches: [],
         mixedLogin: false,
@@ -45,7 +44,6 @@ export function registrationsFrom(branches = [], settingsById = new Map()) {
     }
     const group = groups.get(gstin);
     if ((s.ewbUsername || '') !== group.ewbUsername) group.mixedLogin = true;
-    if (!group.ewbPassword && s.ewbPassword) group.ewbPassword = s.ewbPassword;
     if (s.hasEwbPassword) group.hasEwbPassword = true;
     group.branches.push(branch);
   }
@@ -100,9 +98,8 @@ export function movedHere(selectedIds = [], registration, registrations = []) {
 }
 
 /**
- * The PATCH body that puts a branch on a registration. The password is sent
- * only when known (typed, or returned by the backend); blank keeps a branch's
- * saved one.
+ * The PATCH body that puts a branch on a registration. The password is
+ * write-only: it is sent only when typed; blank keeps a branch's saved one.
  */
 export function registrationBody(values) {
   const body = {
@@ -123,13 +120,14 @@ export function registrationBody(values) {
 export const CLEAR_BODY = Object.freeze({ gstin: '', transporterId: '', registeredOnGsp: false });
 
 /**
- * A location being added must get the portal password. When the registration
- * has one saved but the backend did not send it back, it has to be typed once.
+ * A location being added must get the portal password. The password is
+ * write-only (never sent back), so when the registration has one saved it has
+ * to be typed once to reach the added locations.
  */
 export function needsPassword(registration, plan, typedPassword) {
   if (typedPassword) return false;
   if (!plan.add.length) return false;
-  return Boolean(registration?.hasEwbPassword) && !registration?.ewbPassword;
+  return Boolean(registration?.hasEwbPassword);
 }
 
 /** Every PATCH a save makes, as `{ id, body }`, in a stable order. */

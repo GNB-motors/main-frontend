@@ -179,6 +179,45 @@ it('puts the trip’s operations figures in the header strip, unknown margin as 
   expect(TripOpsService.tripLoads).toHaveBeenCalledWith(trip.key, expect.anything());
 });
 
+it('says the papers are partial when the trip has more loads than the page checks', async () => {
+  const many = Array.from({ length: 11 }, (_, i) => ({ ...load, _id: `load-${i}` }));
+  TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: many });
+  open();
+  const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
+  await waitFor(() =>
+    expect(within(header).getByText('Document pack not checked on 1 load.')).toBeInTheDocument(),
+  );
+  expect(
+    within(header).getByText('At least 20 papers missing from the document pack.'),
+  ).toBeInTheDocument();
+  expect(TripOpsService.packStatus).toHaveBeenCalledTimes(10);
+});
+
+it('keeps the Trip cost card until the trip P&L answers, then lets the P&L replace it', async () => {
+  let answer;
+  TripOpsService.tripPnl.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  open();
+  expect(await screen.findByRole('heading', { name: 'Trip cost' })).toBeInTheDocument();
+  answer({
+    revenue: { value: null, basis: 'UNKNOWN', missing: ['rate'] },
+    costs: [],
+    totalCost: { value: 0, basis: 'ACTUAL' },
+    margin: { value: null, basis: 'UNKNOWN' },
+    perKm: { value: null, basis: 'UNKNOWN' },
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole('heading', { name: 'Trip cost' })).not.toBeInTheDocument(),
+  );
+});
+
+it('keeps the Trip cost card when the trip P&L is not available yet', async () => {
+  TripOpsService.tripPnl.mockRejectedValue(
+    Object.assign(new Error('Not found'), { response: { status: 404 } }),
+  );
+  open();
+  expect(await screen.findByRole('heading', { name: 'Trip cost' })).toBeInTheDocument();
+});
+
 it('opens the Loads tab from a tile and shows the load with its rate and shortage', async () => {
   open();
   const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');

@@ -18,21 +18,20 @@ export function portalLabel(id) {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A registration expiring within this many days is flagged so it can be renewed in time. */
-export const EXPIRING_DAYS = 30;
 
 /**
  * The expiry state of one registration: `{ tone, text }`. No expiry on record
- * is said out loud, never assumed valid.
+ * is said out loud, never assumed valid. "Expiring" comes from the server
+ * (`expiring`, the org's own renewal window), not from a cutoff here.
  */
-export function expiryState(validUpto, now = Date.now()) {
+export function expiryState(validUpto, { expiring = false, now = Date.now() } = {}) {
   if (!validUpto) return { tone: 'neutral', text: 'No expiry on record' };
   const at = new Date(validUpto).getTime();
   if (Number.isNaN(at)) return { tone: 'neutral', text: 'No expiry on record' };
   const days = Math.ceil((at - now) / DAY_MS);
   if (days < 0)
     return { tone: 'bad', text: `Expired ${-days} ${-days === 1 ? 'day' : 'days'} ago` };
-  if (days <= EXPIRING_DAYS) {
+  if (expiring) {
     return {
       tone: 'warn',
       text: days === 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`,
@@ -72,6 +71,7 @@ export function registrationsPayload(rows) {
 
 /** How many registrations need attention (expired or expiring). */
 export function attentionCount(registrations = [], now = Date.now()) {
-  return registrations.filter((r) => ['bad', 'warn'].includes(expiryState(r.validUpto, now).tone))
-    .length;
+  return registrations.filter((r) =>
+    ['bad', 'warn'].includes(expiryState(r.validUpto, { expiring: r.expiring === true, now }).tone),
+  ).length;
 }

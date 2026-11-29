@@ -308,6 +308,9 @@ export default function AutoTripDetailPage() {
               onSetDrop: setDrop,
             }}
             tolls={tolls}
+            // The P&L replaces the Trip cost card only once it answers (D6);
+            // until /trips/:tripKey/pnl is live, today's card stays.
+            showTripCost={!costsOn || !ops.pnl.data}
             fuel={{ summary: fuelSummary, loading: fuelLoading, error: fuelError }}
             deviations={{
               show: canEdit,

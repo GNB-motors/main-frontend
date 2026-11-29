@@ -23,12 +23,22 @@ describe('ewbModel', () => {
       'Cancelled',
     );
     expect(validityOf('2026-11-28T06:00:00Z', { now: NOW }).tone).toBe('bad');
-    expect(validityOf('2026-11-29T12:00:00Z', { now: NOW })).toEqual({
+    expect(validityOf('2026-11-29T12:00:00Z', { expiring: true, now: NOW })).toEqual({
       tone: 'warn',
       text: 'Expires in 6 h',
     });
     expect(validityOf('2026-12-05T06:00:00Z', { now: NOW }).tone).toBe('neutral');
     expect(validityOf(null, { now: NOW }).missing).toBe(true);
+  });
+
+  it('warns about expiry only when the server says so, with no cutoff of its own', () => {
+    // Six hours left, but the org's window (a server setting) has not flagged it.
+    expect(validityOf('2026-11-29T12:00:00Z', { now: NOW }).tone).toBe('neutral');
+    // Three days left, and the org warns three days ahead.
+    expect(validityOf('2026-12-02T06:00:00Z', { expiring: true, now: NOW })).toEqual({
+      tone: 'warn',
+      text: 'Expires 2 Dec',
+    });
   });
 
   it('shows an ERP link read-only and keeps one LINKED status (D4)', () => {

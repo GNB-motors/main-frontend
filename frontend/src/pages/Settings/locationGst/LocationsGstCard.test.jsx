@@ -103,7 +103,7 @@ describe('Settings › Locations › GST registrations', () => {
     );
   });
 
-  it('Assign: adding a location asks for the password once when it was not sent back', async () => {
+  it('Assign: adding a location asks for the password once (it is never sent back)', async () => {
     settingsFor({ b1: onReg, b2: onReg, b3: none });
     render(<LocationsGstCard branches={branches} canManage />);
     expect(await screen.findByText(/Asansol has no GST registration/)).toBeInTheDocument();
@@ -134,14 +134,23 @@ describe('Settings › Locations › GST registrations', () => {
     expect(screen.getByText(/moves to this registration/)).toBeInTheDocument();
   });
 
-  it('shows the saved password the backend sends behind Show', async () => {
-    settingsFor({ b1: { ...onReg, ewbPassword: 'portal-pw' }, b2: onReg, b3: onReg });
+  it('keeps the password write-only: never shown, replaced only when typed', async () => {
+    // Even if a server ever sent a password back, the form must not read it.
+    settingsFor({ b1: { ...onReg, ewbPassword: 'leaked' }, b2: onReg, b3: onReg });
     render(<LocationsGstCard branches={branches} canManage />);
     fireEvent.click(await screen.findByRole('button', { name: `Edit GST registration ${GSTIN}` }));
     const input = screen.getByLabelText('E-way bill portal password');
-    expect(input).toHaveValue('portal-pw');
-    expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', 'Saved · type a new one to replace');
+    expect(screen.getByRole('button', { name: 'Show' })).toBeDisabled();
+    fireEvent.change(input, { target: { value: 'new-pw' } });
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(input).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Save GST' }));
+    await waitFor(() =>
+      expect(TripOpsService.saveBranchGst).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'b1', ewbPassword: 'new-pw' }),
+      ),
+    );
   });
 });

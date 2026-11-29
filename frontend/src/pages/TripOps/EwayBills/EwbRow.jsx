@@ -9,7 +9,10 @@ import './ewb.css';
  * read-only (D4).
  */
 export default function EwbRow({ ewb, busy, onAttachSuggested, onAttach, onIgnore }) {
-  const validity = validityOf(ewb.validUpto, { status: ewb.ewbStatus });
+  const validity = validityOf(ewb.validUpto, {
+    status: ewb.ewbStatus,
+    expiring: ewb.expiring === true,
+  });
   const match = matchStateOf(ewb);
   const route = routeText(ewb);
   const load = [

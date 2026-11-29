@@ -13,6 +13,17 @@ function partNote(sum, noun) {
   return '';
 }
 
+function papersNote(p) {
+  if (!p || p.value == null) return 'Document pack not checked';
+  const total = p.known + p.unknown;
+  if (p.unknown > 0) {
+    return p.value > 0
+      ? `At least this many · checked on ${p.known} of ${total} loads`
+      : `None missing on ${p.known} of ${total} loads; the rest not checked`;
+  }
+  return p.value ? 'From the document pack' : 'Pack complete';
+}
+
 export function opsTiles(summary, { loadsOn, costsOn, loadsLoading, pnlLoading, packsLoading }) {
   const tiles = [];
   if (loadsOn) {
@@ -79,20 +90,18 @@ export function opsTiles(summary, { loadsOn, costsOn, loadsLoading, pnlLoading, 
     });
   }
   if (loadsOn) {
-    const missing = summary.papersMissing;
+    const p = summary.papers;
+    const partial = Boolean(p && p.unknown > 0);
     tiles.push({
       id: 'papers',
       label: 'Papers missing',
-      loading: packsLoading && missing == null,
-      value: missing == null ? '—' : formatNum(missing),
-      unknown: missing == null,
-      bad: missing > 0,
-      note:
-        missing == null
-          ? 'Document pack not checked'
-          : missing
-            ? 'From the document pack'
-            : 'Pack complete',
+      loading: packsLoading && !p?.known,
+      // None missing on the loads checked is not "complete" while others are unknown.
+      value: p?.value == null || (partial && p.value === 0) ? '—' : formatNum(p.value),
+      unknown: p?.value == null || (partial && p.value === 0),
+      estimated: partial && p.value > 0,
+      bad: p?.value > 0,
+      note: papersNote(p),
       tab: 'papers',
     });
   }

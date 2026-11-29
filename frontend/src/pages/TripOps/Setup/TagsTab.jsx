@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../hooks/useApi';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
@@ -12,6 +12,9 @@ import { opsErrorMessage } from '../shared/opsErrors';
 import TagDialog from './TagDialog';
 import { TAG_DOMAINS, tagTree } from './setupModel';
 import './tripOpsSetup.css';
+
+/** Each row keeps its own Idempotency-Key. */
+const byId = { scopeOf: (payload) => payload.id };
 
 /**
  * Tags (handoff rows 1–3, decision A10): the tag tree per domain. System tags
@@ -28,7 +31,7 @@ export default function TagsTab() {
     [domain],
     { scopeKey: `tags-setup:${domain}` },
   );
-  const hide = useMutation((body, opts) => TripOpsService.updateTag(body, opts));
+  const hide = useOpsMutation((body, opts) => TripOpsService.updateTag(body, opts), byId);
 
   const setHidden = async (tag, hidden) => {
     try {

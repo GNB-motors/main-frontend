@@ -1,7 +1,7 @@
 import { useReducer, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { conflictCurrent, isConflict, opsErrorMessage } from '../shared/opsErrors';
 import {
@@ -22,7 +22,7 @@ export default function PartiesDialog({ load, onClose, onSaved }) {
   const [rev, setRev] = useState(load.rev ?? 0);
   const [errors, setErrors] = useState({});
   const [note, setNote] = useState(null);
-  const saveM = useMutation(TripOpsService.saveParties);
+  const saveM = useOpsMutation(TripOpsService.saveParties);
 
   async function submit(event) {
     event.preventDefault();

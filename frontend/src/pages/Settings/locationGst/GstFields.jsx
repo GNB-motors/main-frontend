@@ -4,9 +4,10 @@ import './locationGst.css';
 
 /**
  * The fields of one GST registration: GSTIN (checked as it is typed),
- * transporter id, the e-way bill portal login (the saved password shows behind
- * Show when the backend sends it; blank keeps the saved one) and the
- * "registered on GSP" step. Controlled: `values` + `onChange(field, value)`.
+ * transporter id, the e-way bill portal login and the "registered on GSP"
+ * step. The password is write-only: the saved one is never shown or sent to
+ * the browser; a typed value replaces it, blank keeps it. Show reveals only
+ * what is being typed. Controlled: `values` + `onChange(field, value)`.
  */
 export default function GstFields({ values, onChange, busy, hasSavedPassword }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -78,7 +79,7 @@ export default function GstFields({ values, onChange, busy, hasSavedPassword }) 
               value={values.ewbPassword}
               autoComplete="new-password"
               spellCheck={false}
-              placeholder={hasSavedPassword ? 'Saved · leave blank to keep' : 'Not saved yet'}
+              placeholder={hasSavedPassword ? 'Saved · type a new one to replace' : 'Not saved yet'}
               disabled={busy}
               onChange={set('ewbPassword')}
             />

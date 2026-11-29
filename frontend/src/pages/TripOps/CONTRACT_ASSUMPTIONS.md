@@ -8,19 +8,31 @@ names follow the backend models drafted on `main-backend` branch
 `feat/trip-operations-backend` (`app/modules/tripLoad/tripLoad.model.js`,
 `downtimeEpisode.model.js`, `taxonomy/tag.model.js`).
 
-If the backend answers differently, change it there or here, but keep the two in
-step. The schemas in `src/schemas/tripOps.schema.js` are permissive, so a drift
+**Status: a proposal.** `/api/ops/v1` does not exist yet. These shapes are to be
+agreed in the backend PR first; this frontend merges after that, with whatever
+changed there copied here. If the backend answers differently, change it there or
+here, but keep the two in step. The schemas in `src/schemas/tripOps.schema.js` are permissive, so a drift
 is logged (Sentry tag `schema.drift`), not shown as an outage.
 
 ## Conventions
 
 - Every response is `{ status: 'success', data }`. The client reads `data`.
-- **Writes** send an `Idempotency-Key` header. Same key and same body must return
-  the first answer.
+- **Writes** send an `Idempotency-Key` header, **one key per form**: the page
+  makes it on the first Save and sends the same key on every retry of that form
+  (a timeout, a network drop, a Save again after a 409), until a save succeeds.
+  Only a success starts a new key. The server stores a key with the write it
+  applied (24 h, handoff §8 rule 9) and answers a repeat with the first answer;
+  it does not store a key for a write it refused (4xx), so the retry with the
+  fresh `rev` goes through. A stored key with a different body is `422`, shown
+  as the server's message.
 - **Edits** send `rev`, the version the page last read. A newer version on the
   server is `409` with `data: { yours, current }`. The page shows `current`.
 - **A number that may be unknown** is a `Measured` object, never a bare `0`:
   `{ value: number|null, basis: 'ACTUAL'|'ESTIMATED'|'UNKNOWN'|'PEER_ESTIMATE'|'DEFAULT', source?: string, missing?: string[] }`.
+- **Warning windows come from the server**, set per org like the other
+  thresholds: an e-way bill, pass or registration the org should act on soon is
+  marked `expiring: true` (or the `EXPIRING` flag). The page has no expiry
+  cutoff of its own; it only knows "expired" from `validUpto`.
 - **Lists** are keyset: `?limit` (≤ 100) and `?cursor`, answered as `{ items, nextCursor }`.
 - **Access follows trip access** (owner, 29 Nov 2026): whoever sees Trips sees
   every Trip Operations page and tab. The frontend does not check the
@@ -83,14 +95,22 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
   links: { incidentId, tripKey, tripLoadIds, expenseIds },
   history: { p50Hours, p80Hours, n, basis: 'WORKSHOP_COMPONENT'|'COMPONENT'|'POOLED'|'NONE' },
   overdue: { is: boolean, reason },
-  loss: { lossPerHour: Measured, revenuePerDay: Measured, note } }   // UNKNOWN until wave 3
+  loss: { perDay: { value: number|null, basis: 'ACTUAL'|'PEER_ESTIMATE'|'UNKNOWN',
+                    source, n?, reason? } } }
 ```
+
+`loss.perDay` is the truck's earning per day from backend #662, the same number
+the risk view uses: its own last 90 days (ErpTrip `loadedQty` × DO `sbRate`) is
+`ACTUAL`; same-model trucks in the org is `PEER_ESTIMATE` with `n`; no data is
+`value: null` with `reason`, never 0 and never a constant. The page works loss so
+far = `perDay.value` × hours since `since` ÷ 24, ticking on screen. There is no
+second rate.
 
 `Cost` (Expense): `{ _id, rev, title, amount, isRefund, expenseDate, tags: [TagRef], category, vehicle: { _id, registrationNumber }, driver: { _id, name }, autoTripKey, paymentMode, paidBy: { kind, name }, note, receipt: { url, uploadStatus } }`.
 
 `GstBranch`: `{ _id, name, gstin, transporterId, registeredOnGsp, setup: { state: 'GSTIN_MISSING'|'CREDS_MISSING'|'NOT_REGISTERED_ON_GSP'|'READY', missing: string[] }, sync: { status: 'NOT_CONFIGURED'|'READY'|'OK'|'FAILED'|'AUTH_FAILED', lastAttemptAt, lastOkAt, lastError, lastPulled, lastNew }, canSync }`.
 
-`Ewb` (InboundEwb row): `{ _id, ewbNumber, ewbDate, validUpto, ewbStatus, transporterGstin, branch: { _id, name }, generatorGstin, partyGstin, vehicleNumber, fromPlace, toPlace, material, qty, qtyUnit, sourceInvoiceNumber, matchStatus: 'UNMATCHED'|'SUGGESTED'|'LINKED'|'IGNORED', matchScore, matchReason, suggestedTrip: { key, pickupAt, dropAt, pickupName, dropName }, tripLoadId, matchedConsignmentId, pulledAt }`.
+`Ewb` (InboundEwb row): `{ _id, ewbNumber, ewbDate, validUpto, ewbStatus, transporterGstin, branch: { _id, name }, generatorGstin, partyGstin, vehicleNumber, fromPlace, toPlace, material, qty, qtyUnit, sourceInvoiceNumber, matchStatus: 'UNMATCHED'|'SUGGESTED'|'LINKED'|'IGNORED', matchScore, matchReason, suggestedTrip: { key, pickupAt, dropAt, pickupName, dropName }, tripLoadId, matchedConsignmentId, pulledAt, expiring }`. `expiring` is true when `validUpto` is inside the org's warning window.
 
 ## Endpoints
 
@@ -120,7 +140,7 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 | 22  | `PATCH /loads/:id/passes/:passId`       | `{ rev, …fields }` (`rev` = the load's)                                                                             | `{ load, pass }`                                                                                                                                                                            |
 | 23  | `POST /loads/:id/passes/:passId/verify` | `{ status?, source? }`                                                                                              | `{ pass, portal: { name, url } }`                                                                                                                                                           |
 | 24  | `GET /passes`                           | `status?`, `state?`, `expiringBefore?`, `limit`, `cursor`                                                           | `{ items: [{ loadId, tripKey, vehicleReg, pass: Pass, flags: ['EXPIRING'\|'EXPIRED'\|'MISMATCH'\|'REUSED'] }], nextCursor }`                                                                |
-| 25  | `GET /vehicles/:id/compliance`          | —                                                                                                                   | `{ compliance: { registrations: [{ _id, portal, state, registrationNumber, validFrom, validUpto, note }], rev } }`                                                                          |
+| 25  | `GET /vehicles/:id/compliance`          | —                                                                                                                   | `{ compliance: { registrations: [{ _id, portal, state, registrationNumber, validFrom, validUpto, note, expiring }], rev } }`                                                                |
 | 26  | `PUT /vehicles/:id/compliance`          | `{ registrations, rev }`                                                                                            | `{ compliance }`                                                                                                                                                                            |
 | 27  | `PUT /loads/:id/parties`                | `{ rev, parties }`                                                                                                  | `{ load }`                                                                                                                                                                                  |
 | 28  | `PUT /loads/:id/authorisation`          | `{ rev, authorisations }`                                                                                           | `{ load }`                                                                                                                                                                                  |
@@ -155,17 +175,21 @@ is logged (Sentry tag `schema.drift`), not shown as an outage.
 - `[24]` and `[11]` rows carry `tripId` (see Conventions).
 - `[25]` a truck with no compliance record yet answers `{ compliance: { registrations: [], rev: 0 } }`,
   not 404 (a 404 reads as "not available yet").
+- `[32]` `missingCount: null` means not worked out. The trip header then shows the
+  papers total as partial, never "Pack complete". It reads pack status for the
+  first 10 loads of a trip and says the rest were not checked.
+- `[36]` a row with `count: null` makes the "Cost lines" card partial ("at least").
 - `[38]` the vehicle page's Downtime tab finds the truck's open episode in the first
   history page (`?vehicleId=`), so an open episode must be in that list (newest first).
 
 **Existing endpoints the pages also read**
 
-- `GET /api/auto-trips` — each item gains `loads: { count, tonnes, freight: Measured, missingDocs, margin: Measured }` (handoff §3.1). Absent = the columns show `—`.
+- `GET /api/auto-trips` — each item gains `loads: { count, tonnes, freight: Measured, missingDocs, margin: Measured }` (handoff §3.1). `count: 0` = no loads on the trip. Absent `loads`, or `count: null`, is unknown: the columns show `—` with "Loads not known", never "No loads".
 - `GET /api/auto-trips/:id` — the page needs `key` to call every `/trips/:tripKey/*` route.
 - `GET` / `PATCH /api/branches/:id/gst` — the GST section on Settings › Locations.
-  The GET also returns the saved e-way bill portal password, decrypted, as
-  `ewbPassword` (and `eInvPassword`), so the form can show it behind a Show
-  button. Without it the field stays blank and blank means "keep the saved one".
+  The portal passwords are **write-only**: the GET never returns them, only
+  `hasEwbPassword` / `hasEInvPassword` (as today). The form shows "Saved · type
+  a new one to replace" and sends `ewbPassword` only when a new one is typed.
   Settings shows GST per **registration** (one GSTIN + portal login, usually
   covering every location) with an Assign panel. Saving writes the same values
   to each assigned location with this PATCH, and clears the GSTIN

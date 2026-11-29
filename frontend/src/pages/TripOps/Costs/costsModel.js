@@ -95,14 +95,27 @@ export function statsView(summary) {
   const total = measured(asMeasured(summary?.total));
   const counts = rows.map((r) => r.count).filter(isKnown);
   const lines = counts.length ? counts.reduce((a, b) => a + Number(b), 0) : null;
+  // A group whose count is unknown makes the line total partial, never complete.
+  const uncounted = rows.length - counts.length;
   const refunds = summary?.refunds;
   const noTrip = summary?.withoutTrip;
   return {
     total,
     lines:
       lines == null
-        ? { text: '—', why: 'No cost lines in this period' }
-        : { text: formatNum(lines), why: null },
+        ? {
+            text: '—',
+            partial: false,
+            why: rows.length ? 'Line counts not reported' : 'No cost lines in this period',
+          }
+        : {
+            text: formatNum(lines),
+            partial: uncounted > 0,
+            why:
+              uncounted > 0
+                ? `Partial: counted in ${counts.length} of ${rows.length} groups`
+                : null,
+          },
     refunds: refunds
       ? {
           text: measured(asMeasured(refunds.total ?? refunds)).text,

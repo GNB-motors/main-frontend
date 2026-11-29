@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsError from '../shared/OpsError';
 import { fromDateTimeInput } from '../shared/opsFormat';
@@ -12,7 +12,7 @@ import { isConflict } from '../shared/opsErrors';
 export default function PromiseForm({ episode, onDone }) {
   const uid = useId();
   const [form, setForm] = useState({ expectedReadyAt: '', promisedBy: '', note: '' });
-  const save = useMutation(TripOpsService.addDowntimePromise);
+  const save = useOpsMutation(TripOpsService.addDowntimePromise);
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
   const submit = async (event) => {

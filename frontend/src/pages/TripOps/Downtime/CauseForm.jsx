@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import TagSelect from '../shared/TagSelect';
 import OpsError from '../shared/OpsError';
@@ -16,7 +16,7 @@ export default function CauseForm({ episode, onDone }) {
     description: episode.cause?.description || '',
   }));
   const [tags, setTags] = useState([]);
-  const save = useMutation(TripOpsService.setDowntimeCause);
+  const save = useOpsMutation(TripOpsService.setDowntimeCause);
 
   const add = (path) => {
     if (!path) return;

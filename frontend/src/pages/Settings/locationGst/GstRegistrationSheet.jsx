@@ -182,7 +182,7 @@ export default function GstRegistrationSheet({
                 />
                 <span className="lgst-check">
                   {passwordNeeded
-                    ? 'The saved password was not sent back, so type it once to copy it to the added locations.'
+                    ? 'The saved password is never sent back, so type it once to copy it to the added locations.'
                     : 'Leave blank to keep each location’s saved password.'}
                 </span>
               </div>

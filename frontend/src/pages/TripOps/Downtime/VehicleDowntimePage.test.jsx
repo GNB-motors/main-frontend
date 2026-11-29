@@ -28,7 +28,7 @@ const episodes = [
     registrationNumber: 'WB11A1111',
     startedAt: hoursAgo(3),
     currentStage: 'AT_WORKSHOP',
-    loss: { lossPerHour: { value: null, basis: 'UNKNOWN', missing: ['tonnes on its trips'] } },
+    loss: { perDay: { value: null, basis: 'UNKNOWN', reason: 'No loaded trips in 90 days' } },
   },
   {
     _id: 'e-long',
@@ -39,7 +39,7 @@ const episodes = [
     waitingFor: { path: 'DOWNTIME_WAIT/PARTS', label: 'Parts' },
     cause: { components: [{ path: 'COMPONENT/CLUTCH', label: 'Clutch' }] },
     overdue: { is: true, reason: 'Past the promised ready time' },
-    loss: { lossPerHour: { value: 100, basis: 'ESTIMATED' } },
+    loss: { perDay: { value: 2400, basis: 'PEER_ESTIMATE', n: 4 } },
   },
 ];
 
@@ -80,7 +80,7 @@ describe('VehicleDowntimePage', () => {
     renderPage();
     const table = await screen.findByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
-    // 100 ₹/h × ~50 h, estimated.
+    // ₹2,400 a day (₹100/h) × ~50 h, a peer estimate.
     expect(within(rows[0]).getByText(/^₹5,0\d\d$/)).toHaveClass('dtx-estimated');
     expect(within(rows[1]).getByText('—')).toHaveClass('dtx-unknown');
   });

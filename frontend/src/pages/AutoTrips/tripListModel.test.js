@@ -237,8 +237,22 @@ it('load columns: no summary or no loads reads — with the reason, never 0', ()
   const none = loadsCells({ _id: 't1' });
   expect(none.tonnes.text).toBe('—');
   expect(none.freight.text).toBe('—');
-  expect(none.margin.why).toMatch(/No loads recorded/);
-  expect(loadsCells({ loads: { count: 0, tonnes: 0 } }).tonnes.text).toBe('—');
+  expect(none.margin.why).toBe('Loads not known for this trip');
+  expect(none.count).toBeNull();
+  const zero = loadsCells({ loads: { count: 0, tonnes: 0 } });
+  expect(zero.tonnes.text).toBe('—');
+  expect(zero.margin.why).toMatch(/No loads recorded/);
+});
+
+it('load columns: an unknown count is never read as "no loads"', () => {
+  const cells = loadsCells({
+    loads: { count: null, tonnes: 24, freight: { value: null, basis: 'UNKNOWN' } },
+  });
+  expect(cells.count).toBeNull();
+  expect(cells.tonnes).toMatchObject({ text: '24 t', note: null });
+  expect(cells.freight.text).toBe('—');
+  expect(cells.freight.why).not.toMatch(/No loads/);
+  expect(loadsCells({ loads: {} }).tonnes.why).not.toMatch(/No loads/);
 });
 
 it('load columns: tonnes, papers and an estimated margin read as measured', () => {

@@ -1,5 +1,5 @@
 import { toast } from 'react-toastify';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
@@ -17,7 +17,9 @@ import '../shared/tripOps.css';
  */
 export default function PassesCard({ load, tripReg, canEdit, onAdd, onEdit, onChanged }) {
   const passes = load?.passes || [];
-  const verifyM = useMutation(TripOpsService.verifyPass);
+  const verifyM = useOpsMutation(TripOpsService.verifyPass, {
+    scopeOf: (p) => p.passId,
+  });
 
   async function verify(pass) {
     try {

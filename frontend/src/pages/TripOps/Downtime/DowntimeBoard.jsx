@@ -20,8 +20,8 @@ export default function DowntimeBoard({ data, loading, error, refetch, now, onOp
       count={data ? items.length : null}
       subtitle={
         data?.asOf
-          ? `Longest down first · loss works from each truck’s own tonnes × rate · updated ${ago(data.asOf)}`
-          : 'Longest down first · loss works from each truck’s own tonnes × rate'
+          ? `Longest down first · loss uses each truck’s own earning per day · updated ${ago(data.asOf)}`
+          : 'Longest down first · loss uses each truck’s own earning per day'
       }
     >
       {loading && !data ? (

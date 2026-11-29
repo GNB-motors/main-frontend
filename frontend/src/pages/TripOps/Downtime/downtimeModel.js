@@ -3,11 +3,21 @@
  * tested in downtimeModel.test.js.
  *
  * Nothing here invents a number: time down is measured from the episode's own
- * start, loss so far is the server's `lossPerHour` × hours since `since`, and
- * when that rate is UNKNOWN the loss stays `—` with the reason the server gave.
- * There is no ₹/day constant anywhere (owner rule, decision A12).
+ * start, and loss so far is the truck's earning per day (`loss.perDay`, the
+ * same number backend #662 works out: its own last 90 days, else same-model
+ * peers) × days since `since`. When that is UNKNOWN the loss stays `—` with the
+ * reason the server gave. There is no ₹/day constant anywhere (owner rule,
+ * decision A12).
  */
-import { hoursBetween, hoursText, inr, measured, tagText, words } from '../shared/opsFormat';
+import {
+  hoursBetween,
+  hoursText,
+  inr,
+  isKnown,
+  measured,
+  tagText,
+  words,
+} from '../shared/opsFormat';
 
 /** The usual order of stages — NOT a required one: stages can be skipped or repeat. */
 export const STAGES = [
@@ -101,23 +111,43 @@ export function causeText(episode) {
 }
 
 /**
- * Loss so far = the server's lossPerHour × hours since `since`. Returns the
- * shape of opsFormat.measured: `{ text, unknown, estimated, why }`.
+ * The truck's earning per day (`loss.perDay`, backend #662): ACTUAL from its
+ * own loaded trips, PEER_ESTIMATE from same-model trucks (with `n`), or UNKNOWN
+ * with the server's `reason`. Shape of opsFormat.measured plus `note`.
+ */
+export function earningPerDay(episode) {
+  const perDay = episode?.loss?.perDay;
+  const base = measured(perDay, inr);
+  if (base.unknown) {
+    return { ...base, note: null, why: perDay?.reason || base.why };
+  }
+  const n = isKnown(perDay.n) ? Number(perDay.n) : null;
+  let note = base.basisText;
+  if (base.basis === 'ACTUAL') note = 'Its own loaded trips, last 90 days';
+  else if (base.basis === 'PEER_ESTIMATE') {
+    note = n ? `Peer estimate: ${n} same-model truck${n === 1 ? '' : 's'}` : 'Peer estimate';
+  }
+  return { ...base, note };
+}
+
+/**
+ * Loss so far = earning per day × days since `since` — the one per-day number,
+ * not a second rate. Returns the shape of earningPerDay with the loss as `text`.
  */
 export function lossSoFar(episode, now = Date.now()) {
-  const rate = episode?.loss?.lossPerHour;
+  const earning = earningPerDay(episode);
   const hours = hoursBetween(sinceOf(episode), episode?.endedAt || now);
-  const base = measured(rate, inr);
-  if (base.unknown || hours == null) {
+  if (earning.unknown || hours == null) {
     return {
-      ...base,
+      ...earning,
       text: '—',
       unknown: true,
       estimated: false,
-      why: base.unknown ? episode?.loss?.note || base.why : 'Start time not recorded',
+      why: earning.unknown ? earning.why : 'Start time not recorded',
     };
   }
-  return { ...base, text: inr(Math.round(Number(rate.value) * hours)) };
+  const perDay = Number(episode.loss.perDay.value);
+  return { ...earning, text: inr(Math.round((perDay * hours) / 24)) };
 }
 
 export function isOverdue(episode) {

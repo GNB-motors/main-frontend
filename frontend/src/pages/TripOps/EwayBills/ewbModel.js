@@ -19,17 +19,25 @@ export function statusParam(filterId) {
 const HOUR = 3600000;
 
 /**
- * Validity of a bill or pass: cancelled and expired are red; one that runs out
- * within a day is amber (a display cue, not an alert rule).
+ * Validity of a bill or pass: cancelled and expired are red; one the server
+ * marks as expiring (`expiring`, from the org's own warning window) is amber.
+ * There is no expiry cutoff here: the window is a server setting, like the
+ * other thresholds.
  */
-export function validityOf(validUpto, { status = null, now = Date.now() } = {}) {
+export function validityOf(validUpto, { status = null, expiring = false, now = Date.now() } = {}) {
   if (status === 'CANCELLED') return { tone: 'bad', text: 'Cancelled' };
   if (!validUpto) return { tone: 'neutral', text: '—', missing: true };
   const t = new Date(validUpto).getTime();
   if (Number.isNaN(t)) return { tone: 'neutral', text: '—', missing: true };
   if (t < now) return { tone: 'bad', text: `Expired ${day(validUpto)}` };
-  const hours = (t - now) / HOUR;
-  if (hours <= 24) return { tone: 'warn', text: `Expires in ${Math.max(1, Math.round(hours))} h` };
+  if (expiring) {
+    const hours = (t - now) / HOUR;
+    return {
+      tone: 'warn',
+      text:
+        hours < 48 ? `Expires in ${Math.max(1, Math.round(hours))} h` : `Expires ${day(validUpto)}`,
+    };
+  }
   return { tone: 'neutral', text: `Till ${day(validUpto)}` };
 }
 

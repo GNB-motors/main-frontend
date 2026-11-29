@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react';
 import { toast } from 'react-toastify';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
@@ -15,6 +15,9 @@ import AttachEwbDialog from './AttachEwbDialog';
 import IgnoreEwbDialog from './IgnoreEwbDialog';
 import LoadMoreFoot from './LoadMoreFoot';
 import './ewb.css';
+
+/** Each row keeps its own Idempotency-Key. */
+const byId = { scopeOf: (payload) => payload.id };
 
 const EMPTY = {
   review: [
@@ -51,8 +54,8 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
     [filter, branchId, q, refreshKey],
     scopeKey,
   );
-  const attach = useMutation((payload, opts) => TripOpsService.attachEwb(payload, opts));
-  const ignore = useMutation((payload, opts) => TripOpsService.ignoreEwb(payload, opts));
+  const attach = useOpsMutation((payload, opts) => TripOpsService.attachEwb(payload, opts), byId);
+  const ignore = useOpsMutation((payload, opts) => TripOpsService.ignoreEwb(payload, opts), byId);
   const busy = attach.loading || ignore.loading;
 
   const afterAction = (ewb, updated, message) => {

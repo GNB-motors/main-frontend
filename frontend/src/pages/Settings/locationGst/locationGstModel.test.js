@@ -10,8 +10,8 @@ const saved = {
 };
 
 describe('locationGstModel', () => {
-  it('shows the saved password the backend sends, and stays blank without it', () => {
-    expect(formFromSettings({ ...saved, ewbPassword: 'portal-pw' }).ewbPassword).toBe('portal-pw');
+  it('never reads a password back: the field starts blank (= keep the saved one)', () => {
+    expect(formFromSettings({ ...saved, ewbPassword: 'leaked' }).ewbPassword).toBe('');
     expect(formFromSettings(saved).ewbPassword).toBe('');
   });
 

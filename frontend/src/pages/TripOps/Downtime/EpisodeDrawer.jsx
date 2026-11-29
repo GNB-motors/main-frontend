@@ -15,6 +15,7 @@ import {
   hoursDown,
   isOverdue,
   latestPromise,
+  earningPerDay,
   lossSoFar,
   promiseSlips,
   stageText,
@@ -65,6 +66,7 @@ export default function EpisodeDrawer({ episodeId, fallback, now, onClose, onCha
   const promise = episode ? latestPromise(episode) : null;
   const slips = episode ? promiseSlips(episode) : 0;
   const loss = episode ? lossSoFar(episode, now) : null;
+  const earning = episode ? earningPerDay(episode) : null;
   const actions = closed ? ACTIONS.filter((a) => a.id === 'cause') : ACTIONS;
   const current = actions.some((a) => a.id === action) ? action : actions[0].id;
   const formKey = episode ? `${episode._id}:${episode.rev ?? 0}` : 'none';
@@ -147,6 +149,11 @@ export default function EpisodeDrawer({ episodeId, fallback, now, onClose, onCha
                       : 'Loss so far',
                     value: loss && !loss.unknown ? loss.text : null,
                     missing: loss?.why || 'Unknown',
+                  },
+                  {
+                    label: 'Earns per day',
+                    value: earning && !earning.unknown ? `${earning.text} · ${earning.note}` : null,
+                    missing: earning?.why || 'Unknown',
                   },
                   {
                     label: 'Usual repair time',

@@ -47,7 +47,9 @@ export default function CostStats({ summary, loading, error }) {
       <OpsStat
         label="Cost lines"
         figure={view.lines.text}
+        qualifier={view.lines.partial ? 'at least' : null}
         unknown={view.lines.text === '—'}
+        estimated={view.lines.partial}
         note={failed || view.lines.why || 'Entries in this period'}
       />
     </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { conflictCurrent, isConflict, opsErrorMessage } from '../shared/opsErrors';
 import AuthorisationRow from './AuthorisationRow';
@@ -15,7 +15,7 @@ export default function AuthorisationsDialog({ load, onClose, onSaved }) {
   const [rev, setRev] = useState(load.rev ?? 0);
   const [invalid, setInvalid] = useState([]);
   const [note, setNote] = useState(null);
-  const saveM = useMutation(TripOpsService.saveAuthorisation);
+  const saveM = useOpsMutation(TripOpsService.saveAuthorisation);
   const change = (key, field, value) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
   const remove = (key) => setRows((list) => list.filter((r) => r.key !== key));

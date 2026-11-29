@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useMutation } from '../../../hooks/useMutation';
+import { useOpsMutation } from '../shared/useOpsMutation';
 import TripOpsService from '../../../services/TripOpsService';
 import { opsErrorMessage } from '../shared/opsErrors';
 import '../shared/tripOps.css';
@@ -19,7 +19,7 @@ export default function EwbActionDialog({ action, load, ewb, tripReg, onClose, o
   const [vehicleReg, setVehicleReg] = useState(tripReg || '');
   const [reason, setReason] = useState(EXTEND_REASONS[0]);
   const partB = action === 'partB';
-  const sendM = useMutation(partB ? TripOpsService.updatePartB : TripOpsService.extendEwb);
+  const sendM = useOpsMutation(partB ? TripOpsService.updatePartB : TripOpsService.extendEwb);
 
   async function submit(event) {
     event.preventDefault();

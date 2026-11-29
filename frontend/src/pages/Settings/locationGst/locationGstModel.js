@@ -5,9 +5,9 @@
 import { checkGstin } from './gstin';
 
 /**
- * Form values from GET /api/branches/:id/gst. The backend sends the saved
- * portal password (`ewbPassword`) so the owner can see it; an older backend
- * that sends only `hasEwbPassword` leaves the field blank (= keep the saved one).
+ * Form values from GET /api/branches/:id/gst. The portal password is
+ * write-only: the server never sends it back (only `hasEwbPassword`), so the
+ * field always starts blank, and blank means "keep the saved one".
  */
 export function formFromSettings(settings) {
   const s = settings || {};
@@ -15,7 +15,7 @@ export function formFromSettings(settings) {
     gstin: s.gstin || '',
     transporterId: s.transporterId || '',
     ewbUsername: s.ewbUsername || '',
-    ewbPassword: s.ewbPassword || '',
+    ewbPassword: '',
     registeredOnGsp: Boolean(s.registeredOnGsp),
   };
 }
