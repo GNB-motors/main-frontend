@@ -112,3 +112,11 @@ export function ScoreSparkline({ history = [], trend }) {
     </svg>
   );
 }
+
+export function ScoreChange({ history = [], score }) {
+  const previous = history.filter((point) => Number.isFinite(point.score) && point.day).at(0);
+  if (!previous || !Number.isFinite(score)) return '—';
+  const change = score - previous.score;
+  if (change === 0) return 'No change';
+  return `${formatNumber(Math.abs(change))} points ${change > 0 ? 'up' : 'down'}`;
+}

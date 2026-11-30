@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FuelRiskTab from './FuelRiskTab.jsx';
 import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
+import { getInbox } from '../../services/AlertInboxService.js';
 
 vi.mock('@react-google-maps/api', () => ({
   useLoadScript: () => ({ isLoaded: false, loadError: null }),
@@ -23,6 +24,10 @@ vi.mock('../../services/HotspotService.js', () => ({
     items: [],
   }),
   provenanceOf: (h) => (h?.orgId ? 'own-manual' : 'network'),
+}));
+
+vi.mock('../../services/AlertInboxService.js', () => ({
+  getInbox: vi.fn(),
 }));
 
 vi.mock('./InstancesTab', () => ({
@@ -74,6 +79,13 @@ describe('FuelRiskTab', () => {
       ],
       disclaimer: 'Drain map shows estimated drops.',
     });
+    getInbox.mockResolvedValue({
+      items: [
+        { id: 'fuel-open', status: 'OPEN', condition: 'LEVEL_DROP_PARKED' },
+        { id: 'fuel-reviewed', status: 'ACKNOWLEDGED', condition: 'FUEL_RISK' },
+        { id: 'other-open', status: 'OPEN', condition: 'DOCUMENT_EXPIRY' },
+      ],
+    });
   });
 
   it('renders hotspots, KPIs, and opens the hotspot in its own row on select', async () => {
@@ -85,6 +97,16 @@ describe('FuelRiskTab', () => {
 
     expect(await screen.findByText('NH16 lay-by')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Fuel source comparison' })).toHaveTextContent(
+      'Alert Inbox currently has 1 open fuel reports',
+    );
+    expect(screen.getByRole('region', { name: 'Fuel source comparison' })).toHaveTextContent(
+      'Mapped drops count events in the selected period',
+    );
+    expect(screen.getByRole('link', { name: 'Open fuel reports' })).toHaveAttribute(
+      'href',
+      '/alert-inbox?inboxTopic=fuel',
+    );
 
     fireEvent.click(screen.getByText('NH16 lay-by'));
     const row = screen.getByText('NH16 lay-by').closest('button');
@@ -96,6 +118,25 @@ describe('FuelRiskTab', () => {
     expect(screen.queryByRole('region', { name: 'NH16 lay-by' })).toBeNull();
     fireEvent.click(row);
     expect(row).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('retries the inbox comparison count without reloading the mapped event data', async () => {
+    getInbox.mockRejectedValueOnce(new Error('Inbox unavailable')).mockResolvedValueOnce({
+      items: [{ id: 'fuel-open', status: 'OPEN', condition: 'FUEL_RISK' }],
+    });
+    render(
+      <MemoryRouter>
+        <FuelRiskTab from="2026-10-30" to="2026-11-06" />
+      </MemoryRouter>,
+    );
+
+    const comparison = await screen.findByRole('region', { name: 'Fuel source comparison' });
+    expect(comparison).toHaveTextContent('Open fuel-report count is unavailable.');
+    fireEvent.click(within(comparison).getByRole('button', { name: 'Retry inbox count' }));
+
+    expect(await screen.findByText(/currently has 1 open fuel reports/)).toBeInTheDocument();
+    expect(getInbox).toHaveBeenCalledTimes(2);
+    expect(getDrainMap).toHaveBeenCalledTimes(1);
   });
 
   it('pre-selects hotspot when URL includes hotspot search param', async () => {

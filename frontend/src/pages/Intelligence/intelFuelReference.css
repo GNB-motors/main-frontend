@@ -492,3 +492,18 @@
   gap: 8px;
   margin-top: 10px;
 }
+
+.intel-fuel-incident-trip {
+  color: var(--ui-link);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.intel-fuel-incident-trip:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.intel-fuel-incident-trip:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}

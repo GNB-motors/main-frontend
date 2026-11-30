@@ -145,9 +145,9 @@ describe('VehiclesTab', () => {
     renderTab();
 
     const briefing = await screen.findByRole('region', { name: 'Truck performance read' });
-    expect(briefing.textContent).toContain('2 trucks in this read.');
+    expect(briefing.textContent).toContain('2 trucks on this page.');
     expect(briefing.textContent).toContain('5.26 km/L');
-    expect(within(briefing).getByText('Engine alerts')).toBeTruthy();
+    expect(within(briefing).getByText('Performance health findings')).toBeTruthy();
     expect(screen.getByText('2 alerts')).toBeTruthy();
   });
 
@@ -177,19 +177,28 @@ describe('VehiclesTab', () => {
     expect(within(drawer).getByRole('link', { name: 'Open in tracking →' })).toBeTruthy();
   });
 
-  it('says when the list may be cut off at the server page', async () => {
-    PerformanceApi.vehicles.mockResolvedValue({
+  it('pages past the first 50 trucks and keeps the requested period', async () => {
+    PerformanceApi.vehicles.mockResolvedValueOnce({
       window: WINDOW,
+      total: 51,
       vehicles: Array.from({ length: 50 }, (_, i) => truck(`WB${String(i).padStart(4, '0')}`)),
     });
-    renderTab();
-
-    await screen.findByRole('table');
-    expect(screen.getByRole('region', { name: 'Truck performance read' }).textContent).toContain(
-      'This list stops at 50 trucks, ordered by plate',
+    PerformanceApi.vehicles.mockResolvedValueOnce({
+      window: WINDOW,
+      total: 51,
+      offset: 50,
+      vehicles: [truck('WB11Z9999')],
+    });
+    render(
+      <MemoryRouter>
+        <VehiclesTab from="2026-10-23" to="2026-11-21" />
+      </MemoryRouter>,
     );
-    expect(screen.getByText('50 trucks')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Open WB/ })).toHaveLength(50);
-    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Next trucks' }));
+    expect(await screen.findByRole('button', { name: 'Open WB11Z9999' })).toBeTruthy();
+    expect(PerformanceApi.vehicles).toHaveBeenLastCalledWith(
+      { from: '2026-10-23', to: '2026-11-21', offset: 50 },
+      expect.any(AbortSignal),
+    );
   });
 });

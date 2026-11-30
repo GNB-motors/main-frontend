@@ -69,6 +69,8 @@ export const autoTripSchema = z
       .object({ fuel: num, rest: num, overnight: num, unexplained: num })
       .passthrough()
       .nullish(),
+    // The /fuel-checks drops stamped onto this trip; null for other roles or an older server.
+    fuelIncidentSummary: z.object({ count: num, litres: num }).passthrough().nullish(),
     erpTripId: str,
     frozenAt: str,
     completedAt: str,
@@ -268,6 +270,24 @@ export const autoTripTollsSchema = z
  * that left the tank without being burnt. `burntL` is null when no leg was
  * measured; `loss` is null when the trip has no window to look at.
  */
+/** One /fuel-checks drop the server stamped onto the trip. */
+const fuelIncident = z
+  .object({
+    key: str,
+    kind: str, // THEFT_ALERT | PARKED_DROP | UNEXPLAINED
+    sources: z.array(z.string()).nullish(),
+    startAt: str,
+    endAt: str,
+    litres: num,
+    before: num,
+    after: num,
+    lat: num,
+    lng: num,
+    place: str,
+    leg: str, // APPROACH | LADEN | RETURN
+  })
+  .passthrough();
+
 export const autoTripFuelSummarySchema = z
   .object({
     tripId: str,
@@ -295,5 +315,6 @@ export const autoTripFuelSummarySchema = z
       })
       .passthrough()
       .nullish(),
+    fuelIncidents: z.array(fuelIncident).nullish(),
   })
   .passthrough();

@@ -1,0 +1,91 @@
+/* Trip Operations › Setup (prefix tsx-), on the tops- kit. */
+
+.tsx-dialog {
+  max-width: 640px;
+  font-family: var(--ui-font);
+}
+.tsx-dialog .tops-form {
+  margin-top: 4px;
+}
+.tsx-error {
+  font-size: 11.5px;
+  color: var(--ui-bad-ink);
+}
+.tsx-card-state {
+  padding: 0 20px 18px;
+}
+.tsx-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ui-line);
+}
+.tsx-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tsx-papers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  white-space: normal;
+}
+.tsx-table td.tsx-wrap {
+  white-space: normal;
+  max-width: 360px;
+}
+.tsx-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 6px 12px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+.tsx-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ui-ink-2);
+}
+.tsx-tag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tsx-tag-name.is-hidden {
+  color: var(--ui-ink-5);
+}
+.tsx-indent-1 {
+  padding-left: 14px !important;
+}
+.tsx-indent-2 {
+  padding-left: 34px !important;
+}
+.tsx-indent-3 {
+  padding-left: 54px !important;
+}
+.tsx-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.tsx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px 12px;
+}
+.tsx-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}

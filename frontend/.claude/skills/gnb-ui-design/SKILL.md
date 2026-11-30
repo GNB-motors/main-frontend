@@ -7,12 +7,13 @@ description: GNB frontend design system, taken from the Vehicle Detail page (/ve
 
 Every new page and every redesign in `main-frontend` follows this document. It was written by measuring the Vehicle Detail page, which is the reference design:
 
-| Part of the reference                                                          | Files                                                                 |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Entity header card (plate, pills, actions, notice, truck, mini-map, KPI strip) | `src/pages/Vehicle360/VehicleHeaderCard.jsx`, `vehicleHeaderCard.css` |
-| Dashboard cards (bar chart, map, service, driver, documents, fuel, registry)   | `src/pages/Vehicle360/panels/overview/*`, `referenceOverview.css`     |
-| Tab panels (trips, telemetry, fuel, service, documents, drivers, tyres)        | `src/pages/Vehicle360/panels/vehicle*.css`                            |
-| Tooltip                                                                        | `src/components/ui/DataTooltip.jsx`, `DataTooltip.css`                |
+| Part of the reference                                                          | Files                                                                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Entity header card (plate, pills, actions, notice, truck, mini-map, KPI strip) | `src/pages/Vehicle360/VehicleHeaderCard.jsx`, `vehicleHeaderCard.css`                             |
+| Dashboard cards (bar chart, map, service, driver, documents, fuel, registry)   | `src/pages/Vehicle360/panels/overview/*`, `referenceOverview.css`                                 |
+| Tab panels (trips, telemetry, fuel, service, documents, drivers, tyres)        | `src/pages/Vehicle360/panels/vehicle*.css`                                                        |
+| Tooltip                                                                        | `src/components/ui/DataTooltip.jsx`, `DataTooltip.css`                                            |
+| Empty state (table and page sizes, with pictures)                              | `src/components/cluster/EmptyState.jsx`, `EmptyState.css`, `EmptySpotArt.jsx`, `EmptyHeroArt.jsx` |
 
 If this document and those files disagree, the files win: fix this document. Section 14 lists the parts of the reference page that do **not** follow the system yet; don't copy those.
 
@@ -796,6 +797,43 @@ The neutral pill is the default. Use a tone only when the pill shows a status th
 
 A full-width `<button>` with `aria-expanded` and `aria-controls` toggles the section. Inside it: `padding: 16px 20px`, the title at 13px/600, and the right side reads "Show 10 fields" or "Hide" at 12px/400 ink-3. The open content uses the field grid from section 4.2, with rows `padding: 9px 0; border-top: 1px solid var(--ui-divider)` and right-aligned values. Codes in it use DM Mono.
 
+### 6.16 Empty state
+
+Use the shared `EmptyState` (`src/components/cluster/EmptyState.jsx`). Don't build another empty state, and don't leave a bare "No data" line. `DataTable` already renders it for every empty list.
+
+It comes in two sizes:
+
+| Variant           | Use                                                                                    | Looks like                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `table` (default) | An empty table, list or card: a filter matched nothing, a card has nothing to show yet | A small picture (a sheet with a question bubble, 88px, 64px `compact`), title 14px/600 ink-2, hint 12.5px ink-4  |
+| `page`            | A page, tab or section whose main content has no data at all yet, with one next step   | A larger isometric scene (300px, 220px `compact`), title 18px/600 ink, hint 13.5px ink-3, one **primary** button |
+
+```jsx
+import EmptyState from '@/components/cluster/EmptyState';
+
+// Inside a table or card
+<EmptyState title="No e-way bills need review" hint="Bills arrive when a customer names your GSTIN as transporter." />
+
+// A page or section with nothing yet, and its one next step
+<EmptyState
+  variant="page"
+  title="No truck is down right now"
+  hint="Episodes open from an SOS breakdown, a workshop stop or a truck set to maintenance."
+  action={<button className="tops-btn tops-btn--primary">Open an episode</button>}
+/>
+```
+
+Props: `title` (what is missing, in the owner's words), `hint` (why it is empty and what would change it), `action` (the single next step), `variant`, `compact` (tight cards, dialogs, drawers), `tone="warning"` (the title turns `--ui-warn-ink` when something needs attention), `icon` (a lucide icon in a brand-wash circle instead of the picture).
+
+Rules:
+
+- **Pick the size by what is empty.** The main content of a page or tab with no data yet (no loads on a trip, no rate cards, no truck down) is `page` with its primary action. Anything inside a table, a card, a filter result or a drawer is `table`.
+- **One action, and only when it moves the user forward.** "Add a rate card", "Open an episode", "Set up GST". No "Try again" in an empty state: the data is not missing because of a failure.
+- **A part the server does not serve yet is an empty state, not an error.** When a section's read answers 404, show "Not available yet" with no action, not the red "Could not load" box (`pages/TripOps/shared/OpsError.jsx` does this for every Trip Operations section). The red error with Try again is for real failures only: a 5xx, a timeout, no network.
+- **Say what is missing, never "No data".** "No loads on this trip yet · Add the load this truck carried" beats "No data available".
+- Keep the card's natural height (section 4.3). The empty state brings its own padding; don't stretch the card around it or centre it in a tall box.
+- The pictures are SVG with literal token colours (brand blues, one `--ui-bad` accent on the page scene). They are `aria-hidden`; the title and hint carry the meaning.
+
 ---
 
 ## 7. Charts
@@ -999,14 +1037,14 @@ A live mini-map has a caption below it instead of a head: `padding: 12px 16px`, 
 
 ## 10. States
 
-| State                    | Do                                                                                                                                                                                                                                                                                                                                                                   | Don't                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Loading**              | Render a skeleton in the same card shell, with the same padding, radius and height as the loaded card. Shape it like the content: 30 bars for a chart, one block for a map, title and line blocks for a text card. Use `components/ui/skeleton`, `role="status"`, `aria-busy="true"` and an sr-only "Loading…". Turn off the shimmer under `prefers-reduced-motion`. | Replace the card with a spinner, collapse the layout, or flash zeros.            |
-| **Refetching**           | Keep the last good values on screen while new data loads. `useApi` does this for a refetch in the same scope, but returns `data: null` when the `scopeKey` changes (a filter or tab click). If summary figures must survive that, hold the last good values in a ref (see `tabCounts` in `pages/AutoTrips/AutoTripsPage.jsx`).                                       | Blank figures to 0 or `—` while the request runs.                                |
-| **Empty**                | Say what is missing, why, and what to do next: "No agreed distance set · Add the distance agreed with the plant…" plus one button. Let the card keep its natural height.                                                                                                                                                                                             | Stretch an empty card to fill space, or show an empty chart frame without words. |
-| **Single missing value** | `—`, "Not recorded", "Not on record", "Not assigned", "Timestamp unavailable".                                                                                                                                                                                                                                                                                       | `0`, `null`, `NaN`, `undefined km`.                                              |
-| **Stale**                | Draw the mark in `--ui-warn` at `opacity: .55`, write the caption text in `--ui-warn-ink`, and say how old it is ("from 2 Nov").                                                                                                                                                                                                                                     | Show old data as if it were current.                                             |
-| **Error**                | In that card only: "Could not load this section", one line of reason, and a "Try again" button. Wrap each panel in `PanelErrorBoundary`.                                                                                                                                                                                                                             | Blank the whole page because one card failed.                                    |
+| State                    | Do                                                                                                                                                                                                                                                                                                                                                                   | Don't                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loading**              | Render a skeleton in the same card shell, with the same padding, radius and height as the loaded card. Shape it like the content: 30 bars for a chart, one block for a map, title and line blocks for a text card. Use `components/ui/skeleton`, `role="status"`, `aria-busy="true"` and an sr-only "Loading…". Turn off the shimmer under `prefers-reduced-motion`. | Replace the card with a spinner, collapse the layout, or flash zeros.                                                                       |
+| **Refetching**           | Keep the last good values on screen while new data loads. `useApi` does this for a refetch in the same scope, but returns `data: null` when the `scopeKey` changes (a filter or tab click). If summary figures must survive that, hold the last good values in a ref (see `tabCounts` in `pages/AutoTrips/AutoTripsPage.jsx`).                                       | Blank figures to 0 or `—` while the request runs.                                                                                           |
+| **Empty**                | Use the shared `EmptyState` (section 6.16): `table` inside a table or card, `page` with one primary action when a page or tab has no data yet. Say what is missing, why, and what to do next. A section whose read answers 404 is "Not available yet", an empty state with no action. Let the card keep its natural height.                                          | Stretch an empty card to fill space, show an empty chart frame without words, write a bare "No data", or add "Try again" to an empty state. |
+| **Single missing value** | `—`, "Not recorded", "Not on record", "Not assigned", "Timestamp unavailable".                                                                                                                                                                                                                                                                                       | `0`, `null`, `NaN`, `undefined km`.                                                                                                         |
+| **Stale**                | Draw the mark in `--ui-warn` at `opacity: .55`, write the caption text in `--ui-warn-ink`, and say how old it is ("from 2 Nov").                                                                                                                                                                                                                                     | Show old data as if it were current.                                                                                                        |
+| **Error**                | In that card only: "Could not load this section", one line of reason, and a "Try again" button. Wrap each panel in `PanelErrorBoundary`.                                                                                                                                                                                                                             | Blank the whole page because one card failed.                                                                                               |
 
 ---
 
@@ -1047,6 +1085,7 @@ A live mini-map has a caption below it instead of a head: `padding: 12px 16px`, 
 | Give cards in a row one height, CTAs pinned to the bottom  | Leave ragged card bottoms or centre content in a card |
 | Show page figures as separate stat cards, 20px apart       | Join figures into one card with lines between them    |
 | Use `DataTooltip`                                          | Build a new tooltip, or use `title` alone for data    |
+| Use the shared `EmptyState` (`table` or `page`)            | Write a bare "No data" line or a one-off empty box    |
 | Use scoped CSS with a feature prefix                       | Add feature styles to `index.css`                     |
 
 ---
@@ -1075,6 +1114,7 @@ These are known gaps on the Vehicle Detail page. Don't copy them; fix them when 
 - [ ] Every strip inside a card uses the card's horizontal padding, so all text lines up with the card title.
 - [ ] Each missing value shows `—` or a reason, never 0; readings show how fresh they are; estimates are dashed.
 - [ ] Loading uses a skeleton in the same card shell; refetching keeps the last values; errors stay inside their card.
+- [ ] Empty uses the shared `EmptyState`: `table` in tables and cards, `page` with one primary action for an empty page or tab; a 404 read is "Not available yet"; no "Try again" in an empty state.
 - [ ] Tooltips use `DataTooltip`, open on hover and focus, and flip in the right half.
 - [ ] Everything clickable is a `<button>` or `<a>` with a visible focus ring and an `aria-label` when its text alone isn't enough.
 - [ ] Text is sentence case with `·` separators, and enums are turned into words.

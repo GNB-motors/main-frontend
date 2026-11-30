@@ -1,0 +1,170 @@
+/* Settings › Locations › GST (prefix `lgst-`); fields and pills come from the `tops-` kit. */
+.lgst-gstin {
+  font-family: var(--ui-font-mono);
+}
+/* Codes are mono; the hint text standing in for one is not. */
+.lgst-gstin::placeholder {
+  font-family: var(--ui-font);
+}
+.lgst-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+.lgst-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px;
+  font-family: var(--ui-font);
+}
+.lgst-check {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-ink-3);
+}
+.lgst-check.is-ok {
+  color: var(--ui-ok);
+}
+.lgst-check.is-bad {
+  color: var(--ui-bad-ink);
+}
+.lgst-step {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-sunk);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+}
+.lgst-step input {
+  margin-top: 3px;
+}
+.lgst-live {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lgst-live-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.lgst-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-bad-ink);
+  overflow-wrap: anywhere;
+}
+
+.lgst-pass {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.lgst-pass > .tops-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lgst-pad {
+  padding: 12px 20px 16px;
+}
+.lgst-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.lgst-table td {
+  vertical-align: middle;
+}
+.lgst-locations {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.lgst-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--ui-font);
+}
+.lgst-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px;
+}
+.lgst-sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--ui-line);
+}
+.lgst-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lgst-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.lgst-picker-head legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.lgst-picker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+.lgst-picker-list > li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+}
+.lgst-picker-list > li + li {
+  border-top: 1px solid var(--ui-divider);
+}
+.lgst-picker-list input {
+  margin-top: 3px;
+}
+.lgst-picker-list label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+.lgst-picker-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-ink);
+}
+.lgst-picker-sub {
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}

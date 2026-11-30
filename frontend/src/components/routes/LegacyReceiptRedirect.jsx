@@ -1,8 +1,9 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import RedirectWithState from './RedirectWithState';
 
 function LegacyReceiptRedirect() {
   const { id } = useParams();
-  return <Navigate to={`/approvals/whatsapp/${id}`} replace />;
+  return <RedirectWithState to={`/approvals/whatsapp/${encodeURIComponent(id)}`} />;
 }
 
 export default LegacyReceiptRedirect;

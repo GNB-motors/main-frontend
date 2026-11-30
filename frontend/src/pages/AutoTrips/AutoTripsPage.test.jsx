@@ -92,6 +92,41 @@ it('sends the typed search to the server and starts again from page 1', async ()
   );
 });
 
+it('retries failed supporting reads with the trip list retry', async () => {
+  const failure = new Error('Temporarily unavailable');
+  let recovered = false;
+  AutoTripService.list.mockImplementation(async (params) => {
+    if (
+      !recovered &&
+      (params.limit === 50 || ['DELIVERED', 'NEEDS_REVIEW'].includes(params.status))
+    ) {
+      throw failure;
+    }
+    return {
+      items: [{ _id: 'retry-trip', registrationNumber: 'WB-RECOVERED', status: 'OPEN' }],
+      total: 1,
+      tabCounts: { OPEN: 1, NEEDS_REVIEW: 1 },
+    };
+  });
+  getPlaceQuestions.mockRejectedValueOnce(failure).mockResolvedValue({ items: [], total: 0 });
+
+  open();
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  recovered = true;
+  fireEvent.click(retry);
+
+  expect(await screen.findByText('WB-RECOVERED')).toBeInTheDocument();
+  expect(AutoTripService.list).toHaveBeenCalledWith(
+    expect.objectContaining({ status: 'DELIVERED', limit: 100 }),
+    expect.anything(),
+  );
+  expect(AutoTripService.list).toHaveBeenCalledWith(
+    expect.objectContaining({ status: 'NEEDS_REVIEW', limit: 100 }),
+    expect.anything(),
+  );
+  await waitFor(() => expect(getPlaceQuestions).toHaveBeenCalledTimes(2));
+});
+
 it('shows the loaded mileage of the latest delivered trips', async () => {
   AutoTripService.list.mockImplementation(async (params) => {
     if (params.status === 'DELIVERED' && params.limit === 100) {

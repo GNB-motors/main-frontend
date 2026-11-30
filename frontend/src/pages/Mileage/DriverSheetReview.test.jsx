@@ -62,7 +62,9 @@ describe('driver sheet review', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
 
     expect(PhotoImportService.confirmDriverSheetSuggestions).toHaveBeenCalledWith(['s1']);
-    await waitFor(() => expect(PhotoImportService.getDriverSheetSuggestions).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(PhotoImportService.getDriverSheetSuggestions).toHaveBeenCalledTimes(2),
+    );
     expect(screen.queryByText('WB25V8040')).not.toBeInTheDocument();
   });
 
@@ -76,7 +78,9 @@ describe('driver sheet review', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm all missing' }));
 
-    expect(PhotoImportService.confirmDriverSheetSuggestions).toHaveBeenCalledWith(['s1']);
+    await waitFor(() =>
+      expect(PhotoImportService.confirmDriverSheetSuggestions).toHaveBeenCalledWith(['s1']),
+    );
   });
 
   it('keeps a failed row and says that it could not be saved', async () => {
@@ -98,7 +102,9 @@ describe('driver sheet review', () => {
     render(<DriverSheetReview open onOpenChange={vi.fn()} />);
 
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText('Could not load driver suggestions. Try again.')).toBeInTheDocument();
+    expect(
+      within(alert).getByText('Could not load driver suggestions. Try again.'),
+    ).toBeInTheDocument();
     expect(within(alert).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 });

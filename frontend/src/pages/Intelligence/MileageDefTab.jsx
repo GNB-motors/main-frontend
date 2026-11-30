@@ -9,10 +9,6 @@ import IntelligenceService from './IntelligenceService';
 import { formatKm, formatPct } from '@/utils/redesign/format';
 import { trackLink } from '@/utils/redesign/links';
 
-// links.js has no helper for the Mileage page yet, so the path is written once,
-// here, instead of being repeated across the app.
-const MILEAGE_PATH = '/mileage?tab=live&subtab=completed';
-
 const DEF_TIP =
   'BS-VI trucks use about 3–6 litres of DEF per 100 litres of diesel. Much lower can mean DEF isn’t being dosed; much higher can mean a leak or wrong reading.';
 
@@ -54,7 +50,12 @@ function KmplTable({ rows, from, to }) {
                   {item.registrationNumber}
                 </Link>
               </td>
-              <td className="intel-num font-semibold">{kmPerL(item.kmPerL)}</td>
+              <td className="intel-num font-semibold">
+                {kmPerL(item.kmPerL)}
+                {item.mileageFromTelemetry ? (
+                  <small className="block">Truck telemetry</small>
+                ) : null}
+              </td>
               <td className="intel-num intel-when">
                 {item.usualKmPerL !== null && item.usualKmPerL !== undefined
                   ? `usual ${kmPerL(item.usualKmPerL)}`
@@ -83,7 +84,21 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
   );
 
   const held = data?.held ? data.why : null;
-  const items = data?.items ?? [];
+  const byPlate = new Map(
+    (data?.items ?? []).map((row) => [
+      String(row.registrationNumber || '')
+        .replace(/\s/g, '')
+        .toUpperCase(),
+      row,
+    ]),
+  );
+  for (const reading of data?.telemetry ?? []) {
+    const key = String(reading.registrationNumber || '')
+      .replace(/\s/g, '')
+      .toUpperCase();
+    byPlate.set(key, { ...byPlate.get(key), ...reading, mileageFromTelemetry: true });
+  }
+  const items = [...byPlate.values()];
 
   const measured = items.filter((item) => item?.kmPerL !== null && item?.kmPerL !== undefined);
   const best = [...measured].sort((a, b) => b.kmPerL - a.kmPerL).slice(0, 10);
@@ -96,8 +111,15 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
     return value < band.min || value > band.max;
   });
 
+  const mileageParams = new URLSearchParams({
+    tab: 'mileage',
+    view: 'vehicles',
+    ...(from && { from }),
+    ...(to && { to }),
+    ...(vehicle && { search: vehicle }),
+  });
   const openMileage = (
-    <Link to={MILEAGE_PATH} className="intel-link">
+    <Link to={`/mileage?${mileageParams}`} className="intel-link">
       Open Mileage
     </Link>
   );
@@ -111,7 +133,7 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
         error={error}
         held={held}
         isEmpty={items.length === 0}
-        emptyMessage="No km/L figures for this period yet. The Mileage page has every fill and cycle."
+        emptyMessage="No paired distance and diesel readings or completed full-tank cycles for this period."
         what="The mileage of this period"
         onRetry={refetch}
       >

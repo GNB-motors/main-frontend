@@ -16,6 +16,9 @@ import TelemetryPanel from './panels/TelemetryPanel';
 import TyresPanel from './panels/TyresPanel';
 import TripsPanel from './panels/TripsPanel';
 import DriversPanel from './panels/DriversPanel';
+import DowntimePanel from './panels/DowntimePanel';
+import CompliancePanel from './panels/CompliancePanel';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import './vehicle360.css';
 
 /**
@@ -33,6 +36,7 @@ export default function Vehicle360Page() {
   const reg = decodeURIComponent(registrationNumber || '').toUpperCase();
 
   const [searchParams, setSearchParams] = useSearchParams();
+  // Trip Operations tabs (handoff §3.8): each shows only while its feature is on.
 
   // The screen endpoint answers the whole page in one read (profile + health +
   // overview). A backend that does not have it yet answers 404, and the page
@@ -98,6 +102,8 @@ export default function Vehicle360Page() {
     { id: 'drivers', label: 'Drivers' },
     { id: 'telemetry', label: 'Telemetry' },
     { id: 'tyres', label: 'Tyres & Axles' },
+    ...(tripOpsOn('vehicleDowntime') ? [{ id: 'downtime', label: 'Downtime' }] : []),
+    ...(tripOpsOn('tripLoads') ? [{ id: 'compliance', label: 'Compliance' }] : []),
   ];
 
   // Tab lives in the URL so a vehicle view is shareable and the back button works.
@@ -270,6 +276,8 @@ export default function Vehicle360Page() {
           tyres={p.tyres}
         />
       ) : null}
+      {active === 'downtime' ? <DowntimePanel vehicleId={p.fleetMaster?.id} /> : null}
+      {active === 'compliance' ? <CompliancePanel vehicleId={p.fleetMaster?.id} /> : null}
     </div>
   );
 }

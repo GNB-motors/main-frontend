@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
-import { formatDuration, formatIst } from '../../utils/redesign/format';
+import { formatDuration, formatIst, formatIstDate } from '../../utils/redesign/format';
 import { tripsHistoryLink } from '../../utils/redesign/links';
 import ToneBadge from '../../components/redesign/ToneBadge';
 import NotYetAvailable from '../../components/redesign/NotYetAvailable';
@@ -120,7 +120,7 @@ export default function TripHistoryTab({
               <span className="w-[130px] shrink-0 text-[12px] text-[var(--rd-ink-3)] tabular-nums">
                 {item.arrivedAt
                   ? formatIst(item.arrivedAt, { withDate: true })
-                  : item.register?.date}
+                  : formatIstDate(item.register?.date)}
               </span>
               <span className="w-[130px] shrink-0 text-[13px] font-medium text-[var(--rd-ink)]">
                 {item.registrationNumber}

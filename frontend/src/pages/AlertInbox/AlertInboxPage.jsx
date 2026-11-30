@@ -52,6 +52,7 @@ export default function AlertInboxPage() {
   const [query, setQuery] = useUrlFilter('inboxSearch');
   const [severity, setSeverity] = useUrlFilter('inboxSeverity');
   const [source, setSource] = useUrlFilter('inboxSource');
+  const [topic, setTopic] = useUrlFilter('inboxTopic', '', ['', 'fuel']);
   const [detailId, setDetailId] = React.useState(null);
   const [view, setView] = useUrlFilter('inboxView', 'ALERTS', ['ALERTS', 'INCIDENTS']);
   const [ackAllOpen, setAckAllOpen] = React.useState(false);
@@ -142,7 +143,10 @@ export default function AlertInboxPage() {
     }
   };
 
-  const all = data?.items || [];
+  const all =
+    topic === 'fuel'
+      ? filterInbox(data?.items || [], { status: 'ALL', fuelOnly: true })
+      : data?.items || [];
   const open = all.filter((item) => item.status === 'OPEN');
   const items = filterInbox(all, { status, query, severity, source });
   const detail = all.find((item) => item.id === detailId);
@@ -176,12 +180,16 @@ export default function AlertInboxPage() {
       </Link>
     );
   };
+  const subtitle =
+    topic === 'fuel'
+      ? 'Open fuel reports in the current inbox queue, including reports outside the Fuel Checks date range or without a mapped position.'
+      : 'Fleet issues to check, with evidence and the next step for each one.';
 
   return (
     <PageShell
       title="Alert Inbox"
-      count={open.length}
-      subtitle="Fleet issues to check, with evidence and the next step for each one."
+      count={data ? open.length : null}
+      subtitle={subtitle}
       className="alert-inbox"
       actions={
         <Button variant="secondary" size="sm" onClick={load} disabled={loading || pending.size > 0}>
@@ -191,6 +199,14 @@ export default function AlertInboxPage() {
       }
     >
       <AlertPageGuide page="inbox" />
+      {topic === 'fuel' ? (
+        <div className="ai-toolbar-controls">
+          <span>Fuel reports · current inbox queue</span>
+          <Button size="sm" variant="ghost" onClick={() => setTopic('')}>
+            Show all alert topics
+          </Button>
+        </div>
+      ) : null}
 
       {/* A vendor account that stopped sending data explains why the trucks
           went quiet, and carries the one button that fixes it (F6). */}
@@ -219,13 +235,21 @@ export default function AlertInboxPage() {
         <>
           <div className="ai-summary">
             {[
-              { label: 'Open alerts', value: open.length, Icon: Bell },
               {
-                label: 'Critical',
+                label: topic === 'fuel' ? 'Open fuel reports' : 'Open alerts',
+                value: open.length,
+                Icon: Bell,
+              },
+              {
+                label: topic === 'fuel' ? 'Critical fuel reports' : 'Critical',
                 value: open.filter((item) => item.severity === 'critical').length,
                 Icon: ShieldAlert,
               },
-              { label: 'Vehicles affected', value: vehicleCount, Icon: Truck },
+              {
+                label: topic === 'fuel' ? 'Vehicles with open fuel reports' : 'Vehicles affected',
+                value: vehicleCount,
+                Icon: Truck,
+              },
             ].map(({ label, value, Icon }) => (
               <div className="ai-stat" key={label}>
                 <span className="ai-stat-icon">
@@ -238,7 +262,11 @@ export default function AlertInboxPage() {
               </div>
             ))}
           </div>
-          <section className="ai-panel" aria-label="Fleet alert queue" aria-busy={loading}>
+          <section
+            className="ai-panel"
+            aria-label={topic === 'fuel' ? 'Fuel report queue' : 'Fleet alert queue'}
+            aria-busy={loading}
+          >
             <div className="ai-toolbar">
               <div className="ai-tabs" role="group" aria-label="Alert status">
                 {['OPEN', 'ACKNOWLEDGED'].map((value) => (
@@ -287,7 +315,7 @@ export default function AlertInboxPage() {
                     </option>
                   ))}
                 </SearchableSelect>
-                {ackAllOpen ? (
+                {topic === 'fuel' ? null : ackAllOpen ? (
                   <span
                     className="ai-confirm"
                     role="group"
@@ -389,8 +417,12 @@ export default function AlertInboxPage() {
                   {query || severity || source
                     ? 'No matching alerts'
                     : status === 'OPEN'
-                      ? 'No open inbox alerts'
-                      : 'No reviewed alerts'}
+                      ? topic === 'fuel'
+                        ? 'No open fuel reports'
+                        : 'No open inbox alerts'
+                      : topic === 'fuel'
+                        ? 'No reviewed fuel reports'
+                        : 'No reviewed alerts'}
                 </h2>
                 <p>
                   {query || severity || source

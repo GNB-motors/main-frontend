@@ -23,9 +23,7 @@ export default function TripCostCard({ trip, tolls = null, role = null }) {
           </div>
         ) : null}
         <div className="atx-field">
-          <span className="atx-field-label">
-            {view.fares ? 'Total' : 'Total (without tolls)'}
-          </span>
+          <span className="atx-field-label">{view.fares ? 'Total' : 'Total (without tolls)'}</span>
           <span className="atx-field-value">{view.totalText}</span>
           {view.totalNote ? <small className="atx-cost-note">{view.totalNote}</small> : null}
         </div>

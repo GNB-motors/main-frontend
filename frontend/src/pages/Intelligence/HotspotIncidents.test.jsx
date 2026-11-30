@@ -137,4 +137,34 @@ describe('HotspotIncidents', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/2 more incidents came from other fleets/)).toBeInTheDocument();
   });
+
+  it('links an incident to the trip it happened in, and only then', async () => {
+    getHotspotIncidents.mockResolvedValue({
+      hotspotId: 'h1',
+      shared: false,
+      windowDays: 90,
+      incidentCount: 2,
+      otherFleets: 0,
+      items: [
+        {
+          id: 'a1',
+          registrationNumber: 'WB11S6162',
+          kind: 'THEFT',
+          at: '2026-11-15T13:40:00.000Z',
+          trip: { id: 't 1' },
+        },
+        {
+          id: 'a2',
+          registrationNumber: 'WB11S6162',
+          kind: 'THEFT',
+          at: '2026-11-16T13:40:00.000Z',
+          trip: null,
+        },
+      ],
+    });
+    renderIt();
+    const links = await screen.findAllByRole('link', { name: 'Open the trip →' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', '/auto-trips/t%201');
+  });
 });

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import { getUserRole } from '../../utils/session';
 import DataTable from '../../components/ui/DataTable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
@@ -32,6 +33,7 @@ import './AutoTrips.css';
 import './TripsWorkspace.css';
 import './TripsRedesign.css';
 import './TripList.css';
+import FuelDropsFilter from './FuelDropsFilter';
 
 /** The status filters. The first four are the KPI tiles; the rest live under "More". */
 const TABS = [
@@ -228,6 +230,7 @@ export default function AutoTripsPage() {
     ...(legFilter && !planned ? { leg: legFilter } : {}),
     ...(searchParams.get('sapVerdict') ? { sapVerdict: searchParams.get('sapVerdict') } : {}),
     ...(searchParams.get('dropSiteId') ? { dropSiteId: searchParams.get('dropSiteId') } : {}),
+    ...(searchParams.get('fuelDrops') === '1' ? { hasFuelIncidents: 1 } : {}),
     ...(urlSearch ? { search: urlSearch } : {}),
     ...(sorting ? { sortBy, order: sortOrder } : {}),
     ...periodParams,
@@ -307,6 +310,13 @@ export default function AutoTripsPage() {
     { scopeKey: `questions:${periodKey}` },
   );
 
+  const retryTripList = () => {
+    refetch();
+    [deliveredSample, waitingSample, today, questions].forEach((read) => {
+      if (read.error && !read.loading) read.refetch();
+    });
+  };
+
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   // The counts to show: the list's own, or the ones the other reads carry
@@ -366,8 +376,13 @@ export default function AutoTripsPage() {
   const showSap = canEditSap(getUserRole()) && isEnabled('sapV2');
   // Destinations we know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
+  // Load columns (Trip Operations): tonnes, freight and papers with tripLoads;
+  // margin also needs the costs side.
+  const showLoads = tripOpsOn('tripLoads');
   const { columns, hidden } = tripColumns({
     showSap,
+    showLoads,
+    showMargin: showLoads && tripOpsOn('tripCosts'),
     refetch,
     searchParams,
     knownEtas,
@@ -489,6 +504,9 @@ export default function AutoTripsPage() {
             <option value="NO_SAP">No SAP</option>
           </SearchableSelect>
         </div>
+      ) : null}
+      {!planned && !viewTab ? (
+        <FuelDropsFilter searchParams={searchParams} setSearchParams={setSearchParams} />
       ) : null}
       {!planned && !viewTab ? (
         <div className="atx-search">
@@ -667,7 +685,7 @@ export default function AutoTripsPage() {
             rowKey={(r) => r._id}
             loading={loading}
             error={error}
-            onRetry={refetch}
+            onRetry={retryTripList}
             showing={items.length}
             total={total}
             pagination={pagination}

@@ -191,6 +191,7 @@ const DriversPage = () => {
   });
 
   const columns = useDriverColumns({
+    onView: (driver) => navigate(`/drivers/${encodeURIComponent(driver.id)}`),
     onEdit: handleOpenEditModal,
     onDelete: handleOpenDeleteModal,
     onActivateHere: handleActivateHere,

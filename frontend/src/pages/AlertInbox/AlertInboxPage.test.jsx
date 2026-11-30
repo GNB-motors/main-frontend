@@ -49,9 +49,9 @@ const ticket = {
   sources: [{ source: 'supportTicket', refId: 'ticket123' }],
 };
 const openPortal = vi.fn();
-function mount() {
+function mount(path = '/alert-inbox') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <SupportPortalContext.Provider value={{ enabled: true, openPortal }}>
         <AlertInboxPage />
       </SupportPortalContext.Provider>
@@ -271,6 +271,21 @@ describe('Alert Inbox integration', () => {
     expect(screen.queryByText(/account disconnected/)).not.toBeInTheDocument();
     expect(screen.queryByText(/link expires soon/)).not.toBeInTheDocument();
   });
+});
+
+it('opens a fuel-only inbox and can return to all alert topics', async () => {
+  mount('/alert-inbox?inboxTopic=fuel');
+  expect(await screen.findByText('Fuel loss')).toBeInTheDocument();
+  expect(screen.queryByText('Support waiting')).not.toBeInTheDocument();
+  expect(screen.getByText('Fuel reports · current inbox queue')).toBeInTheDocument();
+  expect(
+    screen.getByText(/including reports outside the Fuel Checks date range/),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Open fuel reports')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Fuel report queue' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /matching reviewed/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show all alert topics' }));
+  expect(await screen.findByText('Support waiting')).toBeInTheDocument();
 });
 
 it('explains the review flow and how this inbox differs from the other pages', async () => {

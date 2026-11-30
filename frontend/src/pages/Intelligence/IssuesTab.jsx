@@ -13,6 +13,7 @@ import {
   groupIssuesByKind,
   issueCounts,
   issuesWithFilter,
+  selectIssueRows,
 } from './intelligenceModel';
 
 const sameReg = (a, b) =>
@@ -40,7 +41,7 @@ function Chip({ active, onClick, label, count }) {
  * what to watch. The chips narrow the list by tone or by what the issue is
  * about. An empty list is a green line, not a sad one.
  */
-export default function IssuesTab({ from, to, vehicle = '', kind = '' }) {
+export default function IssuesTab({ from, to, vehicle = '', kind = '', read = null }) {
   const [filter, setFilter] = useUrlFilter('issueFilter', 'all', [
     'all',
     'act',
@@ -49,7 +50,7 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '' }) {
   ]);
   const [search, setSearch] = useUrlFilter('issueSearch');
 
-  const { data, loading, error, refetch } = useApi(
+  const ownRead = useApi(
     (signal) =>
       IntelligenceService.getIssues({
         from,
@@ -59,12 +60,13 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '' }) {
         ...(kind ? { kind } : {}),
       }),
     [from, to, vehicle, kind],
+    { enabled: !read },
   );
+  const { data, loading, error, refetch } = read || ownRead;
 
   const held = data?.held ? data.why : null;
-  const items = (data?.items ?? []).filter(
-    (issue) =>
-      (!vehicle || sameReg(issue.registrationNumber, vehicle)) && (!kind || issue.kind === kind),
+  const items = selectIssueRows(data?.items ?? [], { vehicle, kind }).filter(
+    (issue) => !vehicle || sameReg(issue.registrationNumber, vehicle),
   );
   const counts = issueCounts(items);
   const shown = issuesWithFilter(items, filter).filter((issue) =>
@@ -89,10 +91,7 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '' }) {
         </p>
       </header>
       {hasList ? (
-        <IssuesBriefing
-          briefing={data?.briefing || briefingFromIssues(items)}
-          onFilter={setFilter}
-        />
+        <IssuesBriefing briefing={briefingFromIssues(items)} onFilter={setFilter} />
       ) : null}
       <div className="intel-issues-toolbar">
         {hasList && (counts.all > 0 || filter !== 'all') ? (

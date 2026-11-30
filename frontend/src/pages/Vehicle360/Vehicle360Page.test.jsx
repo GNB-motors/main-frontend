@@ -36,6 +36,12 @@ vi.mock('./panels/TelemetryPanel', () => ({ default: () => null }));
 vi.mock('./panels/TyresPanel', () => ({ default: () => null }));
 vi.mock('./panels/TripsPanel', () => ({ default: () => null }));
 vi.mock('./panels/DriversPanel', () => ({ default: () => null }));
+vi.mock('./panels/DowntimePanel', () => ({
+  default: ({ vehicleId }) => <div>Downtime panel for {vehicleId}</div>,
+}));
+vi.mock('./panels/CompliancePanel', () => ({
+  default: ({ vehicleId }) => <div>Compliance panel for {vehicleId}</div>,
+}));
 
 function Navigation() {
   const navigate = useNavigate();
@@ -142,4 +148,19 @@ it('does not ask for the screen read again once it is known to be missing', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Open other vehicle' }));
   await waitFor(() => expect(FleetDataService.getVehicleProfile).toHaveBeenCalledTimes(2));
   expect(FleetDataService.getVehicleScreen).toHaveBeenCalledTimes(1);
+});
+
+it('adds the Downtime and Compliance tabs after the existing ones, on trip access alone', async () => {
+  FleetDataService.getVehicleProfile.mockResolvedValue({
+    fleetMaster: { id: 'v1', registrationNumber: 'REGISTERED' },
+    health: { canOdo: 100 },
+  });
+  renderPage();
+  expect(await screen.findByText('Profile for REGISTERED')).toBeInTheDocument();
+  const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+  expect(tabs.slice(-2)).toEqual(['Downtime', 'Compliance']);
+  fireEvent.click(screen.getByRole('tab', { name: 'Downtime' }));
+  expect(await screen.findByText('Downtime panel for v1')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Compliance' }));
+  expect(await screen.findByText('Compliance panel for v1')).toBeInTheDocument();
 });
