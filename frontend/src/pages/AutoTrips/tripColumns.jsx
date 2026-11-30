@@ -20,7 +20,7 @@ import {
   minutesOnRoad,
 } from './tripListModel';
 import { DriverCell, RouteCell, TimeCell } from './TripCells';
-import { fuelDropsCellText } from './tripFuelIncidents';
+import { fuelDropsCellText, fuelDropsCellTitle } from './tripFuelIncidents';
 
 const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now);
 
@@ -195,11 +195,7 @@ export default function tripColumns({
         return (
           <span
             className={`atx-num${text === '—' ? '' : ' atx-fuel-drops-cell'}`}
-            title={
-              text === '—'
-                ? 'No fuel drop from Fuel checks on this trip'
-                : 'Fuel drops from Fuel checks · open the trip to see each one'
-            }
+            title={fuelDropsCellTitle(r.fuelIncidentSummary)}
           >
             {text}
           </span>

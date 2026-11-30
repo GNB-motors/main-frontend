@@ -100,6 +100,9 @@ export default function TripOverviewPanel({
             registrationNumber={fuel.registrationNumber}
             playable={fuel.playable}
             onPlay={fuel.onPlay}
+            canReview={fuel.canReview}
+            onReview={fuel.onReview}
+            focusKey={fuel.focusKey}
           />
           {showTripCost ? <TripCostCard trip={trip} tolls={tolls} role={getUserRole()} /> : null}
           <RouteSapCard key={id} trip={trip} />

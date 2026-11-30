@@ -37,6 +37,12 @@ import '../TripOps/TripDetail/tripDetail.css';
 /** Confirm, dismiss and drop fixes are owner/manager actions on the server. */
 const CAN_EDIT = ['OWNER', 'MANAGER', 'SUPER_ADMIN'];
 
+const REVIEW_SAVED = {
+  FALSE: 'Marked as a false alarm · left out of the totals',
+  CONFIRMED: 'Marked as a real drop',
+  WITHDRAWN: 'Answer taken back · the drop is open again',
+};
+
 function Shell({ children }) {
   return (
     <div className="atx-page atx-page--detail">
@@ -60,6 +66,8 @@ export default function AutoTripDetailPage() {
   const [searchParams] = useSearchParams();
   const autoPlay = searchParams.get('play') === '1';
   const focusDeviation = searchParams.get('deviation');
+  // The oil report's THEFT cell links to one fuel drop: /auto-trips/:id?incident=<key>.
+  const focusIncident = searchParams.get('incident');
   const replayRef = useRef(null);
   const [replayScope, setReplayScope] = useState('DELIVERY');
   const role = getUserRole();
@@ -133,6 +141,7 @@ export default function AutoTripDetailPage() {
     data: fuelSummary,
     loading: fuelLoading,
     error: fuelError,
+    refetch: refetchFuel,
   } = useApi((signal) => AutoTripService.fuelSummary(id, { signal }), [id], {
     scopeKey: `fuel:${id}`,
   });
@@ -144,6 +153,7 @@ export default function AutoTripDetailPage() {
   const confirmM = useMutation(AutoTripService.confirm);
   const dropM = useMutation(AutoTripService.drop);
   const dismissM = useMutation(AutoTripService.dismiss);
+  const reviewM = useMutation(AutoTripService.reviewFuelIncident);
   const busy = confirmM.loading || dropM.loading || dismissM.loading;
 
   const act = useCallback(
@@ -262,6 +272,18 @@ export default function AutoTripDetailPage() {
     ops.packs.refetch();
   };
   const goLoads = () => setActive('loads');
+  // A frozen or confirmed trip may be answered too: only the drop and its totals change.
+  const reviewFuelDrop = async (key, review) => {
+    try {
+      const res = await reviewM.mutate({ id, key, review });
+      toast.success(REVIEW_SAVED[review] || 'Answer saved');
+      refetchFuel();
+      return res;
+    } catch (e) {
+      toast.error(e?.message || 'Could not save the answer');
+      throw e;
+    }
+  };
 
   return (
     <div className="atx-page atx-page--detail">
@@ -326,6 +348,9 @@ export default function AutoTripDetailPage() {
               registrationNumber: trip.registrationNumber,
               playable,
               onPlay: playFrom,
+              canReview: canEdit,
+              onReview: reviewFuelDrop,
+              focusKey: focusIncident,
             }}
             deviations={{
               show: canEdit,
