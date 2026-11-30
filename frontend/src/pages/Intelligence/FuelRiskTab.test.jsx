@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FuelRiskTab from './FuelRiskTab.jsx';
 import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
@@ -131,7 +131,10 @@ describe('FuelRiskTab', () => {
     );
 
     const comparison = await screen.findByRole('region', { name: 'Fuel source comparison' });
-    expect(comparison).toHaveTextContent('Open fuel-report count is unavailable.');
+    // The region paints while the inbox call is still loading; wait for the failure to land.
+    await waitFor(() =>
+      expect(comparison).toHaveTextContent('Open fuel-report count is unavailable.'),
+    );
     fireEvent.click(within(comparison).getByRole('button', { name: 'Retry inbox count' }));
 
     expect(await screen.findByText(/currently has 1 open fuel reports/)).toBeInTheDocument();
