@@ -20,6 +20,7 @@ import {
   Route,
   Bell,
   Sparkles,
+  Gauge,
   MapPinned,
   Receipt,
   FileUp,
@@ -297,6 +298,22 @@ export const SIDE_NAV_ITEMS = [
     icon: Sparkles,
     hint: 'Everything we worked out about your trucks and drivers, good and bad, with the reasons.',
     badgeKey: 'intelligenceActIssues',
+  },
+  // Built and routed but missing from the nav until now. Every built feature is
+  // visible to every org (plan P7.1); a page with thin data says why.
+  {
+    type: 'group',
+    groupId: 'drivingIntelligence',
+    access: 'fleet',
+    label: 'Driving & Routes',
+    icon: Gauge,
+    hint: 'How each driver drives, the best speed on each road and when to refuel.',
+    children: [
+      { to: '/driving-dna', label: 'Driving DNA', hint: 'Each driver, fairly compared on the same roads.' },
+      { to: '/optimal-speed', label: 'Optimal Speed', hint: 'The speed that burns the least fuel on each road.' },
+      { to: '/refuel-advisory', label: 'Refuel Advisory', hint: 'Where and when each truck should refuel.' },
+    ],
+    matchRoutes: ['/driving-dna', '/optimal-speed', '/refuel-advisory'],
   },
   {
     type: 'group',

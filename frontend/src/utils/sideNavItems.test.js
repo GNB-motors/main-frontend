@@ -117,3 +117,19 @@ describe('data imports nav entry', () => {
     expect(navFor('DRIVER').some((i) => i.to === '/data-imports')).toBe(false);
   });
 });
+
+describe('built intelligence pages in the nav', () => {
+  const group = SIDE_NAV_ITEMS.find((item) => item.groupId === 'drivingIntelligence');
+
+  it('lists Driving DNA, Optimal Speed and Refuel Advisory', () => {
+    expect(group.children.map((c) => c.to)).toEqual([
+      '/driving-dna',
+      '/optimal-speed',
+      '/refuel-advisory',
+    ]);
+  });
+
+  it('gates none of them behind a flag, so every org sees them', () => {
+    expect(group.children.filter((c) => c.key || c.anyKey)).toEqual([]);
+  });
+});
