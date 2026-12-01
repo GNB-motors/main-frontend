@@ -65,6 +65,9 @@ vi.mock('./Component/DriverConfirmModals.jsx', () => ({
 }));
 vi.mock('./BulkUploadDriversPanel.jsx', () => ({ default: () => null }));
 vi.mock('./BulkAssignVehiclesPanel.jsx', () => ({ default: () => null }));
+vi.mock('./Component/DriverTrendDrawer.jsx', () => ({
+  default: ({ isOpen }) => (isOpen ? <div>driver trends drawer</div> : null),
+}));
 vi.mock('./useDriverColumns.jsx', () => ({
   useDriverColumns: () => [{ key: 'name', label: 'Name' }],
 }));
@@ -143,5 +146,18 @@ describe('DriversPage — the employees report it mails', () => {
     const cells = await readWorkbook(blob);
     expect(cells).toContain('Asha Rao');
     expect(cells).toContain('Vikram Singh');
+  });
+});
+
+describe('DriversPage — driver trends', () => {
+  beforeEach(() => {
+    getAllDrivers.mockResolvedValue({ data: [asha], meta: { totalPages: 1 } });
+  });
+
+  it('opens the driver trends drawer from its button', async () => {
+    mount();
+    expect(screen.queryByText('driver trends drawer')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /Driver trends/ }));
+    expect(screen.getByText('driver trends drawer')).toBeTruthy();
   });
 });

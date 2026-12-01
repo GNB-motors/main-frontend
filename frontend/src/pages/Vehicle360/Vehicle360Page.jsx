@@ -18,6 +18,7 @@ import TripsPanel from './panels/TripsPanel';
 import DriversPanel from './panels/DriversPanel';
 import DowntimePanel from './panels/DowntimePanel';
 import CompliancePanel from './panels/CompliancePanel';
+import DrivingPanel from './panels/DrivingPanel';
 import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import './vehicle360.css';
 
@@ -100,6 +101,7 @@ export default function Vehicle360Page() {
     { id: 'documents', label: 'Documents', count: p.fleetMaster?.documents?.length ?? null },
     { id: 'trips', label: 'Trips' },
     { id: 'drivers', label: 'Drivers' },
+    { id: 'driving', label: 'Driving' },
     { id: 'telemetry', label: 'Telemetry' },
     { id: 'tyres', label: 'Tyres & Axles' },
     ...(tripOpsOn('vehicleDowntime') ? [{ id: 'downtime', label: 'Downtime' }] : []),
@@ -278,6 +280,13 @@ export default function Vehicle360Page() {
       ) : null}
       {active === 'downtime' ? <DowntimePanel vehicleId={p.fleetMaster?.id} /> : null}
       {active === 'compliance' ? <CompliancePanel vehicleId={p.fleetMaster?.id} /> : null}
+      {active === 'driving' ? (
+        <DrivingPanel
+          vehicleId={p.fleetMaster?.id}
+          driverId={p.assignedDriver?._id || p.assignedDriver?.id || p.assignedDriver?.driverId || null}
+          reg={reg}
+        />
+      ) : null}
     </div>
   );
 }
