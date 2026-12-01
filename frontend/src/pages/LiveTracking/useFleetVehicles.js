@@ -52,9 +52,16 @@ export default function useFleetVehicles({
           id: `live-${cleanReg}`,
           plate: reg,
           vehicleId: master?.vehicleId || meta._id || null,
-          manufacturer: normalizeManufacturer(
-            master ? master.manufacturer : meta.manufacturer || meta.make,
-          ),
+          // WheelsEye is surfaced as its own manufacturer bucket in the UI
+          // (product decision): a WheelsEye-tracked truck filters/groups under
+          // "WheelsEye" rather than its chassis make.
+          manufacturer:
+            p.provider === 'WHEELSEYE'
+              ? 'WheelsEye'
+              : normalizeManufacturer(
+                  master ? master.manufacturer : meta.manufacturer || meta.make,
+                ),
+          provider: p.provider || null,
           model: (master ? master.model : meta.model) || null,
           vin: (master ? master.chassisNumber : meta.chassisNumber) || p.vin || null,
           manufactureYear: master ? master.manufactureYear : (meta.manufactureYear ?? null),

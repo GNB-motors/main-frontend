@@ -197,6 +197,10 @@ span.fleet-link-chip:hover {
   background: #b91c1c;
   font-size: 11px;
 }
+.fleet-provider-mark--we {
+  background: #ea6a1e;
+  font-size: 11px;
+}
 
 .fleet-account {
   padding: 14px;
