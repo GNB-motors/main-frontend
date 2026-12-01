@@ -7,6 +7,7 @@ import { useFullPageLayout } from '@/hooks/usePageLayout';
 import IntelligencePeriodPicker from './IntelligencePeriodPicker';
 import IntelligenceFilters from './IntelligenceFilters';
 import IntelligenceOverview from './IntelligenceOverview';
+import IntelligenceHome from './IntelligenceHome';
 import IntelligenceSummaryTiles from './IntelligenceSummaryTiles';
 import IntelligenceService from './IntelligenceService';
 import {
@@ -273,6 +274,13 @@ export default function IntelligencePage() {
   );
   const { data: issues, loading: issuesLoading, error: issuesError } = issuesRead;
 
+  // What we know: every feature we built and the data it has for this owner.
+  // It does not depend on the period or the filters, and a server without the
+  // route answers 404 — the section then simply draws nothing.
+  const homeRead = useApi((signal) => IntelligenceService.getHome({ signal }), [], {
+    enabled: showFleetOverview,
+  });
+
   const actCount =
     !driver && !issuesLoading && !issuesError && issues && !issues.held
       ? issueCounts(selectIssueRows(issues.items, { vehicle, kind })).act
@@ -321,6 +329,8 @@ export default function IntelligencePage() {
         </div>
       </header>
       <AlertPageGuide page="intelligence" />
+
+      {showFleetOverview ? <IntelligenceHome home={homeRead.data} /> : null}
 
       {showFleetOverview ? (
         <IntelligenceOverview
