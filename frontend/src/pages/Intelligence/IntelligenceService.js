@@ -95,6 +95,13 @@ const IntelligenceService = {
     return promise;
   },
 
+  /**
+   * GET /api/intelligence/home — every feature we built, grouped by the
+   * question it answers, with the data each one has for this org.
+   */
+  getHome: ({ signal } = {}) =>
+    get('/api/intelligence/home', { signal, schema: 'HomeResponseSchema', importer: importIntelligence }),
+
   /** GET /api/fleet-view/places/questions — the places waiting for a name. */
   getPlaceQuestions: ({ signal } = {}) => fleetViewService.getPlaceQuestions({ signal }),
   answerPlaceQuestion: (id, answer) => fleetViewService.answerPlaceQuestion(id, answer),

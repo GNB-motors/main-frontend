@@ -168,3 +168,34 @@ export const CruiseShareResponseSchema = heldOr(
     })
     .passthrough(),
 );
+
+/** GET /api/intelligence/home: every built feature and the data it has for this org. */
+const HomeFeatureSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    routes: z.array(z.string()).default([]),
+    reasonHidden: z.string().nullable().optional(),
+    coverage: z
+      .object({
+        have: z.number().nullable().optional(),
+        total: z.number().nullable().optional(),
+        text: z.string().optional(),
+      })
+      .passthrough()
+      .default({}),
+    asOf: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export const HomeResponseSchema = z
+  .object({
+    groups: z
+      .array(
+        z
+          .object({ ownerQuestion: z.string().optional(), features: z.array(HomeFeatureSchema).default([]) })
+          .passthrough(),
+      )
+      .default([]),
+  })
+  .passthrough();

@@ -18,6 +18,7 @@ vi.mock('./IntelligenceService', () => ({
   default: {
     getSummary: vi.fn(),
     getIssues: vi.fn(),
+    getHome: vi.fn(),
     getReportCards: vi.fn(),
     getInstances: vi.fn(),
     getMileage: vi.fn(),
@@ -56,6 +57,49 @@ const summary = {
 };
 
 const noIssues = { items: [], total: 0, counts: { good: 0, info: 0, watch: 0, act: 0 } };
+
+const home = {
+  orgId: 'org-1',
+  asOf: '2026-11-02T18:30:00Z',
+  recentDays: 7,
+  groups: [
+    {
+      question: 'Fuel honesty',
+      features: [
+        {
+          id: 'fuel-siphon',
+          name: 'Fuel siphon watch',
+          ownerQuestion: 'Fuel honesty',
+          routes: ['/api/hotspots?kind=fuel'],
+          flagKey: null,
+          flagState: null,
+          flagOn: null,
+          job: null,
+          visible: true,
+          reasonHidden: null,
+          coverage: { have: 12, total: 340, text: '12 of 340 rows are from the last 7 days' },
+          asOf: '2026-11-02T10:00:00Z',
+        },
+        {
+          id: 'fuel-bills',
+          name: 'Fuel bills',
+          ownerQuestion: 'Fuel honesty',
+          routes: [],
+          flagKey: 'fuelBills',
+          flagState: 'missing',
+          flagOn: false,
+          job: 'fuel-bills',
+          visible: true,
+          reasonHidden: 'the fuel-bills job has never run',
+          coverage: { have: null, total: null, text: 'the count did not finish' },
+          asOf: null,
+        },
+      ],
+    },
+  ],
+  features: [],
+};
+
 const withIssues = {
   items: [
     {
@@ -106,6 +150,7 @@ describe('IntelligencePage', () => {
     vi.clearAllMocks();
     IntelligenceService.getSummary.mockResolvedValue(summary);
     IntelligenceService.getIssues.mockResolvedValue(noIssues);
+    IntelligenceService.getHome.mockResolvedValue(home);
     IntelligenceService.getReportCards.mockResolvedValue({ items: [] });
     IntelligenceService.getInstances.mockResolvedValue({ summary: null, items: [], total: 0 });
     IntelligenceService.getMileage.mockResolvedValue({ items: [] });
@@ -357,5 +402,51 @@ describe('IntelligencePage', () => {
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('tab=overspeed'));
     expect(screen.getByRole('tab', { name: 'Overspeed' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows what we know: the groups, the cards and their coverage', async () => {
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'What we know' });
+    expect(within(section).getByRole('heading', { name: 'Fuel honesty' })).toBeInTheDocument();
+    expect(within(section).getByText('Fuel siphon watch')).toBeInTheDocument();
+    expect(
+      within(section).getByText('12 of 340 rows are from the last 7 days'),
+    ).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: '/api/hotspots?kind=fuel' })).toHaveAttribute(
+      'href',
+      '/api/hotspots?kind=fuel',
+    );
+    expect(within(section).getByText(/As of/)).toBeInTheDocument();
+  });
+
+  it('says in plain words why a feature has no data', async () => {
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'What we know' });
+    expect(within(section).getByText('the fuel-bills job has never run')).toBeInTheDocument();
+  });
+
+  it('shows an em dash, never a zero, for a count that is unknown', async () => {
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'What we know' });
+    const card = within(section).getByText('Fuel bills').closest('article');
+    expect(within(card).getAllByText('—')).toHaveLength(2);
+    expect(within(card).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('leaves the page as it was when the home endpoint is not deployed', async () => {
+    IntelligenceService.getHome.mockRejectedValue(
+      Object.assign(new Error('Not found'), { status: 404 }),
+    );
+    renderPage();
+
+    await waitFor(() => expect(IntelligenceService.getHome).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'What we know' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Intelligence')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Issues/ })).toBeInTheDocument();
   });
 });
