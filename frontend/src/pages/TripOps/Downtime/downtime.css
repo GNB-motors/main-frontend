@@ -136,6 +136,45 @@
   display: flex;
   gap: 14px;
 }
+.dtx-viewbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.dtx-viewbar > .tops-tabs {
+  min-width: 0;
+}
+.dtx-view-actions {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.dtx-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(280px, 100%);
+  min-width: 180px;
+  padding-left: 10px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink-4);
+}
+.dtx-search .tops-input {
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+}
+.dtx-search .tops-input:focus {
+  outline: none;
+  box-shadow: none;
+}
 .dtx-filters {
   display: flex;
   flex-wrap: wrap;
@@ -149,4 +188,17 @@
 .dtx-dialog-body {
   padding: 18px 24px 22px;
   font-family: var(--ui-font);
+}
+@media (max-width: 760px) {
+  .dtx-viewbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .dtx-view-actions {
+    justify-content: flex-start;
+  }
+  .dtx-search {
+    flex: 1 1 auto;
+    width: auto;
+  }
 }

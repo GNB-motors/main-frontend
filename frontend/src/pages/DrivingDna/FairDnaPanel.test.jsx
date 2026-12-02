@@ -76,6 +76,30 @@ describe('Fair driving comparison', () => {
       ),
     );
   });
+  it('lists what the trucks cannot measure apart, and folds the data notes', async () => {
+    DrivingDnaService.getFairReport.mockResolvedValue({
+      ...report,
+      metrics: [
+        ...report.metrics,
+        {
+          key: 'clutchSlip',
+          label: 'Clutch slip',
+          availability: 'NOT_AVAILABLE',
+          reason: 'needs readings ≤5 s apart',
+          grade: null,
+        },
+      ],
+      notes: ['no vehicle record for NA', 'no vehicle record for NA', 'no vehicle record for TEMP'],
+    });
+    render(<FairDnaPanel kind="driver" subjectId="d1" />);
+    await screen.findByText('Worse than expected');
+
+    expect(screen.getByText('Clutch slip').closest('tr')).toBeNull();
+    expect(screen.getByText('Not measured yet')).toBeInTheDocument();
+    expect(screen.getByText('Needs readings ≤5 s apart.')).toBeInTheDocument();
+    expect(screen.getByText('Data notes (1)')).toBeInTheDocument();
+    expect(screen.getByText('NA, TEMP')).toBeInTheDocument();
+  });
   it('changes the API subject when a different truck is opened', async () => {
     const page = render(<FairDnaPanel kind="vehicle" subjectId="v1" />);
     await screen.findByText('Worse than expected');

@@ -64,6 +64,9 @@ export default function DataTable({
   // and default-off so existing callers that render their own filter row above
   // the table are untouched.
   toolbarExtra = null,
+  // A title block on the toolbar's left, so a card's heading, its search and
+  // the column menu share one row. Additive and default-off.
+  toolbarLead = null,
   // Drop-down detail under a row: rows whose key is in `expandedKeys` get a
   // full-width row from `renderExpanded(row)`. Default-off.
   expandedKeys = null,
@@ -164,6 +167,7 @@ export default function DataTable({
     <div className={`dt dt--${density} ${className}`.trim()}>
       {body == null ? (
         <div className="dt-tools">
+          {toolbarLead ? <div className="dt-tools-lead">{toolbarLead}</div> : null}
           {showFoot ? null : (
             <span className="dt-summary" aria-live="polite">
               {summary}

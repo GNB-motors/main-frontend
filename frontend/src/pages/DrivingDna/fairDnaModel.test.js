@@ -35,3 +35,24 @@ describe('Fair metric presentation', () => {
     expect(displayedNumber(1.23456)).toBe(1.23);
   });
 });
+
+describe('Fair report notes', () => {
+  it('reads the server notes into one warning, one plate list and plain sentences', async () => {
+    const { readNotes } = await import('./fairDnaModel');
+    const read = readNotes([
+      'the trace read stopped at its cap of 2000 rows; the window is longer than the fleet history',
+      'no vehicle record for NA',
+      'no vehicle record for WB11G0962',
+      'no vehicle record for NA',
+      'no vehicle record for WB11G0962',
+      "12.5 km of the fleet's driving had no driver and is not in anybody's expectation",
+      'something new from the server',
+    ]);
+    expect(read.capped).toBe(2000);
+    expect(read.unknownPlates).toEqual(['NA', 'WB11G0962']);
+    expect(read.other).toEqual([
+      "12.5 km of the fleet's driving had no driver on record, so it counts in nobody's expectation.",
+      'Something new from the server.',
+    ]);
+  });
+});

@@ -18,6 +18,18 @@ export const DrivingDnaService = {
       throw ApiError.from(error);
     }
   },
+  /** Every driver or truck of the window, each scored against its own peers. */
+  getFairList: async (kind, params = {}, signal) => {
+    try {
+      const res = await apiClient.get(
+        `/api/driving-dna/fair/${kind === 'vehicle' ? 'vehicles' : 'drivers'}`,
+        { params, signal },
+      );
+      return res.data?.data ?? res.data;
+    } catch (error) {
+      throw ApiError.from(error);
+    }
+  },
   getSubjects: async (kind, signal) => {
     if (kind === 'vehicle')
       return (await getVehicleList({ signal }))

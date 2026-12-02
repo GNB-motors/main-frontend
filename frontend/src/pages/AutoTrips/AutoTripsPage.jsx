@@ -33,7 +33,6 @@ import './AutoTrips.css';
 import './TripsWorkspace.css';
 import './TripsRedesign.css';
 import './TripList.css';
-import FuelDropsFilter from './FuelDropsFilter';
 
 /** The status filters. The first four are the KPI tiles; the rest live under "More". */
 const TABS = [
@@ -230,7 +229,6 @@ export default function AutoTripsPage() {
     ...(legFilter && !planned ? { leg: legFilter } : {}),
     ...(searchParams.get('sapVerdict') ? { sapVerdict: searchParams.get('sapVerdict') } : {}),
     ...(searchParams.get('dropSiteId') ? { dropSiteId: searchParams.get('dropSiteId') } : {}),
-    ...(searchParams.get('fuelDrops') === '1' ? { hasFuelIncidents: 1 } : {}),
     ...(urlSearch ? { search: urlSearch } : {}),
     ...(sorting ? { sortBy, order: sortOrder } : {}),
     ...periodParams,
@@ -504,9 +502,6 @@ export default function AutoTripsPage() {
             <option value="NO_SAP">No SAP</option>
           </SearchableSelect>
         </div>
-      ) : null}
-      {!planned && !viewTab ? (
-        <FuelDropsFilter searchParams={searchParams} setSearchParams={setSearchParams} />
       ) : null}
       {!planned && !viewTab ? (
         <div className="atx-search">

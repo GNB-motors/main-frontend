@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
 import OpsPage from '../shared/OpsPage';
@@ -34,6 +35,7 @@ export default function VehicleDowntimePage() {
   const now = useNow(60000);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useUrlTab(TABS.map((t) => t.id));
+  const [boardSearch, setBoardSearch] = useState('');
   const [dialog, setDialog] = useState(() => {
     const id = searchParams.get('episode');
     return id ? { kind: 'episode', id, fallback: null } : null;
@@ -58,15 +60,6 @@ export default function VehicleDowntimePage() {
       pill={<OpsScopePill />}
       count={board.data ? `${board.data.items?.length ?? 0} down` : null}
       subtitle="Which trucks are off the road, why, where, for how long, and what they are waiting for."
-      actions={
-        <button
-          type="button"
-          className="tops-btn tops-btn--primary"
-          onClick={() => setDialog({ kind: 'open' })}
-        >
-          Open an episode
-        </button>
-      }
     >
       <DowntimeStats
         items={board.data?.items}
@@ -74,7 +67,31 @@ export default function VehicleDowntimePage() {
         error={board.error}
         now={now}
       />
-      <OpsTabs tabs={TABS} active={tab} onChange={setTab} label="Downtime views" />
+      <div className="dtx-viewbar">
+        <OpsTabs tabs={TABS} active={tab} onChange={setTab} label="Downtime views" />
+        <div className="dtx-view-actions">
+          {tab === 'board' ? (
+            <label className="dtx-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                className="tops-input"
+                aria-label="Search open episodes"
+                placeholder="Search open episodes"
+                value={boardSearch}
+                onChange={(event) => setBoardSearch(event.target.value)}
+              />
+            </label>
+          ) : null}
+          <button
+            type="button"
+            className="tops-btn tops-btn--primary"
+            onClick={() => setDialog({ kind: 'open' })}
+          >
+            Open an episode
+          </button>
+        </div>
+      </div>
       {tab === 'board' ? (
         <DowntimeBoard
           data={board.data}
@@ -82,8 +99,8 @@ export default function VehicleDowntimePage() {
           error={board.error}
           refetch={board.refetch}
           now={now}
+          search={boardSearch}
           onOpen={(id) => openEpisode(id, board.data?.items?.find((e) => e._id === id) || null)}
-          onOpenNew={() => setDialog({ kind: 'open' })}
         />
       ) : null}
       {tab === 'history' ? (

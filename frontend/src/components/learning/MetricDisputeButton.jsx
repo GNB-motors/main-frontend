@@ -21,6 +21,7 @@ export default function MetricDisputeButton({
   value,
   unit = '',
   shownAt,
+  triggerContent,
 }) {
   const [snapshot, setSnapshot] = useState(null);
   const [note, setNote] = useState('');
@@ -52,8 +53,9 @@ export default function MetricDisputeButton({
       <button
         hidden={!canReport}
         type="button"
-        className="ir-link"
+        className={triggerContent ? 'ir-metric-report-trigger' : 'ir-link'}
         aria-label={`Report a problem with ${label}`}
+        title={triggerContent ? `Report a problem with ${label}` : undefined}
         onClick={() => {
           write.reset();
           setReportedFor(null);
@@ -72,7 +74,7 @@ export default function MetricDisputeButton({
           });
         }}
       >
-        This looks wrong
+        {triggerContent ?? 'This looks wrong'}
       </button>
       {reportedFor === currentKey ? (
         <span className="ir-caption" role="status">

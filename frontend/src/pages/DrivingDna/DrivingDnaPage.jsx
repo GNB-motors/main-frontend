@@ -1,12 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
 import PageShell from '../../components/ui/DesignPage';
-import EmptyState from '../../components/cluster/EmptyState';
 import PanelErrorBoundary from '../../components/cluster/PanelErrorBoundary';
-import SearchableSelect from '../../components/SearchableDropdown/SearchableSelect';
 import { useApi } from '../../hooks/useApi';
 import { useActiveBranch } from '../../contexts/BranchContext';
 import OpsTabs from '../TripOps/shared/OpsTabs';
-import OpsError from '../TripOps/shared/OpsError';
+import FairDnaList from './FairDnaList';
 import FairDnaPanel from './FairDnaPanel';
 import VehicleScores from './VehicleScores';
 import { DrivingDnaService } from './DrivingDnaService';
@@ -25,15 +23,17 @@ export default function DrivingDnaPage() {
       Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
       return next;
     });
+  // The roster only names the open subject; the list carries its own names.
   const options = useApi(
     (signal) => DrivingDnaService.getSubjects(kind, signal),
     [kind, activeBranch?._id],
     {
-      enabled: view === 'fair',
+      enabled: view === 'fair' && Boolean(subject),
       scopeKey: `${kind}:${activeBranch?._id || 'all'}`,
     },
   );
   const selected = options.data?.find((row) => row.id === subject);
+  const plural = kind === 'driver' ? 'drivers' : 'trucks';
   return (
     <div className="cluster-page ir-surface">
       <PageShell
@@ -61,25 +61,9 @@ export default function DrivingDnaPage() {
                     value={kind}
                     onChange={(e) => change({ kind: e.target.value, subject: null })}
                   >
-                    <option value="driver">Driver</option>
-                    <option value="vehicle">Truck</option>
+                    <option value="driver">Drivers</option>
+                    <option value="vehicle">Trucks</option>
                   </select>
-                </label>
-                <label>
-                  Choose {kind === 'driver' ? 'driver' : 'truck'}
-                  <SearchableSelect
-                    value={subject}
-                    aria-label={`Choose ${kind === 'driver' ? 'driver' : 'truck'}`}
-                    placeholder={options.loading ? 'Loading…' : 'Choose one'}
-                    onValueChange={(id) => change({ subject: id })}
-                  >
-                    <option value="">Choose one</option>
-                    {(options.data || []).map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.name}
-                      </option>
-                    ))}
-                  </SearchableSelect>
                 </label>
                 <label>
                   Period
@@ -92,22 +76,32 @@ export default function DrivingDnaPage() {
                   </select>
                 </label>
               </div>
-              {options.error ? <OpsError error={options.error} onRetry={options.refetch} /> : null}
               {subject ? (
-                <PanelErrorBoundary key={`${kind}:${subject}`} name="fair-driving-dna">
-                  <FairDnaPanel
+                <>
+                  <button
+                    type="button"
+                    className="ir-link ir-back"
+                    onClick={() => change({ subject: null })}
+                  >
+                    ← All {plural}
+                  </button>
+                  <PanelErrorBoundary key={`${kind}:${subject}`} name="fair-driving-dna">
+                    <FairDnaPanel
+                      kind={kind}
+                      subjectId={subject}
+                      label={selected?.name}
+                      days={Number(days)}
+                    />
+                  </PanelErrorBoundary>
+                </>
+              ) : (
+                <PanelErrorBoundary key={`list:${kind}`} name="fair-driving-dna-list">
+                  <FairDnaList
                     kind={kind}
-                    subjectId={subject}
-                    label={selected?.name}
                     days={Number(days)}
+                    onOpen={(id) => change({ subject: id })}
                   />
                 </PanelErrorBoundary>
-              ) : (
-                <EmptyState
-                  variant="page"
-                  title="Choose a driver or truck to compare"
-                  hint="We compare with other drivers or trucks on matching roads, traffic, loads, slopes and vehicle models. Your chosen subject is left out of its own baseline."
-                />
               )}
             </>
           )}
