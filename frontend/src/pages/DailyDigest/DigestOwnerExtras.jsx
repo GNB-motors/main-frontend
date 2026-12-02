@@ -22,6 +22,10 @@ import NdRefuelCard from './sections/NdRefuelCard.jsx';
 import NdHealthCard from './sections/NdHealthCard.jsx';
 import NdDowntimeCard from './sections/NdDowntimeCard.jsx';
 import '../../styles/nova/novaDesignSystem.css';
+import './digestOwnerExtras.css';
+import { Skeleton } from '../../components/ui/skeleton';
+import EmptyState from '../../components/cluster/EmptyState';
+import OpsError from '../TripOps/shared/OpsError';
 
 /**
  * The extras of the daily digest.
@@ -62,17 +66,54 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
     if (plate) navigate(`/vehicles/${encodeURIComponent(plate)}`);
   };
 
-  // Nothing to draw until the one request has answered.
+  if (!data && digest$.loading)
+    return (
+      <div
+        className="nova-digest digest-owner-extras"
+        role="status"
+        aria-label="Loading fleet health and plans"
+        aria-busy="true"
+      >
+        <div className="nd-load">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="mt-3 h-20 w-full" />
+        </div>
+      </div>
+    );
+  if (!data && digest$.error)
+    return (
+      <OpsError
+        title="Fleet health and plans could not load"
+        error={digest$.error}
+        onRetry={digest$.refetch}
+      />
+    );
   if (!data) return null;
 
   return (
-    <div className="nova-digest">
+    <div className="nova-digest digest-owner-extras">
       <div className="nd-page">
+        {digest$.error ? (
+          <OpsError
+            title="Fleet health and plans could not refresh"
+            error={digest$.error}
+            onRetry={digest$.refetch}
+          />
+        ) : null}
         <section className="nd-cols nd-cols--half">
           <NdHealthCard healthScore={healthScore} />
           <NdDowntimeCard downtime={downtime} />
         </section>
-        <NdCalendarCard vehicles={calendar?.vehicles} days={14} onOpenVehicle={openVehicle} />
+        {calendar ? (
+          <NdCalendarCard vehicles={calendar.vehicles} days={14} onOpenVehicle={openVehicle} />
+        ) : (
+          <section className="nd-card">
+            <EmptyState
+              title="Fleet calendar is not available"
+              hint="No planning readings have been returned yet."
+            />
+          </section>
+        )}
         <section className="nd-cols nd-cols--half">
           <NdRefuelCard data={refuelling} onOpenVehicle={openVehicle} />
         </section>

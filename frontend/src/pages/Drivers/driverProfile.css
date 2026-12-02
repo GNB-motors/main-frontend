@@ -72,7 +72,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 22px 24px;
+  padding: 18px 20px;
   overflow: visible;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .dprof-muted {
-  color: var(--ui-ink-5);
+  color: var(--ui-ink-3);
 }
 
 /* Primary page action (skill 6.11). */
@@ -219,7 +219,7 @@
   margin-top: auto;
   font-size: 11px;
   line-height: 1.4;
-  color: var(--ui-ink-5);
+  color: var(--ui-ink-3);
 }
 
 /* ── Tables: the Intelligence table shell with a title in its toolbar ── */

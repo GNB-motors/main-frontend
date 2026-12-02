@@ -48,6 +48,7 @@ export default function LocationsGstCard({ branches, loading, canManage, onChang
   return (
     <>
       <Card
+        className="lgst-card"
         title="GST and e-way bills"
         aside={
           !reading && registrations.length ? (

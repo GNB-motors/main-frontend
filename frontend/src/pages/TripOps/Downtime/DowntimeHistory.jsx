@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useId, useState } from 'react';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
@@ -81,51 +82,51 @@ export default function DowntimeHistory({ now, onOpen }) {
         </div>
       ) : (
         <>
-          <div className="tops-table-wrap">
-            <table className="tops-table">
-              <thead>
-                <tr>
-                  <th>Truck</th>
-                  <th>Went down</th>
-                  <th>Back on the road</th>
-                  <th className="is-num">Time down</th>
-                  <th>Cause</th>
-                  <th>Place</th>
-                  <th>Kind</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((episode) => (
-                  <tr
-                    key={episode._id}
-                    tabIndex={0}
-                    aria-label={`${episode.registrationNumber || 'Truck'} from ${dayTime(episode.startedAt)}. Open the episode.`}
-                    onClick={() => onOpen(episode)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        onOpen(episode);
-                      }
-                    }}
-                  >
-                    <td className="tops-mono">{episode.registrationNumber || '—'}</td>
-                    <td className="is-secondary">{dayTime(episode.startedAt)}</td>
-                    <td className="is-secondary">
-                      {episode.endedAt ? (
-                        dayTime(episode.endedAt)
-                      ) : (
-                        <span className="tops-chip">Still down</span>
-                      )}
-                    </td>
-                    <td className="is-num">{hoursText(hoursDown(episode, now))}</td>
-                    <td>{causeText(episode) || <span className="tops-chip">Not given</span>}</td>
-                    <td className="is-secondary">{episode.place?.name || '—'}</td>
-                    <td className="is-secondary">{words(episode.kind) || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <OpsTable
+            columns={[
+              { key: 'column0', label: 'Truck' },
+              { key: 'column1', label: 'Went down' },
+              { key: 'column2', label: 'Back on the road' },
+              { key: 'column3', label: 'Time down', align: 'right' },
+              { key: 'column4', label: 'Cause' },
+              { key: 'column5', label: 'Place' },
+              { key: 'column6', label: 'Kind' },
+            ]}
+            body={
+              <>
+                <tbody>
+                  {items.map((episode) => (
+                    <tr
+                      key={episode._id}
+                      tabIndex={0}
+                      aria-label={`${episode.registrationNumber || 'Truck'} from ${dayTime(episode.startedAt)}. Open the episode.`}
+                      onClick={() => onOpen(episode)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onOpen(episode);
+                        }
+                      }}
+                    >
+                      <td className="tops-mono">{episode.registrationNumber || '—'}</td>
+                      <td className="is-secondary">{dayTime(episode.startedAt)}</td>
+                      <td className="is-secondary">
+                        {episode.endedAt ? (
+                          dayTime(episode.endedAt)
+                        ) : (
+                          <span className="tops-chip">Still down</span>
+                        )}
+                      </td>
+                      <td className="is-num">{hoursText(hoursDown(episode, now))}</td>
+                      <td>{causeText(episode) || <span className="tops-chip">Not given</span>}</td>
+                      <td className="is-secondary">{episode.place?.name || '—'}</td>
+                      <td className="is-secondary">{words(episode.kind) || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </>
+            }
+          />
           <div className="dtx-pager">
             <span>
               Page {cursors.length} · {items.length} episodes

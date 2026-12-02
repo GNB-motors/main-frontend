@@ -1,5 +1,5 @@
 import { tripOpsOn } from '../shared/tripOpsAccess';
-import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsPage from '../shared/OpsPage';
 import OpsTabs from '../shared/OpsTabs';
 import useUrlTab from '../shared/useUrlTab';
 import RateCardsTab from './RateCardsTab';
@@ -18,15 +18,14 @@ export default function TripOpsSetupPage() {
   const tabs = visibleTabs(tripOpsOn);
   const [active, setActive] = useUrlTab(tabs.map((t) => t.id));
   return (
-    <div className="tops-page">
-      <OpsSectionHead
-        title="Setup"
-        subtitle="Rate cards, the papers each kind of load needs, and the tags your forms use."
-      />
+    <OpsPage
+      title="Setup"
+      subtitle="Rate cards, the papers each kind of load needs, and the tags your forms use."
+    >
       <OpsTabs tabs={tabs} active={active} onChange={setActive} label="Setup sections" />
       {active === 'rates' ? <RateCardsTab /> : null}
       {active === 'packs' ? <DocumentPacksTab /> : null}
       {active === 'tags' ? <TagsTab /> : null}
-    </div>
+    </OpsPage>
   );
 }

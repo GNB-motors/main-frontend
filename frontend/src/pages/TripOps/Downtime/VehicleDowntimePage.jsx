@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
-import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsPage from '../shared/OpsPage';
 import OpsScopePill from '../shared/OpsScopePill';
 import OpsTabs from '../shared/OpsTabs';
 import useUrlTab from '../shared/useUrlTab';
@@ -53,22 +53,21 @@ export default function VehicleDowntimePage() {
   };
 
   return (
-    <div className="tops-page">
-      <OpsSectionHead
-        title="Vehicle downtime"
-        pill={<OpsScopePill />}
-        count={board.data ? `${board.data.items?.length ?? 0} down` : null}
-        subtitle="Which trucks are off the road, why, where, for how long, and what they are waiting for."
-        actions={
-          <button
-            type="button"
-            className="tops-btn tops-btn--primary"
-            onClick={() => setDialog({ kind: 'open' })}
-          >
-            Open an episode
-          </button>
-        }
-      />
+    <OpsPage
+      title="Vehicle downtime"
+      pill={<OpsScopePill />}
+      count={board.data ? `${board.data.items?.length ?? 0} down` : null}
+      subtitle="Which trucks are off the road, why, where, for how long, and what they are waiting for."
+      actions={
+        <button
+          type="button"
+          className="tops-btn tops-btn--primary"
+          onClick={() => setDialog({ kind: 'open' })}
+        >
+          Open an episode
+        </button>
+      }
+    >
       <DowntimeStats
         items={board.data?.items}
         loading={board.loading}
@@ -108,6 +107,6 @@ export default function VehicleDowntimePage() {
         onClose={closeDialog}
         onChanged={board.refetch}
       />
-    </div>
+    </OpsPage>
   );
 }

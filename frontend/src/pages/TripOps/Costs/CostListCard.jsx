@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useState } from 'react';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
@@ -22,36 +23,34 @@ export default function CostListCard({ params }) {
   );
   return (
     <OpsCard flush title="All costs" subtitle="Refunds show as negative amounts">
-      <div className="tops-table-wrap">
-        <table className="tops-table">
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Title</th>
-              <th scope="col">Cost head</th>
-              <th scope="col">Truck</th>
-              <th scope="col">Trip</th>
-              <th scope="col">Payment</th>
-              <th scope="col">Paid by</th>
-              <th scope="col" className="is-num">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          {cursors.map((cursor, index) => (
-            <CostListPage
-              key={cursor || 'first'}
-              params={params}
-              cursor={cursor}
-              isLast={index === cursors.length - 1}
-              onEmpty={empty}
-              onMore={(next) =>
-                setCursors((list) => (list.includes(next) ? list : [...list, next]))
-              }
-            />
-          ))}
-        </table>
-      </div>
+      <OpsTable
+        columns={[
+          { key: 'column0', label: 'Date' },
+          { key: 'column1', label: 'Title' },
+          { key: 'column2', label: 'Cost head' },
+          { key: 'column3', label: 'Truck' },
+          { key: 'column4', label: 'Trip' },
+          { key: 'column5', label: 'Payment' },
+          { key: 'column6', label: 'Paid by' },
+          { key: 'column7', label: 'Amount', align: 'right' },
+        ]}
+        body={
+          <>
+            {cursors.map((cursor, index) => (
+              <CostListPage
+                key={cursor || 'first'}
+                params={params}
+                cursor={cursor}
+                isLast={index === cursors.length - 1}
+                onEmpty={empty}
+                onMore={(next) =>
+                  setCursors((list) => (list.includes(next) ? list : [...list, next]))
+                }
+              />
+            ))}
+          </>
+        }
+      />
     </OpsCard>
   );
 }

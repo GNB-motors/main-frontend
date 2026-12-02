@@ -208,3 +208,56 @@ describe('DataTable row selection (plan WS4)', () => {
     expect(rowCheckboxes[1].checked).toBe(true);
   });
 });
+
+describe('DataTable cursor bodies', () => {
+  it('keeps composed pages and their load-more action without inventing a total or hiding columns', () => {
+    const more = vi.fn();
+    const { getByRole, queryByText, queryByLabelText, rerender } = render(
+      <DataTable
+        columns={COLUMNS}
+        body={
+          <tbody>
+            <tr>
+              <td>WB 23 F 4821</td>
+              <td>Rakesh</td>
+            </tr>
+            <tr>
+              <td colSpan={2}>
+                <button onClick={more}>Load more</button>
+              </td>
+            </tr>
+          </tbody>
+        }
+      />,
+    );
+    fireEvent.click(getByRole('button', { name: 'Load more' }));
+    expect(more).toHaveBeenCalledOnce();
+    expect(queryByLabelText('Column visibility')).toBeNull();
+    expect(queryByText(/Showing 0/)).toBeNull();
+    expect(queryByText('Nothing here yet')).toBeNull();
+    rerender(
+      <DataTable
+        columns={COLUMNS}
+        body={
+          <>
+            <tbody>
+              <tr>
+                <td>WB 23 F 4821</td>
+                <td>Rakesh</td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr>
+                <td>DL 1 GC 9902</td>
+                <td>Ravi</td>
+              </tr>
+            </tbody>
+          </>
+        }
+      />,
+    );
+    expect(getByRole('cell', { name: 'WB 23 F 4821' })).toBeTruthy();
+    expect(getByRole('cell', { name: 'DL 1 GC 9902' })).toBeTruthy();
+    expect(getByRole('columnheader', { name: 'Vehicle' })).toHaveAttribute('scope', 'col');
+  });
+});

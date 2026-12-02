@@ -5,6 +5,7 @@ import IntelligenceService from './IntelligenceService';
 import IntelligenceDataState from './IntelligenceDataState';
 import IntelCard from './IntelCard';
 import InstancesTab from './InstancesTab';
+import DataTable from '../../components/ui/DataTable';
 
 function CruiseShare({ from, to, vehicle }) {
   const { data, loading, error, refetch } = useApi(
@@ -24,31 +25,25 @@ function CruiseShare({ from, to, vehicle }) {
     >
       <IntelCard title="Share of recorded driving time in the cruise band">
         <p>900–1,700 rpm with a drive gear engaged. Gaps over five minutes are excluded.</p>
-        <table className="intel-table">
-          <thead>
-            <tr>
-              <th>Truck</th>
-              <th>Cruise share</th>
-              <th>Recorded driving</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.registrationNumber}>
-                <th scope="row">{row.registrationNumber}</th>
-                <td>
-                  <span className="intel-score">
-                    <span className="intel-score-bar" aria-hidden="true">
-                      <span style={{ width: `${row.cruisePct}%` }} />
-                    </span>
-                    {formatPct(row.cruisePct)}
-                  </span>
-                </td>
-                <td>{formatDuration(row.drivingMinutes)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          columns={[
+            { key: 'registrationNumber', label: 'Truck' },
+            {
+              key: 'cruisePct',
+              label: 'Cruise share',
+              align: 'right',
+              render: (row) => formatPct(row.cruisePct),
+            },
+            {
+              key: 'drivingMinutes',
+              label: 'Recorded driving',
+              align: 'right',
+              render: (row) => formatDuration(row.drivingMinutes),
+            },
+          ]}
+          rows={rows}
+          rowKey={(row) => row.registrationNumber}
+        />
       </IntelCard>
     </IntelligenceDataState>
   );

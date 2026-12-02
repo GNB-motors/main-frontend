@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useActiveBranch } from '../../../contexts/BranchContext.jsx';
-import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsPage from '../shared/OpsPage';
 import OpsScopePill from '../shared/OpsScopePill';
 import OpsTabs from '../shared/OpsTabs';
 import useUrlTab from '../shared/useUrlTab';
@@ -48,16 +48,16 @@ export default function EwayBillsPage() {
       : null;
 
   return (
-    <div className="tops-page ewb-page">
-      <OpsSectionHead
-        title="E-way bills"
-        pill={<OpsScopePill />}
-        subtitle={
-          branchView
-            ? `Bills that name ${activeBranch.name}’s GSTIN as transporter, its loads still waiting for a trip, and its transit passes.`
-            : 'Bills your customers created for any of your branch GSTINs, loads still waiting for a trip, and transit passes, across every location.'
-        }
-      />
+    <OpsPage
+      className="ewb-page"
+      title="E-way bills"
+      pill={<OpsScopePill />}
+      subtitle={
+        branchView
+          ? `Bills that name ${activeBranch.name}’s GSTIN as transporter, its loads still waiting for a trip, and its transit passes.`
+          : 'Bills your customers created for any of your branch GSTINs, loads still waiting for a trip, and transit passes, across every location.'
+      }
+    >
       {gst ? (
         <BranchStrip
           onlyBranchId={branchView ? activeBranch._id : null}
@@ -86,6 +86,6 @@ export default function EwayBillsPage() {
       ) : null}
       {active === 'unlinked' && loads ? <UnlinkedLoadsPanel /> : null}
       {active === 'passes' && loads ? <PassesPanel /> : null}
-    </div>
+    </OpsPage>
   );
 }

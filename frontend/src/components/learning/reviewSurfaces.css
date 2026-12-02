@@ -1,3 +1,5 @@
+@import '../ui/designScope.css';
+
 .ir-surface,
 .ir-dialog {
   color: var(--ui-ink);

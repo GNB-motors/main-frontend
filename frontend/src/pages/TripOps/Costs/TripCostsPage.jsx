@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
-import OpsSectionHead from '../shared/OpsSectionHead';
+import OpsPage from '../shared/OpsPage';
 import OpsScopePill from '../shared/OpsScopePill';
 import OpsNote from '../shared/OpsNote';
 import CostFilters from './CostFilters';
@@ -44,12 +44,11 @@ export default function TripCostsPage() {
   );
 
   return (
-    <div className="tops-page">
-      <OpsSectionHead
-        title="Costs"
-        pill={<OpsScopePill />}
-        subtitle="Spend by trip, truck, cost head and month. A trip’s own costs and P&L are on its page."
-      />
+    <OpsPage
+      title="Costs"
+      pill={<OpsScopePill />}
+      subtitle="Spend by trip, truck, cost head and month. A trip’s own costs and P&L are on its page."
+    >
       <CostFilters
         filters={filters}
         onChange={setFilters}
@@ -74,6 +73,6 @@ export default function TripCostsPage() {
           both places.
         </p>
       </OpsNote>
-    </div>
+    </OpsPage>
   );
 }

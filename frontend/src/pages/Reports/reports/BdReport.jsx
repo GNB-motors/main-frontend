@@ -5,6 +5,7 @@ import { getOrgId, getUserRole } from '../../../utils/session';
 import ReportFrame from './ReportFrame';
 import { yesterdayIST } from './bdReportDays';
 import './BdReport.css';
+import '../../../components/ui/designScope.css';
 
 export default function BdReport() {
   const [kind, setKind] = useState('OIL');
@@ -152,6 +153,7 @@ export default function BdReport() {
   });
   return (
     <ReportFrame
+      className="ui-design bd-report"
       title="BD Oil & DEF Report"
       subtitle={
         report

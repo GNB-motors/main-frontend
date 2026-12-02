@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import TripOpsService from '../../../services/TripOpsService';
@@ -106,75 +107,75 @@ export default function PassesPanel() {
         </div>
       ) : (
         <>
-          <div className="tops-table-wrap">
-            <table className="tops-table">
-              <thead>
-                <tr>
-                  <th>Pass</th>
-                  <th>State</th>
-                  <th>Vehicle</th>
-                  <th>Valid</th>
-                  <th>Portal check</th>
-                  <th>Flags</th>
-                  <th>Trip</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.items.map((row) => {
-                  const pass = row.pass || {};
-                  const validity = validityOf(pass.validUpto, {
-                    expiring: (row.flags || []).includes('EXPIRING'),
-                  });
-                  const verify = verificationOf(pass);
-                  const tripId = tripIdOf(row);
-                  return (
-                    <tr key={pass._id || `${row.loadId}:${pass.passNumber}`}>
-                      <td>
-                        <span className="ewb-num">{pass.passNumber || '—'}</span>
-                        <span className="ewb-sub">{words(pass.kind)}</span>
-                      </td>
-                      <td>{pass.state || <span className="tops-missing">—</span>}</td>
-                      <td className="ewb-num">{row.vehicleReg || pass.vehicleReg || '—'}</td>
-                      <td>
-                        {validity.missing ? (
-                          <span className="tops-missing">Not on record</span>
-                        ) : (
-                          <OpsPill tone={validity.tone} small>
-                            {validity.text}
-                          </OpsPill>
-                        )}
-                      </td>
-                      <td>
-                        <OpsPill tone={verify.tone} small>
-                          {verify.text}
-                        </OpsPill>
-                      </td>
-                      <td>
-                        <span className="ewb-candidates">
-                          {passFlags(row.flags).map((f) => (
-                            <OpsPill key={f.flag} tone={f.tone} small>
-                              {f.text}
+          <OpsTable
+            columns={[
+              { key: 'column0', label: 'Pass' },
+              { key: 'column1', label: 'State' },
+              { key: 'column2', label: 'Vehicle' },
+              { key: 'column3', label: 'Valid' },
+              { key: 'column4', label: 'Portal check' },
+              { key: 'column5', label: 'Flags' },
+              { key: 'column6', label: 'Trip' },
+            ]}
+            body={
+              <>
+                <tbody>
+                  {list.items.map((row) => {
+                    const pass = row.pass || {};
+                    const validity = validityOf(pass.validUpto, {
+                      expiring: (row.flags || []).includes('EXPIRING'),
+                    });
+                    const verify = verificationOf(pass);
+                    const tripId = tripIdOf(row);
+                    return (
+                      <tr key={pass._id || `${row.loadId}:${pass.passNumber}`}>
+                        <td>
+                          <span className="ewb-num">{pass.passNumber || '—'}</span>
+                          <span className="ewb-sub">{words(pass.kind)}</span>
+                        </td>
+                        <td>{pass.state || <span className="tops-missing">—</span>}</td>
+                        <td className="ewb-num">{row.vehicleReg || pass.vehicleReg || '—'}</td>
+                        <td>
+                          {validity.missing ? (
+                            <span className="tops-missing">Not on record</span>
+                          ) : (
+                            <OpsPill tone={validity.tone} small>
+                              {validity.text}
                             </OpsPill>
-                          ))}
-                        </span>
-                      </td>
-                      <td>
-                        {tripId ? (
-                          <Link className="tops-link" to={`/auto-trips/${tripId}?tab=paperwork`}>
-                            Open trip →
-                          </Link>
-                        ) : (
-                          <span className="tops-chip">
-                            {row.tripKey ? 'Trip not linked here' : 'No trip'}
+                          )}
+                        </td>
+                        <td>
+                          <OpsPill tone={verify.tone} small>
+                            {verify.text}
+                          </OpsPill>
+                        </td>
+                        <td>
+                          <span className="ewb-candidates">
+                            {passFlags(row.flags).map((f) => (
+                              <OpsPill key={f.flag} tone={f.tone} small>
+                                {f.text}
+                              </OpsPill>
+                            ))}
                           </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td>
+                          {tripId ? (
+                            <Link className="tops-link" to={`/auto-trips/${tripId}?tab=paperwork`}>
+                              Open trip →
+                            </Link>
+                          ) : (
+                            <span className="tops-chip">
+                              {row.tripKey ? 'Trip not linked here' : 'No trip'}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </>
+            }
+          />
           <LoadMoreFoot
             noun="passes"
             shown={list.items.length}

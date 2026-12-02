@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import PageShell from '../../components/ui/PageShell';
+import PageShell from '../../components/ui/DesignPage';
 import EmptyState from '../../components/cluster/EmptyState';
 import PanelErrorBoundary from '../../components/cluster/PanelErrorBoundary';
 import SearchableSelect from '../../components/SearchableDropdown/SearchableSelect';

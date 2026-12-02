@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../hooks/useApi';
@@ -125,25 +126,30 @@ export default function UnlinkedLoadsPanel() {
         </div>
       ) : (
         <>
-          <div className="tops-table-wrap">
-            <table className="tops-table">
-              <thead>
-                <tr>
-                  <th>Vehicle</th>
-                  <th>Date</th>
-                  <th>Material · route</th>
-                  <th className="is-num">Loaded</th>
-                  <th>E-way bills</th>
-                  <th>Trips that fit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.items.map((load) => (
-                  <UnlinkedLoadRow key={load._id} load={load} busy={link.loading} onLink={doLink} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <OpsTable
+            columns={[
+              { key: 'column0', label: 'Vehicle' },
+              { key: 'column1', label: 'Date' },
+              { key: 'column2', label: 'Material · route' },
+              { key: 'column3', label: 'Loaded', align: 'right' },
+              { key: 'column4', label: 'E-way bills' },
+              { key: 'column5', label: 'Trips that fit' },
+            ]}
+            body={
+              <>
+                <tbody>
+                  {list.items.map((load) => (
+                    <UnlinkedLoadRow
+                      key={load._id}
+                      load={load}
+                      busy={link.loading}
+                      onLink={doLink}
+                    />
+                  ))}
+                </tbody>
+              </>
+            }
+          />
           <LoadMoreFoot
             noun="loads"
             shown={list.items.length}

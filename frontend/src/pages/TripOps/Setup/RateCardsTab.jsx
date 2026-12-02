@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import OpsCard from '../shared/OpsCard';
@@ -55,39 +56,37 @@ export default function RateCardsTab() {
           </button>
         }
       >
-        <div className="tops-table-wrap">
-          <table className="tops-table">
-            <thead>
-              <tr>
-                <th scope="col">Freight payer</th>
-                <th scope="col">Material</th>
-                <th scope="col">Lane</th>
-                <th scope="col" className="is-num">
-                  Rate
-                </th>
-                <th scope="col">Bill on</th>
-                <th scope="col">In force</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            {list.cursors.map((cursor, index) => (
-              <RateCardListPage
-                key={`${cursor || 'first'}:${list.refreshKey}`}
-                cursor={cursor}
-                refreshKey={list.refreshKey}
-                isLast={index === list.cursors.length - 1}
-                onEmpty={empty}
-                onMore={(next) =>
-                  setList((state) =>
-                    state.cursors.includes(next)
-                      ? state
-                      : { ...state, cursors: [...state.cursors, next] },
-                  )
-                }
-              />
-            ))}
-          </table>
-        </div>
+        <OpsTable
+          columns={[
+            { key: 'column0', label: 'Freight payer' },
+            { key: 'column1', label: 'Material' },
+            { key: 'column2', label: 'Lane' },
+            { key: 'column3', label: 'Rate', align: 'right' },
+            { key: 'column4', label: 'Bill on' },
+            { key: 'column5', label: 'In force' },
+            { key: 'column6', label: 'Status' },
+          ]}
+          body={
+            <>
+              {list.cursors.map((cursor, index) => (
+                <RateCardListPage
+                  key={`${cursor || 'first'}:${list.refreshKey}`}
+                  cursor={cursor}
+                  refreshKey={list.refreshKey}
+                  isLast={index === list.cursors.length - 1}
+                  onEmpty={empty}
+                  onMore={(next) =>
+                    setList((state) =>
+                      state.cursors.includes(next)
+                        ? state
+                        : { ...state, cursors: [...state.cursors, next] },
+                    )
+                  }
+                />
+              ))}
+            </>
+          }
+        />
       </OpsCard>
       <RateResolveCard />
       <OpsNote>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { PageHeader } from '../../../Drivers/Component';
+import DesignPage from '../../../../components/ui/DesignPage';
 import DataTable from '../../../../components/ui/DataTable';
 import { useApi } from '../../../../hooks/useApi';
 import { listOrgUsage } from '../../../../services/UsageAnalyticsService';
 import { getUserRole } from '../../../../utils/session';
 import { timeAgo } from '../../../../utils/formatters';
 import { countText, filterOrgs, historyText, windowText } from './orgUsageRows';
-import '../supportTickets/SupportTickets.css';
 
 const COLUMNS = [
   { key: 'name', label: 'Organization', render: (row) => row.name || 'Unnamed organization' },
@@ -57,41 +56,35 @@ export default function UsageOrgsPage() {
 
   const rows = filterOrgs(data || [], query);
   return (
-    <div className="sat-page">
-      <PageHeader
-        showBreadcrumb={false}
-        title="App usage"
-        description="How much each organization’s team opens the app, from each organization’s own nightly profile. Open one to see which screens it uses."
+    <DesignPage
+      title="App usage"
+      subtitle="How much each organization’s team opens the app, from each organization’s own nightly profile. Open one to see which screens it uses."
+      filters={
+        <label className="ui-design-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search organizations"
+            placeholder="Search organizations"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      }
+    >
+      <DataTable
+        columns={COLUMNS}
+        rows={rows}
+        rowKey={(row) => String(row.orgId)}
+        loading={loading && !data}
+        error={error}
+        onRetry={refetch}
+        showing={rows.length}
+        total={(data || []).length}
+        onRowClick={(row) => navigate(`/superadmin/organizations/${row.orgId}/usage`)}
+        emptyTitle={query ? 'No organization matches' : 'No organizations yet'}
+        emptyHint={query ? 'Try another name.' : 'Organizations appear here once they are created.'}
       />
-      <section className="sat-card">
-        <div className="sat-toolbar">
-          <label className="sat-search">
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search organizations"
-              placeholder="Search organizations"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-        </div>
-        <DataTable
-          columns={COLUMNS}
-          rows={rows}
-          rowKey={(row) => String(row.orgId)}
-          loading={loading && !data}
-          error={error}
-          onRetry={refetch}
-          showing={rows.length}
-          total={(data || []).length}
-          onRowClick={(row) => navigate(`/superadmin/organizations/${row.orgId}/usage`)}
-          emptyTitle={query ? 'No organization matches' : 'No organizations yet'}
-          emptyHint={
-            query ? 'Try another name.' : 'Organizations appear here once they are created.'
-          }
-        />
-      </section>
-    </div>
+    </DesignPage>
   );
 }

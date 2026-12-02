@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useId, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../hooks/useApi';
@@ -71,68 +72,66 @@ export default function TagsTab() {
     );
   } else {
     body = (
-      <div className="tops-table-wrap">
-        <table className="tops-table">
-          <thead>
-            <tr>
-              <th scope="col">Tag</th>
-              <th scope="col">Kind</th>
-              <th scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((tag) => (
-              <tr key={tag._id}>
-                <td className={`tsx-indent-${Math.min(3, tag.depth)}`}>
-                  <span className={`tsx-tag-name${tag.hidden ? ' is-hidden' : ''}`}>
-                    {tag.label}
-                    {tag.hidden ? <OpsPill small>Hidden</OpsPill> : null}
-                  </span>
-                </td>
-                <td>
-                  {tag.system ? (
-                    <OpsPill small>System</OpsPill>
-                  ) : (
-                    <OpsPill small tone="info">
-                      Yours
-                    </OpsPill>
-                  )}
-                </td>
-                <td>
-                  <span className="tsx-row-actions">
-                    {tag.canAddChild ? (
+      <OpsTable
+        columns={[
+          { key: 'column0', label: 'Tag' },
+          { key: 'column1', label: 'Kind' },
+          { key: 'column2', label: 'Actions' },
+        ]}
+        body={
+          <>
+            <tbody>
+              {rows.map((tag) => (
+                <tr key={tag._id}>
+                  <td className={`tsx-indent-${Math.min(3, tag.depth)}`}>
+                    <span className={`tsx-tag-name${tag.hidden ? ' is-hidden' : ''}`}>
+                      {tag.label}
+                      {tag.hidden ? <OpsPill small>Hidden</OpsPill> : null}
+                    </span>
+                  </td>
+                  <td>
+                    {tag.system ? (
+                      <OpsPill small>System</OpsPill>
+                    ) : (
+                      <OpsPill small tone="info">
+                        Yours
+                      </OpsPill>
+                    )}
+                  </td>
+                  <td>
+                    <span className="tsx-row-actions">
+                      {tag.canAddChild ? (
+                        <button
+                          type="button"
+                          className="tops-link"
+                          onClick={() => setDialog({ kind: 'add', domain, parent: tag })}
+                        >
+                          Add sub-tag
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="tops-link"
-                        onClick={() => setDialog({ kind: 'add', domain, parent: tag })}
+                        onClick={() => setDialog({ kind: 'rename', tag })}
                       >
-                        Add sub-tag
+                        Rename
                       </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="tops-link"
-                      onClick={() => setDialog({ kind: 'rename', tag })}
-                    >
-                      Rename
-                    </button>
-                    <button
-                      type="button"
-                      className="tops-link"
-                      disabled={hide.loading}
-                      onClick={() => setHidden(tag, !tag.hidden)}
-                    >
-                      {tag.hidden ? 'Show' : 'Hide'}
-                    </button>
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      <button
+                        type="button"
+                        className="tops-link"
+                        disabled={hide.loading}
+                        onClick={() => setHidden(tag, !tag.hidden)}
+                      >
+                        {tag.hidden ? 'Show' : 'Hide'}
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </>
+        }
+      />
     );
   }
 

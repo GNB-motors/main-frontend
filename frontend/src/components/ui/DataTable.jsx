@@ -68,6 +68,9 @@ export default function DataTable({
   // full-width row from `renderExpanded(row)`. Default-off.
   expandedKeys = null,
   renderExpanded = null,
+  // Composed <tbody> sections for cursor streams. They own loading, empty
+  // and load-more rows; columns stay fixed and no total is invented.
+  body = null,
 }) {
   const [hidden, setHidden] = useState(() => new Set());
   const density = readDensity({ getItem: getPref });
@@ -91,7 +94,10 @@ export default function DataTable({
     };
   }, [menuOpen]);
 
-  const cols = useMemo(() => visibleColumns(columns, hidden), [columns, hidden]);
+  const cols = useMemo(
+    () => (body != null ? columns : visibleColumns(columns, hidden)),
+    [columns, hidden, body],
+  );
 
   const toggleColumn = (key) => {
     setHidden((prev) => {
@@ -108,7 +114,7 @@ export default function DataTable({
     onSort(col.sortKey || col.key, order);
   };
 
-  const isEmpty = !loading && !error && rows.length === 0;
+  const isEmpty = body == null && !loading && !error && rows.length === 0;
   const summary = footerSummary({
     showing: showing ?? rows.length,
     total: total ?? rows.length,
@@ -117,7 +123,7 @@ export default function DataTable({
   // The row count is printed once: the pagination row owns it when the table
   // has one, otherwise the table's own toolbar (or footer) carries it.
   const hasPagination = Boolean(pagination);
-  const showFoot = (paginated || hasPagination) && rows.length > 0;
+  const showFoot = body == null && (paginated || hasPagination) && rows.length > 0;
 
   // Visible + selectable rows, in display order — "select all" only ever
   // touches what search/filtering has left on screen, never hidden rows.
@@ -156,44 +162,46 @@ export default function DataTable({
 
   return (
     <div className={`dt dt--${density} ${className}`.trim()}>
-      <div className="dt-tools">
-        {showFoot ? null : (
-          <span className="dt-summary" aria-live="polite">
-            {summary}
-          </span>
-        )}
-        <div className="dt-tools-right">
-          {toolbarExtra}
-          <div className="dt-cols" ref={colsRef}>
-            <button
-              type="button"
-              className="dt-tool"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-expanded={menuOpen}
-              aria-label="Column visibility"
-            >
-              <Columns3 size={13} />
-            </button>
-            {menuOpen ? (
-              <div className="dt-cols-menu" role="menu">
-                {columns
-                  .filter((c) => c.key !== 'actions')
-                  .map((c) => (
-                    <label key={c.key} className="dt-cols-item">
-                      {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- named by the wrapping <label>'s {c.label} text, which the rule cannot see */}
-                      <input
-                        type="checkbox"
-                        checked={!hidden.has(c.key)}
-                        onChange={() => toggleColumn(c.key)}
-                      />
-                      {c.label}
-                    </label>
-                  ))}
-              </div>
-            ) : null}
+      {body == null ? (
+        <div className="dt-tools">
+          {showFoot ? null : (
+            <span className="dt-summary" aria-live="polite">
+              {summary}
+            </span>
+          )}
+          <div className="dt-tools-right">
+            {toolbarExtra}
+            <div className="dt-cols" ref={colsRef}>
+              <button
+                type="button"
+                className="dt-tool"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-expanded={menuOpen}
+                aria-label="Column visibility"
+              >
+                <Columns3 size={13} />
+              </button>
+              {menuOpen ? (
+                <div className="dt-cols-menu" role="menu">
+                  {columns
+                    .filter((c) => c.key !== 'actions')
+                    .map((c) => (
+                      <label key={c.key} className="dt-cols-item">
+                        {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- named by the wrapping <label>'s {c.label} text, which the rule cannot see */}
+                        <input
+                          type="checkbox"
+                          checked={!hidden.has(c.key)}
+                          onChange={() => toggleColumn(c.key)}
+                        />
+                        {c.label}
+                      </label>
+                    ))}
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="dt-scroll">
         <table className="dt-table">
@@ -218,6 +226,7 @@ export default function DataTable({
                 return (
                   <th
                     key={col.key}
+                    scope="col"
                     style={{ width: col.width, textAlign: col.align }}
                     aria-sort={
                       active && sortOrder
@@ -245,64 +254,72 @@ export default function DataTable({
               })}
             </tr>
           </thead>
-          <tbody>
-            {!error && loading && rows.length === 0
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`skel-${i}`} className="dt-row dt-row--skeleton" aria-hidden>
-                    {selectable ? (
-                      <td aria-hidden="true">
-                        <span className="dt-skel" />
-                      </td>
-                    ) : null}
-                    {cols.map((col) => (
-                      <td key={col.key} style={{ textAlign: col.align }} aria-hidden="true">
-                        <span className="dt-skel" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : rows.map((row, i) => {
-                  const extra = rowClassName ? rowClassName(row, i) : '';
-                  const key = rowKey(row, i);
-                  const rowSelectable = selectable && (!isRowSelectable || isRowSelectable(row));
-                  const expanded = Boolean(renderExpanded && expandedKeys?.has(key));
-                  return (
-                    <React.Fragment key={key}>
-                      <tr
-                        className={`dt-row${extra ? ` ${extra}` : ''}${expanded ? ' dt-row--expanded' : ''}`}
-                        onClick={onRowClick ? () => onRowClick(row, i) : undefined}
-                        onMouseEnter={onRowMouseEnter ? () => onRowMouseEnter(row, i) : undefined}
-                        onMouseLeave={onRowMouseLeave ? () => onRowMouseLeave(row, i) : undefined}
-                        style={onRowClick ? { cursor: 'pointer' } : undefined}
-                      >
-                        {selectable ? (
-                          <td className="dt-td-select" onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              aria-label={`Select row ${i + 1}`}
-                              checked={selectedSet.has(key)}
-                              disabled={!rowSelectable}
-                              onChange={() => toggleRow(key)}
-                            />
-                          </td>
-                        ) : null}
-                        {cols.map((col) => (
-                          <td key={col.key} style={{ textAlign: col.align }} data-label={col.label}>
-                            {col.render ? col.render(row, i) : (row?.[col.key] ?? '—')}
-                          </td>
-                        ))}
-                      </tr>
-                      {expanded ? (
-                        <tr className="dt-row-detail">
-                          <td colSpan={cols.length + (selectable ? 1 : 0)}>
-                            {renderExpanded(row, i)}
-                          </td>
-                        </tr>
+          {body != null ? (
+            body
+          ) : (
+            <tbody>
+              {!error && loading && rows.length === 0
+                ? Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={`skel-${i}`} className="dt-row dt-row--skeleton" aria-hidden>
+                      {selectable ? (
+                        <td aria-hidden="true">
+                          <span className="dt-skel" />
+                        </td>
                       ) : null}
-                    </React.Fragment>
-                  );
-                })}
-          </tbody>
+                      {cols.map((col) => (
+                        <td key={col.key} style={{ textAlign: col.align }} aria-hidden="true">
+                          <span className="dt-skel" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                : rows.map((row, i) => {
+                    const extra = rowClassName ? rowClassName(row, i) : '';
+                    const key = rowKey(row, i);
+                    const rowSelectable = selectable && (!isRowSelectable || isRowSelectable(row));
+                    const expanded = Boolean(renderExpanded && expandedKeys?.has(key));
+                    return (
+                      <React.Fragment key={key}>
+                        <tr
+                          className={`dt-row${extra ? ` ${extra}` : ''}${expanded ? ' dt-row--expanded' : ''}`}
+                          onClick={onRowClick ? () => onRowClick(row, i) : undefined}
+                          onMouseEnter={onRowMouseEnter ? () => onRowMouseEnter(row, i) : undefined}
+                          onMouseLeave={onRowMouseLeave ? () => onRowMouseLeave(row, i) : undefined}
+                          style={onRowClick ? { cursor: 'pointer' } : undefined}
+                        >
+                          {selectable ? (
+                            <td className="dt-td-select" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                aria-label={`Select row ${i + 1}`}
+                                checked={selectedSet.has(key)}
+                                disabled={!rowSelectable}
+                                onChange={() => toggleRow(key)}
+                              />
+                            </td>
+                          ) : null}
+                          {cols.map((col) => (
+                            <td
+                              key={col.key}
+                              style={{ textAlign: col.align }}
+                              data-label={col.label}
+                            >
+                              {col.render ? col.render(row, i) : (row?.[col.key] ?? '—')}
+                            </td>
+                          ))}
+                        </tr>
+                        {expanded ? (
+                          <tr className="dt-row-detail">
+                            <td colSpan={cols.length + (selectable ? 1 : 0)}>
+                              {renderExpanded(row, i)}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </React.Fragment>
+                    );
+                  })}
+            </tbody>
+          )}
         </table>
 
         {isEmpty ? (

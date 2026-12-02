@@ -592,3 +592,35 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep missing-reading explanations legible, including on a grey canvas. */
+.tops-stat-note,
+.tops-figure strong.is-unknown {
+  color: var(--ui-ink-3);
+}
+
+/* DataTable inside a card shares its edge; it does not add another card. */
+.dt.tops-data-table.ui-design {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.tops-data-table.ui-design .dt-table td.is-num {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--ui-font-mono);
+}
+.tops-data-table.ui-design .dt-table td.is-secondary {
+  color: var(--ui-ink-3);
+}
+.tops-data-table.ui-design .dt-table tr[tabindex] {
+  cursor: pointer;
+}
+.tops-data-table.ui-design .dt-table tr[tabindex]:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: -2px;
+}
+
+.tops-data-table.ui-design .dt-table {
+  min-width: 720px;
+}

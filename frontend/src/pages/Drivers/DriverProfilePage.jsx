@@ -16,6 +16,7 @@ import { formatRole } from './Component/driverPresenters';
 import { normalizeDriver } from './driverList';
 import { profileWeeks, weeklyTotal, weeklyTripFacts } from './driverProfileModel';
 import './driverProfile.css';
+import '../../components/ui/designScope.css';
 
 function statusPill(driver) {
   if (driver.branchStatus === 'DEACTIVATED') return { label: 'Deactivated', tone: 'warn' };
@@ -353,7 +354,7 @@ export default function DriverProfilePage() {
   );
 
   return (
-    <div className="pshell dprof">
+    <div className="pshell ui-design dprof">
       <div className="dprof-top">
         <nav className="dprof-crumbs" aria-label="Breadcrumb">
           <Link to="/drivers">Employees</Link>

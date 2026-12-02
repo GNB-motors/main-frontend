@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useDeferredValue, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useOpsMutation } from '../shared/useOpsMutation';
@@ -149,35 +150,33 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
         </div>
       ) : (
         <>
-          <div className="tops-table-wrap">
-            <table className="tops-table">
-              <thead>
-                <tr>
-                  <th>E-way bill</th>
-                  <th>Valid</th>
-                  <th>Vehicle</th>
-                  <th>From → to</th>
-                  <th>Branch · GSTIN</th>
-                  <th>Trip</th>
-                  <th>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.items.map((ewb) => (
-                  <EwbRow
-                    key={ewb._id}
-                    ewb={ewb}
-                    busy={busy}
-                    onAttachSuggested={(row) => doAttach(row, row.suggestedTrip.key)}
-                    onAttach={(row) => setDialog({ kind: 'attach', ewb: row })}
-                    onIgnore={(row) => setDialog({ kind: 'ignore', ewb: row })}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <OpsTable
+            columns={[
+              { key: 'column0', label: 'E-way bill' },
+              { key: 'column1', label: 'Valid' },
+              { key: 'column2', label: 'Vehicle' },
+              { key: 'column3', label: 'From → to' },
+              { key: 'column4', label: 'Branch · GSTIN' },
+              { key: 'column5', label: 'Trip' },
+              { key: 'column6', label: 'Actions' },
+            ]}
+            body={
+              <>
+                <tbody>
+                  {list.items.map((ewb) => (
+                    <EwbRow
+                      key={ewb._id}
+                      ewb={ewb}
+                      busy={busy}
+                      onAttachSuggested={(row) => doAttach(row, row.suggestedTrip.key)}
+                      onAttach={(row) => setDialog({ kind: 'attach', ewb: row })}
+                      onIgnore={(row) => setDialog({ kind: 'ignore', ewb: row })}
+                    />
+                  ))}
+                </tbody>
+              </>
+            }
+          />
           <LoadMoreFoot
             noun="bills"
             shown={list.items.length}

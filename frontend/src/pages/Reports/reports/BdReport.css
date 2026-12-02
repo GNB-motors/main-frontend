@@ -1,3 +1,47 @@
-﻿.bd-report__flagged td {
-  background: #fff4df;
+/* BD report adopts the shared report frame without changing older reports. */
+.rpt.bd-report {
+  --rpt-bg: var(--ui-sunk);
+  --rpt-surface: var(--ui-card);
+  --rpt-ink: var(--ui-ink);
+  --rpt-ink-strong: var(--ui-ink);
+  --rpt-muted: var(--ui-ink-3);
+  --rpt-faint: var(--ui-ink-4);
+  --rpt-edge: var(--ui-card-edge-on-grey);
+  --rpt-control-edge: var(--ui-control-edge);
+  --rpt-divider: var(--ui-line);
+  --rpt-head-bg: var(--ui-sunk);
+  --rpt-hover: var(--ui-sunk);
+  --rpt-accent: var(--ui-link);
+  --rpt-shadow: var(--ui-shadow-card);
+  padding: 16px 20px 28px;
+  font-family: var(--ui-font);
+}
+.bd-report .rpt-head h2 {
+  font: 600 18px/1.4 var(--ui-font);
+}
+.bd-report .rpt-head p {
+  font-size: 13.5px;
+}
+.bd-report :is(.rpt-head-row, .rpt-actions, .rpt-bar-row) {
+  flex-wrap: wrap;
+}
+.bd-report .rpt-btn {
+  border-radius: var(--ui-r-control);
+  box-shadow: none;
+  font-weight: 500;
+  transform: none;
+}
+.bd-report .rpt-btn[aria-pressed='true'] {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+  border-color: var(--ui-brand-tint-2);
+}
+.bd-report .dt-table .bd-report__flagged td,
+.bd-report .dt-table .bd-report__flagged:hover td {
+  background: var(--ui-warn-tint);
+}
+@media (max-width: 600px) {
+  .rpt.bd-report {
+    padding-inline: 16px;
+  }
 }

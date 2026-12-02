@@ -26,6 +26,8 @@ import {
 } from './intelligenceModel';
 import './IntelligencePage.css';
 import './IntelligenceDesign.css';
+import './recentIntelligenceDesign.css';
+import '../../components/ui/designScope.css';
 import '../Performance/performancePanels.css';
 import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
@@ -298,7 +300,7 @@ export default function IntelligencePage() {
   if (movedTo) return <Navigate to={movedTo} replace />;
 
   return (
-    <div className="intelligence-page min-w-0 w-full">
+    <div className="intelligence-page ui-design min-w-0 w-full">
       <header className="intel-header">
         <div className="min-w-0">
           <h1 className="intel-title">Intelligence</h1>

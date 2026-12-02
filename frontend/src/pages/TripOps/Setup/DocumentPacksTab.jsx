@@ -1,3 +1,4 @@
+import OpsTable from '../shared/OpsTable';
 import { useState } from 'react';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
@@ -59,58 +60,56 @@ export default function DocumentPacksTab() {
     );
   } else {
     body = (
-      <div className="tops-table-wrap">
-        <table className="tops-table tsx-table">
-          <thead>
-            <tr>
-              <th scope="col">Pack</th>
-              <th scope="col">Before gate-out</th>
-              <th scope="col">At delivery</th>
-              <th scope="col">Source</th>
-              <th scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {packs.map((pack) => {
-              const row = packRow(pack);
-              return (
-                <tr key={row.key}>
-                  <td className="tsx-wrap">
-                    {row.name}
-                    <small className="block tops-field-hint">{row.scope}</small>
-                  </td>
-                  <td className="tsx-wrap">
-                    <Papers names={row.before} />
-                  </td>
-                  <td className="tsx-wrap">
-                    <Papers names={row.atDelivery} />
-                  </td>
-                  <td>
-                    {row.isDefault ? (
-                      <OpsPill small>Default</OpsPill>
-                    ) : (
-                      <OpsPill small tone="info">
-                        Your pack
-                      </OpsPill>
-                    )}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="tops-link"
-                      onClick={() => setDialog({ kind: 'edit', pack })}
-                    >
-                      {row.isDefault ? 'Make it yours →' : 'Edit →'}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <OpsTable
+        columns={[
+          { key: 'column0', label: 'Pack' },
+          { key: 'column1', label: 'Before gate-out' },
+          { key: 'column2', label: 'At delivery' },
+          { key: 'column3', label: 'Source' },
+          { key: 'column4', label: 'Actions' },
+        ]}
+        body={
+          <>
+            <tbody>
+              {packs.map((pack) => {
+                const row = packRow(pack);
+                return (
+                  <tr key={row.key}>
+                    <td className="tsx-wrap">
+                      {row.name}
+                      <small className="block tops-field-hint">{row.scope}</small>
+                    </td>
+                    <td className="tsx-wrap">
+                      <Papers names={row.before} />
+                    </td>
+                    <td className="tsx-wrap">
+                      <Papers names={row.atDelivery} />
+                    </td>
+                    <td>
+                      {row.isDefault ? (
+                        <OpsPill small>Default</OpsPill>
+                      ) : (
+                        <OpsPill small tone="info">
+                          Your pack
+                        </OpsPill>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tops-link"
+                        onClick={() => setDialog({ kind: 'edit', pack })}
+                      >
+                        {row.isDefault ? 'Make it yours →' : 'Edit →'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </>
+        }
+      />
     );
   }
   return (
