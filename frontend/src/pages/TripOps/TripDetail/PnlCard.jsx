@@ -1,3 +1,4 @@
+import MetricDisputeButton from '../../../components/learning/MetricDisputeButton';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
 import OpsUnavailable from '../shared/OpsUnavailable';
@@ -17,7 +18,7 @@ import './tripDetail.css';
  * dashed) or unknown, and why. With no revenue the margin is unknown — never a
  * negative number made from the costs alone. Replaces the old Trip cost card (D6).
  */
-export default function PnlCard({ pnlApi }) {
+export default function PnlCard({ pnlApi, tripKey }) {
   const lines = pnlLines(pnlApi.data);
   let body;
   if (pnlApi.loading && !pnlApi.data) body = <OpsSkeleton rows={5} height={28} />;
@@ -63,6 +64,34 @@ export default function PnlCard({ pnlApi }) {
   return (
     <OpsCard title="Trip P&L" subtitle={lines?.asOf ? `Worked out ${ago(lines.asOf)}` : null}>
       {body}
+      {!pnlApi.error && pnlApi.data ? (
+        <div className="ir-toolbar">
+          {[
+            ['revenue', 'TRIP_REVENUE', 'Freight revenue'],
+            ['totalCost', 'TRIP_COST', 'Total trip cost'],
+            ['margin', 'TRIP_MARGIN', 'Trip margin'],
+          ].map(([field, metric, label]) => (
+            <MetricDisputeButton
+              key={field}
+              subjectType="TRIP"
+              subjectId={tripKey}
+              metric={metric}
+              label={label}
+              value={
+                lines?.[field === 'totalCost' ? 'total' : field]?.unknown
+                  ? null
+                  : Number(
+                      Number(pnlApi.data[field]?.value).toLocaleString('en-IN', {
+                        useGrouping: false,
+                        maximumFractionDigits: 0,
+                      }),
+                    )
+              }
+              unit="₹"
+            />
+          ))}
+        </div>
+      ) : null}
     </OpsCard>
   );
 }

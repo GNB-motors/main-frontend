@@ -22,7 +22,11 @@ const BUDGET = 600_000; // bytes; ~3% headroom — the plan target
 // over 617 files (origin/main was 8,053,147 B). 8.5 MB keeps ~3% headroom;
 // the main-chunk budget above is unchanged (394,410 B).
 const LARGEST_CHUNK_BUDGET = 800_000;
-const TOTAL_JS_BUDGET = 8_500_000;
+// Basis 2026-12-02: a clean build of main with the same dependencies is
+// 8,497,129 B. Feature coverage table, fair Driving DNA, breakdown evidence
+// and metric reports add 30,172 B (8,527,301 B total). Leave ~1.4% room for
+// dependency-resolution variance; entry and largest-chunk limits stay fixed.
+const TOTAL_JS_BUDGET = 8_650_000;
 
 const DIST = join(process.cwd(), 'dist');
 const ASSETS = join(DIST, 'assets');

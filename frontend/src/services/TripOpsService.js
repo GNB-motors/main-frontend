@@ -152,6 +152,10 @@ export const TripOpsService = {
     send('patch', `${BASE}/downtime/${enc(id)}/cause`, body, opts),
   downtimeStats: (params = {}, signal) => get(`${BASE}/downtime/stats`, params, signal),
 
+  breakdownEvidence: (id, signal) => get(`${BASE}/downtime/episodes/${enc(id)}/blame`, {}, signal),
+  saveBreakdownVerdict: ({ id, ...body }, opts) =>
+    send('post', `${BASE}/downtime/episodes/${enc(id)}/blame/verdict`, body, opts),
+
   // ─── Branch GST settings (existing routes, Settings › Locations) ─────────────
   branchGst: (id, signal) => get(`/api/branches/${enc(id)}/gst`, {}, signal),
   saveBranchGst: ({ id, ...body }) => send('patch', `/api/branches/${enc(id)}/gst`, body),

@@ -5,6 +5,7 @@ import {
   Fuel,
   Gauge,
   MapPin,
+  ListChecks,
   Route,
   Timer,
   Trophy,
@@ -27,6 +28,12 @@ export const INTELLIGENCE_TABS = [
     label: 'Issues',
     hint: 'Problems with trucks, sensors or accounts, and what to do.',
     icon: AlertTriangle,
+  },
+  {
+    id: 'coverage',
+    label: 'What we know',
+    hint: 'Feature coverage, missing records and where to find each feature.',
+    icon: ListChecks,
   },
   {
     id: 'vehicles',
@@ -120,6 +127,7 @@ export const INTELLIGENCE_TABS = [
  */
 export const INTELLIGENCE_SECTIONS = [
   { id: 'issues', label: 'Issues', tabs: ['issues'] },
+  { id: 'coverage', label: 'What we know', tabs: ['coverage'] },
   { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers'] },
   { id: 'driving', label: 'Driving', tabs: ['overspeed', 'cruise', 'detours'] },
   { id: 'fuel', label: 'Fuel & DEF', tabs: ['mileage'] },

@@ -35,7 +35,7 @@ export default function TripOverviewPanel({
 }) {
   return (
     <>
-      <TripMeasurement measurement={trip.measurement} />
+      <TripMeasurement measurement={trip.measurement} tripId={id} />
       <TripFactsStrip
         trip={trip}
         dest={dest}

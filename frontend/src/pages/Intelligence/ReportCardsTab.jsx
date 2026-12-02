@@ -1,3 +1,4 @@
+import MetricDisputeButton from '../../components/learning/MetricDisputeButton';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import DriverCardsBriefing from './DriverCardsBriefing';
 import { cardsBriefing } from './reportCardsBriefingModel';
@@ -240,6 +241,13 @@ export default function ReportCardsTab({
                   />
                 </span>
                 {formatNumber(card.score)}
+                <MetricDisputeButton
+                  subjectType={subject.toUpperCase()}
+                  subjectId={card.id}
+                  metric="INTELLIGENCE_SCORE"
+                  label={`${subject === 'driver' ? 'Driver' : 'Truck'} score`}
+                  value={Number.isFinite(card.score) ? Math.round(card.score) : null}
+                />
               </span>
             ),
         }

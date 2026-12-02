@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+const BreakdownReview = lazy(() => import('./BreakdownReview'));
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -50,6 +51,7 @@ function historyText(history) {
  */
 export default function EpisodeDrawer({ episodeId, fallback, now, onClose, onChanged }) {
   const [action, setAction] = useState('stage');
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const { data, loading, error, refetch } = useApi(
     (signal) => TripOpsService.downtimeEpisode(episodeId, signal),
     [episodeId],
@@ -200,6 +202,27 @@ export default function EpisodeDrawer({ episodeId, fallback, now, onClose, onCha
                 ) : null}
               </OpsCard>
 
+              <OpsCard
+                title="Breakdown evidence"
+                subtitle="Driving, part wear and maintenance records behind this episode."
+              >
+                <button
+                  type="button"
+                  className="tops-link"
+                  aria-expanded={evidenceOpen}
+                  aria-controls="breakdown-evidence-panel"
+                  onClick={() => setEvidenceOpen((v) => !v)}
+                >
+                  {evidenceOpen ? 'Hide evidence' : 'Review breakdown evidence →'}
+                </button>
+              </OpsCard>
+              {evidenceOpen ? (
+                <div id="breakdown-evidence-panel">
+                  <Suspense fallback={<OpsSkeleton rows={5} />}>
+                    <BreakdownReview key={episodeId} episodeId={episodeId} />
+                  </Suspense>
+                </div>
+              ) : null}
               <OpsCard title="Linked">
                 <OpsRows
                   rows={[

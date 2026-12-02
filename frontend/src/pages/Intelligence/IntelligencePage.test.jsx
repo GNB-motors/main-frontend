@@ -404,49 +404,41 @@ describe('IntelligencePage', () => {
     expect(screen.getByRole('tab', { name: 'Overspeed' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('shows what we know: the groups, the cards and their coverage', async () => {
+  it('loads the catalogue only inside its separate table tab', async () => {
     renderPage();
-
+    await screen.findByRole('tab', { name: 'What we know' });
+    expect(IntelligenceService.getHome).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'What we know' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'What we know' }));
     const section = await screen.findByRole('region', { name: 'What we know' });
-    expect(within(section).getByRole('heading', { name: 'Fuel honesty' })).toBeInTheDocument();
+    expect(within(section).getByRole('table')).toBeInTheDocument();
     expect(within(section).getByText('Fuel siphon watch')).toBeInTheDocument();
-    expect(
-      within(section).getByText('12 of 340 rows are from the last 7 days'),
-    ).toBeInTheDocument();
-    expect(within(section).getByRole('link', { name: '/api/hotspots?kind=fuel' })).toHaveAttribute(
+    expect(within(section).getByRole('link', { name: 'Open page →' })).toHaveAttribute(
       'href',
-      '/api/hotspots?kind=fuel',
+      '/fuel-checks',
     );
-    expect(within(section).getByText(/As of/)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Filter by truck' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('tab=coverage');
   });
 
-  it('says in plain words why a feature has no data', async () => {
-    renderPage();
-
+  it('filters the feature table without hiding unknown counts as zero', async () => {
+    renderPage('/intelligence?tab=coverage');
     const section = await screen.findByRole('region', { name: 'What we know' });
-    expect(within(section).getByText('the fuel-bills job has never run')).toBeInTheDocument();
+    fireEvent.change(within(section).getByRole('searchbox', { name: 'Search features' }), {
+      target: { value: 'Fuel bills' },
+    });
+    const row = within(section).getByText('Fuel bills').closest('tr');
+    expect(within(row).getAllByText('—')).toHaveLength(2);
+    expect(within(row).getByText('the fuel-bills job has never run')).toBeInTheDocument();
+    expect(within(section).queryByText('Fuel siphon watch')).not.toBeInTheDocument();
   });
 
-  it('shows an em dash, never a zero, for a count that is unknown', async () => {
-    renderPage();
-
-    const section = await screen.findByRole('region', { name: 'What we know' });
-    const card = within(section).getByText('Fuel bills').closest('article');
-    expect(within(card).getAllByText('—')).toHaveLength(2);
-    expect(within(card).queryByText('0')).not.toBeInTheDocument();
-  });
-
-  it('leaves the page as it was when the home endpoint is not deployed', async () => {
+  it('keeps a missing catalogue endpoint local to its own tab', async () => {
     IntelligenceService.getHome.mockRejectedValue(
       Object.assign(new Error('Not found'), { status: 404 }),
     );
-    renderPage();
-
-    await waitFor(() => expect(IntelligenceService.getHome).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'What we know' })).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText('Intelligence')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Issues/ })).toBeInTheDocument();
+    renderPage('/intelligence?tab=coverage');
+    expect(await screen.findByText('Not available yet')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Issues' })).toBeInTheDocument();
   });
 });

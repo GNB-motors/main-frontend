@@ -7,7 +7,6 @@ import { useFullPageLayout } from '@/hooks/usePageLayout';
 import IntelligencePeriodPicker from './IntelligencePeriodPicker';
 import IntelligenceFilters from './IntelligenceFilters';
 import IntelligenceOverview from './IntelligenceOverview';
-import IntelligenceHome from './IntelligenceHome';
 import IntelligenceSummaryTiles from './IntelligenceSummaryTiles';
 import IntelligenceService from './IntelligenceService';
 import {
@@ -30,6 +29,7 @@ import './IntelligenceDesign.css';
 import '../Performance/performancePanels.css';
 import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
+const FeatureCoverageTab = lazy(() => import('./FeatureCoverageTab'));
 const IssuesTab = lazy(() => import('./IssuesTab'));
 const ReportCardsTab = lazy(() => import('./ReportCardsTab'));
 const RunsTab = lazy(() => import('./RunsTab'));
@@ -77,6 +77,12 @@ function TabContent({
   summary,
   issuesRead,
 }) {
+  if (active === 'coverage')
+    return (
+      <Suspense fallback={TAB_FALLBACK}>
+        <FeatureCoverageTab />
+      </Suspense>
+    );
   if (active === 'issues') {
     return (
       <Suspense fallback={<IntelligenceSkeleton />}>
@@ -246,7 +252,9 @@ export default function IntelligencePage() {
   const { from, to } = period;
   const showFleetOverview =
     !requested ||
-    !['vehicles', 'drivers', 'perfVehicles', 'perfDrivers', 'leaderboards'].includes(requested);
+    !['vehicles', 'drivers', 'perfVehicles', 'perfDrivers', 'leaderboards', 'coverage'].includes(
+      requested,
+    );
 
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
@@ -274,13 +282,6 @@ export default function IntelligencePage() {
   );
   const { data: issues, loading: issuesLoading, error: issuesError } = issuesRead;
 
-  // What we know: every feature we built and the data it has for this owner.
-  // It does not depend on the period or the filters, and a server without the
-  // route answers 404 — the section then simply draws nothing.
-  const homeRead = useApi((signal) => IntelligenceService.getHome({ signal }), [], {
-    enabled: showFleetOverview,
-  });
-
   const actCount =
     !driver && !issuesLoading && !issuesError && issues && !issues.held
       ? issueCounts(selectIssueRows(issues.items, { vehicle, kind })).act
@@ -303,34 +304,38 @@ export default function IntelligencePage() {
           <h1 className="intel-title">Intelligence</h1>
           <p className="intel-subtitle">
             What your trucks and drivers did, and what needs you
-            <span className="intel-subtitle-period">{periodRangeLabel(from, to)}</span>
+            {active !== 'coverage' ? (
+              <span className="intel-subtitle-period">{periodRangeLabel(from, to)}</span>
+            ) : null}
           </p>
           {summary?.tiles?.length && !summary?.held && !vehicle && !driver && !kind ? (
             <IntelligenceSummaryTiles tiles={summary.tiles} onOpenTab={openTab} />
           ) : null}
         </div>
 
-        <div className="intel-header-controls">
-          <IntelligenceFilters
-            showVehicle={!['drivers', ...FLEET_ONLY_TABS, ...PERFORMANCE_TABS].includes(active)}
-            showDriver={active === 'drivers' || Object.hasOwn(INSTANCE_TABS, active)}
-            vehicle={vehicle}
-            driver={driver}
-            onChange={(next) => updateParams({ vehicle: next.vehicle, driver: next.driver })}
-          />
-          <IntelligencePeriodPicker
-            period={period}
-            onPreset={(presetId) => {
-              const dates = periodDates(presetId);
-              updateParams({ from: dates.from, to: dates.to });
-            }}
-            onCustom={(range) => updateParams({ from: range.from, to: range.to })}
-          />
-        </div>
+        {active !== 'coverage' ? (
+          <div className="intel-header-controls">
+            <IntelligenceFilters
+              showVehicle={
+                !['coverage', 'drivers', ...FLEET_ONLY_TABS, ...PERFORMANCE_TABS].includes(active)
+              }
+              showDriver={active === 'drivers' || Object.hasOwn(INSTANCE_TABS, active)}
+              vehicle={vehicle}
+              driver={driver}
+              onChange={(next) => updateParams({ vehicle: next.vehicle, driver: next.driver })}
+            />
+            <IntelligencePeriodPicker
+              period={period}
+              onPreset={(presetId) => {
+                const dates = periodDates(presetId);
+                updateParams({ from: dates.from, to: dates.to });
+              }}
+              onCustom={(range) => updateParams({ from: range.from, to: range.to })}
+            />
+          </div>
+        ) : null}
       </header>
       <AlertPageGuide page="intelligence" />
-
-      {showFleetOverview ? <IntelligenceHome home={homeRead.data} /> : null}
 
       {showFleetOverview ? (
         <IntelligenceOverview
@@ -380,7 +385,7 @@ export default function IntelligencePage() {
           <div className="intel-panel-heading-copy">
             <div className="intel-panel-heading-title">
               <h2>{activeTab?.label}</h2>
-              {periodLabel ? (
+              {periodLabel && active !== 'coverage' ? (
                 <span className="intel-panel-heading-period">{periodLabel}</span>
               ) : null}
             </div>

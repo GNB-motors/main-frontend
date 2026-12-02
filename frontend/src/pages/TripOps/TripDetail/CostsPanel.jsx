@@ -52,7 +52,7 @@ export default function CostsPanel({ tripKey, pnlApi, canEdit, onChanged }) {
           />
         </div>
         <div className="tops-narrow">
-          <PnlCard pnlApi={pnlApi} />
+          <PnlCard pnlApi={pnlApi} tripKey={tripKey} />
         </div>
       </div>
       {dialog ? (

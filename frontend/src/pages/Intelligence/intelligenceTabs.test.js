@@ -13,6 +13,7 @@ describe('the Intelligence tabs', () => {
   it('has the tabs the spec asks for, in order', () => {
     expect(INTELLIGENCE_TABS.map((tab) => tab.id)).toEqual([
       'issues',
+      'coverage',
       'vehicles',
       'drivers',
       'runs',

@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
 import { lazy, Suspense, useState } from 'react';
+import FairDnaPanel from '../../DrivingDna/FairDnaPanel';
+import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import AttributionPanel from './AttributionPanel';
 import DriverAttributionPanel from './DriverAttributionPanel';
 
@@ -14,11 +17,24 @@ export default function DrivingPanel({ vehicleId, driverId, reg }) {
 
   return (
     <div className="v360-driving">
+      <PanelErrorBoundary name="vehicle-fair-dna">
+        <FairDnaPanel kind="vehicle" subjectId={vehicleId} label={reg} />
+      </PanelErrorBoundary>
       <AttributionPanel vehicleId={vehicleId} />
       {driverId ? (
-        <DriverAttributionPanel driverId={driverId} />
+        <div className="ir-stack">
+          <Link
+            className="ir-link"
+            to={`/driving-dna?kind=driver&subject=${encodeURIComponent(driverId)}`}
+          >
+            Compare the assigned driver on the same roads →
+          </Link>
+          <DriverAttributionPanel driverId={driverId} />
+        </div>
       ) : (
-        <p className="text-dim text-sm">No driver is assigned to this truck, so there is no driver card.</p>
+        <p className="text-dim text-sm">
+          No driver is assigned to this truck, so there is no driver card.
+        </p>
       )}
       <button type="button" className="v360-3d-toggle" onClick={() => setShow3d((v) => !v)}>
         {show3d ? 'Hide 3D model' : 'Show 3D model'}
