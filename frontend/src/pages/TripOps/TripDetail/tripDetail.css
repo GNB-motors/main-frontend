@@ -337,6 +337,10 @@
   text-decoration: underline dashed var(--ui-brand);
   text-underline-offset: 4px;
 }
+.tdx-amount.is-partial {
+  text-decoration: underline dashed var(--ui-warn);
+  text-underline-offset: 4px;
+}
 .tdx-amount.is-bad {
   color: var(--ui-bad-ink);
 }
