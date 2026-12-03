@@ -178,9 +178,10 @@ export default function DailyDigestPage() {
   // The owner-value extras used to render only in the release digest. They wait
   // for the report: a 404 switches to ReleaseDigest, which reads them itself.
   return (
-    <>
-      <FleetOperationsOverview {...props} onRefresh={() => refresh()} />
-      {report.data ? <DigestOwnerExtras /> : null}
-    </>
+    <FleetOperationsOverview
+      {...props}
+      onRefresh={() => refresh()}
+      extras={report.data ? <DigestOwnerExtras /> : null}
+    />
   );
 }

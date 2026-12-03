@@ -114,9 +114,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
             />
           </section>
         )}
-        <section className="nd-cols nd-cols--half">
-          <NdRefuelCard data={refuelling} onOpenVehicle={openVehicle} />
-        </section>
+        <NdRefuelCard data={refuelling} onOpenVehicle={openVehicle} />
       </div>
     </div>
   );
