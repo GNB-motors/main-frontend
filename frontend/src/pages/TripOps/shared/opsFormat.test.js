@@ -67,3 +67,38 @@ describe('opsErrors', () => {
     expect(opsErrorMessage({ status: 404 })).not.toMatch(/switch/);
   });
 });
+
+describe('measured with a partial value (UCF)', () => {
+  it('UCF-1 reads a partial amount as a floor and says what it left out', () => {
+    const m = measured({
+      value: 1200,
+      basis: 'PARTIAL',
+      source: 'sum of the priced parts',
+      missing: ['3 tolls not priced'],
+    });
+    expect(m.text).toBe('≥ ₹1,200');
+    expect(m.basisText).toBe('At least');
+    expect(m.why).toBe('Not counted: 3 tolls not priced');
+    expect(m.partial).toBe(true);
+    expect(m.estimated).toBe(false);
+    expect(m.unknown).toBe(false);
+  });
+
+  it('UCF-2 leaves an actual amount with nothing missing unchanged', () => {
+    const m = measured({ value: 1200, basis: 'ACTUAL', source: 'invoices' });
+    expect(m.text).toBe('₹1,200');
+    expect(m.basisText).toBe('Actual');
+    expect(m.why).toBe('invoices');
+    expect(m.partial).toBe(false);
+    expect(m.estimated).toBe(false);
+  });
+
+  it('UCF-3 leaves an unknown amount unchanged', () => {
+    const m = measured({ value: null, basis: 'UNKNOWN', missing: ['rate'] });
+    expect(m.text).toBe('—');
+    expect(m.unknown).toBe(true);
+    expect(m.why).toBe('Missing: rate');
+    expect(m.partial).toBe(false);
+    expect(m.estimated).toBe(false);
+  });
+});

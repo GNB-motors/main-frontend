@@ -12,11 +12,24 @@ import { pnlLines } from './pnlModel';
 import PnlRow from './PnlRow';
 import './tripDetail.css';
 
+/** The value a metric dispute reports: a floor (partial) is not an exact number. */
+function disputeValue(lines, data, field) {
+  const line = lines?.[field === 'totalCost' ? 'total' : field];
+  if (!line || line.unknown || line.partial) return null;
+  return Number(
+    Number(data?.[field]?.value).toLocaleString('en-IN', {
+      useGrouping: false,
+      maximumFractionDigits: 0,
+    }),
+  );
+}
+
 /**
  * The trip's P&L (GET /trips/:tripKey/pnl): freight revenue, costs by head,
  * margin and ₹/km. Every line says whether it is actual, estimated (drawn
- * dashed) or unknown, and why. With no revenue the margin is unknown — never a
- * negative number made from the costs alone. Replaces the old Trip cost card (D6).
+ * dashed), a floor ("at least") or unknown, and why. With no revenue the margin
+ * is unknown — never a negative number made from the costs alone. Replaces the
+ * old Trip cost card (D6).
  */
 export default function PnlCard({ pnlApi, tripKey }) {
   const lines = pnlLines(pnlApi.data);
@@ -77,16 +90,7 @@ export default function PnlCard({ pnlApi, tripKey }) {
               subjectId={tripKey}
               metric={metric}
               label={label}
-              value={
-                lines?.[field === 'totalCost' ? 'total' : field]?.unknown
-                  ? null
-                  : Number(
-                      Number(pnlApi.data[field]?.value).toLocaleString('en-IN', {
-                        useGrouping: false,
-                        maximumFractionDigits: 0,
-                      }),
-                    )
-              }
+              value={disputeValue(lines, pnlApi.data, field)}
               unit="₹"
             />
           ))}

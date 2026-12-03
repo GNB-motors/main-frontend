@@ -29,8 +29,8 @@ export default function CostStats({ summary, loading, error }) {
         figure={view.total.text}
         qualifier={view.total.unknown ? null : 'this period'}
         unknown={view.total.unknown}
-        estimated={view.total.estimated}
-        note={failed || (view.total.unknown ? view.total.why : view.total.basisText)}
+        estimated={view.total.estimated || view.total.partial}
+        note={failed || view.total.note}
       />
       <OpsStat
         label="Refunds"
