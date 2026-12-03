@@ -2,10 +2,12 @@
 
 .tsx-dialog {
   max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
   font-family: var(--ui-font);
 }
 .tsx-dialog .tops-form {
-  margin-top: 4px;
+  padding: 18px 24px 22px;
 }
 .tsx-error {
   font-size: 11.5px;

@@ -72,7 +72,7 @@ export default function RateResolveCard() {
       >
         <div className="tops-field tops-field--wide">
           <label htmlFor={ids.payer}>Freight payer</label>
-          <div id={ids.payer}>
+          <div id={ids.payer} className="tops-picker">
             <EntityPicker
               type="PARTY"
               value={draft.partyId}

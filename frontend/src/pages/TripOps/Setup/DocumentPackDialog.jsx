@@ -95,7 +95,7 @@ export default function DocumentPackDialog({ packs, editing, onClose, onSaved })
           </div>
           <div className="tops-field tops-field--wide">
             <label htmlFor={ids.payer}>Freight payer (optional)</label>
-            <div id={ids.payer}>
+            <div id={ids.payer} className="tops-picker">
               <EntityPicker
                 type="PARTY"
                 value={form.partyId}
