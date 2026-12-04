@@ -133,7 +133,7 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
                   </span>
                 ) : null}
                 {item.km ? (
-                  <span className="text-[12px] text-[var(--rd-ink-3)]">{`${formatKm(item.km)} km`}</span>
+                  <span className="text-[12px] text-[var(--rd-ink-3)]">{formatKm(item.km)}</span>
                 ) : null}
                 {item.verdictWhy?.text ? (
                   <span className="w-full text-[12px] leading-relaxed text-[var(--rd-ink-2)]">

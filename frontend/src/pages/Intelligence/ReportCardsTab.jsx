@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import EnterprisePagination from '@/components/ui/EnterprisePagination';
 import ToneBadge from '@/components/redesign/ToneBadge';
 import { formatNumber } from '@/utils/redesign/format';
 import { useApi } from '@/hooks/useApi';
+import TripService from '@/pages/Trip/services/TripService';
 import {
   Select,
   SelectContent,
@@ -15,7 +16,13 @@ import {
 import IntelligenceDataState from './IntelligenceDataState';
 import ReportCardDrawer from './ReportCardDrawer';
 import IntelligenceService from './IntelligenceService';
-import { bucketReportCards, reportCardMakes } from './intelligenceModel';
+import {
+  bucketReportCards,
+  driverNameMap,
+  isInternalBasis,
+  reportCardMakes,
+  resolveDriverName,
+} from './intelligenceModel';
 
 const GRADES = [
   { id: 'all', label: 'All grades' },
@@ -51,6 +58,22 @@ export default function ReportCardsTab({
     { scopeKey: `${subject}:${from}:${to}` },
   );
 
+  // The cards sometimes carry a driver's id instead of their name. The drivers
+  // list is the one place the real name lives, so it is fetched once.
+  const { data: drivers, loading: driversLoading } = useApi(
+    (signal) => TripService.getDrivers({ limit: 200 }, { signal }),
+    [],
+    { enabled: subject === 'driver', scopeKey: 'drivers' },
+  );
+  const driversById = useMemo(() => {
+    const rows = Array.isArray(drivers)
+      ? drivers
+      : Array.isArray(drivers?.data)
+        ? drivers.data
+        : [];
+    return driverNameMap(rows);
+  }, [drivers]);
+
   const held = data?.held ? data.why : null;
   const cards = (data?.items ?? [])
     .filter(
@@ -68,7 +91,19 @@ export default function ReportCardsTab({
       !card.problems?.length
         ? { ...card, grade: 'NOT_ENOUGH_DATA' }
         : card,
+    )
+    .map((card) =>
+      subject === 'driver'
+        ? {
+            ...card,
+            name: resolveDriverName(card, driversById, { ready: !driversLoading }),
+          }
+        : card,
     );
+  const allUngraded =
+    subject === 'driver' &&
+    cards.length > 0 &&
+    cards.every((card) => card.grade === 'NOT_ENOUGH_DATA');
   const makes = reportCardMakes(cards);
   const { buckets, total } = bucketReportCards(cards, { query, grade, make });
   const { buckets: gradeBuckets } = bucketReportCards(cards, { query, make });
@@ -132,7 +167,7 @@ export default function ReportCardsTab({
       render: (card) => (
         <span>
           {card.headline || 'No assessment available'}
-          {card.basis?.basis ? (
+          {card.basis?.basis && !isInternalBasis(card.basis.basis) ? (
             <small className="intelligence-table-basis">{card.basis.basis}</small>
           ) : null}
         </span>
@@ -253,10 +288,16 @@ export default function ReportCardsTab({
             ))}
           </div>
           {subject === 'driver' ? (
-            <p className="intelligence-scope-note">
-              Assignment coverage is shown when a performance score is unavailable. An ungraded
-              driver is not classified as a good or bad performer.
-            </p>
+            allUngraded ? (
+              <p className="intelligence-scope-note intelligence-scope-note--warn" role="status">
+                No driver can be graded yet: no distance is recorded against driver assignments
+              </p>
+            ) : (
+              <p className="intelligence-scope-note">
+                Assignment coverage is shown when a performance score is unavailable. An ungraded
+                driver is not classified as a good or bad performer.
+              </p>
+            )
           ) : null}
           <DataTable
             columns={columns}
