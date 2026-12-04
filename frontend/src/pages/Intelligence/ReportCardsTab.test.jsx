@@ -6,7 +6,13 @@ vi.mock('./IntelligenceService', () => ({
   default: { getReportCards: vi.fn() },
 }));
 
+// The driver names come from the trips API; these tests do not care about them.
+vi.mock('@/pages/Trip/services/TripService', () => ({
+  default: { getDrivers: vi.fn().mockResolvedValue({ data: [] }) },
+}));
+
 import IntelligenceService from './IntelligenceService';
+import TripService from '@/pages/Trip/services/TripService';
 import ReportCardsTab from './ReportCardsTab';
 
 const cards = {
@@ -40,6 +46,7 @@ const cards = {
 describe('ReportCardsTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    TripService.getDrivers.mockResolvedValue({ data: [] });
   });
 
   it('shows the truck cards in their columns, and only the truck cards', async () => {
@@ -146,6 +153,34 @@ describe('ReportCardsTab', () => {
     expect(await screen.findByText('BR44GB1162')).toBeInTheDocument();
     expect(screen.getByText('Insufficient data (1)')).toBeInTheDocument();
     expect(screen.queryByText('WB11F6762')).not.toBeInTheDocument();
+  });
+
+  it('shows the driver’s real name when the card only carries their id', async () => {
+    IntelligenceService.getReportCards.mockResolvedValue({
+      items: [
+        {
+          id: '65f1c2a4b7d9e12345678901',
+          subject: 'driver',
+          name: '65f1c2a4b7d9e12345678901',
+          grade: 'GOOD',
+          headline: 'Drives steadily',
+          strengths: [],
+          problems: [],
+        },
+      ],
+    });
+    TripService.getDrivers.mockResolvedValue({
+      data: [{ _id: '65f1c2a4b7d9e12345678901', firstName: 'Ramesh', lastName: 'Yadav' }],
+    });
+
+    render(
+      <MemoryRouter>
+        <ReportCardsTab subject="driver" from="2026-10-27" to="2026-11-02" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Ramesh Yadav')).toBeInTheDocument();
+    expect(screen.queryByText('65f1c2a4b7d9e12345678901')).not.toBeInTheDocument();
   });
 
   it('does not present an unscored driver as good', async () => {

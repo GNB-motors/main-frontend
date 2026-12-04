@@ -35,6 +35,26 @@ export function splitTrack(points, ladenFromMs) {
   return { approach: keep(approach), laden: keep(laden) };
 }
 
+/**
+ * The bounds of a set of [lat, lng] points, padded by a distance in km, so the
+ * map shows the road around the detour and not only the detour itself.
+ */
+export function padBounds(points, padKm = 2) {
+  const list = (points || []).filter(
+    (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]),
+  );
+  if (!list.length) return [];
+  const lats = list.map((p) => p[0]);
+  const lngs = list.map((p) => p[1]);
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const dLat = padKm / 111.32;
+  const dLng = padKm / (111.32 * Math.cos((midLat * Math.PI) / 180));
+  return [
+    [Math.min(...lats) - dLat, Math.min(...lngs) - dLng],
+    [Math.max(...lats) + dLat, Math.max(...lngs) + dLng],
+  ];
+}
+
 export function mapModel(detail) {
   if (!detail) return null;
   const { event = {}, detour = {}, corridor, trip, track } = detail;
@@ -94,7 +114,7 @@ export function mapModel(detail) {
     detour: detourLine,
     markers,
     bounds: {
-      detour: detourLine.length ? detourLine : tripPoints,
+      detour: detourLine.length ? padBounds(detourLine) : tripPoints,
       trip: tripPoints.length ? tripPoints : detourLine.concat(band),
     },
   };

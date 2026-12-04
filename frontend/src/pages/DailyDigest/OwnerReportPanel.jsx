@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import DigestSkeleton from './components/DigestSkeleton';
 import {
   DASH,
   briefSections,
-  formatValue,
+  drillRoute,
+  drillTarget,
+  exceptionRows,
+  formatDayLabel,
+  formatFooterText,
+  formatMoney,
+  isToday,
   numberPairs,
   rowPairs,
   sectionFooter,
@@ -23,7 +30,9 @@ import {
  *   - a section is never missing: it is ok | empty | error, and it says which;
  *   - an unknown is "—" with the reason beside it, never a zero;
  *   - the good-driver and needs-attention lists are ALWAYS rendered — an empty
- *     one says "No one this time" instead of disappearing.
+ *     one says "No one this time" instead of disappearing;
+ *   - nothing developer-ish is printed: no drill codes, no raw keys, no ISO
+ *     timestamps, no empty boxes stretched over half a screen.
  */
 
 const STATE_LABEL = { ok: 'Measured', empty: 'Nothing yet', error: 'Failed' };
@@ -70,58 +79,80 @@ function MorningBriefCard({ brief$, day }) {
     <section className="fo-card fo-owner-brief">
       <p className="fo-card-title">Morning brief</p>
       <p className="fo-owner-brief-total">
-        <strong>{formatValue('totalRupees', brief?.totalRupees)}</strong>
-        <span> lost on {day}</span>
+        <strong>{formatMoney(brief?.totalRupees)}</strong>
+        <span> lost · {formatDayLabel(day)}</span>
       </p>
       {sections.length === 0 ? (
         <p className="fo-owner-note">Nothing was flagged for this day — no leak measured.</p>
       ) : (
-        <div className="fo-owner-brief-list">
-          {sections.map((section) => (
-            <div className="fo-owner-brief-row" key={section.key}>
-              <div>
-                <span className="fo-owner-brief-label">{section.label}</span>
-                {section.status === 'empty' ? (
-                  <span className="fo-owner-note">Nothing lost here this time.</span>
-                ) : (
-                  <span className="fo-owner-brief-action">
-                    {section.suggestedAction || 'No suggested action was returned.'}
-                  </span>
-                )}
-              </div>
-              <div className="fo-owner-brief-amount">
-                {section.rupees == null ? DASH : `₹${section.rupees.toLocaleString('en-IN')}`}
-              </div>
-              {section.vehicles.length ? (
-                <ul className="fo-owner-brief-vehicles">
-                  {section.vehicles.map((v) => (
-                    <li key={v.registrationNumber}>
-                      <span>{v.registrationNumber}</span>
-                      <span>
-                        {v.rupees == null ? DASH : `₹${v.rupees.toLocaleString('en-IN')}`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        <div className="fo-money-table-wrap"><table className="fo-money-table">
+          <thead><tr><th>Problem</th><th>Trucks</th><th>Amount</th></tr></thead>
+          <tbody>{[...sections].sort((a, b) => (b.rupees ?? -1) - (a.rupees ?? -1)).map((section) => (
+            <tr key={section.key}>
+              <td><strong>{section.label}</strong><small>{section.suggestedAction}</small></td>
+              <td>{section.vehicles.length ? <><span>{section.vehicles.slice(0, 3).map((v) => <span className="fo-extra-truck" key={v.registrationNumber}>{v.registrationNumber}{v.rupees != null ? ` · ${formatMoney(v.rupees)}` : ''}</span>)}</span>{section.vehicles.length > 3 ? <details><summary>Show all ({section.vehicles.length})</summary>{section.vehicles.slice(3).map((v) => <span className="fo-extra-truck" key={v.registrationNumber}>{v.registrationNumber}{v.rupees != null ? ` · ${formatMoney(v.rupees)}` : ''}</span>)}</details> : null}</> : DASH}</td>
+              <td>{section.rupees == null ? DASH : formatMoney(section.rupees)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
       )}
       {brief?.disclaimer ? <p className="fo-owner-note">{brief.disclaimer}</p> : null}
     </section>
   );
 }
 
-function ReportSection({ section, onRetry }) {
+const EXCEPTION_LINKS = { sos: '/alert-inbox', moneyTheft: '/intelligence?tab=fuel', idling: '/place-hub?tab=idling', stuckAtPlant: '/place-hub', etaSlipping: '/auto-trips', papersWaiting: '/expenses', documentsExpiring: '/vehicles/dashboard', broadcastNotAcknowledged: '/alert-inbox' };
+
+function HeadlineTiles({ sections, brief, pendingDay }) {
+  const byId = Object.fromEntries(sections.map((section) => [section.id, section.numbers || {}]));
+  const fleet = byId.fleetNow || {};
+  const work = byId.yesterdaysWork || {};
+  const trend = byId.trend || {};
+  const notCounted = pendingDay && work.trips === 0 && work.km === 0;
+  const tiles = [
+    { label: 'Moving now', value: fleet.moving },
+    { label: 'Trips today', value: notCounted ? null : work.trips, delta: notCounted ? null : trend.tripsVsPrev7Pct, note: notCounted ? 'Not counted yet' : null },
+    { label: 'km today', value: notCounted ? null : work.km, delta: notCounted ? null : trend.kmVsPrev7Pct, note: notCounted ? 'Not counted yet' : null },
+    { label: '₹ lost today', value: brief?.totalRupees, money: true },
+    { label: 'Trucks dark', value: fleet.dark },
+  ];
+  return <section className="fo-headline-tiles" aria-label="Daily key metrics">{tiles.map((tile) => (
+    <div className="fo-headline-tile" key={tile.label}>
+      <span>{tile.label}</span><strong>{tile.value == null ? DASH : tile.money ? formatMoney(tile.value) : Number(tile.value).toLocaleString('en-IN')}</strong>
+      <small className={tile.delta == null ? '' : tile.delta >= 0 ? 'fo-delta-up' : 'fo-delta-down'}>{tile.note || (tile.delta == null ? '7-day comparison unavailable' : `${tile.delta >= 0 ? '↑' : '↓'} ${Math.abs(tile.delta)}% vs 7-day average`)}</small>
+    </div>
+  ))}</section>;
+}
+
+function ExceptionsBars({ section }) {
+  const rows = exceptionRows(section?.rows);
+  if (!section) return null;
+  const max = rows[0]?.count || 1;
+  return <section className="fo-card fo-exception-bars"><p className="fo-card-title">Exceptions</p>{rows.length ? rows.map((row) => (
+    <Link key={row.key} className="fo-exception-row" to={EXCEPTION_LINKS[row.key] || '/alert-inbox'}><span>{row.label}</span><span className="fo-exception-track"><i style={{ width: `${row.count / max * 100}%` }} /></span><strong>{row.count}</strong></Link>
+  )) : <p className="fo-owner-note">{sectionState(section) === 'error' ? 'Exceptions unavailable.' : 'No exceptions reported.'}</p>}</section>;
+}
+
+function ReportSection({ section, onRetry, isPendingDay }) {
   const state = sectionState(section);
-  const numbers = useMemo(() => numberPairs(section?.numbers), [section?.numbers]);
-  const rows = useMemo(() => rowPairs(section?.rows), [section?.rows]);
+  const numbers = useMemo(
+    () => numberPairs(section?.numbers, { isPendingDay }),
+    [section?.numbers, isPendingDay],
+  );
+  const isExceptions = section?.id === 'exceptions';
+  const rows = useMemo(
+    () => (isExceptions ? exceptionRows(section?.rows) : rowPairs(section?.rows)),
+    [isExceptions, section?.rows],
+  );
+  const route = drillRoute(drillTarget(section));
+  const title =
+    section?.id === 'yesterdaysWork' && isPendingDay ? 'Today so far' : sectionTitle(section);
+  const footer = formatFooterText(sectionFooter(section));
 
   return (
     <section className={`fo-card fo-owner-section fo-owner-section--${state}`}>
       <div className="fo-owner-section-head">
-        <p className="fo-card-title">{sectionTitle(section)}</p>
+        <p className="fo-card-title">{title}</p>
         <span className={`fo-badge fo-tone--${state === 'ok' ? 'good' : state === 'error' ? 'act' : 'info'}`}>
           {STATE_LABEL[state]}
         </span>
@@ -130,18 +161,13 @@ function ReportSection({ section, onRetry }) {
       {state === 'error' ? (
         <>
           <p className="fo-owner-error">
-            Couldn't load · <RetryButton onRetry={onRetry} />
+            Couldn&apos;t load · <RetryButton onRetry={onRetry} />
           </p>
           <p className="fo-owner-note">{section?.error || 'The section query failed.'}</p>
         </>
       ) : null}
 
-      {state === 'empty' ? (
-        <>
-          <p className="fo-owner-figure">{DASH}</p>
-          <p className="fo-owner-note">{sectionReason(section)}</p>
-        </>
-      ) : null}
+      {state === 'empty' ? <p className="fo-owner-note">{sectionReason(section)}</p> : null}
 
       {state === 'ok' ? (
         <>
@@ -149,15 +175,21 @@ function ReportSection({ section, onRetry }) {
             {numbers.map((pair) => (
               <div key={pair.key} className={pair.unknown ? 'is-unknown' : undefined}>
                 <dt>{pair.label}</dt>
-                <dd>{pair.value}</dd>
+                <dd>
+                  {pair.value}
+                  {pair.note ? <span className="fo-owner-kv-note">{pair.note}</span> : null}
+                </dd>
               </div>
             ))}
           </dl>
           {rows.length ? (
             <ul className="fo-owner-rows">
-              {rows.map((row, i) => (
-                <li key={`${row.label}-${i}`}>
+              {rows.map((row) => (
+                <li key={row.key}>
                   <span className="fo-owner-row-label">{row.label}</span>
+                  {row.count != null ? (
+                    <span className="fo-owner-row-count">{row.count}</span>
+                  ) : null}
                   {row.note ? <span className="fo-owner-note">{row.note}</span> : null}
                 </li>
               ))}
@@ -166,8 +198,20 @@ function ReportSection({ section, onRetry }) {
         </>
       ) : null}
 
-      {state !== 'error' && sectionFooter(section) ? (
-        <p className="fo-owner-footer">{sectionFooter(section)}</p>
+      {state !== 'error' ? (
+        <div className="fo-owner-foot">
+          {route ? (
+            <Link className="fo-owner-open" to={route}>
+              Open →
+            </Link>
+          ) : null}
+          {footer ? (
+            <details className="fo-owner-how">
+              <summary>How we know</summary>
+              <p className="fo-owner-note">{footer}</p>
+            </details>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );
@@ -200,8 +244,11 @@ function SubjectList({ title, note, items }) {
 export default function OwnerReportPanel({ day, digest }) {
   const brief$ = useApi((signal) => fleetViewService.getMorningBrief({ date: day, signal }), [day]);
   const report$ = useApi((signal) => fleetViewService.getOwnerReport({ day, signal }), [day]);
+  const isPendingDay = useMemo(() => isToday(day), [day]);
 
   const sections = Array.isArray(report$.data?.sections) ? report$.data.sections : [];
+  const untracked = sections.filter((s) => ['moneyIn', 'people'].includes(s.id) && sectionState(s) === 'empty');
+  const detailed = sections.filter((s) => s.id !== 'exceptions' && !untracked.includes(s));
   const goodDrivers = Array.isArray(digest?.goodDrivers) ? digest.goodDrivers : [];
   const needsAttention = Array.isArray(digest?.needsAttention) ? digest.needsAttention : [];
 
@@ -212,13 +259,16 @@ export default function OwnerReportPanel({ day, digest }) {
           <div className="fo-eyebrow">Owner&apos;s report</div>
           <h2 id="fo-owner-title">Aaj ka hisaab</h2>
           <p>
-            Eight sections for {day}. Each one says whether it was measured, whether it was empty,
-            or whether it failed — never a silent zero.
+            Eight sections for {formatDayLabel(day)}. Each one says whether it was measured, whether
+            it was empty, or whether it failed — never a silent zero.
           </p>
         </div>
       </div>
 
+      <HeadlineTiles sections={sections} brief={brief$.data} pendingDay={isPendingDay} />
       <MorningBriefCard brief$={brief$} day={day} />
+      <ExceptionsBars section={sections.find((s) => s.id === 'exceptions')} />
+      {untracked.length ? <p className="fo-untracked">Not tracked yet: {untracked.map((s) => s.id === 'moneyIn' ? 'Money in (SAP freight)' : 'People').join(', ')}</p> : null}
 
       {report$.loading && !report$.data ? (
         <div className="fo-owner-grid">
@@ -240,18 +290,19 @@ export default function OwnerReportPanel({ day, digest }) {
           </section>
         </div>
       ) : (
-        <div className="fo-owner-grid">
-          {sections.map((section) => (
+        <details className="fo-report-details"><summary>More report details</summary><div className="fo-owner-grid">
+          {detailed.map((section) => (
             <ReportSection
               key={section?.id || section?.title}
               section={section}
               onRetry={report$.refetch}
+              isPendingDay={isPendingDay}
             />
           ))}
-        </div>
+        </div></details>
       )}
 
-      <div className="fo-owner-people">
+      <details className="fo-report-details"><summary>Driver insights</summary><div className="fo-owner-people">
         <SubjectList
           title="Who drove well"
           items={goodDrivers}
@@ -262,7 +313,7 @@ export default function OwnerReportPanel({ day, digest }) {
           items={needsAttention}
           note="Trucks and drivers whose behaviour dropped over the last 30 days."
         />
-      </div>
+      </div></details>
     </section>
   );
 }

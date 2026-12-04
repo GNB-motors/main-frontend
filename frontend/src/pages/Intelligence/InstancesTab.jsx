@@ -5,16 +5,18 @@ import { useApi } from '@/hooks/useApi';
 import SectionCard from '@/components/redesign/SectionCard';
 import PlaceName from '@/components/redesign/PlaceName';
 import DataTable from '@/components/ui/DataTable';
-import {
-  formatDuration,
-  formatInr,
-  formatIst,
-  formatL,
-  formatNumber,
-} from '@/utils/redesign/format';
+import { formatDuration, formatInr, formatNumber } from '@/utils/redesign/format';
 import IntelligenceDataState from './IntelligenceDataState';
 import IntelligenceService from './IntelligenceService';
 import { INSTANCE_EMPTY_COPY } from './intelligenceModel';
+import {
+  eventCountLabel,
+  formatEventTime,
+  formatLitres,
+  formatMinutes,
+  rowMinutes,
+  withRoundedMinutes,
+} from './intelligenceFormat';
 
 const PAGE_SIZE = 25;
 
@@ -56,6 +58,7 @@ export default function InstancesTab({ kind, from, to, vehicle = '', driver = ''
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const count = eventCountLabel(summary?.count ?? 0, total);
 
   const columns = [
     { key: 'truck', label: 'Truck', render: (row) => row?.registrationNumber ?? '—' },
@@ -65,18 +68,38 @@ export default function InstancesTab({ kind, from, to, vehicle = '', driver = ''
       label: 'When',
       sortKey: 'startAt',
       sortable: Boolean(data?.sortBy),
-      render: (row) => formatIst(row?.startAt),
+      render: (row) => formatEventTime(row?.startAt),
     },
-    { key: 'where', label: 'Where', render: (row) => <PlaceName place={row?.place} /> },
+    {
+      key: 'where',
+      label: 'Where',
+      render: (row) =>
+        row?.place ? (
+          <PlaceName place={row.place} />
+        ) : (
+          <span className="text-[var(--rd-ink-3)]" title="Location not known">
+            —
+          </span>
+        ),
+    },
     {
       key: 'howMuch',
       label: 'How much',
-      render: (row) =>
-        row?.value === null || row?.value === undefined
-          ? '—'
-          : `${formatNumber(row.value, { digits: 1 })}${row?.unit ? ` ${row.unit}` : ''}`,
+      render: (row) => {
+        if (row?.unit === 'min') return formatMinutes(rowMinutes(row));
+        if (row?.value === null || row?.value === undefined) return '—';
+        return `${formatNumber(row.value, { digits: 1 })}${row?.unit ? ` ${row.unit}` : ''}`;
+      },
     },
-    { key: 'what', label: 'What happened', render: (row) => row?.text ?? '—' },
+    {
+      key: 'what',
+      label: 'What happened',
+      render: (row) => {
+        const text =
+          row?.unit === 'min' ? withRoundedMinutes(row?.text, rowMinutes(row)) : row?.text;
+        return text ?? '—';
+      },
+    },
     {
       key: 'actions',
       label: 'Look',
@@ -145,14 +168,16 @@ export default function InstancesTab({ kind, from, to, vehicle = '', driver = ''
         >
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
             <span className="text-[28px] font-[650] text-[var(--rd-ink)] tabular-nums">
-              {formatNumber(summary?.count)}
+              {count.value}
             </span>
-            <span className="text-[13px] text-[var(--rd-ink-2)]">in this period</span>
+            <span className="text-[13px] text-[var(--rd-ink-2)]">{count.label}</span>
             {summary?.totalMin !== null && summary?.totalMin !== undefined ? (
               <span className="text-[13px] text-[var(--rd-ink-2)]">{`${formatDuration(summary.totalMin)} in total`}</span>
             ) : null}
             {summary?.totalL !== null && summary?.totalL !== undefined ? (
-              <span className="text-[13px] text-[var(--rd-ink-2)]">{formatL(summary.totalL)}</span>
+              <span className="text-[13px] text-[var(--rd-ink-2)]">
+                {formatLitres(summary.totalL)}
+              </span>
             ) : null}
             {summary?.totalInr !== null && summary?.totalInr !== undefined ? (
               <span className="text-[13px] text-[var(--rd-ink-2)]">

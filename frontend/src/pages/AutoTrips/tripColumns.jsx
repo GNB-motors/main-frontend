@@ -8,12 +8,16 @@ import TripStatus from './TripStatus';
 import ToneBadge from '../../components/redesign/ToneBadge';
 import InfoTip from '../../components/redesign/InfoTip';
 import { REPOSITION_INFO } from './tripLegModel';
-import { dropLabel } from '../PlaceHub/intelligence/facilityText';
+import { dropLabel, isUnknownDrop } from '../PlaceHub/intelligence/facilityText';
 import { fmtDayTime, fmtKm, fmtDuration, notReachedYet } from './autoTripFormat';
 import { tripDetailHref } from './tripWorkspace';
 import { formatKnownEtaLine, matchKnownEta } from '../../lib/knownEta';
 
-export default function tripColumns({ showSap, refetch, searchParams, knownEtas = [] }) {
+export default function tripColumns({ showSap, refetch, searchParams, knownEtas = [], rows = [] }) {
+  // A loaded run nobody recorded is a column of dashes: it is only worth
+  // showing when at least one row on screen has one.
+  const showLaden =
+    !rows.length || rows.some((r) => r?.km?.ladenOdo != null || r?.km?.laden != null);
   return [
     {
       key: 'registrationNumber',
@@ -46,6 +50,8 @@ export default function tripColumns({ showSap, refetch, searchParams, knownEtas 
             →{' '}
             {notReachedYet(r) ? (
               <span className="atx-muted">not reached yet</span>
+            ) : isUnknownDrop(r.drop) ? (
+              <span className="atx-drop-missing">{dropLabel(r.drop)}</span>
             ) : (
               dropLabel(r.drop)
             )}
@@ -151,5 +157,9 @@ export default function tripColumns({ showSap, refetch, searchParams, knownEtas 
         </Link>
       ),
     },
-  ].filter((c) => showSap || c.key !== 'sap');
+  ].filter((c) => {
+    if (c.key === 'sap') return showSap;
+    if (c.key === 'laden') return showLaden;
+    return true;
+  });
 }
