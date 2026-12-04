@@ -184,7 +184,7 @@ export default function AutoTripsPage() {
   const showSap = canEditSap(getUserRole()) && isEnabled('sapV2');
   // Destinations we know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
-  const columns = tripColumns({ showSap, refetch, searchParams, knownEtas });
+  const columns = tripColumns({ showSap, refetch, searchParams, knownEtas, rows: items });
 
   const changeTab = (key) => {
     const next = new URLSearchParams(searchParams);
@@ -220,7 +220,7 @@ export default function AutoTripsPage() {
           <div className="atx-head-main">
             <div className="atx-title-row">
               <h1 className="atx-title">Trips</h1>
-              <span className="atx-count">{formatNum(allCount)} trips</span>
+              <span className="atx-tab-count">{formatNum(allCount)} trips</span>
             </div>
             <p className="atx-sub">
               Pickup, delivery and the driver behind every trip. Open a trip to review its journey.

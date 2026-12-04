@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapModel, splitTrack, timelineModel } from './deviationMapModel';
+import { mapModel, padBounds, splitTrack, timelineModel } from './deviationMapModel';
 
 const T = (h, m = 0) => new Date(2026, 9, 14, h, m).toISOString();
 const fix = (h, m, lat, lng, extra = {}) => ({
@@ -95,8 +95,10 @@ describe('mapModel', () => {
     expect(m.markers.find((x) => x.kind === 'exit').label).toBe('Left the usual route · 12:58');
   });
 
-  it('zooms to the detour by default and has a whole-trip view', () => {
-    expect(m.bounds.detour).toBe(m.detour);
+  it('zooms to the detour with road around it, and has a whole-trip view', () => {
+    const [sw, ne] = m.bounds.detour;
+    expect(sw[0]).toBeLessThan(22.5);
+    expect(ne[0]).toBeGreaterThan(22.6);
     expect(m.bounds.trip.length).toBeGreaterThan(m.detour.length);
     expect(m.band).toEqual([[22.5, 88.3]]);
     expect(m.usual).toEqual([
@@ -120,6 +122,28 @@ describe('mapModel', () => {
     const out = mapModel({ ...detail, detour: { path: [] } });
     expect(out.detour).toEqual([]);
     expect(out.bounds.detour).toBe(out.bounds.trip);
+  });
+});
+
+describe('padBounds', () => {
+  it('leaves room of the given kilometres around the points', () => {
+    const [sw, ne] = padBounds(
+      [
+        [22.5, 88.3],
+        [22.6, 88.4],
+      ],
+      2,
+    );
+    const latPad = 2 / 111.32;
+    expect(sw[0]).toBeCloseTo(22.5 - latPad, 5);
+    expect(ne[0]).toBeCloseTo(22.6 + latPad, 5);
+    expect(ne[1]).toBeGreaterThan(88.4);
+    expect(sw[1]).toBeLessThan(88.3);
+  });
+
+  it('ignores points that are not coordinates', () => {
+    expect(padBounds([[22.5, 88.3], [null, 88.4]])).toHaveLength(2);
+    expect(padBounds([])).toEqual([]);
   });
 });
 

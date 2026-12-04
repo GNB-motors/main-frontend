@@ -70,6 +70,46 @@ describe('WhereNextSection', () => {
     expect(screen.queryByText('75%')).not.toBeInTheDocument();
   });
 
+  // An ETA that has already passed says nothing about when the truck will
+  // arrive, so the time is never printed.
+  it('never prints an ETA that has already passed', async () => {
+    getWhereNext.mockResolvedValue({
+      destinations: [
+        {
+          ...destination,
+          eta: { ...destination.eta, at: '2020-01-01T10:00:00Z' },
+        },
+      ],
+      basis: null,
+      computedAt: null,
+    });
+    render(<WhereNextSection registrationNumber="WB11L8862" />);
+    await waitFor(() =>
+      expect(screen.getByText(/Likely → DANKUNI SIDING/)).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/ETA \d/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/ETA passed/).length).toBeGreaterThan(0);
+  });
+
+  it('prints an ETA that is still ahead of the owner', async () => {
+    getWhereNext.mockResolvedValue({
+      destinations: [
+        {
+          ...destination,
+          eta: { ...destination.eta, at: '2099-01-01T10:00:00Z' },
+        },
+      ],
+      basis: null,
+      computedAt: null,
+    });
+    render(<WhereNextSection registrationNumber="WB11L8862" />);
+    await waitFor(() =>
+      expect(screen.getByText(/Likely → DANKUNI SIDING/)).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText(/ETA \d/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/ETA passed/)).not.toBeInTheDocument();
+  });
+
   it('says the answer is not ready when the backend holds it', async () => {
     getWhereNext.mockResolvedValue({
       held: true,
