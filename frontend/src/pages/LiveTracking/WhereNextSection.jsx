@@ -6,6 +6,7 @@ import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import { formatDuration, formatIst } from '../../utils/redesign/format';
 import { trafficWord } from './vehiclePanelModel';
+import { ETA_PASSED_TEXT, etaHasPassed } from './etaPassed.js';
 
 /**
  * WhereNextSection — where is this truck likely going, and when?
@@ -40,7 +41,20 @@ export default function WhereNextSection({ registrationNumber, onSelectDestinati
   const headerTitle = isOpen
     ? 'Where next'
     : top
-      ? `Likely → ${top.place?.name ?? 'somewhere'} · ETA ${formatIst(top.eta?.at)}`
+      ? (
+        <>
+          {`Likely → ${top.place?.name ?? 'somewhere'}`}
+          {etaHasPassed(top.eta) ? (
+            <span className="ml-1 font-normal text-[var(--rd-ink-3)]">
+              {`· ${ETA_PASSED_TEXT}`}
+            </span>
+          ) : top.eta?.at ? (
+            <span className="ml-1 font-normal text-[var(--rd-ink-3)]">
+              · ETA {formatIst(top.eta.at)}
+            </span>
+          ) : null}
+        </>
+      )
       : 'Where next';
 
   return (
@@ -119,11 +133,15 @@ function DestinationRow({ destination, index, selected, onSelect }) {
       <span className="text-[12px] text-[var(--rd-ink-2)]">{destination.reason}</span>
 
       {eta ? (
-        <span className="text-[12px] text-[var(--rd-ink-2)]">
-          ETA {formatIst(eta.at)} ({formatIst(eta.earliestAt)} – {formatIst(eta.latestAt)})
-          {eta.driveMin != null ? ` · ${formatDuration(eta.driveMin)} drive` : ''}
-          {eta.breakMin ? ` + ${formatDuration(eta.breakMin)} break` : ''}
-        </span>
+        etaHasPassed(eta) ? (
+          <span className="text-[12px] text-[var(--rd-ink-3)]">{ETA_PASSED_TEXT}</span>
+        ) : (
+          <span className="text-[12px] text-[var(--rd-ink-2)]">
+            ETA {formatIst(eta.at)} ({formatIst(eta.earliestAt)} – {formatIst(eta.latestAt)})
+            {eta.driveMin != null ? ` · ${formatDuration(eta.driveMin)} drive` : ''}
+            {eta.breakMin ? ` + ${formatDuration(eta.breakMin)} break` : ''}
+          </span>
+        )
       ) : null}
 
       {route ? (

@@ -1128,6 +1128,13 @@ html.dark .nova-rh {
   border-radius: 50%;
   background: currentColor;
 }
+/* The deviation rows say what happened in words - "Please review", "Loaded",
+   "Empty, driving back". Sentence case reads as a sentence, so the uppercase
+   pill style is kept for the short tags elsewhere and dropped here. */
+.nova-rh .dev-row .pill {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
 .nova-rh .empty {
   display: flex;
   flex-direction: column;

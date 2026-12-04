@@ -6,8 +6,10 @@ import { fmtDT } from '../../routeHubFormat';
 import {
   clock,
   costBasisLabel,
+  costKnown,
   deviationGroupSubtitle,
   deviationGroupTitle,
+  extraKnown,
   legLabel,
 } from './deviationRules.js';
 import { timelineModel } from './deviationMapModel.js';
@@ -23,11 +25,11 @@ const ZOOMS = [
 
 const km = (n, digits = 1) => (n == null ? '—' : `${Number(n).toFixed(digits)} km`);
 
-function Fact({ k, v, tone }) {
+function Fact({ k, v, tone, title }) {
   return (
     <div>
       <div className="k">{k}</div>
-      <div className="v" style={tone ? { color: tone } : undefined}>
+      <div className="v" style={tone ? { color: tone } : undefined} title={title}>
         {v}
       </div>
     </div>
@@ -120,11 +122,6 @@ export default function DeviationDetail({
         <div className="ov" style={{ top: 12, left: 12 }}>
           <Seg options={ZOOMS} value={zoom} onChange={setZoom} />
         </div>
-        {model.noUsualRoadCaption ? (
-          <div className="ov chipcard" style={{ top: 12, right: 12 }}>
-            {model.noUsualRoadCaption}
-          </div>
-        ) : null}
         {loading && !detail ? (
           <div className="ov chipcard" style={{ top: 12, right: 12 }}>
             Loading the trip…
@@ -135,27 +132,53 @@ export default function DeviationDetail({
             Could not load the map for this deviation.
           </div>
         ) : null}
-        <div className="ov chipcard legend" style={{ bottom: 14, left: 14 }}>
-          <span>
-            <i className="dot" style={{ background: '#9ca3af' }} />
-            Usual route
-            {detail?.corridor?.sampleCount ? ` (from ${detail.corridor.sampleCount} trips)` : ''}
-            {detail?.corridor?.bandTruncated ? ' · band sampled' : ''}
-          </span>
-          {trip ? (
-            <span>
-              <i style={{ background: '#828BAE' }} />
-              Empty
+        <div
+          className="ov"
+          style={{
+            bottom: 14,
+            left: 14,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 8,
+          }}
+        >
+          {model.noUsualRoadCaption ? (
+            <span
+              className="chipcard"
+              style={{
+                fontSize: 11,
+                lineHeight: 1.4,
+                color: 'var(--fg-secondary)',
+                padding: '6px 10px',
+                maxWidth: 300,
+              }}
+            >
+              {model.noUsualRoadCaption}
             </span>
           ) : null}
-          <span>
-            <i style={{ background: '#2563eb' }} />
-            {trip ? 'Loaded' : 'Driven'}
-          </span>
-          <span>
-            <i style={{ background: '#dc2626' }} />
-            Off usual route
-          </span>
+          <div className="chipcard legend">
+            <span>
+              <i className="dot" style={{ background: '#9ca3af' }} />
+              Usual route
+              {detail?.corridor?.sampleCount ? ` (from ${detail.corridor.sampleCount} trips)` : ''}
+              {detail?.corridor?.bandTruncated ? ' · band sampled' : ''}
+            </span>
+            {trip ? (
+              <span>
+                <i style={{ background: '#828BAE' }} />
+                Empty
+              </span>
+            ) : null}
+            <span>
+              <i style={{ background: '#2563eb' }} />
+              {trip ? 'Loaded' : 'Driven'}
+            </span>
+            <span>
+              <i style={{ background: '#dc2626' }} />
+              Off usual route
+            </span>
+          </div>
         </div>
       </div>
 
@@ -178,13 +201,23 @@ export default function DeviationDetail({
         )}
         <Fact
           k="Extra distance (est.)"
-          v={event.extraKmEstimate != null ? `+${km(event.extraKmEstimate)}` : '—'}
+          v={extraKnown(event) ? `+${km(event.extraKmEstimate)}` : '—'}
+          title={extraKnown(event) ? undefined : 'Not estimated'}
         />
-        <Fact
-          k={`Extra cost (est., ${costBasisLabel(event)})`}
-          v={model.cost}
-          tone="#C2323A"
-        />
+        {costKnown(event) ? (
+          <Fact
+            k={`Extra cost (est., ${costBasisLabel(event)})`}
+            v={model.cost}
+            tone="#C2323A"
+            title={costBasisLabel(event)}
+          />
+        ) : (
+          <Fact
+            k="Extra cost (est.)"
+            v="—"
+            title="Not estimated yet"
+          />
+        )}
       </div>
 
       {/* Facts only: where it stopped while off the usual road, and for how

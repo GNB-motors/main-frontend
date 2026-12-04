@@ -1182,9 +1182,6 @@
   color: var(--atx-ink);
   overflow-wrap: anywhere;
 }
-.atx-field-value.is-mono {
-  font-family: var(--atx-mono);
-}
 .atx-field-value.is-warn {
   color: var(--atx-amber);
 }

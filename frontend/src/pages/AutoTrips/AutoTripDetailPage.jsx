@@ -39,13 +39,11 @@ import './TripsWorkspace.css';
 /** Confirm, dismiss and drop fixes are owner/manager actions on the server. */
 const CAN_EDIT = ['OWNER', 'MANAGER', 'SUPER_ADMIN'];
 
-function Field({ label, children, mono = false, warn = false }) {
+function Field({ label, children, warn = false }) {
   return (
     <div className="atx-field">
       <span className="atx-field-label">{label}</span>
-      <span className={`atx-field-value${mono ? ' is-mono' : ''}${warn ? ' is-warn' : ''}`}>
-        {children}
-      </span>
+      <span className={`atx-field-value${warn ? ' is-warn' : ''}`}>{children}</span>
     </div>
   );
 }
@@ -330,7 +328,7 @@ export default function AutoTripDetailPage() {
                 <div className="atx-rule" />
                 <div className="atx-fields">
                   {runKm != null ? (
-                    <Field mono label="Loaded run">
+                    <Field label="Loaded run">
                       {fmtKm(trip.km?.ladenOdo ?? trip.km?.laden)}
                       <span className="atx-muted">
                         {trip.km?.ladenOdo != null
@@ -342,39 +340,39 @@ export default function AutoTripDetailPage() {
                     </Field>
                   ) : null}
                   {trip.km?.approach != null ? (
-                    <Field mono label="Empty run to plant">
+                    <Field label="Empty run to plant">
                       {fmtKm(trip.km.approach)}
                     </Field>
                   ) : null}
                   {trip.km?.return != null ? (
-                    <Field mono label="Return to plant">
+                    <Field label="Return to plant">
                       {fmtKm(trip.km.return)}
                     </Field>
                   ) : null}
                   {trip.km?.fuelDetour != null ? (
-                    <Field mono label="Extra km for fuel">
+                    <Field label="Extra km for fuel">
                       {fmtKm(trip.km.fuelDetour)}
                     </Field>
                   ) : null}
                   {/* The loaded run covers every drop, so its time must too (audit TR-01):
                       transitMin stops at the FIRST drop. */}
                   {runTime != null ? (
-                    <Field mono label="Loaded running time">
+                    <Field label="Loaded running time">
                       {fmtDuration(trip.durations?.ladenMin ?? trip.durations?.transitMin)}
                     </Field>
                   ) : null}
                   {trip.extraDrops?.length && trip.durations?.transitMin != null ? (
-                    <Field mono label="To first drop">
+                    <Field label="To first drop">
                       {fmtDuration(trip.durations.transitMin)}
                     </Field>
                   ) : null}
                   {trip.durations?.approachMin != null ? (
-                    <Field mono label="Empty before loading">
+                    <Field label="Empty before loading">
                       {fmtDuration(trip.durations.approachMin)}
                     </Field>
                   ) : null}
                   {plantMin != null ? (
-                    <Field mono warn={plantMin > LONG_PLANT_MIN} label="Time at plant">
+                    <Field warn={plantMin > LONG_PLANT_MIN} label="Time at plant">
                       {fmtDuration(plantMin)}
                     </Field>
                   ) : null}
