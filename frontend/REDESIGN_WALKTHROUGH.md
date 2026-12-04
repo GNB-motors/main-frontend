@@ -2,9 +2,9 @@
 
 The 3 Nov 2026 redesign, screen by screen: what you click, and what it shows.
 
-Every screen below is in the branch `feat/redesign-frontend-2026-11-03` (plus the
-merged `feat/redesign-F4`, `feat/redesign-F7`, `feat/redesign-F8` and
-`feat/redesign-F5` packages). Run `npm run dev` in `frontend/` and walk the list.
+Every screen below is in the branch `feat/redesign-frontend-2026-11-03` (which
+also contains the merged `feat/redesign-F4` and `feat/redesign-F7` packages).
+Run `npm run dev` in `frontend/` and walk the list.
 
 **Screenshots were not captured.** This machine has no browser driver installed
 and installing one was out of scope for a code change. The walkthrough is
@@ -139,10 +139,42 @@ DEF, Fuel checks, Detours, Places. Hover any tab to read what it is for.
 
 **Click:** Sidebar → **Daily Digest**.
 
-**Shows.** The day's story, in order, as cards: what ran, what was empty,
-who drove well, what needs you, and a reconnect prompt if an account went
-quiet. Every number carries its reason. Good drivers are named with their
-km/L against the fleet average.
+**Shows.** The day's story, in order, as cards.
+
+- **Header** — "Good morning" with the date, and a ‹ / › pair plus a date picker
+  to move between days.
+- **Headline** — one sentence from the API: *"A good day: 41 loaded trips, 3
+  trucks need you."*
+- **Reconnect banners** — one per disconnected account, above the cards:
+  *"GNB Buxar Fleet is disconnected since 2 days ago. 4 trucks have no live
+  data."* with the **Reconnect** button on the right.
+- **Cards** — three across on a wide screen, two on a tablet, one on a phone.
+  Each card has an icon, a title, the big number at 28 px, the API's own
+  sentence, a short list, and a **See all →** link at the bottom. The cards
+  come in the order the API sent them and are never re-ordered.
+- **Who drove well** names the drivers with their km/L against the fleet
+  average; **Who needs a word** names the trucks and why.
+
+> While the new digest endpoint is not deployed, the page renders the
+> **release's digest** unchanged instead — the same screen, with its honest
+> labels, and never an empty page.
+
+---
+
+## 5a. Alert Inbox — `/alert-inbox`
+
+**Click:** Sidebar → **Alert Inbox**.
+
+**Shows.** Above the list, a pinned card for a vendor account that needs
+re-linking:
+
+- *"GNB Buxar Fleet: account disconnected. 4 trucks have no live data since 2
+  days ago."* with the **Reconnect** button, in the act colour.
+- An account whose link expires soon gets the watch colour: *"…link expires
+  soon; reconnect to avoid a gap."*
+- The card cannot be dismissed — the problem has not gone away.
+- If the account endpoint is not deployed, **no card is shown** and the inbox
+  behaves exactly as before.
 
 ---
 
@@ -150,13 +182,25 @@ km/L against the fleet average.
 
 **Click:** Sidebar → **Trip**.
 
-**Shows.** The tabs are **Trips**, **History** and **Questions**.
+**Shows.** The tabs are **All**, **Delivered**, **On the road**, **Plant to
+plant**, **Needs your answer**, **Planned trips**, **Confirmed**, **Rejected**,
+plus **History** and **Questions**.
 
-- Plant-to-plant runs are labelled **normal**, not "needs a check".
+- Plant-to-plant runs are labelled **normal** — a teal badge with a hover note
+  saying *"Trucks that went from one plant straight to another. This is
+  normal."* — not "needs a check".
 - **History** lists every visit to a place, with the trips and the register
   rows side by side.
 - **Questions** asks "is this point one place or two?" — each card says how
   many trips are waiting on the answer and offers the candidate names.
+- **Trip detail** opens with a horizontal **leg bar** — laden, return,
+  plant-to-plant — with the km on each leg, and then the list of stops with
+  the reason each stop happened (loading, unloading, fuel, rest, overnight,
+  queue, workshop, or unexplained).
+
+> **Planned trips** was not in the plan's tab list. It was **kept**, because it
+> is a working feature and removing it would take something away from the
+> owner. Say the word and it goes.
 
 ---
 

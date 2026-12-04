@@ -156,3 +156,16 @@ is the API's name; only the words on screen changed.
 6. **Screenshots** — this machine had no browser driver, so the walkthrough
    is written as click paths rather than pictures. Do you want the
    screenshots taken on a machine that has one?
+7. **The bundle is over its total budget** — see `REDESIGN_REPORT.md`. The
+   entry chunk and the largest chunk are both inside their limits; the
+   *total* of all emitted JS is over. The plan's rule 14 says the budget
+   never goes up, so the budget was not raised. Two ways to close the gap:
+   the owner can decide to spend it, or say which package to trim.
+8. **The Digest's fallback** — when the new digest endpoint answers 404 the
+   page falls back to the release digest, unchanged. That means the release
+   digest's own copy is still in the bundle. Once the backend ships the new
+   endpoint the fallback can be deleted, which takes ~16 KB of source out.
+9. **The "Planned trips" tab was kept** — the plan's tab list does not name
+   it, but it is a working feature and removing it would take something away
+   from the owner without being asked. Say the word and it goes.
+

@@ -1,0 +1,357 @@
+{
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[ERROR] 00:48:18.689 [[API Error] status=404 url=/api/fleet-view/map/places requestId=5645520a-9063-4ebb-ab9d-1fd2bb9f9a04] undefined",
+    "[ERROR] 00:48:25.788 [[API Error] status=404 url=/api/fleet-view/vehicles/BR44GB1162/where-next requestId=431a3e73-17bd-4fae-8b51-03ff03132fcd] undefined",
+    "[ERROR] 00:48:25.788 [[API Error] status=404 url=/api/fleet-view/vehicles/BR44GB1162/now requestId=83b3e7c6-ea32-4f7d-93b2-24cf1afcf51d] undefined",
+    "[ERROR] 00:48:25.937 [[API Error] status=404 url=/api/fleet-view/map/places requestId=a3f4ff91-dafb-4dd4-a7d3-b35a8524f8fc] undefined",
+    "[ERROR] 00:48:26.155 [[API Error] status=404 url=/api/fleet-view/map/places requestId=3e27d016-4bb9-4cbc-8977-369c2a1680b7] undefined",
+    "[ERROR] 00:48:30.006 [[API Error] status=404 url=/api/intelligence/issues requestId=be3e2c5c-da7a-4fbf-b4e2-ef8b24a25914] undefined",
+    "[ERROR] 00:48:30.020 [[API Error] status=404 url=/api/intelligence/summary requestId=6e9dcb30-c22e-46fb-a435-9bd4d134c2eb] undefined",
+    "[ERROR] 00:48:30.161 [[API Error] status=404 url=/api/intelligence/issues requestId=0a265fb8-7d4b-4b7f-a912-dea5d30220ce] undefined",
+    "[ERROR] 00:48:59.129 [[API Error] status=404 url=/api/fleet-view/digest requestId=be50b096-687a-4dfb-b685-59683c32ddb2] undefined",
+    "[ERROR] 00:48:59.428 [[API Error] status=404 url=/api/performance/leaderboards requestId=900fb69b-036c-42fa-942a-830fdf773652] undefined",
+    "[ERROR] 00:49:04.901 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=8af89642-d6d8-49b0-bfb5-f4b4ae204bba] undefined",
+    "[ERROR] 00:49:24.478 [[API Error] status=404 url=/api/fleet-view/map/places requestId=b04e4ad2-8125-4268-8d98-320185ecb5e6] undefined",
+    "[ERROR] 00:49:26.169 [[API Error] status=404 url=/api/fleet-view/map/places requestId=cac57a0e-ab1f-4008-a481-57b59ec6b3dd] undefined",
+    "[ERROR] 00:49:29.677 [[API Error] status=404 url=/api/fleet-view/vehicles/BR44GB1162/where-next requestId=5f728f20-8f8a-4888-9b9d-70b8798eb7aa] undefined",
+    "[ERROR] 00:49:29.678 [[API Error] status=404 url=/api/fleet-view/vehicles/BR44GB1162/now requestId=90817a01-47b7-4c79-83b4-2d8a01699dbf] undefined",
+    "[ERROR] 00:49:29.822 [[API Error] status=404 url=/api/fleet-view/map/places requestId=ea73f29c-f3fa-418a-8755-dfbee8be6364] undefined",
+    "[ERROR] 00:49:30.010 [[API Error] status=404 url=/api/fleet-view/map/places requestId=23a82faa-4907-4d0e-9970-bd9330f7bccb] undefined",
+    "[ERROR] 00:49:33.989 [[API Error] status=404 url=/api/intelligence/summary requestId=764e3f77-e56d-46fb-b3a4-b3e47a9487e9] undefined",
+    "[ERROR] 00:49:34.002 [[API Error] status=404 url=/api/intelligence/issues requestId=5a645243-e444-4eec-a61b-6cd7b902a24f] undefined",
+    "[ERROR] 00:49:34.105 [[API Error] status=404 url=/api/intelligence/issues requestId=1a5da5d6-d77a-4adc-8a9d-48283ada284d] undefined",
+    "[ERROR] 00:50:01.752 [[API Error] status=404 url=/api/fleet-view/digest requestId=b1663a43-50ac-475d-b80c-bcb0095371fa] undefined",
+    "[ERROR] 00:50:02.856 [[API Error] status=404 url=/api/performance/leaderboards requestId=172904ff-262a-4ce9-b2e3-3a3accd37bef] undefined",
+    "[ERROR] 00:50:07.727 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=481c19ea-9579-4bd7-a3bc-1178aabfdbf4] undefined",
+    "[ERROR] 00:50:28.915 [[API Error] status=404 url=/api/fleet-view/map/places requestId=47d46b3f-9337-41c5-94fd-886a76c09f5d] undefined",
+    "[ERROR] 00:50:29.859 [[API Error] status=404 url=/api/fleet-view/map/places requestId=054297e8-fd1e-4f44-8552-eba12a1f1483] undefined",
+    "[ERROR] 00:51:06.577 [[API Error] status=404 url=/api/intelligence/issues requestId=8f1fb2df-2486-440e-be56-15705405728f] undefined",
+    "[ERROR] 00:51:06.587 [[API Error] status=404 url=/api/intelligence/summary requestId=f33f65af-d169-4499-91f2-7db530251ca7] undefined",
+    "[ERROR] 00:51:06.691 [[API Error] status=404 url=/api/intelligence/issues requestId=bc81436a-8968-4367-9f3a-3066cfce15f0] undefined",
+    "[ERROR] 00:51:34.500 [[API Error] status=404 url=/api/fleet-view/digest requestId=a6f216e3-793f-4bfb-9580-5b08bd41d4e4] undefined",
+    "[ERROR] 00:51:35.136 [[API Error] status=404 url=/api/performance/leaderboards requestId=a5e3d0a0-71d5-418c-bf7c-9170ff03b611] undefined",
+    "[ERROR] 00:51:39.697 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=693207ae-fe28-4b17-a0b2-d404777d9f20] undefined"
+  ],
+  "failedRequests": [
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.341635862729973,83.38608125,26.51648539046517,88.65951875&layers",
+    "404 http://localhost:5173/api/fleet-view/vehicles/BR44GB1162/where-next",
+    "404 http://localhost:5173/api/fleet-view/vehicles/BR44GB1162/now",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=25.537494939706157,84.28900926953125,25.602144334537194,84.37140673",
+    "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03",
+    "404 http://localhost:5173/api/intelligence/summary?from=2026-10-28&to=2026-11-03",
+    "404 http://localhost:5173/api/fleet-view/digest?date=2026-11-03",
+    "404 http://localhost:5173/api/performance/leaderboards",
+    "404 http://localhost:5173/api/fleet-view/accounts/link-state",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.489852066460234,78.82557089843749,22.69746966712938,79.100229101",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=21.129795621605112,81.62826875,27.677879503935678,90.41733125&layer",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=25.544464815811086,84.29587572460937,25.59517781494953,84.364540275",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.526960907057365,78.89595206298827,22.660406759098247,79.02984793",
+    "404 http://localhost:5173/api/fleet-view/map/places?bbox=20.168580076428015,81.73813203125,28.583744194604655,90.30746796875"
+  ],
+  "pages": [
+    {
+      "route": "/live-tracking",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:18.689 [[API Error] status=404 url=/api/fleet-view/map/places requestId=5645520a-9063-4ebb-ab9d-1fd2bb9f9a04] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.341635862729973,83.38608125,26.51648539046517,88.65951875&layers"
+      ]
+    },
+    {
+      "route": "/intelligence",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:30.006 [[API Error] status=404 url=/api/intelligence/issues requestId=be3e2c5c-da7a-4fbf-b4e2-ef8b24a25914] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:30.020 [[API Error] status=404 url=/api/intelligence/summary requestId=6e9dcb30-c22e-46fb-a435-9bd4d134c2eb] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:30.161 [[API Error] status=404 url=/api/intelligence/issues requestId=0a265fb8-7d4b-4b7f-a912-dea5d30220ce] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/summary?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03"
+      ]
+    },
+    {
+      "route": "/mileage",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/fuel-integrity",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/auto-trips",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/digest",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:59.129 [[API Error] status=404 url=/api/fleet-view/digest requestId=be50b096-687a-4dfb-b685-59683c32ddb2] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:48:59.428 [[API Error] status=404 url=/api/performance/leaderboards requestId=900fb69b-036c-42fa-942a-830fdf773652] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/digest?date=2026-11-03",
+        "404 http://localhost:5173/api/performance/leaderboards"
+      ]
+    },
+    {
+      "route": "/alert-inbox",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:04.901 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=8af89642-d6d8-49b0-bfb5-f4b4ae204bba] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/accounts/link-state"
+      ]
+    },
+    {
+      "route": "/route-deviation",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/places",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/place-hub",
+      "viewport": "1440",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/live-tracking",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:24.478 [[API Error] status=404 url=/api/fleet-view/map/places requestId=b04e4ad2-8125-4268-8d98-320185ecb5e6] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:26.169 [[API Error] status=404 url=/api/fleet-view/map/places requestId=cac57a0e-ab1f-4008-a481-57b59ec6b3dd] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.489852066460234,78.82557089843749,22.69746966712938,79.100229101",
+        "404 http://localhost:5173/api/fleet-view/map/places?bbox=21.129795621605112,81.62826875,27.677879503935678,90.41733125&layer"
+      ]
+    },
+    {
+      "route": "/intelligence",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:33.989 [[API Error] status=404 url=/api/intelligence/summary requestId=764e3f77-e56d-46fb-b3a4-b3e47a9487e9] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:34.002 [[API Error] status=404 url=/api/intelligence/issues requestId=5a645243-e444-4eec-a61b-6cd7b902a24f] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:49:34.105 [[API Error] status=404 url=/api/intelligence/issues requestId=1a5da5d6-d77a-4adc-8a9d-48283ada284d] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/intelligence/summary?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03"
+      ]
+    },
+    {
+      "route": "/mileage",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/fuel-integrity",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/auto-trips",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/digest",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:50:01.752 [[API Error] status=404 url=/api/fleet-view/digest requestId=b1663a43-50ac-475d-b80c-bcb0095371fa] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:50:02.856 [[API Error] status=404 url=/api/performance/leaderboards requestId=172904ff-262a-4ce9-b2e3-3a3accd37bef] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/digest?date=2026-11-03",
+        "404 http://localhost:5173/api/performance/leaderboards"
+      ]
+    },
+    {
+      "route": "/alert-inbox",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:50:07.727 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=481c19ea-9579-4bd7-a3bc-1178aabfdbf4] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/accounts/link-state"
+      ]
+    },
+    {
+      "route": "/route-deviation",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/places",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/place-hub",
+      "viewport": "1280",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/live-tracking",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:50:28.915 [[API Error] status=404 url=/api/fleet-view/map/places requestId=47d46b3f-9337-41c5-94fd-886a76c09f5d] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:50:29.859 [[API Error] status=404 url=/api/fleet-view/map/places requestId=054297e8-fd1e-4f44-8552-eba12a1f1483] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/map/places?bbox=22.526960907057365,78.89595206298827,22.660406759098247,79.02984793",
+        "404 http://localhost:5173/api/fleet-view/map/places?bbox=20.168580076428015,81.73813203125,28.583744194604655,90.30746796875"
+      ]
+    },
+    {
+      "route": "/intelligence",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:06.577 [[API Error] status=404 url=/api/intelligence/issues requestId=8f1fb2df-2486-440e-be56-15705405728f] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:06.587 [[API Error] status=404 url=/api/intelligence/summary requestId=f33f65af-d169-4499-91f2-7db530251ca7] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:06.691 [[API Error] status=404 url=/api/intelligence/issues requestId=bc81436a-8968-4367-9f3a-3066cfce15f0] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/summary?from=2026-10-28&to=2026-11-03",
+        "404 http://localhost:5173/api/intelligence/issues?from=2026-10-28&to=2026-11-03"
+      ]
+    },
+    {
+      "route": "/mileage",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/fuel-integrity",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/auto-trips",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/digest",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:34.500 [[API Error] status=404 url=/api/fleet-view/digest requestId=a6f216e3-793f-4bfb-9580-5b08bd41d4e4] undefined",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:35.136 [[API Error] status=404 url=/api/performance/leaderboards requestId=a5e3d0a0-71d5-418c-bf7c-9170ff03b611] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/digest?date=2026-11-03",
+        "404 http://localhost:5173/api/performance/leaderboards"
+      ]
+    },
+    {
+      "route": "/alert-inbox",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[ERROR] 00:51:39.697 [[API Error] status=404 url=/api/fleet-view/accounts/link-state requestId=693207ae-fe28-4b17-a0b2-d404777d9f20] undefined"
+      ],
+      "failed": [
+        "404 http://localhost:5173/api/fleet-view/accounts/link-state"
+      ]
+    },
+    {
+      "route": "/route-deviation",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/places",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    },
+    {
+      "route": "/place-hub",
+      "viewport": "390",
+      "overflowPx": 0,
+      "consoleErrors": [],
+      "failed": []
+    }
+  ]
+}

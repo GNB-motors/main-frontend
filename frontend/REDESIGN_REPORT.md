@@ -5,10 +5,19 @@ The 3 Nov 2026 frontend redesign, F0 to F11, built against
 
 **Branch:** `feat/redesign-frontend-2026-11-03`, based on
 `origin/release/3-nov-26` (commit `6bfabe6f`).
-**Merged in:** `feat/redesign-F4`, `feat/redesign-F7`, `feat/redesign-F8`,
-`feat/redesign-F5`.
+**Merged in:** `feat/redesign-F4` and `feat/redesign-F7`.
 **Nothing was pushed, merged to `main`, or deployed.** The reviewer pushes
 the branches and opens the PRs.
+
+**How the work was organised.** The plan has twelve packages, and the first
+attempt was one branch and one commit per package, each in its own worktree.
+That ran into the `node_modules` junction in every new worktree, so the
+packages were built on **one worktree and one branch**, one commit per
+package. Two packages (F4 Intelligence and F7 Fuel) were built by separate
+agents on their own branches and merged back with `--no-ff`; the rest were
+built directly on the main branch. **The branches `feat/redesign-F5` and
+`feat/redesign-F8` exist but hold no work** — those two packages were built
+on the main branch instead, and those branches are unused.
 
 ---
 
@@ -91,8 +100,26 @@ Eleven URL-driven tabs, good next to bad, every claim carrying the API's own
 reason plus a link to the moments behind it. Plant-to-plant runs are their
 own leg and are never counted as empty.
 
-### F5/F6 — The Digest and the Alert inbox *(built and merged from
-`feat/redesign-F5`)*
+### F5/F6 — The Digest and the Alert inbox
+- **F5** — the Daily Digest becomes the day's story. The cards come from
+  `/api/fleet-view/digest` in the order the API sends them, and each card keeps
+  the API's own sentence **verbatim** — the page explains itself without anyone
+  writing a second version of the truth. A date picker moves between days, and
+  the day's headline is set at 20 px. The cards sit three across at ≥1200 px,
+  two at ≥768 px, one on a phone. Good drivers and the trucks that need a word
+  appear inside their own cards as compact report-card tiles.
+  - `ReleaseDigest.jsx` keeps the **release's** digest whole and renders it
+    unchanged when the new endpoint answers **404**, so the page is never empty
+    and never broken while the backend is still being built.
+  - `DigestReconnectBanner.jsx` pins one banner per disconnected account above
+    the grid: which account, how long it has been quiet, how many trucks have no
+    live data, and the one button that fixes it.
+- **F6** — the Alert Inbox pins the same card above the list. `act` tone for a
+  disconnected account ("account disconnected, 4 trucks have no live data since
+  …"), `watch` tone for one whose link expires soon. The card cannot be
+  dismissed while the state stays bad, because the problem has not gone away.
+  **404 means nothing is shown at all** — the inbox works fine without the
+  banner.
 
 ### F7 — Fuel *(built and merged from `feat/redesign-F7`)*
 One Mileage page with km/L and DEF, every fill-to-fill cycle reconciled
@@ -100,9 +127,10 @@ against the oil report, and Fuel Integrity with the honest wording:
 explained by driving, went down while parked, fill doesn't match bill, not
 enough data.
 
-### F8 — Trips *(built and merged from `feat/redesign-F8`)*
-Plant-to-plant rows as normal, the History tab, the Questions tab, and the
-trip detail's "why did it stop".
+### F8 — Trips
+Plant-to-plant rows as normal (a teal badge, not an error), the History tab,
+the Questions tab, the horizontal leg bar with km per leg in the trip detail,
+and the trip's stops with the reason each stop happened.
 
 ### F9/F10/F11 — Detours, places, the photo bill
 - **F9** — the detour detail draws the usual road under the road as driven

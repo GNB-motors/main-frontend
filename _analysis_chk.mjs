@@ -1,0 +1,11 @@
+﻿import fs from 'node:fs';
+const base = new Map(JSON.parse(fs.readFileSync('_analysis_base_modules.json','utf8')));
+const head = new Map(JSON.parse(fs.readFileSync('_analysis_head_modules.json','utf8')));
+const has = (m,re)=>[...m.keys()].filter(k=>re.test(k));
+console.log('BASE has getDisabledMountTransitionStyles?', has(base,/getDisabledMountTransitionStyles/).length);
+console.log('HEAD has getDisabledMountTransitionStyles?', has(head,/getDisabledMountTransitionStyles/).length);
+console.log('BASE floating-ui-react modules:', has(base,/floating-ui-react/).length);
+console.log('HEAD floating-ui-react modules:', has(head,/floating-ui-react/).length);
+console.log('BASE safePolygon?', has(base,/safePolygon/).length, ' HEAD?', has(head,/safePolygon/).length);
+console.log('BASE tooltip modules:', has(base,/@base-ui\/react\/esm\/tooltip/).length);
+console.log('HEAD tooltip modules:', has(head,/@base-ui\/react\/esm\/tooltip/).length);
