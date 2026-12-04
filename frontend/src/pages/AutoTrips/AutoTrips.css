@@ -55,15 +55,10 @@
   --atx-tl-stop: #94a3b8;
   --atx-tl-drop: #16a34a;
   --atx-tl-rail: #cbd5e1;
-  --atx-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --atx-mono: var(--font-mono);
 
   color: var(--atx-ink);
-  font-family:
-    'Plus Jakarta Sans',
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .atx-page {

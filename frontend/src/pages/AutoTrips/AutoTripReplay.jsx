@@ -62,7 +62,7 @@ function placeLabel(text, color) {
     color,
     fontSize: '14px',
     fontWeight: '700',
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
+    fontFamily: 'var(--font-sans, Inter, sans-serif)',
     className: 'atx-map-label',
   };
 }

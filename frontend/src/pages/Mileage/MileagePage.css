@@ -1,21 +1,15 @@
 /* Diesel & Mileage hub (/mileage).
    Modern enterprise fleet design system styling.
    Consistent with modern fleet operations consoles (DefLedger, IdlingConsole, RouteHub, PageShell).
-   Typography: Plus Jakarta Sans / DM Sans for display & text; JetBrains Mono for metrics & plates.
+   Typography: one Inter face for the whole app (dashboard type system);
+   metrics & plates keep tabular figures.
    Colors: Curated indigo primary, crisp neutral slate scale, and high-contrast semantic signals. */
 
 .mhub {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  font-family:
-    'Plus Jakarta Sans',
-    'DM Sans',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-sans);
   color: #0f172a;
 }
 
@@ -245,7 +239,7 @@
 }
 
 .mhub-seg-count {
-  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   color: #64748b;
   margin-left: 2px;
@@ -312,7 +306,7 @@
 }
 
 .mhub-kpi-value {
-  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 26px;
   font-weight: 700;
   line-height: 1.15;
@@ -507,7 +501,7 @@
   margin: 0;
   color: #0f172a;
   font-weight: 600;
-  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-family: var(--font-mono);
   text-align: right;
 }
 
@@ -526,7 +520,7 @@
   border-radius: 6px;
   background: #f8fafc;
   color: #0f172a;
-  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -543,7 +537,7 @@
 }
 
 .mhub-litres {
-  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #0f172a;
