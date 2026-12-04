@@ -1,49 +1,37 @@
 import apiClient from '../utils/axiosConfig';
-import ApiError from '../errors/ApiError';
 
-/**
- * billPhotoService — upload a bill photo and ask which truck it belongs to.
- *
- * The upload reuses the existing capture endpoint the driver app already
- * uses; the suggestion comes from the new fleet-view endpoint.
- */
+const base = '/api/fleet-view/bills';
+const capturePath = (id) => `${base}/${encodeURIComponent(id)}`;
 
-/**
- * POST /api/app/v2/captures — the bill photo itself.
- * `body` is the multipart FormData, with `file` and `kind` already in it.
- * The response is the existing capture contract.
- */
-export const uploadBillPhoto = async ({ body, signal } = {}) => {
-  try {
-    const res = await apiClient.post('/api/app/v2/captures', body, {
-      signal,
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    const payload = res?.data;
-    if (payload && typeof payload === 'object' && 'data' in payload) return payload.data;
-    return payload;
-  } catch (error) {
-    throw ApiError.from(error);
-  }
+export const uploadBillPhoto = async ({ body, clientId, signal } = {}) => {
+  const res = await apiClient.post(`${base}/captures`, body, {
+    signal, headers: { 'Idempotency-Key': clientId },
+  });
+  return res.data?.data?.capture;
 };
-
-/**
- * GET /api/fleet-view/bills/:captureId/suggestion — which truck is this?
- */
+export const listBillCaptures = async ({ status, page = 1, limit = 50, signal } = {}) => {
+  const res = await apiClient.get(base, { params: { status, page, limit }, signal });
+  return res.data?.data;
+};
 export const getBillSuggestion = async (captureId, { signal } = {}) => {
-  try {
-    const res = await apiClient.get(
-      `/api/fleet-view/bills/${encodeURIComponent(captureId)}/suggestion`,
-      { signal },
-    );
-    const payload = res?.data;
-    if (payload && typeof payload === 'object' && 'data' in payload) return payload.data;
-    return payload;
-  } catch (error) {
-    throw ApiError.from(error);
-  }
+  const res = await apiClient.get(`${capturePath(captureId)}/suggestion`, { signal });
+  return res.data?.data;
+};
+export const getBillPage = async (captureId, index = 0, { signal } = {}) => {
+  const res = await apiClient.get(`${capturePath(captureId)}/pages/${index}`, { signal, responseType: 'blob' });
+  return res.data;
+};
+export const saveBillLinks = async (links) => {
+  const res = await apiClient.post(`${base}/confirmations`, { links });
+  return res.data?.data;
+};
+export const editBillLink = async (captureId, body) => {
+  const res = await apiClient.patch(`${capturePath(captureId)}/link`, body);
+  return res.data?.data;
+};
+export const getBillLinkHistory = async (captureId, { signal } = {}) => {
+  const res = await apiClient.get(`${capturePath(captureId)}/history`, { signal });
+  return res.data?.data;
 };
 
-export const billPhotoService = { uploadBillPhoto, getBillSuggestion };
-
-export default billPhotoService;
+export default { uploadBillPhoto, listBillCaptures, getBillSuggestion, getBillPage, saveBillLinks, editBillLink, getBillLinkHistory };
