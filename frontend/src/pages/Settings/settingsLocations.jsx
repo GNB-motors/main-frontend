@@ -13,6 +13,7 @@ import { useActiveBranch } from '../../contexts/BranchContext.jsx';
 import { BranchService } from '../../services/branchService';
 import { getUserRole } from '../../utils/session.js';
 import { Card, SectionHead, Skeleton } from './settingsAtoms';
+import LocationsGstCard from './locationGst/LocationsGstCard';
 
 const INITIAL_FORM = { name: '', city: '', state: '', address: '' };
 
@@ -207,6 +208,13 @@ export const LocationsManager = ({ canManage }) => {
           </ul>
         )}
       </Card>
+
+      <LocationsGstCard
+        branches={branches || []}
+        loading={loading}
+        canManage={isAuthorized}
+        onChanged={refresh}
+      />
 
       {/* Add / Edit Location Modal */}
       <Dialog open={isFormModalOpen} onOpenChange={(open) => !open && closeModal()}>

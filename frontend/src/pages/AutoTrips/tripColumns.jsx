@@ -12,10 +12,78 @@ import {
   isSuspiciousUnload,
 } from './tripSuspicion';
 import { tripDetailHref } from './tripWorkspace';
-import { allUnknown, loadedKm, loadedMin, minutesOnRoad } from './tripListModel';
+import {
+  allUnknown,
+  isShortCompletedRun,
+  loadedMin,
+  loadsCells,
+  minutesOnRoad,
+} from './tripListModel';
 import { DriverCell, RouteCell, TimeCell } from './TripCells';
 
 const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now);
+
+/** One load cell: the figure, a quiet note under it, and the reason in a tooltip when there is one. */
+function loadCell(label, cell) {
+  const body = (
+    <span className={`atx-num${cell.unknown ? ' atx-cell-quiet' : ''}`}>
+      {cell.tone === 'warn' ? (
+        <span className="atx-chip atx-chip--watch">{cell.text}</span>
+      ) : (
+        cell.text
+      )}
+      {cell.note ? <small className="block atx-cell-quiet">{cell.note}</small> : null}
+    </span>
+  );
+  if (!cell.why) return body;
+  return (
+    <CellHint
+      label={label}
+      value={cell.text}
+      details={[cell.why]}
+      ariaLabel={`${label}: ${cell.text}. ${cell.why}`}
+    >
+      {body}
+    </CellHint>
+  );
+}
+
+/** Tonnes, freight, missing papers and margin from each trip's loads (Trip Operations). */
+function loadColumns(showMargin) {
+  const columns = [
+    {
+      key: 'loadTonnes',
+      width: '96px',
+      label: 'Tonnes',
+      align: 'right',
+      render: (r) => loadCell('Tonnes', loadsCells(r).tonnes),
+    },
+    {
+      key: 'loadFreight',
+      width: '112px',
+      label: 'Freight',
+      align: 'right',
+      render: (r) => loadCell('Freight', loadsCells(r).freight),
+    },
+    {
+      key: 'loadMissingDocs',
+      width: '112px',
+      label: 'Missing docs',
+      align: 'right',
+      render: (r) => loadCell('Missing docs', loadsCells(r).missingDocs),
+    },
+  ];
+  if (showMargin) {
+    columns.push({
+      key: 'loadMargin',
+      width: '112px',
+      label: 'Margin',
+      align: 'right',
+      render: (r) => loadCell('Margin', loadsCells(r).margin),
+    });
+  }
+  return columns;
+}
 
 /**
  * The trip list's columns for the rows on screen. A column whose every value on
@@ -23,6 +91,8 @@ const timeValue = (now) => (trip) => loadedMin(trip) ?? minutesOnRoad(trip, now)
  */
 export default function tripColumns({
   showSap,
+  showLoads = false,
+  showMargin = false,
   refetch,
   searchParams,
   knownEtas = [],
@@ -33,7 +103,6 @@ export default function tripColumns({
   if (allUnknown(rows, (r) => r.driver?.name || r.driver?.mobileNumber || null))
     hidden.push('driver');
   if (allUnknown(rows, timeValue(now))) hidden.push('time');
-  if (allUnknown(rows, loadedKm)) hidden.push('km');
 
   const columns = [
     {
@@ -84,26 +153,53 @@ export default function tripColumns({
     {
       key: 'km',
       width: '112px',
-      label: 'Loaded km',
+      label: 'Total km',
       align: 'right',
       sortable: true,
-      sortKey: 'distance',
+      sortKey: 'totalDistance',
       render: (r) => {
-        const km = loadedKm(r);
-        const badge = r.kmPartial ? (
-          <span className="atx-chip atx-chip--watch">{PARTIAL_LABEL}</span>
-        ) : null;
-        if (km == null) return <span className="atx-cell-quiet">—{badge}</span>;
+        const m = r.measurement;
         return (
-          <span
-            className="atx-num"
-            title={r.km?.ladenOdo != null ? 'From the odometer' : 'From the GPS path'}
-          >
-            {fmtKm(km)}
-            {badge}
+          <span className="atx-num" title={m?.note || 'Trip measurement unavailable'}>
+            {fmtKm(m?.totalKm)}
+            {m?.soFar ? ' so far' : ''}
+            {m?.partial ? <span className="atx-chip atx-chip--watch">{PARTIAL_LABEL}</span> : null}
+            <small className="block atx-cell-quiet">
+              Loaded {fmtKm(m?.loadedKm)} · Empty {fmtKm(m?.emptyKm)}
+            </small>
           </span>
         );
       },
+    },
+    {
+      key: 'burnedL',
+      label: 'Diesel burned',
+      align: 'right',
+      render: (r) => (
+        <span className="atx-num">
+          {r.measurement?.burnedL == null ? '—' : `${r.measurement.burnedL} L`}
+          {r.measurement?.fuelPartial ? (
+            <small className="block atx-cell-quiet">Partial coverage</small>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'kmPerL',
+      label: 'km/L',
+      align: 'right',
+      render: (r) => (
+        <span className="atx-num">
+          {r.measurement?.kmPerL ?? '—'}
+          <small className="block atx-cell-quiet">
+            {r.measurement?.efficiencyBasis === 'LOADED_LEG'
+              ? 'Loaded leg'
+              : r.measurement?.efficiencyBasis === 'TRIP'
+                ? 'Whole trip'
+                : 'Awaiting measurement'}
+          </small>
+        </span>
+      ),
     },
     {
       key: 'sap',
@@ -131,11 +227,22 @@ export default function tripColumns({
         );
       },
     },
+    ...(showLoads ? loadColumns(showMargin) : []),
     {
       key: 'status',
       width: '172px',
       label: 'Status',
       render: (r) => {
+        if (isShortCompletedRun(r)) {
+          return (
+            <span
+              className="atx-chip atx-chip--watch"
+              title="The measured distance is unusually short for this completed trip."
+            >
+              Short run · check
+            </span>
+          );
+        }
         const reasons = flagReasons(r);
         if (!reasons.length) return <TripStatus status={r.status} />;
         // A suspicious unload is worth a person's attention, so the row shows a

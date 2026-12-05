@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { resolveTabCounts } from './tripCounts';
 
 describe('resolveTabCounts', () => {
+  it('keeps an unanswered count unknown while preserving a measured zero', () => {
+    const counts = resolveTabCounts({ deliveredTotal: null, waitingTotal: null });
+    expect(counts.delivered).toBeNull();
+    expect(counts.review).toBeNull();
+    expect(resolveTabCounts({ deliveredTotal: 0, waitingTotal: 0 }).delivered).toBe(0);
+    expect(resolveTabCounts({ deliveredTotal: 0, waitingTotal: 0 }).review).toBe(0);
+  });
+
   it('uses the counts the list answered with', () => {
     const counts = resolveTabCounts({
       listCounts: { OPEN: 10, COMPLETE: 20, CONFIRMED: 5, NEEDS_REVIEW: 3, reposition: 2 },

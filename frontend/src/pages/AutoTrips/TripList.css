@@ -463,10 +463,12 @@
   box-shadow: none;
 }
 .atx-list .atx-table .dt-scroll {
-  overflow: visible;
+  /* Keep the table inside the card/page. On tighter viewports, let this region
+     scroll horizontally instead of letting the last columns escape the screen. */
+  overflow-x: auto;
 }
 .atx-list .atx-table .dt-table {
-  min-width: 0;
+  min-width: 1320px;
   /* Fixed layout: the route takes what the other columns leave, at any width. */
   table-layout: fixed;
   font-size: 13px;
@@ -728,12 +730,6 @@
     border-left: 0;
     border-top: 1px solid var(--rd-line);
     border-radius: 0 0 10px 10px;
-  }
-  .atx-list .atx-table .dt-scroll {
-    overflow-x: auto;
-  }
-  .atx-list .atx-table .dt-table {
-    min-width: 960px;
   }
   .atx-tools-note {
     display: none;

@@ -78,6 +78,7 @@ describe('PlacesTab', () => {
       'href',
       '/auto-trips?tab=questions',
     );
+    expect(screen.getByRole('heading', { name: /all dates/ })).toBeInTheDocument();
   });
 
   it('reports no unanswered questions without claiming complete place coverage', async () => {
@@ -104,6 +105,29 @@ describe('PlacesTab', () => {
     expect(await screen.findByText('OCL Buxar')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
     expect(screen.getByText('1 h')).toBeInTheDocument();
+  });
+
+  it('does not leave place counts from the previous date range on screen while loading', async () => {
+    IntelligenceService.getTripsHistory
+      .mockResolvedValueOnce(history)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(
+      <MemoryRouter>
+        <PlacesTab from="2026-10-27" to="2026-11-02" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('OCL Buxar')).toBeInTheDocument();
+
+    view.rerender(
+      <MemoryRouter>
+        <PlacesTab from="2026-11-03" to="2026-11-09" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Loading selected period…')).toBeInTheDocument();
+    expect(screen.queryByText('OCL Buxar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Filter place type' })).not.toBeInTheDocument();
+    expect(IntelligenceService.getPlaceQuestions).toHaveBeenCalledTimes(1);
   });
 
   it('says the endpoint is still being built on a 404', async () => {

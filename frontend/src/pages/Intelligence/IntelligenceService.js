@@ -95,6 +95,13 @@ const IntelligenceService = {
     return promise;
   },
 
+  /**
+   * GET /api/intelligence/home — every feature we built, grouped by the
+   * question it answers, with the data each one has for this org.
+   */
+  getHome: ({ signal } = {}) =>
+    get('/api/intelligence/home', { signal, schema: 'HomeResponseSchema', importer: importIntelligence }),
+
   /** GET /api/fleet-view/places/questions — the places waiting for a name. */
   getPlaceQuestions: ({ signal } = {}) => fleetViewService.getPlaceQuestions({ signal }),
   answerPlaceQuestion: (id, answer) => fleetViewService.answerPlaceQuestion(id, answer),
@@ -126,10 +133,19 @@ const IntelligenceService = {
       importer: importIntelligence,
     }),
 
+  /** GET /api/intelligence/cruise-share — time weighted CAN cruise share. */
+  getCruiseShare: ({ from, to, vehicle, signal } = {}) =>
+    get('/api/intelligence/cruise-share', {
+      params: { from, to, vehicle },
+      signal,
+      schema: 'CruiseShareResponseSchema',
+      importer: importIntelligence,
+    }),
+
   /** GET /api/fleet-view/mileage — km/L and DEF for the period that was asked for. */
   getMileage: ({ from, to, vehicle, signal } = {}) =>
     get('/api/fleet-view/mileage', {
-      params: { groupBy: 'truck', from, to, vehicle },
+      params: { groupBy: 'truck', from, to, vehicle, telemetry: 'true' },
       signal,
       schema: 'MileageResponseSchema',
       importer: importMileage,

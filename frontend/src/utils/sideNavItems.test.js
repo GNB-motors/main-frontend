@@ -28,7 +28,7 @@ describe('side nav hints', () => {
 
   it('orders the requested Fleet items with trips and alerts first', () => {
     const requested = [
-      'Trip',
+      'Trip Operations',
       'Alert Inbox',
       'Intelligence',
       'Fuel Management',
@@ -38,7 +38,20 @@ describe('side nav hints', () => {
     ];
     const order = fleetItems.map((item) => item.label);
     expect(order.filter((label) => requested.includes(label))).toEqual(requested);
-    expect(order.indexOf('Track')).toBeLessThan(order.indexOf('Trip'));
+    expect(order.indexOf('Track')).toBeLessThan(order.indexOf('Trip Operations'));
+  });
+
+  it('groups trips, e-way bills, downtime, costs and setup under Trip Operations, all on trip access', () => {
+    const group = fleetItems.find((item) => item.label === 'Trip Operations');
+    expect(group.type).toBe('group');
+    expect(group.children.map((c) => [c.label, c.to, c.key || c.anyKey || null])).toEqual([
+      ['Trips', '/auto-trips', null],
+      ['E-way Bills', '/trip-ops/eway-bills', null],
+      ['Vehicle Downtime', '/trip-ops/downtime', null],
+      ['Costs', '/trip-ops/costs', null],
+      ['Setup', '/trip-ops/setup', null],
+    ]);
+    expect(group.matchRoutes).toEqual(expect.arrayContaining(['/auto-trips', '/trip-ops']));
   });
 
   it('takes Place Hub out of the sidebar but keeps the route', () => {
@@ -75,20 +88,13 @@ describe('side nav hints', () => {
  * had no entry for it, so owners could not find it. The backend route is
  * authorize('OWNER','MANAGER'), so the menu entry must carry the same gate.
  */
-describe('App Usage nav entry', () => {
-  it.each(['OWNER', 'MANAGER'])('is available to %s without feature flags', (role) => {
-    const items = getVisibleNavItems(() => false, role);
-    expect(items.find((item) => item.to === '/usage')).toMatchObject({
-      type: 'link',
-      label: 'App Usage',
-    });
-    const account = items.findIndex((item) => item.type === 'section' && item.label === 'Account');
-    expect(items[account + 1].to).toBe('/usage');
-  });
-
-  it.each(['DRIVER', 'EMPLOYEE', 'SUPER_ADMIN'])('is hidden from %s', (role) => {
-    expect(getVisibleNavItems(() => true, role).some((item) => item.to === '/usage')).toBe(false);
-  });
+describe('App Usage', () => {
+  it.each(['OWNER', 'MANAGER', 'DRIVER', 'EMPLOYEE'])(
+    'is not in the %s menu: it lives on the superadmin page, organization by organization',
+    (role) => {
+      expect(getVisibleNavItems(() => true, role).some((item) => item.to === '/usage')).toBe(false);
+    },
+  );
 });
 
 describe('data imports nav entry', () => {
@@ -109,5 +115,21 @@ describe('data imports nav entry', () => {
 
   it('is hidden from a driver', () => {
     expect(navFor('DRIVER').some((i) => i.to === '/data-imports')).toBe(false);
+  });
+});
+
+describe('built intelligence pages in the nav', () => {
+  const group = SIDE_NAV_ITEMS.find((item) => item.groupId === 'drivingIntelligence');
+
+  it('lists Driving DNA, Optimal Speed and Refuel Advisory', () => {
+    expect(group.children.map((c) => c.to)).toEqual([
+      '/driving-dna',
+      '/optimal-speed',
+      '/refuel-advisory',
+    ]);
+  });
+
+  it('gates none of them behind a flag, so every org sees them', () => {
+    expect(group.children.filter((c) => c.key || c.anyKey)).toEqual([]);
   });
 });

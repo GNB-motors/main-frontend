@@ -1,9 +1,10 @@
-import { Route, Navigate } from 'react-router-dom';
+import { Route } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import RedirectWithState from './RedirectWithState';
 import PlacesRedirect from './PlacesRedirect';
 import MileageDefRedirect from './MileageDefRedirect';
 import TripsRedirect from './TripsRedirect';
+import LegacyTripRedirect from './LegacyTripRedirect';
 import LegacyReceiptRedirect from './LegacyReceiptRedirect';
 import RouteFallback from './RouteFallback';
 import FeatureGate from './FeatureGate';
@@ -17,6 +18,7 @@ const FleetEdgeAccountsPage = lazy(() => import('../../pages/Settings/FleetEdgeA
 const IalertAccountsPage = lazy(() => import('../../pages/Settings/IalertAccountsPage.jsx'));
 const IalertFleetPage = lazy(() => import('../../pages/IalertFleet/IalertFleetPage.jsx'));
 const DriversPage = lazy(() => import('../../pages/Drivers/DriversPage.jsx'));
+const DriverProfilePage = lazy(() => import('../../pages/Drivers/DriverProfilePage.jsx'));
 const AddDriverPage = lazy(() => import('../../pages/Drivers/AddDriverPage.jsx'));
 const BulkUploadDriversPage = lazy(() => import('../../pages/Drivers/BulkUploadDriversPage.jsx'));
 const BulkUploadVehiclesPage = lazy(() => import('../../pages/Profile/BulkUploadVehiclesPage.jsx'));
@@ -49,6 +51,13 @@ const RouteHubPage = lazy(() => import('../../pages/RouteHub/RouteHubPage.jsx'))
 const AutoTripsPage = lazy(() => import('../../pages/AutoTrips/AutoTripsPage.jsx'));
 const TripPlansPage = lazy(() => import('../../pages/AutoTrips/TripPlansPage.jsx'));
 const AutoTripDetailPage = lazy(() => import('../../pages/AutoTrips/AutoTripDetailPage.jsx'));
+// Trip Operations (handoff 2026-11-29 §2): the Fleet › Trip Operations pages.
+const EwayBillsPage = lazy(() => import('../../pages/TripOps/EwayBills/EwayBillsPage.jsx'));
+const VehicleDowntimePage = lazy(
+  () => import('../../pages/TripOps/Downtime/VehicleDowntimePage.jsx'),
+);
+const TripCostsPage = lazy(() => import('../../pages/TripOps/Costs/TripCostsPage.jsx'));
+const TripOpsSetupPage = lazy(() => import('../../pages/TripOps/Setup/TripOpsSetupPage.jsx'));
 const ExcursionsPage = lazy(() => import('../../pages/AutoTrips/ExcursionsPage.jsx'));
 const ExcursionDetailPage = lazy(() => import('../../pages/AutoTrips/ExcursionDetailPage.jsx'));
 const PlaceHubPage = lazy(() => import('../../pages/PlaceHub/PlaceHubPage.jsx'));
@@ -62,7 +71,6 @@ const LiveTrackingPage = lazy(() => import('../../pages/LiveTracking/LiveTrackin
 const OwnerAlertsPage = lazy(() => import('../../pages/OwnerAlerts/OwnerAlertsPage.jsx'));
 // Item 26 — the one alert inbox and the usage numbers behind the nav cut.
 const AlertInboxPage = lazy(() => import('../../pages/AlertInbox/AlertInboxPage.jsx'));
-const UsageAnalyticsPage = lazy(() => import('../../pages/UsageAnalytics/UsageAnalyticsPage.jsx'));
 const FieldAgentFuelPage = lazy(() => import('../../pages/FieldAgentFuel/FieldAgentFuelPage.jsx'));
 const FieldAgentFuelUploadPage = lazy(
   () => import('../../pages/FieldAgentFuel/FieldAgentFuelUploadPage.jsx'),
@@ -96,13 +104,13 @@ const dashboardRoutes = (
   <>
     <Route path="/digest" element={<DailyDigestPage />} />
     <Route path="/fleet-alerts" element={<FleetAlertsPage />} />
-    <Route path="/idling-console" element={<Navigate to="/idling" replace />} />
-    <Route path="/daily-brief" element={<Navigate to="/digest" replace />} />
+    <Route path="/idling-console" element={<RedirectWithState to="/idling" />} />
+    <Route path="/daily-brief" element={<RedirectWithState to="/digest" />} />
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     <Route path="/def-ledger/log" element={<AdBlueLogPage />} />
     <Route path="/challans" element={<ChallansPage />} />
     {/* Legacy deep link — the challan ledger lives under Compliance / Docs. */}
-    <Route path="/vehicle-challans" element={<Navigate to="/challans" replace />} />
+    <Route path="/vehicle-challans" element={<RedirectWithState to="/challans" />} />
     <Route path="/fleet-coverage" element={<FleetCoveragePage />} />
     <Route path="/route-hub" element={<RouteHubPage />} />
     <Route path="/intelligence" element={<IntelligencePage />} />
@@ -118,7 +126,10 @@ const dashboardRoutes = (
     <Route path="/driving-dna" element={<DrivingDnaPage />} />
     {/* The Performance page was folded into the Intelligence page's Performance
         section; its old URL lands on that section. */}
-    <Route path="/performance" element={<Navigate to="/intelligence?tab=perfVehicles" replace />} />
+    <Route
+      path="/performance"
+      element={<RedirectWithState to="/intelligence?tab=perfVehicles" />}
+    />
     <Route path="/vehicles/:registrationNumber" element={<Vehicle360Page />} />
     <Route path="/reports" element={<ReportsPage />} />
     <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
@@ -141,7 +152,7 @@ const dashboardRoutes = (
     {/* WhatsApp Approvals became the WhatsApp tab of Approvals */}
     <Route
       path="/whatsapp-approvals"
-      element={<Navigate to="/approvals?type=whatsapp" replace />}
+      element={<RedirectWithState to="/approvals?type=whatsapp" />}
     />
     <Route path="/whatsapp-approvals/:id" element={<LegacyReceiptRedirect />} />
     <Route path="/route-deviation" element={<RedirectWithState to="/route-hub?tab=deviation" />} />
@@ -152,8 +163,7 @@ const dashboardRoutes = (
     />
     <Route path="/overspeed" element={<RedirectWithState to="/intelligence?tab=overspeed" />} />
     {/* Deprecated / hidden routes redirect cleanly so no blank screens appear */}
-    <Route path="/hotspots" element={<Navigate to="/fuel-checks" replace />} />
-    <Route path="/idling-console" element={<Navigate to="/idling" replace />} />
+    <Route path="/hotspots" element={<RedirectWithState to="/fuel-checks" />} />
     <Route path="/places" element={<PlacesRedirect />} />
     <Route path="/place-hub" element={<PlaceHubPage />} />
     <Route
@@ -164,6 +174,11 @@ const dashboardRoutes = (
         </FeatureGate>
       }
     />
+    {/* Trip Operations follows trip access: no feature gate (tripOpsAccess.js). */}
+    <Route path="/trip-ops/eway-bills" element={<EwayBillsPage />} />
+    <Route path="/trip-ops/downtime" element={<VehicleDowntimePage />} />
+    <Route path="/trip-ops/costs" element={<TripCostsPage />} />
+    <Route path="/trip-ops/setup" element={<TripOpsSetupPage />} />
     <Route path="/live-tracking" element={<LiveTrackingPage />} />
     <Route path="/owner-alerts" element={<OwnerAlertsPage />} />
     {/* Item 26.5: ONE inbox over the scattered alert sources. The pages it reads
@@ -171,25 +186,30 @@ const dashboardRoutes = (
     <Route path="/alert-inbox" element={<AlertInboxPage />} />
     {/* App Usage reports the current organization's page opens. The sidebar
         entry and summary API are restricted to owners and managers. */}
-    <Route path="/usage" element={<UsageAnalyticsPage />} />
-    <Route path="/geofence" element={<Navigate to="/live-tracking" replace />} />
-    <Route path="/geofence/zones" element={<Navigate to="/live-tracking" replace />} />
-    <Route path="/geofence-zones" element={<Navigate to="/live-tracking" replace />} />
-    <Route path="/geofence/alerts" element={<Navigate to="/live-tracking" replace />} />
+    {/* App usage moved to the superadmin page (organization by organization). */}
+    <Route path="/usage" element={<RedirectWithState to="/" />} />
+    <Route path="/geofence" element={<RedirectWithState to="/live-tracking" />} />
+    <Route path="/geofence/zones" element={<RedirectWithState to="/live-tracking" />} />
+    <Route path="/geofence-zones" element={<RedirectWithState to="/live-tracking" />} />
+    <Route path="/geofence/alerts" element={<RedirectWithState to="/live-tracking" />} />
     {/* Field Agent Fuel deprecated -> the Field agent tab of Approvals */}
     <Route
       path="/field-agent-fuel"
-      element={<Navigate to="/approvals?type=field-agent" replace />}
+      element={<RedirectWithState to="/approvals?type=field-agent" />}
     />
     <Route
       path="/field-agent-fuel/new"
-      element={<Navigate to="/approvals?type=field-agent" replace />}
+      element={<RedirectWithState to="/approvals?type=field-agent" />}
     />
     {/* Fleet Intelligence Routes */}
     <Route path="/route-hub" element={<RouteHubPage />} />
     <Route path="/drivers" element={<DriversPage />} />
+    <Route path="/drivers/:id" element={<DriverProfilePage />} />
     {/* Truck ↔ driver assignment lives on each employee's page. */}
-    <Route path="/vehicle-assignments" element={<Navigate to="/drivers" replace />} />
+    <Route
+      path="/vehicle-assignments"
+      element={<RedirectWithState to="/khata-ledger?tab=assignments" />}
+    />
     <Route path="/access-control" element={<AccessControlPage />} />
     <Route path="/access-control/assigned-employees" element={<AssignedEmployeesPage />} />
     <Route path="/drivers/add" element={<AddDriverPage />} />
@@ -197,38 +217,39 @@ const dashboardRoutes = (
     <Route path="/trip-management" element={<TripManagementPage />} />
     <Route path="/trip-management/trip/:id" element={<TripDetailPage />} />
     {/* The old weight-slip trip form was retired with its backend; adding a trip now happens on the Trips page. */}
-    <Route path="/trip/new" element={<Navigate to="/auto-trips?new=manual" replace />} />
-    <Route path="/trip/:tripId" element={<TripManagementPage />} />
+    <Route path="/trip/new" element={<RedirectWithState to="/auto-trips?new=manual" />} />
+    <Route path="/trip/:tripId" element={<LegacyTripRedirect />} />
     <Route path="/trips/:id" element={<TripsRedirect />} />
     {/* Fuel Management Routes */}
     <Route path="/mileage" element={<MileagePage />} />
+    <Route path="/fuel-ledger" element={<RedirectWithState to="/mileage?tab=live" />} />
     <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     <Route path="/def-ledger/log" element={<AdBlueLogPage />} />
     {/* Backward-compatibility redirects for unified Mileage */}
-    <Route path="/refuel-logs" element={<Navigate to="/mileage?tab=live" replace />} />
-    <Route path="/mileage-tracking" element={<Navigate to="/mileage?tab=performance" replace />} />
+    <Route path="/refuel-logs" element={<RedirectWithState to="/mileage?tab=live" />} />
+    <Route path="/mileage-tracking" element={<RedirectWithState to="/mileage?tab=performance" />} />
     {/* Drill-downs the hub's tables link to */}
     <Route path="/mileage-tracking/vehicle/:vehicleId" element={<MileageTrackingVehicleDetail />} />
     <Route path="/mileage-tracking/new" element={<MileageFuelLogPage />} />
     <Route path="/mileage-tracking/:id" element={<MileageIntervalDetailPage />} />
     <Route
       path="/fuel-comparison"
-      element={<Navigate to="/mileage?tab=reconciliation&view=ecu" replace />}
+      element={<RedirectWithState to="/mileage?tab=reconciliation&view=ecu" />}
     />
-    <Route path="/adblue-tracking" element={<Navigate to="/def-ledger" replace />} />
-    <Route path="/adblue-tracking/new" element={<Navigate to="/def-ledger/log" replace />} />
+    <Route path="/adblue-tracking" element={<RedirectWithState to="/def-ledger" />} />
+    <Route path="/adblue-tracking/new" element={<RedirectWithState to="/def-ledger/log" />} />
     <Route
       path="/model-comparison"
-      element={<Navigate to="/mileage?tab=performance&view=models" replace />}
+      element={<RedirectWithState to="/mileage?tab=performance&view=models" />}
     />
     <Route
       path="/expected-mileage"
-      element={<Navigate to="/mileage?tab=performance&view=models" replace />}
+      element={<RedirectWithState to="/mileage?tab=performance&view=models" />}
     />
-    <Route path="/def-tracking" element={<Navigate to="/def-ledger" replace />} />
-    <Route path="/fuel-bills" element={<Navigate to="/mileage?tab=live" replace />} />
-    <Route path="/fuel-spend" element={<Navigate to="/mileage?tab=live" replace />} />
+    <Route path="/def-tracking" element={<RedirectWithState to="/def-ledger" />} />
+    <Route path="/fuel-bills" element={<RedirectWithState to="/mileage?tab=live" />} />
+    <Route path="/fuel-spend" element={<RedirectWithState to="/mileage?tab=live" />} />
     <Route path="/profile" element={<ProfilePage />} />
     <Route path="/vehicles" element={<VehiclesPage />} />
     <Route path="/vehicles/dashboard" element={<VehicleDashboardPage />} />
@@ -248,16 +269,19 @@ const dashboardRoutes = (
     {/* CSV bulk import for drivers, driver↔vehicle assignments and vehicle
         master fields (plan item 16). Dry run first; /apply is explicit. */}
     <Route path="/data-imports" element={<DataImportsPage />} />
-    <Route path="/warehouses" element={<Navigate to="/auto-trips" replace />} />
+    <Route path="/warehouses" element={<RedirectWithState to="/auto-trips" />} />
     <Route path="/auto-trips" element={<AutoTripsPage />} />
     {/* The Oil & Average report lives on the Reports page now. */}
     <Route
       path="/auto-trips/oil-average"
-      element={<Navigate to="/reports?report=oilAverage" replace />}
+      element={<RedirectWithState to="/reports?report=oilAverage" />}
     />
     <Route path="/auto-trips/excursions" element={<ExcursionsPage />} />
     <Route path="/auto-trips/excursions/:id" element={<ExcursionDetailPage />} />
-    <Route path="/auto-trips/approvals" element={<Navigate to="/approvals?type=trips" replace />} />
+    <Route
+      path="/auto-trips/approvals"
+      element={<RedirectWithState to="/approvals?type=trips" />}
+    />
     <Route path="/auto-trips/plans" element={<TripPlansPage />} />
     <Route path="/auto-trips/:id" element={<AutoTripDetailPage />} />
     <Route path="/khata-ledger" element={<KhataLedgerPage />} />

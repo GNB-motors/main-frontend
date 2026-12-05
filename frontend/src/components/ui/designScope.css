@@ -1,0 +1,178 @@
+/* Opt-in shared page and table recipes from gnb-ui-design. Keep selectors
+   above the legacy app styles in specificity, regardless of lazy import order. */
+.ui-design,
+.ir-surface {
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+  min-width: 0;
+}
+.pshell.ui-design {
+  padding: 16px 20px 28px;
+  background: transparent;
+  box-sizing: border-box;
+  width: 100%;
+}
+.ui-design .pshell-head-main,
+.ui-design .pshell-body,
+.ui-design .pshell-filters {
+  min-width: 0;
+}
+.ui-design .pshell-title {
+  font: 600 18px/1.4 var(--ui-font);
+  letter-spacing: -0.2px;
+  color: var(--ui-ink);
+}
+.ui-design .pshell-subtitle {
+  font: 400 13.5px/1.5 var(--ui-font);
+  color: var(--ui-ink-3);
+  margin-top: 6px;
+}
+.ui-design .pshell-count {
+  font: 400 13px var(--ui-font-mono);
+  color: var(--ui-ink-3);
+}
+:is(.ui-design, .ir-surface) .pshell-btn {
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-link);
+  font: 500 13px var(--ui-font);
+  box-shadow: none;
+  transform: none;
+  transition:
+    background 150ms,
+    color 150ms;
+}
+:is(.ui-design, .ir-surface) .pshell-btn:hover:not(:disabled),
+:is(.ui-design, .ir-surface) .pshell-btn:active:not(:disabled) {
+  background: var(--ui-brand-wash);
+  color: var(--ui-link-hover);
+  border-color: var(--ui-link);
+  box-shadow: none;
+  transform: none;
+}
+:is(.ui-design, .ir-surface) .pshell-btn--primary {
+  color: var(--ui-page);
+  background: var(--ui-brand);
+  border-color: var(--ui-link);
+}
+:is(.ui-design, .ir-surface) .pshell-btn--primary:hover:not(:disabled) {
+  background: var(--ui-brand-strong);
+  color: var(--ui-page);
+}
+:is(.ui-design, .ir-surface) .dt {
+  min-width: 0;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+}
+:is(.ui-design, .ir-surface) .dt-tools {
+  padding: 12px 20px;
+  background: var(--ui-card);
+  border-color: var(--ui-line);
+  flex-wrap: wrap;
+}
+:is(.ui-design, .ir-surface) .dt-tools-right {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+:is(.ui-design, .ir-surface) .dt-table {
+  font: 400 12.5px/1.5 var(--ui-font);
+}
+:is(.ui-design, .ir-surface) .dt-table thead th {
+  padding: 10px 20px;
+  font: 400 11px/1.5 var(--ui-font);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ui-ink-4);
+  background: var(--ui-sunk);
+  border-color: var(--ui-line);
+}
+:is(.ui-design, .ir-surface) .dt-table tbody td {
+  padding: 12px 20px;
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  border-color: var(--ui-divider);
+  background: var(--ui-card);
+}
+:is(.ui-design, .ir-surface) .dt-table :is(th, td)[style*='text-align: right'],
+:is(.ui-design, .ir-surface) .dt-table :is(th, td).num {
+  font-family: var(--ui-font-mono);
+  white-space: nowrap;
+  text-align: right;
+}
+:is(.ui-design, .ir-surface) .dt-th-sort--active {
+  color: var(--ui-link);
+  font-weight: 500;
+}
+:is(.ui-design, .ir-surface) .dt-row:hover td {
+  background: var(--ui-sunk);
+}
+:is(.ui-design, .ir-surface) .dt-row--selected td {
+  background: var(--ui-selected);
+}
+:is(.ui-design, .ir-surface) :is(.dt-summary, .dt-foot) {
+  font: 400 12px/1.5 var(--ui-font);
+  color: var(--ui-ink-3);
+  background: var(--ui-card);
+  border-color: var(--ui-line);
+}
+:is(.ui-design, .ir-surface) .dt-tool {
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink-3);
+  box-shadow: none;
+  font: 400 12px var(--ui-font);
+  transform: none;
+}
+:is(.ui-design, .ir-surface) .dt-tool:hover {
+  background: var(--ui-sunk);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+  box-shadow: none;
+  transform: none;
+}
+:is(.ui-design, .ir-surface) .dt-cols-menu {
+  background: var(--ui-card);
+  border-color: var(--ui-tooltip-edge);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-pop);
+  color: var(--ui-ink);
+}
+:is(.ui-design, .ir-surface) :focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.ui-design-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, 100%);
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  color: var(--ui-ink-3);
+  background: var(--ui-card);
+}
+.ui-design-search input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  color: var(--ui-ink);
+  background: transparent;
+  font: 400 13px var(--ui-font);
+}
+@media (max-width: 600px) {
+  .pshell.ui-design {
+    padding-inline: 16px;
+  }
+  .ui-design .pshell-actions {
+    width: 100%;
+  }
+}

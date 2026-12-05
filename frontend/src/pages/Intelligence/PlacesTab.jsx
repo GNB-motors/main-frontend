@@ -3,6 +3,7 @@ import Link from '@/components/redesign/FleetLink';
 import { useApi } from '@/hooks/useApi';
 import { formatDuration, formatNumber, formatProbability } from '@/utils/redesign/format';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
+import PlaceLabel from '@/components/ui/PlaceLabel';
 import IntelligenceDataState from './IntelligenceDataState';
 import IntelligenceService from './IntelligenceService';
 import { placeCategoryLabel, summarisePlacesByPlace } from './intelligenceModel';
@@ -14,15 +15,6 @@ import {
 } from '@/utils/placeQuestions';
 import '../Vehicle360/panels/overview/referenceOverview.css';
 import './runsPlacesReference.css';
-
-const QUESTIONS_PATH = '/auto-trips?tab=questions';
-const coords = (point) =>
-  point?.lat != null &&
-  point?.lng != null &&
-  Number.isFinite(Number(point.lat)) &&
-  Number.isFinite(Number(point.lng))
-    ? `${Number(point.lat).toFixed(3)}, ${Number(point.lng).toFixed(3)}`
-    : null;
 
 function QuestionAnswer({ question }) {
   const [editing, setEditing] = useState(false);
@@ -134,7 +126,9 @@ export default function PlacesTab({ from, to }) {
     loading: questionsLoading,
     error: questionsError,
     refetch: refetchQuestions,
-  } = useApi((signal) => IntelligenceService.getPlaceQuestions({ signal }), []);
+  } = useApi((signal) => IntelligenceService.getPlaceQuestions({ signal }), [], {
+    scopeKey: 'all-place-questions',
+  });
   const {
     data: history,
     loading: historyLoading,
@@ -143,9 +137,13 @@ export default function PlacesTab({ from, to }) {
   } = useApi(
     (signal) => IntelligenceService.getTripsHistory({ from, to, limit: 200, signal }),
     [from, to],
+    { scopeKey: `${from}:${to}` },
   );
   const questionItems = questions?.items || [];
   const questionTotal = questions?.total ?? questionItems.length;
+  const questionsPath = `/auto-trips?${new URLSearchParams({
+    tab: 'questions',
+  })}`;
   const places = summarisePlacesByPlace(history?.countsByPlace || [], history?.items || []);
   const types = [...new Set(places.map((row) => row.place?.category || 'UNKNOWN'))];
   const shown = places.filter(
@@ -157,18 +155,22 @@ export default function PlacesTab({ from, to }) {
       <section className="intel-place-card intel-place-card--questions">
         <header>
           <div className="intel-place-question-heading">
-            <h3 className="intel-place-eyebrow">✧ Places waiting for your answer</h3>
+            <h3 className="intel-place-eyebrow">✧ Places waiting for your answer · all dates</h3>
             <p>
               {questionsLoading
                 ? 'Loading place questions…'
-                : `${formatNumber(questionTotal)} places need a name or confirmation.`}
+                : questionsError
+                  ? 'Place question count is unavailable.'
+                  : `${formatNumber(questionTotal)} places need a name or confirmation across all dates.`}
             </p>
             <small>
               Suggestions are inferred from recorded stops and place matches. Confirm after
               reviewing the trip.
             </small>
           </div>
-          <Link to={QUESTIONS_PATH}>{`See all ${formatNumber(questionTotal)} and answer`}</Link>
+          {!questionsLoading && !questionsError ? (
+            <Link to={questionsPath}>{`See all ${formatNumber(questionTotal)} and answer`}</Link>
+          ) : null}
         </header>
         <IntelligenceDataState
           loading={questionsLoading}
@@ -193,7 +195,7 @@ export default function PlacesTab({ from, to }) {
               <tbody>
                 {questionItems.map((question) => {
                   const firstTrip = question.sampleTrips?.find((trip) => trip.to);
-                  const label = question.suggestion?.name || 'Unnamed point';
+                  const label = question.suggestion?.name || 'Unnamed stop';
                   // The new backend's optional fields; absent on the old one.
                   const headline = questionHeadline(question);
                   const kmAtStake = kmAtStakeText(question);
@@ -208,7 +210,17 @@ export default function PlacesTab({ from, to }) {
                         ) : (
                           <b>{label}</b>
                         )}
-                        <small>{coords(question.point) || 'Coordinates unavailable'}</small>
+                        {!question.suggestion?.name &&
+                        Number.isFinite(question.point?.lat) &&
+                        Number.isFinite(question.point?.lng) ? (
+                          <small>
+                            <PlaceLabel
+                              lat={question.point.lat}
+                              lng={question.point.lng}
+                              fallbackText="Open stop location"
+                            />
+                          </small>
+                        ) : null}
                       </td>
                       <td>
                         {headline ? <small>{headline}</small> : null}
@@ -241,23 +253,32 @@ export default function PlacesTab({ from, to }) {
       <section className="intel-place-card">
         <header>
           <h3>
-            Busiest places <small>{places.length} places returned</small>
+            Busiest places{' '}
+            <small>
+              {historyLoading
+                ? 'Loading selected period…'
+                : historyError
+                  ? 'Period count unavailable'
+                  : `${places.length} places returned for this period`}
+            </small>
           </h3>
-          <div className="intel-place-type-filters" role="group" aria-label="Filter place type">
-            <button aria-pressed={type === 'all'} onClick={() => setType('all')}>
-              All {places.length}
-            </button>
-            {types.map((category) => (
-              <button
-                key={category}
-                aria-pressed={type === category}
-                onClick={() => setType(category)}
-              >
-                {placeCategoryLabel(category)}{' '}
-                {places.filter((row) => (row.place?.category || 'UNKNOWN') === category).length}
+          {!historyLoading && !historyError ? (
+            <div className="intel-place-type-filters" role="group" aria-label="Filter place type">
+              <button aria-pressed={type === 'all'} onClick={() => setType('all')}>
+                All {places.length}
               </button>
-            ))}
-          </div>
+              {types.map((category) => (
+                <button
+                  key={category}
+                  aria-pressed={type === category}
+                  onClick={() => setType(category)}
+                >
+                  {placeCategoryLabel(category)}{' '}
+                  {places.filter((row) => (row.place?.category || 'UNKNOWN') === category).length}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </header>
         <IntelligenceDataState
           loading={historyLoading}

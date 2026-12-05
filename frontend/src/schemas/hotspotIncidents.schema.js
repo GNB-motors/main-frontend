@@ -19,6 +19,8 @@ const incidentSchema = z
     lat: num,
     lng: num,
     distanceM: num,
+    // The auto trip this alert happened in; null when it fell outside every trip.
+    trip: z.object({ id: str }).passthrough().nullish(),
   })
   .passthrough();
 

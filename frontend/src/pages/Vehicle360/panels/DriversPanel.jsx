@@ -11,7 +11,7 @@ import './overview/referenceOverview.css';
 import './vehicleDrivers.css';
 
 // Drivers and their trucks are managed under Employees.
-const ASSIGNMENTS = '/drivers';
+const ASSIGNMENTS = '/khata-ledger?tab=assignments';
 const stamp = (value) =>
   value && Number.isFinite(new Date(value).getTime()) ? new Date(value).getTime() : null;
 const date = (value) => (stamp(value) != null ? formatDateIST(value) : 'Not recorded');

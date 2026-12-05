@@ -3,6 +3,7 @@ import { render, screen, cleanup, within, fireEvent, waitFor, act } from '@testi
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import AutoTripDetailPage from './AutoTripDetailPage';
 import AutoTripService from '../../services/AutoTripService';
+import { getWhereNext } from '../../services/fleetViewService';
 import { FUEL_LOSS_TIP } from './tripFuel';
 
 vi.mock('../../services/AutoTripService', () => ({
@@ -114,6 +115,25 @@ it('heads the trip with the truck, one status chip and the route in title case',
   expect(screen.getByText('GPS went quiet on the way')).toBeInTheDocument();
 });
 
+it('does not show a held or unnamed next-destination prediction as a trip fact', async () => {
+  AutoTripService.get.mockResolvedValue({ ...trip, status: 'OPEN', drop: null });
+  getWhereNext.mockResolvedValueOnce({
+    held: true,
+    destinations: [{ place: { name: 'Nimpura' }, route: { km: 25 } }],
+  });
+  open();
+  await screen.findByRole('heading', { name: 'WB11F4262' });
+  expect(screen.queryByText(/Heading to Nimpura/)).not.toBeInTheDocument();
+
+  cleanup();
+  getWhereNext.mockResolvedValueOnce({
+    destinations: [{ place: { name: 'Unnamed destination' }, route: { km: 25 } }],
+  });
+  open();
+  await screen.findByRole('heading', { name: 'WB11F4262' });
+  expect(screen.queryByText(/Heading to Unnamed destination/)).not.toBeInTheDocument();
+});
+
 it('badges a trip the server flagged as a suspicious unload, without accusing anyone', async () => {
   AutoTripService.get.mockResolvedValue({
     ...trip,
@@ -134,7 +154,7 @@ it('puts the trip numbers in one strip, unknown as a dash with its reason', asyn
   await screen.findByRole('heading', { name: 'WB11F4262' });
   const strip = within(document.querySelector('.atx-facts'));
   expect(strip.getByText('117 km')).toBeInTheDocument();
-  expect(strip.getByText('from the GPS path')).toBeInTheDocument();
+  expect(strip.getByText('distance source not recorded')).toBeInTheDocument();
   expect(strip.getByText('3 h 1 min')).toBeInTheDocument();
   expect(strip.getByText('₹3,837')).toBeInTheDocument();
   expect(strip.getByText('fuel ₹3,425 · estimated maintenance cost ₹412')).toBeInTheDocument();
@@ -251,7 +271,10 @@ it('shows known fuel and wear as a partial estimate when the full trip total is 
   await screen.findByRole('heading', { name: 'WB11F4262' });
   const strip = within(document.querySelector('.atx-facts'));
   expect(strip.getByText('₹13,641')).toBeInTheDocument();
-  expect(strip.getByText('Partly measured').closest('dt')).toHaveClass('atx-cost-heading');
+  const amount = strip.getByText('₹13,641');
+  const badge = strip.getByText('Partly measured');
+  expect(badge.closest('dt')).toBeNull();
+  expect(amount.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(strip.getByText(/fuel ₹12,438/)).toHaveTextContent('estimated maintenance cost ₹1,203');
 });
 
@@ -563,7 +586,9 @@ it('spec 4: the cost card never adds another trip’s tolls to this trip', async
   );
   fireEvent.click(screen.getByRole('button', { name: 'other trip' }));
   // The new trip's card never shows the old trip's tolls.
-  await waitFor(() => expect(screen.getByRole('heading', { name: 'Trip cost' })).toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Trip cost' })).toBeInTheDocument(),
+  );
   const second = screen.getByRole('heading', { name: 'Trip cost' }).closest('.atx-card');
   expect(within(second).queryByText('₹500')).not.toBeInTheDocument();
   expect(within(second).getByText('₹1,000')).toBeInTheDocument();
@@ -572,4 +597,16 @@ it('spec 4: the cost card never adds another trip’s tolls to this trip', async
     () => expect(within(second).getByText('₹1,000 + ₹200 = ₹1,200')).toBeInTheDocument(),
     { timeout: 3000 },
   );
+});
+
+it('heads the trip like vehicle details, with every Trip Operations tab on trip access alone', async () => {
+  open();
+  const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
+  expect(header).toBeTruthy();
+  expect(within(header).getByText('Guddu Chaudhary')).toBeInTheDocument();
+  const tablist = screen.getByRole('tablist', { name: 'Trip sections' });
+  for (const name of ['Overview', /^Loads/, 'Papers', 'Parties & gate', 'Costs & P&L']) {
+    expect(within(tablist).getByRole('tab', { name })).toBeInTheDocument();
+  }
+  expect(header.querySelector('.tdx-kpis')).not.toBeNull();
 });

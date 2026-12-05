@@ -18,6 +18,9 @@ export const REPORT_GROUPS = [
       { id: 'modelComparison', label: 'Model Comparison', flag: 'vehicleActivity' },
       { id: 'dieselReport', label: 'Diesel Report' },
       { id: 'adblueReport', label: 'AdBlue Report', flag: 'fuelIntegrity' },
+      // The BD oil & DEF report (GF): one file per day per kind, built and
+      // downloaded from this hub. No feature flag — the backend decides which
+      // organizations may open it.
     ],
   },
   {
@@ -43,7 +46,10 @@ export const REPORT_GROUPS = [
   {
     id: 'custom',
     label: 'CUSTOM REPORTS',
-    children: [{ id: 'customReports', label: 'Custom Reports' }],
+    children: [
+      { id: 'customReports', label: 'Custom Reports' },
+      { id: 'bdReport', label: 'BD Oil & DEF Report' },
+    ],
   },
 ];
 

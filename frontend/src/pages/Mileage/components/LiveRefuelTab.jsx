@@ -4,6 +4,7 @@ import DataTable from '../../../components/ui/DataTable';
 import SegmentedChips from './SegmentedChips';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
+import ToneBadge from '../../../components/redesign/ToneBadge';
 import { useApi } from '../../../hooks/useApi';
 import { formatINR, formatKm, formatLitres } from '../../../utils/formatters';
 import { MileageApi } from '../mileageApi';
@@ -94,6 +95,9 @@ const columns = (onOpen, onName) => [
     render: (r) => (
       <span className="mhub-cell">
         <StatusChip group="refuel" value={r.result} />
+        {r.acceptedBy === 'AUTO' && <ToneBadge tone="info">Auto-accepted</ToneBadge>}
+        {r.acceptedBy === 'PERSON' && <ToneBadge tone="info">Accepted</ToneBadge>}
+        {r.channel === 'WHATSAPP' && <ToneBadge tone="info">WhatsApp</ToneBadge>}
         <InfoTip explanation={fillExplanation(r)} />
       </span>
     ),

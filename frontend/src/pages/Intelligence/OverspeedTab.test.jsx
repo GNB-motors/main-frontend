@@ -156,12 +156,15 @@ describe('OverspeedTab', () => {
     await waitFor(() => {
       expect(RouteHubService.getOverspeedEvents).toHaveBeenCalledWith(
         expect.objectContaining({ vehicleId: 'v1' }),
+        expect.any(AbortSignal),
       );
     });
 
     const replayBtn = await screen.findByRole('button', { name: /Replay/i });
     fireEvent.click(replayBtn);
 
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/\/live-tracking\?.*v=v1/));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      expect.stringMatching(/\/live-tracking\?.*v=KA01AB1234.*from=.*to=/),
+    );
   });
 });

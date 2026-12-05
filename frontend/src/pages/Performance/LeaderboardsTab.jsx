@@ -284,9 +284,9 @@ export default function LeaderboardsTab() {
                 note: 'learned from this fleet’s own cycles',
               },
               {
-                label: 'Unranked rows',
+                label: 'Drivers without a rank',
                 value: stats.unranked.toLocaleString('en-IN'),
-                note: 'each says why beside it',
+                note: 'across all boards',
               },
             ]}
           />

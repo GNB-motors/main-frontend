@@ -13,6 +13,7 @@ describe('the Intelligence tabs', () => {
   it('has the tabs the spec asks for, in order', () => {
     expect(INTELLIGENCE_TABS.map((tab) => tab.id)).toEqual([
       'issues',
+      'coverage',
       'vehicles',
       'drivers',
       'runs',
@@ -34,6 +35,14 @@ describe('the Intelligence tabs', () => {
       expect(tab.icon).toBeTruthy();
       expect(tab.hint).toBeTruthy();
     });
+  });
+
+  it('gives score cards and measured performance tables distinct names', () => {
+    const labels = new Map(INTELLIGENCE_TABS.map((tab) => [tab.id, tab.label]));
+    expect(labels.get('vehicles')).toBe('Truck scores');
+    expect(labels.get('drivers')).toBe('Driver scores');
+    expect(labels.get('perfVehicles')).toBe('Truck measurements');
+    expect(labels.get('perfDrivers')).toBe('Driver measurements');
   });
 
   it('puts every tab in exactly one section or on its own page, so none is dropped', () => {

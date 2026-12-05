@@ -14,9 +14,16 @@ export function SectionHead({ id, title, desc, action = null }) {
   );
 }
 
-export function Card({ title, aside = null, foot = null, children, flush = false }) {
+export function Card({
+  title,
+  aside = null,
+  foot = null,
+  children,
+  flush = false,
+  className = '',
+}) {
   return (
-    <div className="stx-card">
+    <div className={`stx-card ${className}`.trim()}>
       {title ? (
         <div className="stx-card-head">
           <h3 className="stx-card-title">{title}</h3>

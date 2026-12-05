@@ -40,3 +40,32 @@ export async function getUsageSummary({ surfaces = [], signal } = {}) {
   }
   return data;
 }
+
+/**
+ * Super admin: every organization with its headline usage (GET
+ * /api/usage/admin/orgs), for the list App usage starts from.
+ */
+export async function listOrgUsage({ signal } = {}) {
+  const response = await apiClient.get('/api/usage/admin/orgs', { signal });
+  const data = response.data?.data;
+  if (!data || !Array.isArray(data.orgs)) {
+    throw new Error('Could not read app usage. Please try again.');
+  }
+  return data.orgs;
+}
+
+/**
+ * Super admin: one organization's usage (GET /api/usage/admin/summary), the
+ * same shape as getUsageSummary plus `org: { _id, name }`.
+ */
+export async function getOrgUsageSummary({ orgId, surfaces = [], signal } = {}) {
+  const response = await apiClient.get('/api/usage/admin/summary', {
+    params: { orgId, ...(surfaces.length ? { surfaces: surfaces.join(',') } : {}) },
+    signal,
+  });
+  const data = response.data?.data;
+  if (!data || !Array.isArray(data.surfaces) || !Array.isArray(data.daily)) {
+    throw new Error('Could not read app usage. Please try again.');
+  }
+  return data;
+}

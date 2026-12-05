@@ -3,16 +3,13 @@ import { formatDuration, formatNumber } from '@/utils/redesign/format';
 import InfoTip from '@/components/redesign/InfoTip';
 import IntelligenceKpi from './IntelligenceKpi';
 import IntelligenceService from './IntelligenceService';
-import { ISSUE_GROUPS, groupIssuesByKind } from './intelligenceModel';
+import {
+  ISSUE_GROUPS,
+  groupIssuesByKind,
+  issueSubjects,
+  selectIssueRows,
+} from './intelligenceModel';
 import { truncatedNoteFor } from './truncatedLists';
-
-const sameReg = (a, b) =>
-  String(a ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase() ===
-  String(b ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase();
 
 /** "8 trucks with no data" — the biggest reasons behind a count, in words. */
 function reasonLine(items, max = 2) {
@@ -24,7 +21,7 @@ function reasonLine(items, max = 2) {
 function groupLine(items, max = 2) {
   return ISSUE_GROUPS.map((group) => ({
     label: group.label,
-    count: items.filter((issue) => group.kinds.includes(issue?.kind)).length,
+    count: issueSubjects(items.filter((issue) => group.kinds.includes(issue?.kind))).size,
   }))
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count)
@@ -33,11 +30,20 @@ function groupLine(items, max = 2) {
     .join(' · ');
 }
 
-function useInstanceSummary(kind, { from, to, vehicle }) {
+function useInstanceSummary(kind, { from, to, vehicle, driver }) {
   const { data, loading, error } = useApi(
     (signal) =>
-      IntelligenceService.getInstances({ kind, from, to, vehicle, page: 1, limit: 1, signal }),
-    [kind, from, to, vehicle],
+      IntelligenceService.getInstances({
+        kind,
+        from,
+        to,
+        vehicle,
+        driver,
+        page: 1,
+        limit: 1,
+        signal,
+      }),
+    [kind, from, to, vehicle, driver],
   );
   if (loading) return { state: 'loading' };
   if (error || !data || data.held || !data.summary) return { state: 'unknown', why: data?.why };
@@ -63,17 +69,17 @@ export default function IntelligenceOverview({
   from,
   to,
   vehicle = '',
+  driver = '',
+  kind = '',
   onOpenTab,
   compact = false,
   breadcrumb = [],
 }) {
-  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle });
-  const detours = useInstanceSummary('detour', { from, to, vehicle });
+  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle, driver });
+  const detours = useInstanceSummary('detour', { from, to, vehicle, driver });
 
-  const issueItems = (issues?.items ?? []).filter(
-    (issue) => !vehicle || sameReg(issue?.registrationNumber, vehicle),
-  );
-  const issuesKnown = Boolean(issues && !issues.held);
+  const issueItems = selectIssueRows(issues?.items ?? [], { vehicle, kind });
+  const issuesKnown = Boolean(issues && !issues.held && !driver);
   const act = issueItems.filter((issue) => issue?.severity === 'act');
   const watch = issueItems.filter((issue) => issue?.severity === 'watch');
   const silent = groupIssuesByKind(issueItems.filter((issue) => issue?.kind === 'NO_DATA'))[0];
@@ -81,7 +87,11 @@ export default function IntelligenceOverview({
   const fleetTrucks = summary?.fleet?.trucks;
   const disconnected = summary?.fleet?.disconnected ?? 0;
 
-  const pending = issuesLoading ? 'Loading…' : 'Issues are not available yet';
+  const pending = issuesLoading
+    ? 'Loading…'
+    : driver
+      ? 'Issue counts are not broken down by driver'
+      : 'Issues are not available yet';
 
   // Trucks reporting: the fleet minus the trucks that went silent.
   let reportingValue = null;
@@ -114,15 +124,15 @@ export default function IntelligenceOverview({
     {
       key: 'needs',
       label: 'Needs you',
-      value: issuesKnown ? formatNumber(act.length) : null,
+      value: issuesKnown ? formatNumber(issueSubjects(act).size) : null,
       tone: issuesKnown ? (act.length ? 'act' : 'good') : 'info',
       context: issuesKnown
-        ? act.length
+        ? issueSubjects(act).size
           ? reasonLine(act)
           : 'Nothing needs you right now'
         : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `Needs you: ${act.length} open issues. Open the issues`,
+      openLabel: `Needs you: ${issueSubjects(act).size} affected subjects. Open the issues`,
     },
     {
       key: 'reporting',
@@ -140,11 +150,11 @@ export default function IntelligenceOverview({
     {
       key: 'watch',
       label: 'To watch',
-      value: issuesKnown ? formatNumber(watch.length) : null,
+      value: issuesKnown ? formatNumber(issueSubjects(watch).size) : null,
       tone: issuesKnown && watch.length ? 'watch' : 'info',
       context: issuesKnown ? (watch.length ? groupLine(watch) : 'Nothing to watch') : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `To watch: ${watch.length} open issues. Open the issues`,
+      openLabel: `To watch: ${issueSubjects(watch).size} affected subjects. Open the issues`,
     },
     {
       key: 'overspeed',
@@ -204,6 +214,11 @@ export default function IntelligenceOverview({
                 {part}
               </span>
             ))}
+          </p>
+        ) : null}
+        {driver ? (
+          <p className="intel-task-breadcrumb" role="status">
+            Issue counts are not broken down by driver.
           </p>
         ) : null}
         <ul className="intel-kpi-compact">

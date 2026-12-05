@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import { getUserRole } from '../../utils/session';
 import DataTable from '../../components/ui/DataTable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
@@ -71,7 +72,7 @@ const PAGE_SIZE = 50;
 /** How many of the latest trips the KPI strip and the banner measure. */
 const SAMPLE_SIZE = 100;
 /** The sorts the server knows. A sort key the server does not know is ignored. */
-const SORT_KEYS = ['vehicle', 'date', 'distance', 'duration'];
+const SORT_KEYS = ['vehicle', 'date', 'distance', 'totalDistance', 'duration'];
 
 export default function AutoTripsPage() {
   const navigate = useNavigate();
@@ -180,10 +181,15 @@ export default function AutoTripsPage() {
   );
   const resolvedVehicleId = useMemo(() => {
     if (vehicleIdParam) return vehicleIdParam;
-    const reg = String(vehicleReg || '').trim().toUpperCase();
+    const reg = String(vehicleReg || '')
+      .trim()
+      .toUpperCase();
     if (!reg || !vehicleRows) return null;
     const row = vehicleRows.find(
-      (r) => String(r?.registrationNumber || '').trim().toUpperCase() === reg,
+      (r) =>
+        String(r?.registrationNumber || '')
+          .trim()
+          .toUpperCase() === reg,
     );
     return row?._id || null;
   }, [vehicleIdParam, vehicleRows, vehicleReg]);
@@ -302,6 +308,13 @@ export default function AutoTripsPage() {
     { scopeKey: `questions:${periodKey}` },
   );
 
+  const retryTripList = () => {
+    refetch();
+    [deliveredSample, waitingSample, today, questions].forEach((read) => {
+      if (read.error && !read.loading) read.refetch();
+    });
+  };
+
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   // The counts to show: the list's own, or the ones the other reads carry
@@ -361,8 +374,13 @@ export default function AutoTripsPage() {
   const showSap = canEditSap(getUserRole()) && isEnabled('sapV2');
   // Destinations we know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
+  // Load columns (Trip Operations): tonnes, freight and papers with tripLoads;
+  // margin also needs the costs side.
+  const showLoads = tripOpsOn('tripLoads');
   const { columns, hidden } = tripColumns({
     showSap,
+    showLoads,
+    showMargin: showLoads && tripOpsOn('tripCosts'),
     refetch,
     searchParams,
     knownEtas,
@@ -662,7 +680,7 @@ export default function AutoTripsPage() {
             rowKey={(r) => r._id}
             loading={loading}
             error={error}
-            onRetry={refetch}
+            onRetry={retryTripList}
             showing={items.length}
             total={total}
             pagination={pagination}

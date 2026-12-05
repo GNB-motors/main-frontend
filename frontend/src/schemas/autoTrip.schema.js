@@ -46,9 +46,32 @@ export const autoTripSchema = z
       .object({ approachMin: num, plantMin: num, transitMin: num, dropMin: num })
       .passthrough()
       .nullish(),
+    measurement: z
+      .object({
+        version: num,
+        basis: str,
+        from: str,
+        to: str,
+        totalKm: num,
+        loadedKm: num,
+        emptyKm: num,
+        burnedL: num,
+        kmPerL: num,
+        efficiencyBasis: str,
+        partial: z.boolean(),
+        fuelPartial: z.boolean(),
+        soFar: z.boolean(),
+      })
+      .passthrough()
+      .nullish(),
     fuelLadenL: num,
     stopsSummary: z
       .object({ fuel: num, rest: num, overnight: num, unexplained: num })
+      .passthrough()
+      .nullish(),
+    // The /fuel-checks drops stamped onto this trip; null for other roles or an older server.
+    fuelIncidentSummary: z
+      .object({ count: num, litres: num, waivedCount: num, waivedLitres: num })
       .passthrough()
       .nullish(),
     erpTripId: str,
@@ -250,6 +273,41 @@ export const autoTripTollsSchema = z
  * that left the tank without being burnt. `burntL` is null when no leg was
  * measured; `loss` is null when the trip has no window to look at.
  */
+/** One /fuel-checks drop the server stamped onto the trip. */
+const fuelIncident = z
+  .object({
+    key: str,
+    kind: str, // THEFT_ALERT | PARKED_DROP | UNEXPLAINED
+    sources: z.array(z.string()).nullish(),
+    startAt: str,
+    endAt: str,
+    litres: num,
+    before: num,
+    after: num,
+    lat: num,
+    lng: num,
+    place: str,
+    leg: str, // APPROACH | LADEN | RETURN
+    // Set only on a drop a person answered: FALSE (false alarm) | CONFIRMED.
+    review: str,
+    reviewAt: str,
+    reviewBy: str,
+    litresAtReview: num,
+    evidenceChanged: z.boolean().nullish(),
+  })
+  .passthrough();
+
+/** PUT /auto-trips/:id/fuel-incidents/:key/review — the answered drop and the trip's new totals. */
+export const autoTripFuelIncidentReviewSchema = z
+  .object({
+    incident: fuelIncident.nullish(),
+    summary: z
+      .object({ count: num, litres: num, waivedCount: num, waivedLitres: num })
+      .passthrough()
+      .nullish(),
+  })
+  .passthrough();
+
 export const autoTripFuelSummarySchema = z
   .object({
     tripId: str,
@@ -277,5 +335,6 @@ export const autoTripFuelSummarySchema = z
       })
       .passthrough()
       .nullish(),
+    fuelIncidents: z.array(fuelIncident).nullish(),
   })
   .passthrough();

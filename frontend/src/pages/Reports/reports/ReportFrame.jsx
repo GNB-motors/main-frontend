@@ -36,6 +36,7 @@ export default function ReportFrame({
   kpis = null,
   footer = null,
   layout = 'stacked',
+  className = '',
   children,
 }) {
   const heading = (
@@ -46,7 +47,7 @@ export default function ReportFrame({
   );
 
   return (
-    <div className="rpt">
+    <div className={`rpt ${className}`.trim()}>
       {layout === 'inline' ? (
         <header className="rpt-head rpt-head--inline">
           {heading}

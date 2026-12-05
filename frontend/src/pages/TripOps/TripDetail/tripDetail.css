@@ -1,0 +1,449 @@
+/*
+ * Trip details (prefix `tdx-`): the entity header card, KPI strip and the
+ * load/paper/party cards, built like the Vehicle Detail header card
+ * (src/pages/Vehicle360/vehicleHeaderCard.css) on the gnb-ui-design tokens.
+ */
+
+.tdx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ── Entity header card ───────────────────────────────────────────────────── */
+.tdx-head {
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+  background: var(--ui-card);
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+  overflow: hidden;
+}
+.tdx-head-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 24px 18px;
+}
+.tdx-head-top > div:first-child {
+  min-width: 0;
+}
+.tdx-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tdx-identity h1 {
+  margin: 0;
+  font: 500 30px/1.1 var(--ui-font-figure);
+  letter-spacing: -0.4px;
+}
+.tdx-descriptor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--ui-ink-3);
+}
+.tdx-descriptor > span + span::before {
+  content: '·';
+  margin-right: 10px;
+  color: var(--ui-ink-6);
+}
+.tdx-descriptor .tdx-route-arrow {
+  color: var(--ui-ink-6);
+}
+.tdx-descriptor a {
+  color: var(--ui-link);
+  font-size: 13px;
+}
+.tdx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tdx-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 24px;
+  background: linear-gradient(90deg, rgba(106, 67, 216, 0.06), rgba(47, 88, 238, 0) 70%);
+  border-top: 1px solid var(--ui-line);
+}
+.tdx-notice > span {
+  color: var(--ui-insight);
+}
+.tdx-notice p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tdx-notice p + p {
+  margin-top: 2px;
+}
+
+/* KPI strip (header card only, skill §6.5) */
+.tdx-kpis {
+  display: grid;
+  grid-template-columns: repeat(var(--tdx-tiles, 6), minmax(150px, 1fr));
+  overflow-x: auto;
+  border-top: 1px solid var(--ui-line);
+}
+.tdx-kpis > button {
+  display: grid;
+  grid-template-rows: 16px 28px 4px 16px;
+  gap: 8px;
+  align-content: start;
+  padding: 16px 20px;
+  border: 0;
+  border-right: 1px solid var(--ui-line);
+  background: var(--ui-card);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.tdx-kpis > button:last-child {
+  border-right: 0;
+}
+.tdx-kpis > button:hover {
+  background: var(--ui-sunk);
+}
+.tdx-kpis > button:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: -2px;
+}
+.tdx-kpis span {
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.tdx-kpis strong {
+  font: 500 22px/28px var(--ui-font-figure);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ui-ink);
+}
+.tdx-kpis strong.is-unknown {
+  color: var(--ui-ink-5);
+}
+.tdx-kpis strong.is-bad {
+  color: var(--ui-bad-ink);
+}
+.tdx-kpis strong.is-estimated {
+  text-decoration: underline dashed var(--ui-brand);
+  text-underline-offset: 5px;
+}
+.tdx-kpis i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ui-divider);
+}
+.tdx-kpis i > b {
+  display: block;
+  height: 100%;
+  background: var(--ui-brand);
+}
+.tdx-kpis small {
+  font-size: 11px;
+  color: var(--ui-ink-5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Load cards ────────────────────────────────────────────────────────────── */
+.tdx-load-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tdx-load-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px 20px;
+}
+.tdx-load-figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tdx-load-figures span {
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.tdx-load-figures strong {
+  font: 500 18px var(--ui-font-figure);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tdx-load-figures strong.is-unknown {
+  color: var(--ui-ink-5);
+}
+.tdx-load-figures strong.is-estimated {
+  text-decoration: underline dashed var(--ui-brand);
+  text-underline-offset: 5px;
+}
+.tdx-load-figures small {
+  font-size: 11px;
+  color: var(--ui-ink-5);
+}
+.tdx-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 0 32px;
+}
+.tdx-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tdx-candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+
+/* Load picker above the paper / party cards when a trip has several loads */
+.tdx-load-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}
+
+/* ── Checklist (document pack) ─────────────────────────────────────────────── */
+.tdx-checklist {
+  display: flex;
+  flex-direction: column;
+}
+.tdx-checklist > div {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.tdx-check {
+  width: 14px;
+  height: 14px;
+  border: 1.5px dashed var(--ui-ink-6);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  color: #fff;
+}
+.tdx-check--on {
+  border: 1.5px solid var(--ui-ok);
+  background: var(--ui-ok);
+}
+.tdx-check-group {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-ink-3);
+}
+
+/* ── Gate timeline ─────────────────────────────────────────────────────────── */
+.tdx-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tdx-timeline li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.tdx-timeline li > i {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--ui-brand);
+}
+.tdx-timeline li.is-rejected > i {
+  background: var(--ui-bad);
+}
+.tdx-timeline small {
+  display: block;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+}
+
+/* ── P&L ───────────────────────────────────────────────────────────────────── */
+.tdx-pnl {
+  display: flex;
+  flex-direction: column;
+}
+.tdx-pnl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.tdx-pnl > div > span:first-child {
+  color: var(--ui-ink-3);
+}
+.tdx-pnl > div.is-total {
+  border-top: 1px solid var(--ui-line-strong);
+  font-weight: 600;
+}
+.tdx-pnl > div.is-total > span:first-child {
+  color: var(--ui-ink);
+}
+.tdx-amount {
+  font: 12.5px var(--ui-font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.tdx-amount.is-unknown {
+  color: var(--ui-ink-5);
+}
+.tdx-amount.is-estimated {
+  text-decoration: underline dashed var(--ui-brand);
+  text-underline-offset: 4px;
+}
+.tdx-amount.is-bad {
+  color: var(--ui-bad-ink);
+}
+.tdx-why {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+  font-size: 11px;
+  color: var(--ui-ink-5);
+}
+
+/* ── Dialog body ───────────────────────────────────────────────────────────── */
+.tdx-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  max-height: 80vh;
+  overflow-y: auto;
+  font-family: var(--ui-font);
+}
+.tdx-dialog h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tdx-dialog-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}
+.tdx-error-text {
+  font-size: 11.5px;
+  color: var(--ui-bad-ink);
+}
+.tdx-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tdx-inline > * {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.tdx-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ui-ink-2);
+}
+
+@media (max-width: 600px) {
+  .tdx-head-top,
+  .tdx-notice {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/*
+ * The trip facts in the Overview tab are stat cards, not a second strip: the
+ * KPI strip lives only in the header card (skill §6.4, §6.5). Six cards → three
+ * columns, so no row is half empty.
+ */
+.atx-facts.tdx-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.tdx-facts > .atx-fact {
+  gap: 12px;
+  padding: 18px 20px;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+  font-family: var(--ui-font);
+}
+.tdx-facts > .atx-fact dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.tdx-facts > .atx-fact dd {
+  font: 500 20px/1.2 var(--ui-font-figure);
+  color: var(--ui-ink);
+}
+.tdx-facts > .atx-fact dd.is-quiet {
+  color: var(--ui-ink-5);
+}
+.tdx-facts > .atx-fact small {
+  margin-top: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+@media (max-width: 1100px) {
+  .atx-facts.tdx-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .atx-facts.tdx-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

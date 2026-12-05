@@ -4,18 +4,20 @@ import IntelligenceDataState from './IntelligenceDataState';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import './intelFuelReference.css';
 import '../Vehicle360/panels/overview/referenceOverview.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useApi } from '../../hooks/useApi';
+import DrainCellEvents from './DrainCellEvents';
+import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
+import { getInbox } from '../../services/AlertInboxService.js';
 import { fromHotspot, drainCellsOf, fuelTotals } from '../PlaceHub/model/fuelRisk.js';
+import { isFuelIssue } from '../AlertInbox/inboxModel.js';
 import InstancesTab from './InstancesTab';
 import HotspotIncidents from './HotspotIncidents';
 import RiskMapCanvas from './RiskMapCanvas';
 import '../PlaceHub/PlaceHub.css';
 import './IntelligencePage.css';
-
-const isCanceled = (error) => error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED';
 
 export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
   const [searchParams] = useSearchParams();
@@ -28,63 +30,32 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
     initialHotspot ? `hotspot:${initialHotspot}` : null,
   );
 
-  const [hotspots, setHotspots] = useState([]);
-  const [drainMap, setDrainMap] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [errors, setErrors] = useState({});
   const [source, setSource] = useUrlFilter('fuelSource', 'all', ['all', 'network', 'own']);
-
-  const controllerRef = useRef(null);
-
-  const loadData = useCallback(async () => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    const signal = controller.signal;
-
-    setLoading(true);
-    setErrors({});
-
-    try {
-      const [hotspotRes, drainRes] = await Promise.all([
-        listHotspots({ signal }).catch((err) => {
-          if (isCanceled(err)) throw err;
-          setErrors((e) => ({ ...e, 'fuel hotspots': 'Could not load fuel hotspots' }));
-          return [];
-        }),
-        getDrainMap({ from, to, signal }).catch((err) => {
-          if (isCanceled(err)) throw err;
-          setErrors((e) => ({ ...e, 'drain map': 'Could not load drain map' }));
-          return null;
-        }),
-      ]);
-
-      if (signal.aborted) return;
-      setHotspots((hotspotRes || []).map(fromHotspot));
-      setDrainMap(drainRes);
-      setLoading(false);
-    } catch (err) {
-      if (!isCanceled(err)) {
-        setLoading(false);
-      }
-    }
-  }, [from, to]);
-
-  useEffect(() => {
-    loadData();
-    return () => {
-      controllerRef.current?.abort();
-    };
-  }, [loadData]);
-
-  const drainCells = useMemo(() => drainCellsOf(drainMap), [drainMap]);
-
-  // Vehicle filter support
-  const filteredCells = useMemo(() => {
-    if (!vehicle) return drainCells;
-    const v = vehicle.trim().toLowerCase();
-    return drainCells.filter((c) => c.vehicles?.some((veh) => veh.toLowerCase().includes(v)));
-  }, [drainCells, vehicle]);
+  const hotspotRead = useApi((signal) => listHotspots({ signal }), []);
+  const mapScope = JSON.stringify([from, to, vehicle, driver]);
+  const mapRead = useApi(
+    (signal) => getDrainMap({ from, to, vehicle, driver, signal }),
+    [mapScope],
+    { scopeKey: mapScope },
+  );
+  // The open inbox is a work queue, not a date-window event feed. Read it
+  // separately so the page can explain why its count differs from mapped drops.
+  const inboxRead = useApi((signal) => getInbox({ status: 'ALL', signal }), [], {
+    scopeKey: 'fuel-inbox-reconciliation',
+  });
+  const hotspots = (hotspotRead.data || []).map(fromHotspot);
+  const drainMap = mapRead.data;
+  const loading = hotspotRead.loading || mapRead.loading;
+  const errors = { 'fuel hotspots': hotspotRead.error, 'drain map': mapRead.error };
+  const loadData = () => {
+    hotspotRead.refetch();
+    mapRead.refetch();
+  };
+  const filteredCells = drainCellsOf(drainMap);
+  const openFuelReports = (inboxRead.data?.items || []).filter(
+    (item) => item.status === 'OPEN' && isFuelIssue(item),
+  ).length;
+  const logCell = filteredCells.find((c) => c.id === searchParams.get('fuelCell'));
 
   const totals = useMemo(() => fuelTotals(hotspots, filteredCells), [hotspots, filteredCells]);
 
@@ -108,7 +79,8 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
       source === 'all' ||
       (source === 'network' ? hotspot.provenance === 'network' : hotspot.provenance !== 'network'),
   );
-  const moneyKnown = !loading && !errors['drain map'];
+  const sharedCells = Boolean(vehicle && filteredCells.some((cell) => cell.vehicles.length > 1));
+  const moneyKnown = !loading && !errors['drain map'] && !sharedCells;
   const hotspotKnown = !loading && !errors['fuel hotspots'];
   const validDate = (value) => value && Number.isFinite(new Date(value).getTime());
   const selectedTitle =
@@ -130,12 +102,14 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
                 >
                   {formatNumber(totals.drainEvents)} parked fuel-drop events
                 </button>{' '}
-                were returned for this period
+                with mapped locations were returned for this period
                 {totals.drainRupees > 0
                   ? `, with an estimated value of ${formatInr(totals.drainRupees)}`
                   : ''}
                 .{' '}
               </>
+            ) : sharedCells ? (
+              'Some mapped locations include several trucks. A per-truck total is unavailable. '
             ) : (
               'Parked fuel-drop totals are unavailable. '
             )}
@@ -143,17 +117,31 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
               ? `${totals.active} active hotspots are marked or learned from your fleet; ${totals.network} are network hotspots.`
               : 'Hotspot records are unavailable.'}
           </p>
-          <small>
-            Hotspot records describe current marked or learned locations. Drain totals describe the
-            selected period. These findings require evidence review before attributing fuel loss.
-          </small>
+          <div className="intel-fuel-scope-note" role="region" aria-label="Fuel source comparison">
+            Mapped drops count events in the selected period that have a recorded position. Alert
+            Inbox counts open fuel reports across its current queue, including reports without a
+            mapped position and reports outside this date range. The inbox count is also not
+            filtered by the selected truck or driver. These counts have different scopes and should
+            not be read as matching totals.{' '}
+            {inboxRead.loading
+              ? ' Loading open fuel-report count…'
+              : inboxRead.error
+                ? ' Open fuel-report count is unavailable.'
+                : ` Alert Inbox currently has ${formatNumber(openFuelReports)} open fuel reports.`}{' '}
+            <Link to="/alert-inbox?inboxTopic=fuel">Open fuel reports</Link>
+            {inboxRead.error ? (
+              <button type="button" onClick={inboxRead.refetch}>
+                Retry inbox count
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="intel-fuel-brief-kpis">
           {[
             [
               'Parked drops',
               moneyKnown ? formatNumber(totals.drainEvents) : '—',
-              'Returned period events',
+              'Only events with a mapped location',
               'drain',
             ],
             [
@@ -203,7 +191,12 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
           Unexplained fuel drops log
         </button>
       </div>
-      {subView === 'instances' ? (
+      {subView === 'instances' && logCell ? (
+        <DrainCellEvents
+          cell={logCell}
+          onClear={() => setSubView('instances', { fuelCell: null })}
+        />
+      ) : subView === 'instances' ? (
         <div className="intel-fuel-log">
           <InstancesTab
             kind="fuel_unexplained"
@@ -379,7 +372,10 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
                     </div>
                   ))}
                 </div>
-                <button className="intel-fuel-review-log" onClick={() => setSubView('instances')}>
+                <button
+                  className="intel-fuel-review-log"
+                  onClick={() => setSubView('instances', { fuelCell: selectedItem.id })}
+                >
                   Review fuel-drop records →
                 </button>
               </section>

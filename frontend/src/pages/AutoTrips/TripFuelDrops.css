@@ -1,0 +1,175 @@
+/* Fuel drops from /fuel-checks on the trips table and the trip page. */
+
+.atx-fuel-drops-cell {
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+}
+
+.atx-fuel-filter[aria-pressed='true'] {
+  background: var(--ui-brand-wash);
+  border-color: var(--ui-brand-tint-2);
+  color: var(--ui-brand-deep);
+  font-weight: 600;
+}
+
+.atx-fuel-drop-list {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.atx-fuel-drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.atx-fuel-drop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.atx-fuel-drop-head strong {
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.atx-fuel-drop-when {
+  font-size: 12px;
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop-change {
+  grid-column: 1;
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.atx-fuel-drop-meta {
+  grid-column: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop-play {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+.atx-fuel-drop-link {
+  margin-top: 4px;
+  color: var(--ui-link);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.atx-fuel-drop-link:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.atx-fuel-drop-link:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}
+
+.atx-tl-mark--fuel {
+  color: var(--ui-bad);
+}
+.atx-tl-pill--fuel {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+
+/* Answers about a drop: a false alarm stays listed, struck through, out of the totals. */
+.atx-fuel-drop.is-waived .atx-fuel-drop-change {
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop.is-waived .atx-fuel-drop-head strong {
+  color: var(--ui-ink-3);
+}
+.atx-fuel-drop.is-focus {
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ui-brand-wash);
+  box-shadow: inset 3px 0 0 var(--ui-link);
+}
+.atx-fuel-drop-status,
+.atx-fuel-drop-review {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.atx-fuel-drop-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.atx-fuel-drop-chip--waived {
+  background: var(--ui-ok-tint);
+  color: var(--ui-ok);
+}
+.atx-fuel-drop-chip--real {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+.atx-fuel-drop-chip--changed {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+  cursor: help;
+}
+.atx-fuel-drop-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.atx-fuel-drop-answer:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.atx-fuel-drop-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ui-warn-ink);
+}
+.atx-tl-step--fuel.is-waived .atx-tl-pill--fuel {
+  background: var(--rd-card-2, transparent);
+  color: var(--ui-ink-3);
+  text-decoration: line-through;
+}
+
+/* Review actions keep the new panel's tokens even inside the older trip shell. */
+.atx-page--detail .atx-btn.atx-fuel-drop-answer {
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-link);
+  font: 500 12.5px var(--ui-font);
+  box-shadow: none;
+  transform: none;
+}
+.atx-page--detail .atx-btn.atx-fuel-drop-answer:hover:not(:disabled) {
+  background: var(--ui-brand-wash);
+  color: var(--ui-link-hover);
+  border-color: var(--ui-link);
+  box-shadow: none;
+  transform: none;
+}
+.atx-fuel-drop-answer:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}

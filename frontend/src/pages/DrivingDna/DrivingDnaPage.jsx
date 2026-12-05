@@ -1,130 +1,111 @@
-import { useEffect } from 'react';
-import { Activity, RotateCw } from 'lucide-react';
-import PageShell from '../../components/ui/PageShell';
+import { useSearchParams } from 'react-router-dom';
+import PageShell from '../../components/ui/DesignPage';
 import PanelErrorBoundary from '../../components/cluster/PanelErrorBoundary';
-import { Button } from '../../components/ui/button';
 import { useApi } from '../../hooks/useApi';
+import { useActiveBranch } from '../../contexts/BranchContext';
+import OpsTabs from '../TripOps/shared/OpsTabs';
+import FairDnaList from './FairDnaList';
+import FairDnaPanel from './FairDnaPanel';
+import VehicleScores from './VehicleScores';
 import { DrivingDnaService } from './DrivingDnaService';
-import { drivingDnaResponseSchema } from '../../schemas/drivingDna.schema';
-import Num from '../../components/ui/Num';
-import { GradePill } from './GradePill';
-import logger from '../../utils/logger';
-
-const CARD_BORDER = '1px solid color-mix(in srgb, var(--cluster-text) 16%, transparent)';
-
-/** A DNA sub-score: a number, or an honest dash with the reason beside it. */
-function scoreCell(score) {
-  return <Num value={score} reason="Not scored" />;
-}
+import '../../components/learning/reviewSurfaces.css';
 
 export default function DrivingDnaPage() {
-  const { data, loading, error, errorInfo, refetch } = useApi(
-    (signal) =>
-      DrivingDnaService.getProfiles({}, signal).then((d) => drivingDnaResponseSchema.parse(d)),
-    [],
-  );
-
-  const profiles = data?.profiles ?? [];
-  const avgScore = data?.summary?.avgScore;
-
-  // The raw failure (validation or transport detail) goes to the logger; the
-  // owner only ever reads plain words.
-  useEffect(() => {
-    if (!error) return;
-    logger.error('ui', 'Driving DNA: the profiles failed', {
-      status: errorInfo.status,
-      kind: errorInfo.kind,
-      message: error?.message ?? String(error),
+  const [params, setParams] = useSearchParams();
+  const { activeBranch } = useActiveBranch();
+  const view = params.get('view') === 'vehicle-scores' ? 'vehicle-scores' : 'fair';
+  const kind = params.get('kind') === 'vehicle' ? 'vehicle' : 'driver';
+  const subject = params.get('subject') || '';
+  const days = ['7', '30', '90'].includes(params.get('days')) ? params.get('days') : '30';
+  const change = (patch) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old);
+      Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+      return next;
     });
-  }, [error, errorInfo]);
-
+  // The roster only names the open subject; the list carries its own names.
+  const options = useApi(
+    (signal) => DrivingDnaService.getSubjects(kind, signal),
+    [kind, activeBranch?._id],
+    {
+      enabled: view === 'fair' && Boolean(subject),
+      scopeKey: `${kind}:${activeBranch?._id || 'all'}`,
+    },
+  );
+  const selected = options.data?.find((row) => row.id === subject);
+  const plural = kind === 'driver' ? 'drivers' : 'trucks';
   return (
-    <div className="cluster-page">
+    <div className="cluster-page ir-surface">
       <PageShell
         title="Driving DNA"
-        subtitle="A coarse per-vehicle behaviour score from excess idling, harsh speeding and over-revving."
+        subtitle="Compare like-for-like driving on the same roads, with the evidence behind each result."
       >
-        <PanelErrorBoundary name="driving-dna">
-          {loading && !data ? (
-            <div className="text-dim p-6 text-sm">Loading driving-DNA profiles…</div>
-          ) : error ? (
-            <div className="p-6 text-sm" role="alert" style={{ color: 'var(--critical)' }}>
-              <p className="m-0 font-semibold">{errorInfo.title}</p>
-              <p className="m-0 mt-1">{errorInfo.message}</p>
-              {errorInfo.retryable ? (
-                <Button className="mt-3" variant="outline" size="sm" onClick={() => refetch?.()}>
-                  <RotateCw size={14} aria-hidden="true" />
-                  Retry
-                </Button>
-              ) : null}
-            </div>
+        <div className="ir-stack">
+          <OpsTabs
+            label="Driving DNA views"
+            tabs={[
+              { id: 'fair', label: 'Fair comparison' },
+              { id: 'vehicle-scores', label: 'Vehicle scores' },
+            ]}
+            active={view}
+            onChange={(v) => change({ view: v })}
+          />
+          {view === 'vehicle-scores' ? (
+            <VehicleScores embedded />
           ) : (
-            <div className="flex flex-col gap-4">
-              <div
-                className="ov-panel p-3 text-xs leading-relaxed"
-                style={{
-                  border: '1px dashed color-mix(in srgb, var(--cluster-text) 20%, transparent)',
-                  color: 'var(--cluster-text-dim)',
-                }}
-              >
-                Coarse score: gear, coasting and engine-load are not in the vehicle feed, so this
-                blends idling and speeding (strong) with over-revving (thin). Per vehicle, not per
-                driver.
+            <>
+              <div className="ir-toolbar">
+                <label>
+                  Compare
+                  <select
+                    value={kind}
+                    onChange={(e) => change({ kind: e.target.value, subject: null })}
+                  >
+                    <option value="driver">Drivers</option>
+                    <option value="vehicle">Trucks</option>
+                  </select>
+                </label>
+                <label>
+                  Period
+                  <select value={days} onChange={(e) => change({ days: e.target.value })}>
+                    {['7', '30', '90'].map((d) => (
+                      <option key={d} value={d}>
+                        Last {d} days
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-
-              <div className="ov-kpi" style={{ border: CARD_BORDER }}>
-                <span className="ov-kpi-label">
-                  <Activity size={13} />
-                  Fleet average score
-                </span>
-                <span className="ov-kpi-value">
-                  <Num value={avgScore} reason="No profiles yet" />
-                </span>
-                <span className="ov-kpi-sub">0–100, higher is better</span>
-              </div>
-
-              {profiles.length === 0 ? (
-                <div className="text-dim p-4 text-sm">
-                  No profiles yet — the sweep needs enough moving telemetry per vehicle.
-                </div>
+              {subject ? (
+                <>
+                  <button
+                    type="button"
+                    className="ir-link ir-back"
+                    onClick={() => change({ subject: null })}
+                  >
+                    ← All {plural}
+                  </button>
+                  <PanelErrorBoundary key={`${kind}:${subject}`} name="fair-driving-dna">
+                    <FairDnaPanel
+                      kind={kind}
+                      subjectId={subject}
+                      label={selected?.name}
+                      days={Number(days)}
+                    />
+                  </PanelErrorBoundary>
+                </>
               ) : (
-                <div className="ov-panel overflow-x-auto p-0" style={{ border: CARD_BORDER }}>
-                  <table className="w-full text-sm" style={{ color: 'var(--cluster-text)' }}>
-                    <thead>
-                      <tr className="text-dim text-left text-xs uppercase tracking-wide">
-                        <th className="p-3">Vehicle</th>
-                        <th className="p-3">Score</th>
-                        <th className="num p-3 text-right">Idle</th>
-                        <th className="num p-3 text-right">Speeding</th>
-                        <th className="num p-3 text-right">Over-rev</th>
-                        <th className="num p-3 text-right">Excess idle ₹</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {profiles.map((p) => (
-                        <tr
-                          key={p._id || p.registrationNumber}
-                          style={{ borderTop: '1px solid var(--hairline)' }}
-                        >
-                          <td className="p-3 font-semibold">{p.registrationNumber || 'Unknown'}</td>
-                          <td className="p-3">
-                            <GradePill grade={p.grade} score={p.drivingScore} />
-                          </td>
-                          <td className="num p-3 text-right">{scoreCell(p.idleScore)}</td>
-                          <td className="num p-3 text-right">{scoreCell(p.speedingScore)}</td>
-                          <td className="num p-3 text-right">{scoreCell(p.overRevScore)}</td>
-                          <td className="num p-3 text-right">
-                            <Num value={p.idleRupees} format="inr" reason="Not measured" />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <PanelErrorBoundary key={`list:${kind}`} name="fair-driving-dna-list">
+                  <FairDnaList
+                    kind={kind}
+                    days={Number(days)}
+                    onOpen={(id) => change({ subject: id })}
+                  />
+                </PanelErrorBoundary>
               )}
-            </div>
+            </>
           )}
-        </PanelErrorBoundary>
+        </div>
       </PageShell>
     </div>
   );

@@ -149,3 +149,53 @@ export const InstancesPayloadSchema = z
   .passthrough();
 
 export const InstancesResponseSchema = heldOr(InstancesPayloadSchema);
+
+/** Time weighted cruise-band share by truck. */
+export const CruiseShareResponseSchema = heldOr(
+  z
+    .object({
+      items: z
+        .array(
+          z
+            .object({
+              registrationNumber: z.string(),
+              drivingMinutes: z.number().nonnegative(),
+              cruisePct: z.number().min(0).max(100),
+            })
+            .passthrough(),
+        )
+        .default([]),
+    })
+    .passthrough(),
+);
+
+/** GET /api/intelligence/home: every built feature and the data it has for this org. */
+const HomeFeatureSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    routes: z.array(z.string()).default([]),
+    reasonHidden: z.string().nullable().optional(),
+    coverage: z
+      .object({
+        have: z.number().nullable().optional(),
+        total: z.number().nullable().optional(),
+        text: z.string().optional(),
+      })
+      .passthrough()
+      .default({}),
+    asOf: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export const HomeResponseSchema = z
+  .object({
+    groups: z
+      .array(
+        z
+          .object({ ownerQuestion: z.string().optional(), features: z.array(HomeFeatureSchema).default([]) })
+          .passthrough(),
+      )
+      .default([]),
+  })
+  .passthrough();

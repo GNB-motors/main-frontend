@@ -3,12 +3,16 @@ import { isNum, toNum } from './placeGeometry.js';
 
 export function fromHotspot(h) {
   const provenance = provenanceOf(h);
+  const reportedName = h.placeName || h.name || '';
+  const coordinateOnly = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(
+    String(reportedName).trim(),
+  );
   return {
     id: `hotspot:${h._id}`,
     sourceId: String(h._id),
     // A learned hotspot's place name ("Kharagpur Bypass, Baligerya") rather
     // than the coordinates its stored name was built from.
-    name: h.placeName || h.name || 'Fuel risk hotspot',
+    name: coordinateOnly ? 'Fuel risk hotspot' : reportedName || 'Fuel risk hotspot',
     lat: toNum(h.centerLat),
     lng: toNum(h.centerLng),
     radiusM: Number(h.radiusM) || 500,
@@ -33,11 +37,12 @@ export function drainCellsOf(map) {
     .filter((b) => isNum(toNum(b.centerLat)) && isNum(toNum(b.centerLng)))
     .map((b) => ({
       id: `drain:${b.cell}`,
+      records: b.events || [],
       lat: Number(b.centerLat),
       lng: Number(b.centerLng),
       events: Number(b.count) || 0,
       litres: Number(b.totalLitres) || 0,
-      rupees: Number(b.estimatedInr) || 0,
+      rupees: b.estimatedInr == null ? null : Number(b.estimatedInr),
       vehicles: b.vehicles || [],
     }));
 }
@@ -46,7 +51,9 @@ export function fuelTotals(hotspots = [], cells = []) {
   return {
     active: hotspots.filter((h) => h.active && h.provenance !== 'network').length,
     network: hotspots.filter((h) => h.active && h.provenance === 'network').length,
-    drainRupees: cells.reduce((s, c) => s + c.rupees, 0),
+    drainRupees: cells.some((c) => c.rupees == null)
+      ? null
+      : cells.reduce((s, c) => s + c.rupees, 0),
     drainEvents: cells.reduce((s, c) => s + c.events, 0),
   };
 }
