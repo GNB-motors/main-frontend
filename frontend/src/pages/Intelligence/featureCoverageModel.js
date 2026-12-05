@@ -19,7 +19,6 @@ const DESTINATIONS = [
   ['/api/idling', '/idling'],
   ['/api/overspeed', '/intelligence?tab=overspeed'],
   ['/api/auto-trips', '/auto-trips'],
-  ['/api/trip-loads', '/auto-trips'],
   ['/api/ops/v1/loads', '/auto-trips'],
   ['/api/ops/v1/costs', '/trip-ops/costs'],
   ['/api/ops/v1/downtime', '/trip-ops/downtime'],
@@ -27,8 +26,9 @@ const DESTINATIONS = [
   ['/api/owner-value', '/digest'],
   ['/api/places', '/place-hub'],
   ['/api/place', '/place-hub'],
-  ['/api/route-hub', '/route-hub'],
-  ['/api/alerts', '/alert-inbox'],
+  ['/api/route-deviation', '/route-hub?tab=deviation'],
+  ['/api/place-intelligence/routes', '/route-hub'],
+  ['/api/alert-inbox', '/alert-inbox'],
   ['/api/fleet-alerts', '/fleet-alerts'],
 ];
 export function featureDestination(feature) {
