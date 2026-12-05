@@ -1,7 +1,8 @@
 /**
  * The trip P&L card's lines from GET /trips/:tripKey/pnl. Pure; tested in
- * pnlModel.test.js. Every line keeps its basis (Actual / Estimated / Unknown);
- * margin is Unknown when revenue is, never a negative number made from costs.
+ * pnlModel.test.js. Every line keeps its basis (Actual / Estimated / At least /
+ * Unknown); margin is Unknown when revenue is, never a negative number made from
+ * costs, and says what is missing.
  */
 import { measured, tagText, inr } from '../shared/opsFormat';
 
@@ -19,9 +20,24 @@ export function pnlLines(pnl) {
     ...measured(line.amount),
   }));
   const total = measured(pnl.totalCost);
-  const margin = revenue.unknown
-    ? { ...measured(null), why: 'Missing: revenue' }
-    : measured(pnl.margin);
+  const backendMargin = measured(pnl.margin);
+  const marginMissing = Array.isArray(pnl.margin?.missing)
+    ? pnl.margin.missing.filter(Boolean)
+    : [];
+  // An unknown margin says what the backend says is missing; with no reason from
+  // the backend, an unknown revenue is the reason.
+  const margin = backendMargin.unknown
+    ? {
+        ...backendMargin,
+        why: marginMissing.length
+          ? `Missing: ${marginMissing.join(', ')}`
+          : revenue.unknown
+            ? 'Missing: revenue'
+            : backendMargin.why,
+      }
+    : revenue.unknown
+      ? { ...measured(null), why: 'Missing: revenue' }
+      : backendMargin;
   const perKm = measured(pnl.perKm, perKmText);
   return {
     revenue,
