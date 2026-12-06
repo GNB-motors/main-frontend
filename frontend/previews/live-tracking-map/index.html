@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Tracking map preview</title>
+    <link rel="stylesheet" href="./preview.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Live Tracking map preview</h1>
+        <div class="map-toggle" role="group" aria-label="Map view">
+          <button type="button" data-mode="map" aria-pressed="true" disabled>Map</button>
+          <button type="button" data-mode="satellite" aria-pressed="false" disabled>
+            Satellite
+          </button>
+        </div>
+      </header>
+      <div id="map" role="region" aria-label="Map of eastern India and Bangladesh"></div>
+      <p id="status" role="status">Loading map…</p>
+    </main>
+    <script type="module" src="./preview.js"></script>
+  </body>
+</html>

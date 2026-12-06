@@ -7,6 +7,7 @@ import useTrailGeometry from './useTrailGeometry.js';
 import useTrackReplay from './useTrackReplay.js';
 import useTrailHistory from './useTrailHistory.js';
 import { OSM_MAP_TYPE_ID } from './osmGoogleMapType.js';
+import { animateCamera } from './mapCameraAnimate.js';
 
 /* Map viewport, trail layers and replay share the same map instance. */
 export default function useLiveMap({
@@ -114,6 +115,7 @@ export default function useLiveMap({
   onMapClickRef.current = onMapClick;
   const mapClickListenerRef = useRef(null);
   const mapZoomListenerRef = useRef(null);
+  const zoomButtonTarget = useRef(null);
   const trailHistory = useTrailHistory({
     selectedId,
     mapRef,
@@ -376,12 +378,41 @@ export default function useLiveMap({
     [isTrailVisible, replayState.on, exitReplay, trailHistory],
   );
 
-  // Zoom In / Out
-  const handleZoomIn = useCallback(() => {
-    if (mapRef.current) mapRef.current.setZoom((mapRef.current.getZoom() || 5) + 1);
+  const zoomBy = useCallback((step) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const zoom = map.getZoom() ?? 5;
+    const smooth =
+      map.getRenderingType?.() === 'RASTER' &&
+      map.get?.('isFractionalZoomEnabled') &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!smooth) {
+      map.setZoom(zoom + step);
+      return;
+    }
+    const pending = zoomButtonTarget.current;
+    const baseZoom =
+      pending?.animation && pending.animation === map.__cameraAnim ? pending.zoom : zoom;
+    const mapType = map.mapTypes.get(map.getMapTypeId());
+    const minZoom = map.get('minZoom') ?? mapType?.minZoom ?? 0;
+    const maxZoom = map.get('maxZoom') ?? mapType?.maxZoom ?? 20;
+    const targetZoom = Math.min(maxZoom, Math.max(minZoom, baseZoom + step));
+    if (targetZoom === baseZoom) return;
+    if (targetZoom === zoom) {
+      map.__cameraAnim = null;
+      return;
+    }
+    animateCamera(map, { zoom: targetZoom }, { duration: 160 });
+    zoomButtonTarget.current = { zoom: targetZoom, animation: map.__cameraAnim };
   }, []);
-  const handleZoomOut = useCallback(() => {
-    if (mapRef.current) mapRef.current.setZoom((mapRef.current.getZoom() || 5) - 1);
+  const handleZoomIn = useCallback(() => zoomBy(1), [zoomBy]);
+  const handleZoomOut = useCallback(() => zoomBy(-1), [zoomBy]);
+
+  const cancelZoom = useCallback(() => {
+    const map = mapRef.current;
+    const pending = zoomButtonTarget.current;
+    if (map && pending?.animation && map.__cameraAnim === pending.animation)
+      map.__cameraAnim = null;
   }, []);
 
   const triggerMapResize = useCallback(() => {
@@ -427,6 +458,7 @@ export default function useLiveMap({
     exitReplay,
     handleZoomIn,
     handleZoomOut,
+    cancelZoom,
     triggerMapResize,
     habitualHalts,
     habitualHaltsLoading,

@@ -3,7 +3,7 @@ import FocusedRouteLayer from './FocusedRouteLayer.jsx';
 import TollLayer from './TrackPlacesTollLayer.jsx';
 import PassiveTrailLayer from './PassiveTrailLayer.jsx';
 import TrackTollLayers from './TrackTollLayers';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MarkerF, PolylineF } from '@react-google-maps/api';
 import VectorGoogleMap from './VectorGoogleMap.jsx';
 import { formatDuration } from '../../utils/redesign/format';
@@ -34,6 +34,11 @@ import { bearingDegrees } from './geoMath.js';
 import { OSM_MAP_TYPE_ID } from './osmGoogleMapType.js';
 import OsmAttribution from '../../components/map/OsmAttribution.jsx';
 
+const SharedBasemap =
+  import.meta.env.VITE_TRACKING_SHARED_BASEMAP === 'true'
+    ? lazy(() => import('./basemap/SharedBasemap.jsx'))
+    : null;
+
 const INDIA_CENTER = { lat: 22.5937, lng: 78.9629 };
 
 /** The routes layer has no sites until the owner turns it on. */
@@ -44,6 +49,7 @@ export default function LiveMapCanvas({
   loadError,
   mapZoom,
   onMapLoad,
+  onMapGesture,
   onMapIdle,
   mapRef,
   mapOptions,
@@ -70,6 +76,7 @@ export default function LiveMapCanvas({
   tollPlazas = [],
   places = [],
   extraPlaces = [],
+  basemapLandmarks,
   selectedPlaceId = null,
   onSelectPlace,
   placesDark = false,
@@ -161,6 +168,16 @@ export default function LiveMapCanvas({
     },
     [mapRef],
   );
+  const [readyBasemap, setReadyBasemap] = useState(null);
+  const onBasemapReady = useCallback((instance, typeId) => {
+    setReadyBasemap((previous) => {
+      if (typeId) return { instance, typeId };
+      return previous?.instance === instance ? null : previous;
+    });
+  }, []);
+  const showSharedBasemap = Boolean(SharedBasemap && mapInstance && !followCameraEnabled);
+  const sharedMapType =
+    showSharedBasemap && readyBasemap?.instance === mapInstance ? readyBasemap.typeId : null;
   const selectedVehicle = mapVehicles.find((vehicle) => vehicle.id === selectedId);
   const replayHeading = useMemo(() => {
     const path = replayRunPaths?.at(-1)?.path || [];
@@ -261,8 +278,21 @@ export default function LiveMapCanvas({
         : { ...mapOptions, isFractionalZoomEnabled: followCameraEnabled },
     [track, mapOptions, followCameraEnabled],
   );
+  const renderedMapOptions = useMemo(() => {
+    if (!SharedBasemap || followCameraEnabled) return effectiveMapOptions;
+    return {
+      ...effectiveMapOptions,
+      backgroundColor: 'transparent',
+      ...(sharedMapType ? { mapTypeId: sharedMapType, isFractionalZoomEnabled: true } : {}),
+    };
+  }, [effectiveMapOptions, followCameraEnabled, sharedMapType]);
   return (
-    <div id="map" className="gmap-host">
+    <div
+      id="map"
+      className="gmap-host"
+      onWheelCapture={onMapGesture}
+      onPointerDownCapture={onMapGesture}
+    >
       {!isLoaded ? (
         <div className="gmap-loading">
           <div className="gmap-spinner" />
@@ -287,8 +317,18 @@ export default function LiveMapCanvas({
             if (draft && event?.latLng)
               onDraftMapClick?.({ lat: event.latLng.lat(), lng: event.latLng.lng() });
           }}
-          options={effectiveMapOptions}
+          options={renderedMapOptions}
         >
+          {showSharedBasemap && (
+            <Suspense fallback={null}>
+              <SharedBasemap
+                googleMap={mapInstance}
+                landmarks={basemapLandmarks}
+                onReady={onBasemapReady}
+                satellite={mapOptions.mapTypeId === 'hybrid'}
+              />
+            </Suspense>
+          )}
           {/* Google's live traffic, as a display layer only. The owner acts
               on the congestion in the vehicle panel's ETA, which comes from
               our own road network, not from this layer. */}
@@ -570,6 +610,7 @@ export default function LiveMapCanvas({
       {isLoaded &&
       !loadError &&
       !followCameraEnabled &&
+      !sharedMapType &&
       mapOptions?.mapTypeId === OSM_MAP_TYPE_ID ? (
         <OsmAttribution />
       ) : null}

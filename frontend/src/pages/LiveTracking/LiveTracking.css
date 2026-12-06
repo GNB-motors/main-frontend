@@ -5818,3 +5818,20 @@ html.dark .wx-icon .wx-star,
     max-height: 100%;
   }
 }
+
+.gmap-host > .tracking-shared-basemap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.tracking-shared-basemap[data-tracking-basemap='ready'] {
+  visibility: visible;
+}
+.tracking-shared-basemap .maplibregl-ctrl-bottom-right {
+  bottom: 59px;
+  right: 57px;
+}
+.tracking-shared-basemap .maplibregl-ctrl-attrib {
+  pointer-events: auto;
+}

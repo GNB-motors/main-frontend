@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [88.13987731933594, 25.005661514886498]
+      },
+      "properties": {
+        "name": "Malda"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [87.06596374511719, 23.23566765845554]
+      },
+      "properties": {
+        "name": "Bankura"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [87.33787536621094, 23.53503204459136]
+      },
+      "properties": {
+        "name": "Durgapur"
+      }
+    }
+  ]
+}

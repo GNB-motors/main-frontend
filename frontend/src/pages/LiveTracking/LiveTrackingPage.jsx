@@ -58,7 +58,7 @@ import VehicleHistoryPanel from './VehicleHistoryPanel.jsx';
 import TrackTimeline from './TrackTimeline.jsx';
 import TrackLog from './TrackLog.jsx';
 import { nextEventAt, previousEventAt } from './trackPlayback.js';
-import { toggleSelection } from './trackLegendModel.js';
+import { LAYER_MIN_ZOOM, toggleSelection } from './trackLegendModel.js';
 import TrackClickMenu from './TrackClickMenu.jsx';
 import TrackPlaceDraft from './TrackPlaceDraft.jsx';
 import TrackZoneDraft from './TrackZoneDraft.jsx';
@@ -99,6 +99,16 @@ import {
 import './LiveTracking.css';
 
 /* ---------------- Main LiveTrackingPage Component ---------------- */
+const PUBLIC_LANDMARK_LAYERS = {
+  pumps: true,
+  hospitals: true,
+  dhabas: true,
+  police: true,
+  parking: true,
+};
+const ALL_PUBLIC_PLACES = {};
+const NO_LANDMARKS = [];
+
 const LiveTrackingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -328,6 +338,7 @@ const LiveTrackingPage = () => {
     exitReplay,
     handleZoomIn,
     handleZoomOut,
+    cancelZoom,
     triggerMapResize,
   } = useLiveMap({
     theme,
@@ -493,12 +504,21 @@ const LiveTrackingPage = () => {
   // The extra place layers (pumps, dhabas, hospitals…) come from the
   // fleet-view map endpoint, asked only for the visible map box and only
   // once the map has settled.
+  // OpenMapTiles adds most amenities at vector zoom 14 (Google zoom 15).
+  // Use our existing viewport results for the city zooms below that.
+  const showTrackingLandmarks =
+    import.meta.env.VITE_TRACKING_SHARED_BASEMAP === 'true' &&
+    !isPlacesView &&
+    !isTrackMode &&
+    !isFollowCameraOn &&
+    mapZoom >= LAYER_MIN_ZOOM &&
+    mapZoom < 15;
   const mapPlaces = useMapPlaces({
     bbox: mapBounds,
     zoom: mapZoom,
-    layers: layerSelection,
-    scopes: placeScopes,
-    enabled: isPlacesView && !isVehiclePlaces,
+    layers: showTrackingLandmarks ? PUBLIC_LANDMARK_LAYERS : layerSelection,
+    scopes: showTrackingLandmarks ? ALL_PUBLIC_PLACES : placeScopes,
+    enabled: showTrackingLandmarks || (isPlacesView && !isVehiclePlaces),
   });
   // Picking a vehicle anywhere (map, list, a place's "vehicles here") shows its details.
   useEffect(() => {
@@ -1235,6 +1255,7 @@ const LiveTrackingPage = () => {
               loadError={loadError}
               mapZoom={mapZoom}
               onMapLoad={onMapLoad}
+              onMapGesture={cancelZoom}
               onMapIdle={onMapIdle}
               mapRef={mapRef}
               mapOptions={mapOptions}
@@ -1280,6 +1301,7 @@ const LiveTrackingPage = () => {
                     : []
               }
               extraPlaces={showPlaceLayers ? mapPlaces.items : []}
+              basemapLandmarks={showTrackingLandmarks ? mapPlaces.items : NO_LANDMARKS}
               selectedPlaceId={trackPlaces.selectedPlace?.id ?? null}
               onSelectPlace={isVehicleHistory ? selectHistoryPlace : selectPlaceFromMap}
               placesDark={theme === 'dark' && mapMode !== 'sat'}
