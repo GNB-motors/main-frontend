@@ -4,9 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useFeatureFlags } from '../contexts/FeatureFlagsContext.jsx';
 
 vi.mock('../contexts/FeatureFlagsContext.jsx', () => ({
-  useFeatureFlags: () => ({ canAccess: () => true, isEnabled: () => true }),
+  useFeatureFlags: vi.fn(),
   useOrganization: () => ({ organization: null }),
 }));
 vi.mock('../hooks/useApprovalBadges', () => ({ default: () => ({ approvals: 0, bills: 0 }) }));
@@ -39,6 +40,38 @@ const mount = (initialOpen = true) =>
 beforeEach(() => {
   vi.clearAllMocks();
   useMediaQuery.mockReturnValue(true);
+  useFeatureFlags.mockReturnValue({ canAccess: () => true, isEnabled: () => true });
+});
+
+it('keeps Live Tracking above the scrolling menu after navigating to ERP Home', () => {
+  useMediaQuery.mockReturnValue(false);
+  render(
+    <MemoryRouter initialEntries={['/live-tracking']}>
+      <Harness />
+    </MemoryRouter>,
+  );
+
+  const liveTracking = screen.getByRole('link', { name: 'Live tracking' });
+  const erpHome = screen.getByRole('link', { name: 'ERP Home' });
+  const scrollingMenu = erpHome.closest('.sidebar-nav-scroll');
+  expect(scrollingMenu).toBeInTheDocument();
+  expect(liveTracking.nextElementSibling).toBe(scrollingMenu);
+  expect(liveTracking).toHaveAttribute('aria-current', 'page');
+
+  fireEvent.click(erpHome);
+  expect(screen.getByRole('status')).toHaveTextContent('/erp');
+  fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Live tracking' }));
+  expect(screen.getByRole('status')).toHaveTextContent('/live-tracking');
+});
+
+it('keeps Live Tracking hidden when the account has no Fleet access', () => {
+  const isEnabled = (key) => key.startsWith('erp');
+  useFeatureFlags.mockReturnValue({ canAccess: isEnabled, isEnabled });
+  mount();
+
+  expect(screen.getByRole('link', { name: 'ERP Home' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Live tracking' })).not.toBeInTheDocument();
 });
 it('uses desktop hover independently of the mobile drawer state', () => {
   const { container } = mount(false);

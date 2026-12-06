@@ -54,6 +54,7 @@ const Sidebar = ({ isSidebarOpen, setSidebarOpen }) => {
     const granted = (key) => !key || (entitled(key) && snapshot.permissions?.[key] === true);
     return computeVisibleNav(granted, role, null, entitled);
   }, [canAccess, role, isEnabled, failed, profile]);
+  const liveTrackingItem = navItems.find((item) => item.to === '/live-tracking');
 
   // Approval badges belong to the ERP "Approval Center". For an org without the
   // erpApprovals entitlement that nav group is hidden AND the backend routes
@@ -255,7 +256,10 @@ const Sidebar = ({ isSidebarOpen, setSidebarOpen }) => {
           </div>
         ) : null}
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {navItems.map(renderNavItem)}
+          {liveTrackingItem && renderNavItem(liveTrackingItem)}
+          <div className="sidebar-nav-scroll">
+            {navItems.filter((item) => item !== liveTrackingItem).map(renderNavItem)}
+          </div>
         </nav>
       </div>
 
