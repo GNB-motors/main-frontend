@@ -4,6 +4,9 @@ import FleetListView from './FleetListView.jsx';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../../services/PlaceService', () => ({ resolvePlace: vi.fn().mockResolvedValue(null) }));
+vi.mock('./wheelseyeFleetService.js', () => ({ addWheelseyeTruckToVehicles: vi.fn() }));
+import { addWheelseyeTruckToVehicles } from './wheelseyeFleetService.js';
+import { ApiError } from '../../errors/ApiError.js';
 
 /**
  * A failed fleet read must not look like an empty fleet. The rail says what
@@ -40,6 +43,44 @@ describe('FleetListView vehicles-list flag', () => {
     const truck = { ...base, id: 'live-UP64T9380', plate: 'UP64T9380', inVehicleList: false };
     renderRail({ vehicles: [truck], filteredVehicles: [truck] });
     expect(screen.getByText(/Not in your Vehicles list/)).toBeTruthy();
+  });
+  it('adds a WheelsEye truck to Vehicles by its plate, no chassis asked', async () => {
+    addWheelseyeTruckToVehicles.mockResolvedValueOnce({ status: 'created' });
+    const truck = {
+      ...base,
+      id: 'live-UP64BT2443',
+      plate: 'UP64BT2443',
+      provider: 'WHEELSEYE',
+      inVehicleList: false,
+    };
+    renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+    expect(screen.queryByText(/chassis number/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add UP64BT2443 to Vehicles' }));
+    expect(addWheelseyeTruckToVehicles).toHaveBeenCalledWith(
+      'UP64BT2443',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(await screen.findByText('Added to Vehicles.')).toBeTruthy();
+  });
+  it('shows why the add failed', async () => {
+    addWheelseyeTruckToVehicles.mockRejectedValueOnce(
+      new ApiError('Request failed with status code 409', {
+        status: 409,
+        body: { message: 'This registration number belongs to another organization' },
+      }),
+    );
+    const truck = {
+      ...base,
+      id: 'live-UP64BT2443',
+      plate: 'UP64BT2443',
+      provider: 'WHEELSEYE',
+      inVehicleList: false,
+    };
+    renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+    fireEvent.click(screen.getByRole('button', { name: 'Add UP64BT2443 to Vehicles' }));
+    expect(
+      await screen.findByText('This registration number belongs to another organization'),
+    ).toBeTruthy();
   });
   it('says nothing for a truck that is in the list', () => {
     const truck = { ...base, id: 'live-UP64BT2440', plate: 'UP64BT2440', inVehicleList: true };

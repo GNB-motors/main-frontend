@@ -1832,6 +1832,28 @@ html.dark,
   font-weight: 500;
   line-height: 1.4;
 }
+.vc-add-vehicle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+/* The card is one big select button; this one action sits above it. */
+.vcard .vc-add-vehicle button {
+  pointer-events: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--rd-brand);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rd-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vcard .vc-add-vehicle button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
 .vc-state {
   display: inline-flex;
   align-items: center;

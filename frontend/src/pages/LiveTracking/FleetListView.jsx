@@ -6,6 +6,7 @@ import { formatAgoText } from './minutesAgoFormat.js';
 import VehicleLocation from './VehicleLocation.jsx';
 import TrackLoadError from './TrackLoadError.jsx';
 import AlertBadge from './AlertBadge.jsx';
+import AddWheelseyeTruck from './AddWheelseyeTruck.jsx';
 import { plateKey } from './trackIdlingModel.js';
 import { modelLabel } from './vehiclePanelModel.js';
 import { formatFuelValue, fuelUnitTitle } from '../../utils/liveView.js';
@@ -113,7 +114,10 @@ export default function FleetListView({
                       {modelLabel(v.model) ? ` · ${modelLabel(v.model)}` : ''}
                     </div>
                     <div className="vc-vin">VIN: {v.vin || '—'}</div>
-                    {v.inVehicleList === false ? (
+                    {v.inVehicleList === false && v.provider === 'WHEELSEYE' ? (
+                      <AddWheelseyeTruck plate={v.plate} />
+                    ) : null}
+                    {v.inVehicleList === false && v.provider !== 'WHEELSEYE' ? (
                       <p className="vc-unlisted">
                         Not in your Vehicles list. Add it with its chassis number.
                       </p>
