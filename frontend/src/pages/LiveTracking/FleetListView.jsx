@@ -113,6 +113,11 @@ export default function FleetListView({
                       {modelLabel(v.model) ? ` · ${modelLabel(v.model)}` : ''}
                     </div>
                     <div className="vc-vin">VIN: {v.vin || '—'}</div>
+                    {v.inVehicleList === false ? (
+                      <p className="vc-unlisted">
+                        Not in your Vehicles list. Add it with its chassis number.
+                      </p>
+                    ) : null}
                     {vehicleAlerts.length ? (
                       <p className="vc-alert-reason">{trackAlertView(vehicleAlerts[0]).title}</p>
                     ) : null}
