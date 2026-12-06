@@ -27,6 +27,27 @@ function renderRail(props = {}) {
   );
 }
 
+describe('FleetListView vehicles-list flag', () => {
+  const base = {
+    status: 'parked',
+    hasFix: true,
+    hasGpsFix: true,
+    lat: 24.19,
+    lng: 82.77,
+    speed: null,
+  };
+  it('tells the owner a WheelsEye truck is not in the Vehicles list', () => {
+    const truck = { ...base, id: 'live-UP64T9380', plate: 'UP64T9380', inVehicleList: false };
+    renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+    expect(screen.getByText(/Not in your Vehicles list/)).toBeTruthy();
+  });
+  it('says nothing for a truck that is in the list', () => {
+    const truck = { ...base, id: 'live-UP64BT2440', plate: 'UP64BT2440', inVehicleList: true };
+    renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+    expect(screen.queryByText(/Not in your Vehicles list/)).toBeNull();
+  });
+});
+
 describe('FleetListView error state', () => {
   it('keeps a never-reported truck visible without a location or fabricated measurements', () => {
     const truck = {
