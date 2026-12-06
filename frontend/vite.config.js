@@ -57,6 +57,11 @@ export default defineConfig(({ mode, command }) => {
       // Has zero effect on `vite dev` — logs work normally during development.
       pure: ['console.log', 'console.warn', 'console.info', 'console.debug'],
     },
+    // Rollup should skip resolving the disabled basemap entirely. Vite's
+    // worker plugin would otherwise emit its worker before tree-shaking.
+    ...(command === 'build' && env.VITE_TRACKING_SHARED_BASEMAP !== 'true'
+      ? { build: { rollupOptions: { external: ['./basemap/SharedBasemap.jsx'] } } }
+      : {}),
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
