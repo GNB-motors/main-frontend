@@ -83,6 +83,8 @@ const KhataLedgerVehicleDetailPage = lazy(
   () => import('../../pages/KhataLedger/KhataLedgerVehicleDetailPage.jsx'),
 );
 const DailyDigestPage = lazy(() => import('../../pages/DailyDigest/DailyDigestPage.jsx'));
+const PapersPage = lazy(() => import('../../pages/Papers/PapersPage.jsx'));
+const GstPositionPage = lazy(() => import('../../pages/GstPosition/GstPositionPage.jsx'));
 const FleetAlertsPage = lazy(() => import('../../pages/FleetAlerts/FleetAlertsPage.jsx'));
 const OptimalSpeedPage = lazy(() => import('../../pages/OptimalSpeed/OptimalSpeedPage.jsx'));
 const RefuelAdvisoryPage = lazy(() => import('../../pages/RefuelAdvisory/RefuelAdvisoryPage.jsx'));
@@ -103,6 +105,9 @@ const ChallansPage = lazy(() => import('../../pages/Compliance/ChallansPage.jsx'
 const dashboardRoutes = (
   <>
     <Route path="/digest" element={<DailyDigestPage />} />
+    {/* The paperwork layer: every paper on the road, and the GST position. */}
+    <Route path="/papers" element={<PapersPage />} />
+    <Route path="/gst" element={<GstPositionPage />} />
     <Route path="/fleet-alerts" element={<FleetAlertsPage />} />
     <Route path="/idling-console" element={<RedirectWithState to="/idling" />} />
     <Route path="/daily-brief" element={<RedirectWithState to="/digest" />} />
