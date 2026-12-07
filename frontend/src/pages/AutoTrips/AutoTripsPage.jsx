@@ -676,6 +676,20 @@ export default function AutoTripsPage() {
             className="atx-table"
             columns={columns}
             rows={items}
+            // Lean by default: Truck · Route · Driver · Left plant · Total km ·
+            // Missing docs · Status. The rest (trip time, diesel, km/L, SAP,
+            // tonnes, freight, margin) are one click away in the column menu and
+            // a customer's choice is remembered.
+            columnPrefsKey="gnb.table.autotrips.columns"
+            defaultHidden={[
+              'time',
+              'burnedL',
+              'kmPerL',
+              'sap',
+              'loadTonnes',
+              'loadFreight',
+              'loadMargin',
+            ]}
             paginated={true}
             rowKey={(r) => r._id}
             loading={loading}
