@@ -494,7 +494,7 @@
   color: var(--rd-good, #15803d);
 }
 .db-kv dd.db-kv-down {
-  color: var(--rd-bad, #b91c1c);
+  color: var(--rd-act-ink);
 }
 
 /* What a leak's "extra" is measured against: one quiet line under its title. */
@@ -1717,4 +1717,91 @@
   .db-exceptions .db-attention-trucks .db-chip {
     min-height: 44px;
   }
+}
+
+/* Day-in-numbers cards: headline rows, then one full-width "All details"
+   toggle pinned to the card bottom so the cards in a row line up
+   (gnb-ui-design §6.15 expandable section, §13 aligned CTAs). */
+.db-report {
+  display: flex;
+  flex-direction: column;
+}
+.db-expand-body > .db-kv {
+  border-top: 1px solid var(--rd-line);
+}
+.db-expand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rd-line);
+  background: transparent;
+  color: var(--rd-ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+/* Keep a gap above the toggle even when the card is already its tallest. */
+.db-report > .db-expand {
+  margin-bottom: -4px;
+}
+.db-report > .db-kv:last-of-type,
+.db-report > .db-expand-body {
+  margin-bottom: 12px;
+}
+.db-expand-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--rd-ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.db-expand-hint svg {
+  transition: transform 0.15s ease;
+}
+.db-expand[aria-expanded='true'] .db-expand-hint svg {
+  transform: rotate(180deg);
+}
+.db-expand:hover .db-expand-hint {
+  color: var(--rd-brand-2);
+}
+.db-expand:focus-visible {
+  outline: 2px solid var(--rd-brand-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Data health, folded into "Trucks needing attention": one quiet line of
+   counts above the truck groups. */
+.db-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--rd-card-2);
+  font-size: 12.5px;
+  color: var(--rd-ink-2);
+}
+.db-health-title {
+  font-weight: 600;
+  color: var(--rd-ink);
+}
+.db-health strong {
+  font-weight: 600;
+}
+.db-health .is-bad strong {
+  color: var(--rd-act-ink);
+}
+.db-health .is-unknown {
+  color: var(--rd-ink-3);
 }

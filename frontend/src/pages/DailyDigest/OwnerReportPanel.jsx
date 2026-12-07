@@ -10,6 +10,8 @@ import digestExplain from './digestExplain';
 import digestDay from './digestDay';
 import TrendBody from './components/TrendBody';
 import AttentionCard from './components/AttentionCard';
+import ExpandableKv from './components/ExpandableKv';
+import DataHealthLine from './components/DataHealthLine';
 import {
   DASH,
   drillRoute,
@@ -349,7 +351,7 @@ function WaitingCard({ items, pending, note, day }) {
 
 const DARK_LIMIT = 10;
 
-function TrucksCard({ groups, live, reconnect, accountsSummary, day }) {
+function TrucksCard({ groups, live, reconnect, accountsSummary, health, day }) {
   const [showAll, setShowAll] = useState(false);
   if (!groups) return null;
   const { dark, darkRange, stuck, stuckCount, neverReported, feeds } = groups;
@@ -368,6 +370,7 @@ function TrucksCard({ groups, live, reconnect, accountsSummary, day }) {
         </Link>
       }
     >
+      <DataHealthLine section={health} />
       {live?.isLoading && !dark.length ? (
         <DigestSkeleton label="Loading live positions" />
       ) : nothing ? (
@@ -514,10 +517,14 @@ function TrucksCard({ groups, live, reconnect, accountsSummary, day }) {
 /* ── The day in numbers ──────────────────────────────────────────────── */
 
 const TREND_REPEATS = new Set(['trips', 'km']);
-/** Sections the server always reads as they are now, whatever the day. */
-const LIVE_SECTIONS = new Set(['fleetNow', 'dataHealth']);
+/**
+ * Sections drawn elsewhere: exceptions in "Needs attention", Data health in
+ * "Trucks needing attention", and Fleet now is already the KPI strip's
+ * fleet count and the trucks card.
+ */
+const NOT_IN_NUMBERS = new Set(['exceptions', 'fleetNow', 'dataHealth']);
 
-function ReportSection({ section, onRetry, isPendingDay, builtAt, day }) {
+function ReportSection({ section, onRetry, isPendingDay, day }) {
   const state = sectionState(section);
   const pairs = useMemo(
     () =>
@@ -548,23 +555,13 @@ function ReportSection({ section, onRetry, isPendingDay, builtAt, day }) {
     else unknownGroups.push({ reason, labels: [pair.label] });
   }
   const route = drillRoute(drillTarget(section));
-  const title =
-    section?.id === 'yesterdaysWork'
-      ? digestDay.workTitle(day)
-      : section?.id === 'fleetNow'
-        ? isPendingDay && builtAt
-          ? `Fleet at ${builtAt}`
-          : 'Fleet now'
-        : sectionTitle(section);
-  // Read live whatever the day: on a past day they say so.
-  const liveNote = LIVE_SECTIONS.has(section?.id) ? digestDay.notFor(day) : null;
+  const title = section?.id === 'yesterdaysWork' ? digestDay.workTitle(day) : sectionTitle(section);
   return (
     <Card
       title={title}
       className={`db-report db-report--${state}`}
       info={sectionCopy.about(section)}
       infoBasis={sectionCopy.updated(section)}
-      liveNote={liveNote}
       action={
         route && state !== 'error' ? (
           <Link className="db-link" to={route} day={day}>
@@ -590,28 +587,26 @@ function ReportSection({ section, onRetry, isPendingDay, builtAt, day }) {
       ) : section?.id === 'trend' ? (
         <TrendBody numbers={section.numbers} day={day} pending={isPendingDay} />
       ) : (
-        <>
-          {known.length ? (
-            <dl className="db-kv">
-              {known.map((pair) => (
-                <div key={pair.key}>
-                  <dt>{pair.label}</dt>
-                  <dd>{pair.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {unknownGroups.map((group) => (
-            <p key={group.reason} className="db-foot-line">
-              {DASH} {group.reason}: {group.labels.join(', ')}
-            </p>
-          ))}
-          {partial ? (
-            <p className="db-foot-line">
-              <span className="db-badge">{partial}</span> Some distance was not measured.
-            </p>
-          ) : null}
-        </>
+        <ExpandableKv
+          rows={known}
+          sectionId={section?.id}
+          details={
+            unknownGroups.length || partial ? (
+              <>
+                {unknownGroups.map((group) => (
+                  <p key={group.reason} className="db-foot-line">
+                    {DASH} {group.reason}: {group.labels.join(', ')}
+                  </p>
+                ))}
+                {partial ? (
+                  <p className="db-foot-line">
+                    <span className="db-badge">{partial}</span> Some distance was not measured.
+                  </p>
+                ) : null}
+              </>
+            ) : null
+          }
+        />
       )}
     </Card>
   );
@@ -715,7 +710,7 @@ function BriefingPanel({
     (s) => ['moneyIn', 'people'].includes(s.id) && sectionState(s) === 'empty',
   );
   const numberSections = sections
-    .filter((s) => !untracked.includes(s) && s.id !== 'exceptions')
+    .filter((s) => !untracked.includes(s) && !NOT_IN_NUMBERS.has(s.id))
     .sort((a, b) => {
       const ia = NUMBER_SECTIONS.indexOf(a.id);
       const ib = NUMBER_SECTIONS.indexOf(b.id);
@@ -770,6 +765,7 @@ function BriefingPanel({
             live={live}
             reconnect={Array.isArray(digest?.reconnect) ? digest.reconnect : []}
             accountsSummary={accountsSummary}
+            health={byId.dataHealth}
           />
         </div>
       </div>
@@ -805,7 +801,6 @@ function BriefingPanel({
                 section={section}
                 onRetry={report$.refetch}
                 isPendingDay={isPendingDay}
-                builtAt={builtAt}
               />
             ))}
           </div>

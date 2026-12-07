@@ -19,17 +19,15 @@ const REPORT = {
   generatedAt: '2026-11-04T04:00:00.000Z',
   sections: [
     {
-      id: 'fleetNow',
-      title: 'Fleet now',
+      id: 'yesterdaysWork',
+      title: "Yesterday's work",
       state: 'ok',
-      numbers: { moving: 3, atPlant: null },
-      notes: ['truck-state model not built yet'],
-      rows: { drill: 'fleet.livePositions', params: { orgId: 'org-1', branchId: null } },
+      numbers: { trips: 3, km: 120, openTrips: 1, onTimeArrivals: 2, avgTurnaroundHours: null },
+      notes: ['turnaround model not built yet'],
+      rows: { drill: 'autotrip.day', params: { orgId: 'org-1', branchId: null } },
       footer: {
-        text: 'How we know: LiveVehiclePosition (live tracking) (as of 2026-11-04T00:49:43.105Z)',
-        sources: [
-          { name: 'LiveVehiclePosition (live tracking)', freshAsOf: '2026-11-04T00:49:43.105Z' },
-        ],
+        text: 'How we know: AutoTrip (trips) (as of 2026-11-04T00:49:43.105Z)',
+        sources: [{ name: 'AutoTrip (trips)', freshAsOf: '2026-11-04T00:49:43.105Z' }],
       },
     },
     {
@@ -191,13 +189,14 @@ describe('OwnerReportPanel', () => {
   it('shows every section with its own state: ok, empty and error', async () => {
     renderPanel();
 
-    await waitFor(() => expect(screen.getByText('Fleet now')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Today so far')).toBeTruthy());
 
-    // ok — the numbers are shown, and an unmeasured one is a dash with its
-    // reason, grouped on one line instead of a column of dashes.
-    expect(screen.getByText('Moving')).toBeTruthy();
+    // ok — the headline numbers are shown; the rest and the unmeasured ones
+    // (a dash with its reason, on one line) open with "All details".
+    expect(screen.getByText('Trips')).toBeTruthy();
     expect(screen.getAllByText('3').length).toBeGreaterThan(0);
-    expect(screen.getByText('— Not available yet: At plant')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /All details/ }));
+    expect(screen.getByText('— Not available yet: Average plant turnaround')).toBeTruthy();
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
 
     // empty — one line of reason, and no number dressed as a zero.
@@ -292,37 +291,39 @@ describe('OwnerReportPanel', () => {
   it('never prints the drill target, its params or a raw key', async () => {
     renderPanel();
 
-    await waitFor(() => expect(screen.getByText('Fleet now')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Today so far')).toBeTruthy());
 
     expect(screen.queryByText(/drill/i)).toBeNull();
     expect(screen.queryByText(/params/i)).toBeNull();
     expect(screen.queryByText(/\[object Object\]/)).toBeNull();
-    expect(screen.queryByText('moving')).toBeNull();
+    expect(screen.queryByText('trips')).toBeNull();
   });
 
   it('gives a section one small link to the page its drill points at', async () => {
     renderPanel();
 
-    await waitFor(() => expect(screen.getByText('Fleet now')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Today so far')).toBeTruthy());
 
     const open = screen.getByRole('link', { name: 'Open' });
-    expect(open.getAttribute('href')).toBe('/live-tracking');
+    expect(open.getAttribute('href')).toContain('/auto-trips');
   });
 
   it('explains a section in one plain line behind its info tip, with a readable update time', async () => {
     renderPanel();
 
-    await waitFor(() => expect(screen.getByText('Fleet now')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Today so far')).toBeTruthy());
     // Info tips open on hover and keyboard focus, not on a click.
-    const tip = screen.getByRole('button', { name: 'About Fleet now' });
+    const tip = screen.getByRole('button', { name: 'About Today so far' });
     act(() => tip.focus());
     fireEvent.focus(tip);
     expect(
-      await screen.findByText('Where your trucks are right now, from their live GPS.'),
+      await screen.findByText(
+        'Trips that left a pickup on this day, and the distance driven loaded and empty.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/^Updated 4 Nov, 6:19 am$/)).toBeTruthy();
     // No engineer words: source model names, raw timestamps, method notes.
-    expect(screen.queryByText(/LiveVehiclePosition|T00:49|truck-state model/)).toBeNull();
+    expect(screen.queryByText(/AutoTrip \(trips\)|T00:49|turnaround model/)).toBeNull();
   });
 
   it('says an empty section in one short sentence, without the method notes', async () => {
@@ -508,10 +509,50 @@ describe('OwnerReportPanel', () => {
 
   it('on a past day names the day card by its date and marks the live cards', async () => {
     renderPanel('2026-10-28');
-    expect(await screen.findByText('Fleet now')).toBeTruthy();
-    // Fleet now is read live: on a past day it carries the "Live" tag.
+    expect(await screen.findByText('Work on 28 Oct')).toBeTruthy();
+    // The live cards are read now: on a past day they carry the "Live" tag.
     expect((await screen.findAllByText('Live')).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/^Fleet at /)).toBeNull();
+  });
+
+  it('leaves Fleet now and Data health out of the day in numbers', async () => {
+    fleetViewService.getOwnerReport.mockResolvedValue({
+      ...REPORT,
+      sections: [
+        ...REPORT.sections,
+        { id: 'fleetNow', title: 'Fleet now', state: 'ok', numbers: { moving: 3 } },
+        {
+          id: 'dataHealth',
+          title: 'Data health',
+          state: 'ok',
+          numbers: { trucks: 45, trucksNoData: 2, vendorFeedsFailing: 0 },
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <OwnerReportPanel day={TODAY_IST} fleet={{ fleetCounts: null, vehicles: [] }} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Today so far')).toBeTruthy();
+    expect(screen.queryByText('Fleet now')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Data health' })).toBeNull();
+    // Its counts sit in "Trucks needing attention" instead.
+    const health = screen.getByLabelText('Data health');
+    expect(health).toHaveTextContent('Trucks with no data 2');
+    expect(health).toHaveTextContent('Vendor feeds failing 0');
+  });
+
+  it('shows three headline numbers and opens the rest with "All details"', async () => {
+    renderPanel();
+    expect(await screen.findByText('Today so far')).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: /All details/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Show 1 more');
+    expect(screen.getByText('On-time arrivals')).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('On-time arrivals')).toBeVisible();
+    expect(toggle).toHaveTextContent('Hide');
   });
 
   it('explains no long idling when the idling cost card still names trucks', async () => {
