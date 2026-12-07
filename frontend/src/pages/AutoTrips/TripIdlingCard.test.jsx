@@ -25,9 +25,9 @@ describe('TripIdlingCard', () => {
     expect(screen.getByText('Not priced for this trip')).toBeInTheDocument();
   });
 
-  it('says so when no stop crossed the threshold', () => {
+  it('says so when the trip had no idling', () => {
     render(<TripIdlingCard data={{ stops: 0, totalMin: 0, excessMin: 0, excessRupees: null }} />);
-    expect(screen.getByText(/No idling stops/)).toBeInTheDocument();
+    expect(screen.getByText(/No engine-on idling recorded/)).toBeInTheDocument();
   });
 
   it('falls back gracefully when the endpoint has no data', () => {

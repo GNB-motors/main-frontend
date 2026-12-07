@@ -4,8 +4,9 @@ import { formatINR } from '../../utils/formatters';
 
 const IDLING_TIP =
   'Idling is the engine running while the truck stands still. "Excess" is the ' +
-  'share past your idle alert threshold — the part worth cutting. The ₹ is only ' +
-  'the fuel on the excess stops that were priced; unpriced excess shows a dash.';
+  'idling away from an approved stop — the part worth cutting; every idle minute ' +
+  'counts, not only long stops. The ₹ is the fuel on the excess stops that were ' +
+  'priced; unpriced excess shows a dash.';
 
 /** Minutes → "1h 35m" / "40 min". null → a dash, a zero stays "0 min". */
 function fmtDuration(min) {
@@ -50,7 +51,7 @@ export default function TripIdlingCard({ data = null, loading = false, error = n
     <div className="atx-card atx-dev-card">
       <h2 className="atx-card-title">Idling</h2>
       {nothing ? (
-        <p className="atx-muted">No idling stops over the alert threshold on this trip.</p>
+        <p className="atx-muted">No engine-on idling recorded on this trip.</p>
       ) : (
         <div className="atx-fields">
           <div className="atx-field">
@@ -67,7 +68,7 @@ export default function TripIdlingCard({ data = null, loading = false, error = n
             </span>
             <span className="atx-field-value">{fmtDuration(excessMin)}</span>
             <small className="atx-cost-note">
-              {excessStops} {excessStops === 1 ? 'stop' : 'stops'} past the idle threshold
+              {excessStops} {excessStops === 1 ? 'stop' : 'stops'} away from an approved stop
             </small>
           </div>
           <div className="atx-field">
