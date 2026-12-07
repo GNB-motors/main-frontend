@@ -40,21 +40,19 @@ export default function CostsPanel({ tripKey, pnlApi, canEdit, onChanged }) {
           ) : null
         }
       />
-      <div className="tops-feature-row">
-        <div className="tops-wide">
-          <CostsListCard
-            tripKey={tripKey}
-            canEdit={canEdit}
-            refreshKey={refreshKey}
-            onAdd={() => setDialog({ kind: 'add' })}
-            onEdit={(cost) => setDialog({ kind: 'edit', cost })}
-            onChanged={changed}
-          />
-        </div>
-        <div className="tops-narrow">
-          <PnlCard pnlApi={pnlApi} tripKey={tripKey} />
-        </div>
-      </div>
+      {/* The P&L is the answer — did the trip earn? — so it leads, full width;
+          the itemised costs it is built from sit below it. One tab, stacked:
+          the two are tightly related (the P&L is derived from the costs), so
+          splitting them across tabs would hide that link. */}
+      <PnlCard pnlApi={pnlApi} tripKey={tripKey} />
+      <CostsListCard
+        tripKey={tripKey}
+        canEdit={canEdit}
+        refreshKey={refreshKey}
+        onAdd={() => setDialog({ kind: 'add' })}
+        onEdit={(cost) => setDialog({ kind: 'edit', cost })}
+        onChanged={changed}
+      />
       {dialog ? (
         <CostDialog
           tripKey={tripKey}
