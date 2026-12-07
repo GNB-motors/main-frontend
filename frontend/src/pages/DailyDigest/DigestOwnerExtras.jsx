@@ -45,6 +45,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
 
   const data = digest$.data;
   const healthScore = data?.healthScore ?? null;
+  const efficiency = data?.fuelEfficiency ?? null;
   const downtime = data?.downtimeRisk ?? null;
   const calendar = data?.fleetCalendar ?? null;
   const refuelling = data?.refuellingToday ?? null;
@@ -101,7 +102,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
           />
         ) : null}
         <section className="nd-cols nd-cols--half">
-          <NdHealthCard healthScore={healthScore} />
+          <NdHealthCard healthScore={healthScore} efficiency={efficiency} />
           <NdDowntimeCard downtime={downtime} />
         </section>
         {calendar ? (

@@ -105,3 +105,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Every-truck mileage list inside the Fleet health card: it can run to the
+   whole fleet, so it scrolls within the card (header pinned) instead of
+   stretching it. The scroll chains to the page at its ends — never contained. */
+.digest-owner-extras .nd-mileage-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.digest-owner-extras .nd-mileage-scroll .nd-tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.digest-owner-extras .nd-mileage-model {
+  display: block;
+  font: 400 12px/1.4 var(--ui-font);
+  color: var(--ui-ink-4);
+  margin-top: 2px;
+}
