@@ -2,6 +2,7 @@ import AutoTripReplay from '../../AutoTrips/AutoTripReplay';
 import AutoTripTimeline from '../../AutoTrips/AutoTripTimeline';
 import TripMeasurement from '../../AutoTrips/TripMeasurement';
 import TripFuelCard from '../../AutoTrips/TripFuelCard';
+import TripIdlingCard from '../../AutoTrips/TripIdlingCard';
 import TripDeviationsCard from '../../AutoTrips/TripDeviationsCard';
 import RouteSapCard from '../../Sap/RouteSapCard';
 import TripCostCard from '../../AutoTrips/TripCostCard';
@@ -30,6 +31,7 @@ export default function TripOverviewPanel({
   timeline,
   tolls,
   fuel,
+  idling,
   deviations,
   showTripCost = true,
 }) {
@@ -104,6 +106,9 @@ export default function TripOverviewPanel({
             onReview={fuel.onReview}
             focusKey={fuel.focusKey}
           />
+          {idling ? (
+            <TripIdlingCard data={idling.data} loading={idling.loading} error={idling.error} />
+          ) : null}
           {showTripCost ? <TripCostCard trip={trip} tolls={tolls} role={getUserRole()} /> : null}
           <RouteSapCard key={id} trip={trip} />
           {deviations.show ? (

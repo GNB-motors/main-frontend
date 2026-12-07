@@ -12,6 +12,7 @@ vi.mock('../../services/AutoTripService', () => ({
     track: vi.fn(),
     tolls: vi.fn(),
     fuelSummary: vi.fn(),
+    idling: vi.fn(),
     confirm: vi.fn(),
     drop: vi.fn(),
     dismiss: vi.fn(),
@@ -103,6 +104,7 @@ beforeEach(() => {
   AutoTripService.track.mockResolvedValue({ points: [] });
   AutoTripService.tolls.mockResolvedValue(null);
   AutoTripService.fuelSummary.mockResolvedValue(null);
+  AutoTripService.idling.mockResolvedValue(null);
 });
 
 it('heads the trip with the truck, one status chip and the route in title case', async () => {

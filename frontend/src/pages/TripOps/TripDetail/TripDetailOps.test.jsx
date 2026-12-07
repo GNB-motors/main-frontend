@@ -12,6 +12,7 @@ vi.mock('../../../services/AutoTripService', () => ({
     track: vi.fn(),
     tolls: vi.fn(),
     fuelSummary: vi.fn(),
+    idling: vi.fn(),
     confirm: vi.fn(),
     drop: vi.fn(),
     dismiss: vi.fn(),
@@ -125,6 +126,7 @@ beforeEach(() => {
   AutoTripService.track.mockResolvedValue({ points: [] });
   AutoTripService.tolls.mockResolvedValue(null);
   AutoTripService.fuelSummary.mockResolvedValue(null);
+  AutoTripService.idling.mockResolvedValue(null);
   TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: [load] });
   TripOpsService.tripPnl.mockResolvedValue({
     revenue: { value: null, basis: 'UNKNOWN', missing: ['rate'] },

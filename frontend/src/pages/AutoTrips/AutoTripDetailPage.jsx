@@ -145,6 +145,13 @@ export default function AutoTripDetailPage() {
   } = useApi((signal) => AutoTripService.fuelSummary(id, { signal }), [id], {
     scopeKey: `fuel:${id}`,
   });
+  const {
+    data: idling,
+    loading: idlingLoading,
+    error: idlingError,
+  } = useApi((signal) => AutoTripService.idling(id, { signal }), [id], {
+    scopeKey: `idling:${id}`,
+  });
 
   // Loads, P&L and document packs: by the trip KEY, each only when its feature is on.
   const tripKey = trip?.key || null;
@@ -351,6 +358,11 @@ export default function AutoTripDetailPage() {
               canReview: canEdit,
               onReview: reviewFuelDrop,
               focusKey: focusIncident,
+            }}
+            idling={{
+              data: idling,
+              loading: idlingLoading,
+              error: idlingError,
             }}
             deviations={{
               show: canEdit,
