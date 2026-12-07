@@ -10,7 +10,7 @@ import VehicleScores from './VehicleScores';
 import { DrivingDnaService } from './DrivingDnaService';
 import '../../components/learning/reviewSurfaces.css';
 
-export default function DrivingDnaPage() {
+export default function DrivingDnaPage({ embedded = false }) {
   const [params, setParams] = useSearchParams();
   const { activeBranch } = useActiveBranch();
   const view = params.get('view') === 'vehicle-scores' ? 'vehicle-scores' : 'fair';
@@ -34,78 +34,84 @@ export default function DrivingDnaPage() {
   );
   const selected = options.data?.find((row) => row.id === subject);
   const plural = kind === 'driver' ? 'drivers' : 'trucks';
+  const body = (
+    <div className="ir-stack">
+      <OpsTabs
+        label="Driving DNA views"
+        tabs={[
+          { id: 'fair', label: 'Fair comparison' },
+          { id: 'vehicle-scores', label: 'Vehicle scores' },
+        ]}
+        active={view}
+        onChange={(v) => change({ view: v })}
+      />
+      {view === 'vehicle-scores' ? (
+        <VehicleScores embedded />
+      ) : (
+        <>
+          <div className="ir-toolbar">
+            <label>
+              Compare
+              <select
+                value={kind}
+                onChange={(e) => change({ kind: e.target.value, subject: null })}
+              >
+                <option value="driver">Drivers</option>
+                <option value="vehicle">Trucks</option>
+              </select>
+            </label>
+            <label>
+              Period
+              <select value={days} onChange={(e) => change({ days: e.target.value })}>
+                {['7', '30', '90'].map((d) => (
+                  <option key={d} value={d}>
+                    Last {d} days
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {subject ? (
+            <>
+              <button
+                type="button"
+                className="ir-link ir-back"
+                onClick={() => change({ subject: null })}
+              >
+                ← All {plural}
+              </button>
+              <PanelErrorBoundary key={`${kind}:${subject}`} name="fair-driving-dna">
+                <FairDnaPanel
+                  kind={kind}
+                  subjectId={subject}
+                  label={selected?.name}
+                  days={Number(days)}
+                />
+              </PanelErrorBoundary>
+            </>
+          ) : (
+            <PanelErrorBoundary key={`list:${kind}`} name="fair-driving-dna-list">
+              <FairDnaList
+                kind={kind}
+                days={Number(days)}
+                onOpen={(id) => change({ subject: id })}
+              />
+            </PanelErrorBoundary>
+          )}
+        </>
+      )}
+    </div>
+  );
+  // Embedded inside the Intelligence tab: the page frame and title come from
+  // Intelligence, so render just the views. Standalone keeps its own shell.
+  if (embedded) return body;
   return (
     <div className="cluster-page ir-surface">
       <PageShell
         title="Driving DNA"
         subtitle="Compare like-for-like driving on the same roads, with the evidence behind each result."
       >
-        <div className="ir-stack">
-          <OpsTabs
-            label="Driving DNA views"
-            tabs={[
-              { id: 'fair', label: 'Fair comparison' },
-              { id: 'vehicle-scores', label: 'Vehicle scores' },
-            ]}
-            active={view}
-            onChange={(v) => change({ view: v })}
-          />
-          {view === 'vehicle-scores' ? (
-            <VehicleScores embedded />
-          ) : (
-            <>
-              <div className="ir-toolbar">
-                <label>
-                  Compare
-                  <select
-                    value={kind}
-                    onChange={(e) => change({ kind: e.target.value, subject: null })}
-                  >
-                    <option value="driver">Drivers</option>
-                    <option value="vehicle">Trucks</option>
-                  </select>
-                </label>
-                <label>
-                  Period
-                  <select value={days} onChange={(e) => change({ days: e.target.value })}>
-                    {['7', '30', '90'].map((d) => (
-                      <option key={d} value={d}>
-                        Last {d} days
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {subject ? (
-                <>
-                  <button
-                    type="button"
-                    className="ir-link ir-back"
-                    onClick={() => change({ subject: null })}
-                  >
-                    ← All {plural}
-                  </button>
-                  <PanelErrorBoundary key={`${kind}:${subject}`} name="fair-driving-dna">
-                    <FairDnaPanel
-                      kind={kind}
-                      subjectId={subject}
-                      label={selected?.name}
-                      days={Number(days)}
-                    />
-                  </PanelErrorBoundary>
-                </>
-              ) : (
-                <PanelErrorBoundary key={`list:${kind}`} name="fair-driving-dna-list">
-                  <FairDnaList
-                    kind={kind}
-                    days={Number(days)}
-                    onOpen={(id) => change({ subject: id })}
-                  />
-                </PanelErrorBoundary>
-              )}
-            </>
-          )}
-        </div>
+        {body}
       </PageShell>
     </div>
   );

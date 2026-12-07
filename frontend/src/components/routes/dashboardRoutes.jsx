@@ -86,7 +86,6 @@ const DailyDigestPage = lazy(() => import('../../pages/DailyDigest/DailyDigestPa
 const FleetAlertsPage = lazy(() => import('../../pages/FleetAlerts/FleetAlertsPage.jsx'));
 const OptimalSpeedPage = lazy(() => import('../../pages/OptimalSpeed/OptimalSpeedPage.jsx'));
 const RefuelAdvisoryPage = lazy(() => import('../../pages/RefuelAdvisory/RefuelAdvisoryPage.jsx'));
-const DrivingDnaPage = lazy(() => import('../../pages/DrivingDna/DrivingDnaPage.jsx'));
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
@@ -123,7 +122,7 @@ const dashboardRoutes = (
     />
     <Route path="/optimal-speed" element={<OptimalSpeedPage />} />
     <Route path="/refuel-advisory" element={<RefuelAdvisoryPage />} />
-    <Route path="/driving-dna" element={<DrivingDnaPage />} />
+    <Route path="/driving-dna" element={<RedirectWithState to="/intelligence?tab=drivingDna" />} />
     {/* The Performance page was folded into the Intelligence page's Performance
         section; its old URL lands on that section. */}
     <Route

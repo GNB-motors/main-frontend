@@ -309,11 +309,20 @@ export const SIDE_NAV_ITEMS = [
     icon: Gauge,
     hint: 'How each driver drives, the best speed on each road and when to refuel.',
     children: [
-      { to: '/driving-dna', label: 'Driving DNA', hint: 'Each driver, fairly compared on the same roads.' },
-      { to: '/optimal-speed', label: 'Optimal Speed', hint: 'The speed that burns the least fuel on each road.' },
-      { to: '/refuel-advisory', label: 'Refuel Advisory', hint: 'Where and when each truck should refuel.' },
+      // Driving DNA now lives inside Intelligence (?tab=drivingDna), reachable
+      // per-entity from the truck Driving tab and the driver profile too.
+      {
+        to: '/optimal-speed',
+        label: 'Optimal Speed',
+        hint: 'The speed that burns the least fuel on each road.',
+      },
+      {
+        to: '/refuel-advisory',
+        label: 'Refuel Advisory',
+        hint: 'Where and when each truck should refuel.',
+      },
     ],
-    matchRoutes: ['/driving-dna', '/optimal-speed', '/refuel-advisory'],
+    matchRoutes: ['/optimal-speed', '/refuel-advisory'],
   },
   {
     type: 'group',
