@@ -6,7 +6,7 @@ import { LIGHT_MAP_STYLE, DARK_MAP_STYLE } from './mapStyles.js';
 import useTrailGeometry from './useTrailGeometry.js';
 import useTrackReplay from './useTrackReplay.js';
 import useTrailHistory from './useTrailHistory.js';
-import { OSM_MAP_TYPE_ID } from './osmGoogleMapType.js';
+import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 
 /* Map viewport, trail layers and replay share the same map instance. */
 export default function useLiveMap({
@@ -113,6 +113,7 @@ export default function useLiveMap({
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
   const mapClickListenerRef = useRef(null);
+  const mapPoiListenerRef = useRef(null);
   const mapZoomListenerRef = useRef(null);
   const trailHistory = useTrailHistory({
     selectedId,
@@ -151,11 +152,11 @@ export default function useLiveMap({
       streetViewControl: false,
       fullscreenControl: false,
       styles: theme === 'dark' ? DARK_MAP_STYLE : LIGHT_MAP_STYLE,
-      mapTypeId: mapMode === 'sat' ? 'hybrid' : OSM_MAP_TYPE_ID,
+      mapTypeId: mapMode === 'sat' ? 'hybrid' : 'roadmap',
       gestureHandling: 'greedy',
-      // Google's own POIs are clickable: a click opens them in Google Maps
-      // instead of Google's info window (handled by the map click listener).
-      clickableIcons: false,
+      // Google's own place pills are clickable: a click opens the place in
+      // Google Maps (free link) instead of Google's info window.
+      clickableIcons: true,
     }),
     [theme, mapMode],
   );
@@ -207,6 +208,13 @@ export default function useLiveMap({
           y: dom?.clientY ?? null,
         });
       });
+      // A left click on a Google place pill opens that place in Google Maps.
+      mapPoiListenerRef.current?.remove();
+      mapPoiListenerRef.current = map.addListener('click', (e) => {
+        if (!e.placeId) return;
+        e.stop();
+        openInGoogleMaps({ lat: e.latLng?.lat(), lng: e.latLng?.lng(), placeId: e.placeId });
+      });
       mapZoomListenerRef.current?.remove();
       mapZoomListenerRef.current = map.addListener('zoom_changed', () => {
         const z = map.getZoom();
@@ -233,6 +241,7 @@ export default function useLiveMap({
   useEffect(
     () => () => {
       mapClickListenerRef.current?.remove();
+      mapPoiListenerRef.current?.remove();
       mapZoomListenerRef.current?.remove();
     },
     [],

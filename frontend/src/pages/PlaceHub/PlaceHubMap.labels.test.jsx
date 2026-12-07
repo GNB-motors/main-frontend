@@ -82,19 +82,19 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('Place Hub area labels', () => {
   it.each(['places', 'routes', 'idling', 'stops', 'fuel'])(
-    'uses Live Tracking road tiles and preserves satellite switching on %s',
+    'uses Google road map (with place pills) and preserves satellite switching on %s',
     (tab) => {
       const view = render(<PlaceHubMap {...base} tab={tab} />);
       expect(VectorGoogleMap.mock.lastCall[0]).toMatchObject({
-        osmBasemap: true,
-        options: { mapTypeId: 'osm' },
+        options: { mapTypeId: 'roadmap' },
       });
-      expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeInTheDocument();
+      expect(VectorGoogleMap.mock.lastCall[0].osmBasemap).toBeFalsy();
+      expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).not.toBeInTheDocument();
       view.rerender(<PlaceHubMap {...base} tab={tab} satellite />);
       expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('hybrid');
       expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).not.toBeInTheDocument();
       view.rerender(<PlaceHubMap {...base} tab={tab} />);
-      expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('osm');
+      expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('roadmap');
     },
   );
   it('hides tolls by default and shows them only when a toll toggle is enabled', () => {

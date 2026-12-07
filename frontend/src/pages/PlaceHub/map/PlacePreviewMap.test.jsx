@@ -59,25 +59,25 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('uses Live Tracking road tiles for a facility/home and switches imagery without refitting', () => {
+it('uses Google road map for a facility/home and switches imagery without refitting', () => {
   const view = render(<PlaceMiniMap lat={23} lng={87} label="Fleet yard" />);
   expect(VectorGoogleMap.mock.lastCall[0]).toMatchObject({
-    osmBasemap: true,
-    options: { mapTypeId: 'osm' },
+    options: { mapTypeId: 'roadmap' },
   });
+  expect(VectorGoogleMap.mock.lastCall[0].osmBasemap).toBeFalsy();
   expect(map.setCenter).toHaveBeenCalledWith({ lat: 23, lng: 87 });
   expect(markers.mock.lastCall[0]).toMatchObject({
     title: 'Fleet yard',
     position: { lat: 23, lng: 87 },
   });
-  expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).toBeNull();
   const fitCount = map.setCenter.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: 'Satellite' }));
   expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('hybrid');
   expect(map.setCenter).toHaveBeenCalledTimes(fitCount);
   expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Map', exact: true }));
-  expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('osm');
+  expect(VectorGoogleMap.mock.lastCall[0].options.mapTypeId).toBe('roadmap');
   view.unmount();
   expect(disconnect).toHaveBeenCalledOnce();
 });
