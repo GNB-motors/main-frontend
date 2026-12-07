@@ -409,8 +409,9 @@ const LiveTrackingPage = () => {
   const placesTabParam = searchParams.get('placesTab');
   const placesTab =
     placesTabParam === 'routes' ? 'routes' : placesTabParam === 'saved' ? 'saved' : 'places';
-  // The org's saved place lists — fetched once, when the Places view opens.
-  const placeLists = usePlaceLists({ enabled: isPlacesView });
+  // The org's saved place lists — fetched once. Editors can save from the
+  // journey panel and the click menu too, so for them it loads outside Places.
+  const placeLists = usePlaceLists({ enabled: isPlacesView || canEditPlacesHere });
   const savedPins = useMemo(() => savedPinsOf(placeLists.lists), [placeLists.lists]);
   const visibleSavedPins = useMemo(
     () => (isPlacesView && !isVehiclePlaces ? savedPins : NO_SAVED_PINS),
