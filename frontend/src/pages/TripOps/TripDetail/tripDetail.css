@@ -305,10 +305,6 @@
 .tdx-pnl {
   display: flex;
   flex-direction: column;
-  /* The P&L leads the Costs tab full width, but a statement reads best at a
-     moderate line length — keep the label and its value close, not drifted to
-     opposite edges of a wide card. */
-  max-width: 560px;
 }
 .tdx-pnl > div {
   display: grid;

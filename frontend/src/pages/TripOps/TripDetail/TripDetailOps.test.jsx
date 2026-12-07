@@ -275,11 +275,13 @@ it('keeps margin unknown without revenue, and undoes a deleted cost', async () =
   TripOpsService.deleteTripCost.mockResolvedValue({ deleted: true, costId: 'c1' });
   TripOpsService.updateTripCost.mockResolvedValue({ cost: { _id: 'c1' } });
   open('/auto-trips/trip-1?tab=costs');
-  const pnl = (await screen.findByRole('heading', { name: 'Trip P&L' })).closest('.tops-card');
+  // Margin now leads the Costs tab as a stat card; without revenue it stays "—"
+  // with the reason, never the negative number made from the costs alone.
+  const margin = (await screen.findByRole('heading', { name: 'Margin' })).closest('.tops-card');
   await waitFor(() =>
-    expect(within(pnl).getAllByText('Missing: revenue').length).toBeGreaterThan(0),
+    expect(within(margin).getAllByText('Missing: revenue').length).toBeGreaterThan(0),
   );
-  expect(within(pnl).queryByText('−₹5,000')).not.toBeInTheDocument();
+  expect(within(margin).queryByText('−₹5,000')).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await waitFor(() =>

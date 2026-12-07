@@ -2,7 +2,6 @@ import { useState } from 'react';
 import OpsSectionHead from '../shared/OpsSectionHead';
 import CostsListCard from './CostsListCard';
 import CostDialog from './CostDialog';
-import PnlCard from './PnlCard';
 import PnlStats from './PnlStats';
 import '../shared/tripOps.css';
 
@@ -41,13 +40,10 @@ export default function CostsPanel({ tripKey, pnlApi, canEdit, onChanged }) {
           ) : null
         }
       />
-      {/* One tab, stacked top-to-bottom: the totals (did the trip earn?) as
-          stat cards, the full P&L statement broken down by head, then the
-          itemised 'all costs' the statement is built from. The P&L is derived
-          from the costs, so keeping them together — not in separate tabs —
-          shows that link. */}
+      {/* One tab: the totals (did the trip earn? — revenue, total cost, margin,
+          per-km) as stat cards, then a single table of all the costs. No second
+          table — the stat cards carry the summary the P&L statement used to. */}
       <PnlStats pnlApi={pnlApi} />
-      <PnlCard pnlApi={pnlApi} tripKey={tripKey} />
       <CostsListCard
         tripKey={tripKey}
         canEdit={canEdit}
