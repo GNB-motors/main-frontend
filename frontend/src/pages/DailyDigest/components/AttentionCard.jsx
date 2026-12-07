@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
   Bell,
@@ -87,12 +86,11 @@ function Review({ row, day }) {
       Review <ArrowUpRight size={13} aria-hidden="true" />
     </>
   );
-  return row.period === 'live' ? (
-    <Link to={to} {...props}>
-      {body}
-    </Link>
-  ) : (
-    <DigestLink to={to} day={day} {...props}>
+  // Both go through DigestLink for route repair (and the inert-span fallback
+  // for an unresolvable target); a live row carries no day window, a day row
+  // keeps its date behind the card.
+  return (
+    <DigestLink to={to} day={row.period === 'live' ? undefined : day} {...props}>
       {body}
     </DigestLink>
   );

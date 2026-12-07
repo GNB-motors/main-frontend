@@ -112,9 +112,18 @@ export default function NdOpsRow({ money, idlingTop5, detourTop5, fuelEfficiency
                   onClick={() => onOpenVehicle(v.registrationNumber)}
                 >
                   <span className="nd-n">{v.registrationNumber}</span>
-                  <span className="nd-a">{v.kmpl} km/L</span>
+                  <span className="nd-a">{v.kmpl != null ? `${v.kmpl} km/L` : '—'}</span>
                   <span className="nd-t">
-                    <span className="nd-f" style={{ width: `${(v.kmpl / best) * 100}%` }} />
+                    <span
+                      className="nd-f"
+                      style={{
+                        width: `${
+                          v.kmpl != null && best
+                            ? Math.max(0, Math.min(100, (v.kmpl / best) * 100))
+                            : 0
+                        }%`,
+                      }}
+                    />
                   </span>
                 </button>
               ))}
