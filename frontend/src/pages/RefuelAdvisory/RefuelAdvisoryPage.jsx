@@ -1,31 +1,24 @@
-import { useState } from 'react';
-import { Fuel } from 'lucide-react';
-import PageShell from '../../components/ui/PageShell';
+import { useEffect, useMemo, useState } from 'react';
+import DesignPage from '../../components/ui/DesignPage';
+import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import PanelErrorBoundary from '../../components/cluster/PanelErrorBoundary';
+import OpsCard from '../TripOps/shared/OpsCard';
+import OpsStat from '../TripOps/shared/OpsStat';
+import OpsPill from '../TripOps/shared/OpsPill';
+import OpsError from '../TripOps/shared/OpsError';
+import DataTable from '../../components/ui/DataTable';
 import { useApi } from '../../hooks/useApi';
 import { RefuelAdvisoryService } from './RefuelAdvisoryService';
 import { refuelAdvisoryResponseSchema } from '../../schemas/refuelAdvisory.schema';
-import { formatInrCompact, formatNum } from '../../utils/formatters';
+import { formatInrCompact, formatNum, isKnownNumber, timeAgo } from '../../utils/formatters';
+import '../../components/learning/reviewSurfaces.css';
+import '../TripOps/shared/tripOps.css';
 
-const CARD_BORDER = '1px solid color-mix(in srgb, var(--cluster-text) 16%, transparent)';
-
-const STATUS_STYLE = {
-  CRITICAL: { label: 'Critical', color: 'var(--critical)' },
-  REFUEL_SOON: { label: 'Refuel soon', color: '#d97706' },
-  OK: { label: 'OK', color: 'var(--ok)' },
+const STATUS = {
+  CRITICAL: { label: 'Refuel now', tone: 'bad' },
+  REFUEL_SOON: { label: 'Refuel soon', tone: 'warn' },
+  OK: { label: 'OK', tone: 'ok' },
 };
-
-function StatusPill({ status }) {
-  const s = STATUS_STYLE[status] || STATUS_STYLE.OK;
-  return (
-    <span
-      className="ov-pill"
-      style={{ color: s.color, border: `1px solid ${s.color}`, background: 'transparent' }}
-    >
-      {s.label}
-    </span>
-  );
-}
 
 const FILTERS = [
   { key: '', label: 'All' },
@@ -33,127 +26,163 @@ const FILTERS = [
   { key: 'REFUEL_SOON', label: 'Refuel soon' },
 ];
 
+const num = (v, suffix = '') => (isKnownNumber(v) ? `${formatNum(v)}${suffix}` : '—');
+
+/** The server's cap; it serves 200 unless asked, so ask for the whole fleet. */
+const ADVISORY_LIMIT = 500;
+
 export default function RefuelAdvisoryPage() {
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
-  const { data, loading, error } = useApi(
+  const { data, loading, error, refetch } = useApi(
     (signal) =>
       RefuelAdvisoryService.getAdvisories(
-        statusFilter ? { status: statusFilter } : {},
+        statusFilter ? { status: statusFilter, limit: ADVISORY_LIMIT } : { limit: ADVISORY_LIMIT },
         signal,
       ).then((d) => refuelAdvisoryResponseSchema.parse(d)),
     [statusFilter],
+    { scopeKey: statusFilter || 'all' },
   );
 
-  const advisories = data?.advisories ?? [];
+  const advisories = useMemo(() => data?.advisories ?? [], [data]);
   const summary = data?.summary ?? {};
 
+  // The list arrives whole, so pages are sliced here; a new filter or page size starts at page 1.
+  const total = advisories.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, pageSize]);
+  const pageRows = useMemo(
+    () => advisories.slice((page - 1) * pageSize, page * pageSize),
+    [advisories, page, pageSize],
+  );
+
+  const columns = [
+    {
+      key: 'registrationNumber',
+      label: 'Vehicle',
+      render: (a) => a.registrationNumber || 'Unknown',
+    },
+    { key: 'pctFull', label: 'Tank', align: 'right', render: (a) => num(a.pctFull, '%') },
+    {
+      key: 'estimatedRangeKm',
+      label: 'Range left',
+      align: 'right',
+      render: (a) => num(a.estimatedRangeKm, ' km'),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (a) => {
+        const s = STATUS[a.status] || STATUS.OK;
+        return <OpsPill tone={s.tone}>{s.label}</OpsPill>;
+      },
+    },
+    {
+      key: 'litresToFull',
+      label: 'To full',
+      align: 'right',
+      render: (a) => num(a.litresToFull, ' L'),
+    },
+    {
+      key: 'estimatedFillCostInr',
+      label: 'Fill ₹',
+      align: 'right',
+      render: (a) =>
+        isKnownNumber(a.estimatedFillCostInr) ? formatInrCompact(a.estimatedFillCostInr) : '—',
+    },
+    {
+      key: 'lastReadingAt',
+      label: 'Last reading',
+      render: (a) => (a.lastReadingAt ? timeAgo(a.lastReadingAt) : 'Not on record'),
+    },
+  ];
+
   return (
-    <div className="cluster-page">
-      <PageShell
+    <div className="cluster-page ir-surface">
+      <DesignPage
         title="Refuel Advisory"
-        subtitle="Estimated remaining range per vehicle (tank level × recent efficiency) and which need refuelling soon."
+        subtitle="Estimated range left per truck — tank level × recent efficiency — and which need refuelling soon."
       >
         <PanelErrorBoundary name="refuel-advisory">
-          {loading && !data ? (
-            <div className="text-dim p-6 text-sm">Loading refuel advisories…</div>
-          ) : error ? (
-            <div className="p-6 text-sm" style={{ color: 'var(--critical)' }}>
-              Could not load refuel advisories. {error.message || ''}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-3">
-                <div className="ov-kpi" style={{ border: CARD_BORDER }}>
-                  <span className="ov-kpi-label" style={{ color: 'var(--critical)' }}>
-                    Critical
-                  </span>
-                  <span className="ov-kpi-value" style={{ color: 'var(--critical)' }}>
-                    {formatNum(summary.CRITICAL ?? 0)}
-                  </span>
-                  <span className="ov-kpi-sub">Refuel now</span>
+          <div className="ir-stack">
+            {error && !data ? (
+              <OpsError error={error} onRetry={refetch} />
+            ) : (
+              <>
+                <div className="tops-stats" style={{ '--tops-cols': 2 }}>
+                  <OpsStat
+                    label="Critical"
+                    figure={num(summary.CRITICAL)}
+                    qualifier="refuel now"
+                    unknown={!isKnownNumber(summary.CRITICAL)}
+                    bad={isKnownNumber(summary.CRITICAL) && summary.CRITICAL > 0}
+                    note="Trucks whose estimated range is below the safe threshold."
+                  />
+                  <OpsStat
+                    label="Refuel soon"
+                    figure={num(summary.REFUEL_SOON)}
+                    qualifier="plan a fill"
+                    unknown={!isKnownNumber(summary.REFUEL_SOON)}
+                    note="Trucks getting close to the threshold — schedule a fill on the next stop."
+                  />
                 </div>
-                <div className="ov-kpi" style={{ border: CARD_BORDER }}>
-                  <span className="ov-kpi-label" style={{ color: '#d97706' }}>
-                    Refuel soon
-                  </span>
-                  <span className="ov-kpi-value" style={{ color: '#d97706' }}>
-                    {formatNum(summary.REFUEL_SOON ?? 0)}
-                  </span>
-                  <span className="ov-kpi-sub">Plan a fill</span>
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.key || 'all'}
-                    type="button"
-                    onClick={() => setStatusFilter(f.key)}
-                    className="ov-pill"
-                    style={{ opacity: statusFilter === f.key ? 1 : 0.55 }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              {advisories.length === 0 ? (
-                <div className="text-dim p-4 text-sm">
-                  No advisories — the sweep needs a recent tank reading and efficiency history.
-                </div>
-              ) : (
-                <div className="ov-panel overflow-x-auto p-0" style={{ border: CARD_BORDER }}>
-                  <table className="w-full text-sm" style={{ color: 'var(--cluster-text)' }}>
-                    <thead>
-                      <tr className="text-dim text-left text-xs uppercase tracking-wide">
-                        <th className="p-3">Vehicle</th>
-                        <th className="num p-3 text-right">% full</th>
-                        <th className="num p-3 text-right">Range</th>
-                        <th className="p-3">Status</th>
-                        <th className="num p-3 text-right">Litres to full</th>
-                        <th className="num p-3 text-right">Fill ₹</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {advisories.map((a) => (
-                        <tr
-                          key={a._id || a.registrationNumber}
-                          style={{ borderTop: '1px solid var(--hairline)' }}
-                        >
-                          <td className="p-3 font-semibold">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Fuel size={13} className="text-dim" />
-                              {a.registrationNumber || 'Unknown'}
-                            </span>
-                          </td>
-                          <td className="num p-3 text-right">
-                            {a.pctFull != null ? `${formatNum(a.pctFull)}%` : '—'}
-                          </td>
-                          <td className="num p-3 text-right">
-                            {a.estimatedRangeKm != null
-                              ? `${formatNum(a.estimatedRangeKm)} km`
-                              : '—'}
-                          </td>
-                          <td className="p-3">
-                            <StatusPill status={a.status} />
-                          </td>
-                          <td className="num p-3 text-right">
-                            {a.litresToFull != null ? `${formatNum(a.litresToFull)} L` : '—'}
-                          </td>
-                          <td className="num p-3 text-right">
-                            {formatInrCompact(a.estimatedFillCostInr)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+                <OpsCard
+                  flush
+                  title="By vehicle"
+                  subtitle="Range is tank level times recent km/L, so a stale reading gives a rough figure."
+                >
+                  <DataTable
+                    className="ui-design tops-data-table refuel-advisory-table"
+                    toolbarLead={
+                      <div className="tops-segment" role="group" aria-label="Status">
+                        {FILTERS.map((f) => (
+                          <button
+                            key={f.key || 'all'}
+                            type="button"
+                            aria-pressed={statusFilter === f.key}
+                            onClick={() => setStatusFilter(f.key)}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    }
+                    columns={columns}
+                    rows={pageRows}
+                    rowKey={(a) => a._id || a.registrationNumber}
+                    loading={loading}
+                    error={error && !data ? error : null}
+                    onRetry={refetch}
+                    total={total}
+                    pagination={
+                      total > 0 ? (
+                        <EnterprisePagination
+                          page={page}
+                          totalPages={totalPages}
+                          totalItems={total}
+                          pageSize={pageSize}
+                          onPageChange={setPage}
+                          onPageSizeChange={setPageSize}
+                        />
+                      ) : null
+                    }
+                    emptyTitle={statusFilter ? 'No trucks in this status' : 'No advisories yet'}
+                    emptyHint={
+                      statusFilter
+                        ? 'No truck matches this filter right now.'
+                        : 'An advisory appears once a truck has a recent tank reading and some efficiency history.'
+                    }
+                  />
+                </OpsCard>
+              </>
+            )}
+          </div>
         </PanelErrorBoundary>
-      </PageShell>
+      </DesignPage>
     </div>
   );
 }

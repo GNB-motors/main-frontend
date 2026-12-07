@@ -4,15 +4,40 @@ import {
   actualTripCount,
   deliveredTripCount,
   destinationOf,
+  isShortCompletedRun,
   median,
+  loadsCells,
   minutesOnRoad,
   needReasons,
   placeQueue,
   shareText,
   shortDuration,
   titleCasePlace,
+  typicalMileage,
   typicalRun,
 } from './tripListModel';
+
+describe('isShortCompletedRun', () => {
+  it('flags measured zero and a very short completed run, but not missing or partial data', () => {
+    expect(isShortCompletedRun({ status: 'COMPLETE', km: { laden: 0 } })).toBe(true);
+    expect(
+      isShortCompletedRun({ status: 'COMPLETE', km: { laden: 7 }, durations: { ladenMin: 900 } }),
+    ).toBe(true);
+    expect(isShortCompletedRun({ status: 'COMPLETE', km: {} })).toBe(false);
+    expect(
+      isShortCompletedRun({
+        status: 'COMPLETE',
+        km: { laden: 7 },
+        durations: { ladenMin: 900 },
+        kmPartial: true,
+      }),
+    ).toBe(false);
+    expect(
+      isShortCompletedRun({ status: 'COMPLETE', km: { laden: 7 }, durations: { ladenMin: 30 } }),
+    ).toBe(false);
+    expect(isShortCompletedRun({ status: 'OPEN', km: { laden: 0 } })).toBe(false);
+  });
+});
 
 it('confirmation preserves delivered counts and rejected detections never enter actual totals', () => {
   expect(deliveredTripCount({ COMPLETE: 100, CONFIRMED: 0 })).toBe(100);
@@ -145,6 +170,27 @@ describe('KPI strip', () => {
     expect(typicalRun([{ km: { laden: 50 } }]).km).toBeNull();
   });
 
+  it('measures loaded mileage as loaded km over the fuel burned on that run', () => {
+    const laden = (fuelL, fuelBasis = 'AVAILABLE') => ({
+      roleEconomics: { laden: { fuelL, fuelBasis } },
+    });
+    const rows = [
+      { km: { laden: 100 }, ...laden(40) }, // 2.5
+      { km: { laden: 120 }, ...laden(40) }, // 3
+      { km: { laden: 90 }, ...laden(45) }, // 2
+      { km: { laden: 150 }, fuelLadenL: 50 }, // 3, an older row
+      { km: { laden: 140 }, ...laden(50) }, // 2.8
+      { km: { laden: 200 }, ...laden(20, 'PARTIAL') }, // part of the fuel missing: left out
+      { km: { laden: 4 }, ...laden(0.3) }, // too short to read: left out
+      { km: { laden: 80 } }, // no fuel reading
+    ];
+    expect(typicalMileage(rows)).toEqual({ kmpl: 2.8, sample: 8, measured: 5 });
+  });
+
+  it('refuses a loaded mileage from too few fuel readings', () => {
+    expect(typicalMileage([{ km: { laden: 100 }, fuelLadenL: 40 }]).kmpl).toBeNull();
+  });
+
   it('writes a share, never 0% for a non-zero part', () => {
     expect(shareText(585, 2935)).toBe('20%');
     expect(shareText(1, 2935)).toBe('<1%');
@@ -267,4 +313,59 @@ describe('destinationOf — the backend label for a place with no name', () => {
       }),
     ).toEqual({ text: 'unnamed drop place', title: null, state: 'unnamed' });
   });
+});
+
+it('load columns: no summary or no loads reads — with the reason, never 0', () => {
+  const none = loadsCells({ _id: 't1' });
+  expect(none.tonnes.text).toBe('—');
+  expect(none.freight.text).toBe('—');
+  expect(none.margin.why).toBe('Loads not known for this trip');
+  expect(none.count).toBeNull();
+  const zero = loadsCells({ loads: { count: 0, tonnes: 0 } });
+  expect(zero.tonnes.text).toBe('—');
+  expect(zero.margin.why).toMatch(/No loads recorded/);
+});
+
+it('load columns: an unknown count is never read as "no loads"', () => {
+  const cells = loadsCells({
+    loads: { count: null, tonnes: 24, freight: { value: null, basis: 'UNKNOWN' } },
+  });
+  expect(cells.count).toBeNull();
+  expect(cells.tonnes).toMatchObject({ text: '24 t', note: null });
+  expect(cells.freight.text).toBe('—');
+  expect(cells.freight.why).not.toMatch(/No loads/);
+  expect(loadsCells({ loads: {} }).tonnes.why).not.toMatch(/No loads/);
+});
+
+it('load columns: tonnes, papers and an estimated margin read as measured', () => {
+  const cells = loadsCells({
+    loads: {
+      count: 2,
+      tonnes: 48.25,
+      freight: { value: 60000, basis: 'ACTUAL' },
+      missingDocs: 1,
+      margin: { value: 12000, basis: 'ESTIMATED', source: 'fuel from km ÷ km/L' },
+    },
+  });
+  expect(cells.tonnes.text).toBe('48.3 t');
+  expect(cells.tonnes.note).toBe('2 loads');
+  expect(cells.freight.text).toBe('₹60,000');
+  expect(cells.freight.estimated).toBe(false);
+  expect(cells.missingDocs).toMatchObject({ text: '1 missing', tone: 'warn' });
+  expect(cells.margin.estimated).toBe(true);
+  expect(cells.margin.note).toBe('Estimated');
+});
+
+it('load columns: an unknown margin names what is missing and no papers missing reads None', () => {
+  const cells = loadsCells({
+    loads: {
+      count: 1,
+      tonnes: null,
+      missingDocs: 0,
+      margin: { value: null, basis: 'UNKNOWN', missing: ['revenue'] },
+    },
+  });
+  expect(cells.margin).toMatchObject({ text: '—', unknown: true, why: 'Missing: revenue' });
+  expect(cells.missingDocs).toMatchObject({ text: 'None', tone: 'ok' });
+  expect(cells.tonnes.why).toMatch(/Tonnes not recorded/);
 });

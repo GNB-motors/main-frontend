@@ -52,9 +52,15 @@ export default function useFleetVehicles({
           id: `live-${cleanReg}`,
           plate: reg,
           vehicleId: master?.vehicleId || meta._id || null,
+          // WheelsEye is a GPS vendor, not a make: the truck keeps its chassis
+          // make in the make filter; the vendor travels separately as provider.
           manufacturer: normalizeManufacturer(
             master ? master.manufacturer : meta.manufacturer || meta.make,
           ),
+          provider: p.provider || null,
+          // A WheelsEye truck the owner has not added to Vehicles yet (no chassis
+          // from WheelsEye): shown, but flagged so the owner adds it.
+          inVehicleList: p.inVehicleList !== false,
           model: (master ? master.model : meta.model) || null,
           vin: (master ? master.chassisNumber : meta.chassisNumber) || p.vin || null,
           manufactureYear: master ? master.manufactureYear : (meta.manufactureYear ?? null),

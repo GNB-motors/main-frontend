@@ -204,6 +204,33 @@ describe('timelineRows', () => {
     expect(rows[1].stop).toBeNull();
   });
 
+  it('does not turn the pickup stop or a same-site turnaround into a drop', () => {
+    const rows = timelineRows({
+      pickup: {
+        name: 'Plant',
+        orgSiteId: 'site-1',
+        stopIds: ['pickup-stop'],
+        arrivedAt: '2026-10-07T00:00:00Z',
+        departedAt: '2026-10-07T02:00:00Z',
+      },
+      drop: {
+        name: 'Plant',
+        orgSiteId: 'site-1',
+        source: 'INFERRED_TURNAROUND',
+        arrivedAt: '2026-10-07T03:00:00Z',
+      },
+      routeStops: [
+        {
+          _id: 'pickup-stop',
+          startAt: '2026-10-07T01:00:00Z',
+          purpose: { top: 'LOADING' },
+          place: { name: 'Plant', orgSiteId: 'site-1' },
+        },
+      ],
+    });
+    expect(rows.map((row) => row.kind)).toEqual(['loading']);
+  });
+
   it('is empty without a trip', () => {
     expect(timelineRows(null)).toEqual([]);
   });

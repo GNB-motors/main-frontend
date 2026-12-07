@@ -1,0 +1,512 @@
+@import '../ui/designScope.css';
+
+.ir-surface,
+.ir-dialog {
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  min-width: 0;
+}
+.ir-stack,
+.ir-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.ir-form {
+  padding: 20px;
+}
+.ir-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+.ir-toolbar label,
+.ir-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+}
+.ir-toolbar select,
+.ir-toolbar input,
+.ir-form select,
+.ir-form textarea,
+.ir-form input {
+  min-height: 40px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  padding: 9px 12px;
+  color: var(--ui-ink);
+  background: var(--ui-card);
+  font: 400 13px var(--ui-font);
+  max-width: 100%;
+}
+.ir-form textarea {
+  resize: vertical;
+}
+.ir-toolbar input {
+  min-width: min(260px, 100%);
+}
+.ir-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 10px 12px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-2);
+  line-height: 1.5;
+}
+.ir-note p {
+  margin: 0;
+}
+.ir-caption {
+  display: block;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ir-figure {
+  font: 500 26px/1.2 var(--ui-font-figure);
+}
+.ir-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font: 500 12px var(--ui-font);
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+}
+.ir-link:hover {
+  text-decoration: underline;
+  color: var(--ui-link-hover);
+}
+/* The "flag a number" trigger on a metric: a quiet pill, not a loud link — it
+   sits on nearly every figure, so it stays neutral until hovered. Opens the
+   report dialog on click. */
+.ir-flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-card);
+  color: var(--ui-ink-4);
+  font: 500 11px var(--ui-font);
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ir-flag-badge:hover {
+  background: var(--ui-brand-tint);
+  border-color: var(--ui-brand-tint-2);
+  color: var(--ui-brand-strong);
+}
+.ir-flag-badge:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.ir-metric-report-trigger {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-r-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ir-metric-report-trigger:hover {
+  color: var(--ui-link-hover);
+}
+.ir-metric-report {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ir-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-control-edge);
+  background: var(--ui-card);
+  color: var(--ui-link);
+  border-radius: var(--ui-r-control);
+  font: 500 13px var(--ui-font);
+  cursor: pointer;
+}
+.ir-button--primary {
+  background: var(--ui-brand);
+  color: white;
+  border-color: var(--ui-link);
+}
+.ir-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ir-button:not(:disabled):hover {
+  background: var(--ui-sunk);
+}
+.ir-button--primary:not(:disabled):hover {
+  background: var(--ui-brand-strong);
+}
+.ir-surface :focus-visible,
+.ir-dialog :focus-visible,
+.ir-link:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.ir-error {
+  color: var(--ui-bad-ink);
+  font-size: 12.5px;
+  margin: 0;
+}
+.ir-table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+.ir-surface .dt {
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+}
+.ir-surface table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ir-surface th {
+  background: var(--ui-sunk);
+  color: var(--ui-ink-4);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+}
+.ir-surface th,
+.ir-surface td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--ui-divider);
+  text-align: left;
+  vertical-align: top;
+}
+.ir-surface th.is-num,
+.ir-surface td.is-num {
+  font: 400 12px var(--ui-font-mono);
+  text-align: right;
+}
+.ir-pill {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-divider);
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ir-pill--ok {
+  background: var(--ui-ok-tint);
+  color: var(--ui-ok);
+}
+.ir-pill--warn {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+}
+.ir-card-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+}
+.ir-card-heading h2,
+.ir-card-heading h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+.ir-readonly {
+  margin: 0;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+}
+.ir-surface details > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--ui-link);
+}
+@media (max-width: 600px) {
+  .ir-toolbar > label {
+    width: 100%;
+  }
+  .ir-toolbar select,
+  .ir-toolbar input {
+    width: 100%;
+    min-width: 0;
+  }
+  .ir-form {
+    padding: 16px;
+  }
+}
+
+.ir-surface .dt-tools {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ir-surface .dt-tools-right {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.ir-surface .dt-table th.num,
+.ir-surface .dt-table td.num {
+  font: 400 12px var(--ui-font-mono);
+  text-align: right;
+}
+.ir-surface .tops-card .ir-table-wrap {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+.ir-dialog {
+  max-width: min(520px, calc(100vw - 32px));
+}
+.ir-dialog [data-slot='dialog-title'] {
+  font: 600 18px/1.4 var(--ui-font);
+}
+.ir-dialog [data-slot='dialog-description'] {
+  color: var(--ui-ink-3);
+  font-size: 13px;
+}
+
+/* A filter row (segmented control) inside a flush card, above the table. It
+   lines up with the card title by using the card's horizontal padding. */
+.ir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px 12px;
+}
+
+.ir-surface .dt-table td {
+  vertical-align: top;
+}
+.ir-fair-table .dt-table {
+  min-width: 1000px;
+}
+.ir-fair-table .dt-table th:first-child {
+  width: 220px;
+}
+.ir-fair-table .dt-table td:nth-child(4) {
+  min-width: 180px;
+}
+.ir-fair-table .dt-table td:nth-child(5) {
+  min-width: 240px;
+  max-width: 320px;
+}
+
+/* The fair-comparison list: one row per driver or truck, each opening its detail. */
+.ir-search {
+  width: 260px;
+  max-width: 100%;
+}
+.ir-subject-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ir-subject {
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.ir-subject-sub {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 400 11px var(--ui-font-mono);
+  color: var(--ui-ink-4);
+}
+/* An estimated reading is drawn dashed (skill §1.3). */
+.ir-est {
+  text-decoration: underline dashed var(--ui-brand);
+  text-underline-offset: 4px;
+}
+.ir-cell-skel {
+  display: inline-block;
+  width: 44px;
+  height: 12px;
+}
+.ir-verdict {
+  display: inline-flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ir-more {
+  margin-left: 4px;
+  color: var(--ui-ink-4);
+  font-size: 12px;
+}
+/* Title on the left, search and the column menu on the right, one row. */
+.ir-fair-list .dt-tools {
+  align-items: center;
+  flex-wrap: nowrap;
+  padding: 16px 20px;
+}
+.ir-fair-list .dt-tools-lead {
+  min-width: 0;
+}
+.ir-fair-list .dt-tools-lead .tops-card-sub {
+  margin-top: 4px;
+}
+.ir-fair-list .dt-tools-right {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .ir-fair-list .dt-tools {
+    flex-wrap: wrap;
+  }
+}
+.ir-fair-list .dt-table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ir-fair-list .dt-table tbody tr:hover td {
+  background: var(--ui-sunk);
+}
+
+/* Measures the truck feed cannot answer: one quiet list, not rows of dashes. */
+.ir-unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-sunk);
+}
+.ir-unavailable h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.ir-unavailable ul,
+.ir-notes {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ir-unavailable li {
+  display: grid;
+  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ui-divider);
+  font-size: 12.5px;
+}
+.ir-details > summary {
+  cursor: pointer;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+}
+.ir-notes li {
+  padding: 6px 0;
+  border-top: 1px solid var(--ui-divider);
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .ir-unavailable li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/* The detail view: a way back to the list, above the comparison card. */
+.ir-back {
+  align-self: flex-start;
+  font-size: 12.5px;
+}
+
+/* Numbers in the comparison table line up in DM Mono (skill §3.2). */
+.ir-num {
+  font: 400 12px/1.5 var(--ui-font-mono);
+  color: var(--ui-ink);
+  white-space: nowrap;
+}
+
+/* The adjusted-ratio cell: the figure, then a bar against the 1× baseline. */
+.ir-ratio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 128px;
+}
+.ir-ratio-num {
+  color: var(--ui-ink);
+}
+.ir-ratio-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ui-line);
+}
+.ir-ratio-base {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--ui-ink-4);
+}
+/* The comparison range: a light band of the verdict's tone. */
+.ir-ratio-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  opacity: 0.3;
+}
+.ir-ratio-band--ok {
+  background: var(--ui-ok);
+}
+.ir-ratio-band--warn {
+  background: var(--ui-warn);
+}
+.ir-ratio-band--neutral {
+  background: var(--ui-ink-5);
+}
+/* The ratio itself: a dot on the band. */
+.ir-ratio-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--ui-card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(30, 34, 56, 0.12);
+}
+.ir-ratio-dot--ok {
+  background: var(--ui-ok);
+}
+.ir-ratio-dot--warn {
+  background: var(--ui-warn);
+}
+.ir-ratio-dot--neutral {
+  background: var(--ui-ink-5);
+}

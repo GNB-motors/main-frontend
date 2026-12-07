@@ -45,7 +45,9 @@ const grouped = (n) => inrCount.format(Number(n) || 0);
 
 export function footerSummary({ showing = 0, total = 0, activeFilters = 0 } = {}) {
   const base = `Showing ${grouped(showing)} of ${grouped(total)}`;
-  return activeFilters > 0 ? `${base} · ${activeFilters} filter${activeFilters === 1 ? '' : 's'} active` : base;
+  return activeFilters > 0
+    ? `${base} · ${activeFilters} filter${activeFilters === 1 ? '' : 's'} active`
+    : base;
 }
 
 /** Row density, remembered per browser. Defaults to comfortable; never throws. */
@@ -76,4 +78,29 @@ export function writeDensity(storage, density) {
 export function visibleColumns(columns = [], hidden = null) {
   if (!hidden || hidden.size === 0) return columns;
   return columns.filter((c) => !hidden.has(c.key));
+}
+
+/**
+ * Remembered column visibility for a table. Returns the saved set of hidden
+ * column keys, or a Set built from `fallback` (the page's default-hidden
+ * columns) when nothing is saved. Never throws.
+ */
+export function readHiddenColumns(storage, key, fallback = []) {
+  try {
+    const raw = storage?.getItem(key);
+    if (!raw) return new Set(fallback);
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr : fallback);
+  } catch {
+    return new Set(fallback);
+  }
+}
+
+export function writeHiddenColumns(storage, key, hiddenSet) {
+  try {
+    storage?.setItem(key, JSON.stringify([...hiddenSet]));
+    return true;
+  } catch {
+    return false;
+  }
 }

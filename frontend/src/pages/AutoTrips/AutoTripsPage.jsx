@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
+import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import { getUserRole } from '../../utils/session';
 import DataTable from '../../components/ui/DataTable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
@@ -17,6 +18,7 @@ import TripPlanDialog from './TripPlanDialog';
 import TripRangePicker from './TripRangePicker';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useKnownEtas } from '../../hooks/useKnownEtas';
+import { getVehicleList } from '../../services/vehicleListService';
 import { tripDetailHref } from './tripWorkspace';
 import tripColumns, { hiddenColumnsNote } from './tripColumns';
 import TripHistoryTab from './TripHistoryTab';
@@ -24,7 +26,7 @@ import PlaceQuestionsTab from './PlaceQuestionsTab';
 import TripKpiStrip from './TripKpiStrip';
 import NeedsAnswerBanner from './NeedsAnswerBanner';
 import AutoTripCoverage from './AutoTripCoverage';
-import { actualTripCount, typicalRun } from './tripListModel';
+import { actualTripCount, typicalMileage, typicalRun } from './tripListModel';
 import { listTripsWithCounts, resolveTabCounts } from './tripCounts';
 import { rangeToParams, readRange, writeRange } from './tripRange';
 import './AutoTrips.css';
@@ -69,6 +71,8 @@ const VIEWS = [
 const PAGE_SIZE = 50;
 /** How many of the latest trips the KPI strip and the banner measure. */
 const SAMPLE_SIZE = 100;
+/** The sorts the server knows. A sort key the server does not know is ignored. */
+const SORT_KEYS = ['vehicle', 'date', 'distance', 'totalDistance', 'duration'];
 
 export default function AutoTripsPage() {
   const navigate = useNavigate();
@@ -120,8 +124,9 @@ export default function AutoTripsPage() {
     setSearchParams(updated, { replace: true });
   };
 
-  // Place search. Keeps the input responsive while the URL (and the query it drives)
-  // only changes once the user pauses; writing to ?search keeps it bookmarkable.
+  // Trip search (truck, driver or place), answered and paged by the server. Keeps the input
+  // responsive while the URL (and the query it drives) only changes once the user pauses;
+  // writing to ?search keeps it bookmarkable.
   const urlSearch = searchParams.get('search') || '';
   const [searchInput, setSearchInput] = useState(urlSearch);
   const debouncedSearch = useDebouncedValue(searchInput.trim(), 350);
@@ -134,7 +139,83 @@ export default function AutoTripsPage() {
     setSearchParams(next, { replace: true });
   }, [debouncedSearch, searchParams, setSearchParams]);
 
-  const vehicleId = searchParams.get('vehicleId');
+  // ── Sorting: the server sorts the whole list, and the URL keeps the choice. ──
+  const urlSortBy = searchParams.get('sortBy');
+  const urlOrder = searchParams.get('order');
+  // A sort is a key and a direction. The server knows only some keys and only
+  // two directions, so a URL that says anything else is ignored: the list opens
+  // the way it opens without a sort, and no header claims a direction.
+  const sortBy = SORT_KEYS.includes(urlSortBy) ? urlSortBy : null;
+  const sortOrder = urlOrder === 'asc' || urlOrder === 'desc' ? urlOrder : null;
+  const sorting = Boolean(sortBy && sortOrder);
+  // The cycle: down, up, and back to the newest first. A new sort starts the
+  // list again at the first page.
+  const onSort = (key) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    if (sorting && sortBy === key) {
+      if (sortOrder === 'desc') {
+        next.set('sortBy', key);
+        next.set('order', 'asc');
+      } else {
+        next.delete('sortBy');
+        next.delete('order');
+      }
+    } else {
+      next.set('sortBy', key);
+      next.set('order', 'desc');
+    }
+    setSearchParams(next);
+  };
+
+  // ── ?vehicle=<reg>: the link a truck's history sends. It resolves to that
+  // truck's id and filters the list by it. A registration nobody knows goes to
+  // the search box, which finds plates.
+  const vehicleIdParam = searchParams.get('vehicleId');
+  const vehicleReg = searchParams.get('vehicle');
+  const wantVehicle = !viewTab && !planned && !vehicleIdParam && Boolean(vehicleReg);
+  const { data: vehicleRows, loading: vehiclesLoading } = useApi(
+    (signal) => getVehicleList({ signal }),
+    [vehicleReg],
+    { enabled: wantVehicle, scopeKey: `vehicles:${vehicleReg || ''}` },
+  );
+  const resolvedVehicleId = useMemo(() => {
+    if (vehicleIdParam) return vehicleIdParam;
+    const reg = String(vehicleReg || '')
+      .trim()
+      .toUpperCase();
+    if (!reg || !vehicleRows) return null;
+    const row = vehicleRows.find(
+      (r) =>
+        String(r?.registrationNumber || '')
+          .trim()
+          .toUpperCase() === reg,
+    );
+    return row?._id || null;
+  }, [vehicleIdParam, vehicleRows, vehicleReg]);
+
+  useEffect(() => {
+    if (!wantVehicle || vehiclesLoading) return;
+    if (resolvedVehicleId) {
+      // The truck is known: the exact vehicle filter takes over from the link.
+      const next = new URLSearchParams(searchParams);
+      next.set('vehicleId', resolvedVehicleId);
+      next.delete('vehicle');
+      next.delete('page');
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    // Nobody knows that registration: the search box finds plates. The link
+    // gives way to the search, which the server answers with the plates it
+    // does know.
+    setSearchInput(vehicleReg);
+    const next = new URLSearchParams(searchParams);
+    next.delete('vehicle');
+    next.delete('page');
+    setSearchParams(next, { replace: true });
+  }, [wantVehicle, vehiclesLoading, resolvedVehicleId, vehicleReg, searchParams, setSearchParams]);
+
+  const vehicleId = vehicleIdParam || resolvedVehicleId;
   const periodParams = {
     ...(vehicleId ? { vehicleId } : {}),
     ...rangeToParams({ range: rangeKind, from: rangeFrom, to: rangeTo }),
@@ -149,6 +230,7 @@ export default function AutoTripsPage() {
     ...(searchParams.get('sapVerdict') ? { sapVerdict: searchParams.get('sapVerdict') } : {}),
     ...(searchParams.get('dropSiteId') ? { dropSiteId: searchParams.get('dropSiteId') } : {}),
     ...(urlSearch ? { search: urlSearch } : {}),
+    ...(sorting ? { sortBy, order: sortOrder } : {}),
     ...periodParams,
   };
 
@@ -226,6 +308,13 @@ export default function AutoTripsPage() {
     { scopeKey: `questions:${periodKey}` },
   );
 
+  const retryTripList = () => {
+    refetch();
+    [deliveredSample, waitingSample, today, questions].forEach((read) => {
+      if (read.error && !read.loading) read.refetch();
+    });
+  };
+
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   // The counts to show: the list's own, or the ones the other reads carry
@@ -263,6 +352,10 @@ export default function AutoTripsPage() {
   const todayCounts = today.data?.tabCounts;
   const todayCount = todayCounts ? actualTripCount(todayCounts) : null;
   const run = useMemo(() => typicalRun(deliveredSample.data?.items), [deliveredSample.data]);
+  const mileage = useMemo(
+    () => typicalMileage(deliveredSample.data?.items),
+    [deliveredSample.data],
+  );
 
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef(null);
@@ -281,8 +374,13 @@ export default function AutoTripsPage() {
   const showSap = canEditSap(getUserRole()) && isEnabled('sapV2');
   // Destinations we know, with the arrival band (refreshed every 5 min).
   const knownEtas = useKnownEtas();
+  // Load columns (Trip Operations): tonnes, freight and papers with tripLoads;
+  // margin also needs the costs side.
+  const showLoads = tripOpsOn('tripLoads');
   const { columns, hidden } = tripColumns({
     showSap,
+    showLoads,
+    showMargin: showLoads && tripOpsOn('tripCosts'),
     refetch,
     searchParams,
     knownEtas,
@@ -411,8 +509,8 @@ export default function AutoTripsPage() {
           <input
             type="search"
             className="atx-search-input"
-            placeholder="Search a place, e.g. Buxar"
-            aria-label="Search trips by place"
+            placeholder="Search truck, driver or place"
+            aria-label="Search trips by truck, driver or place"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
@@ -472,6 +570,7 @@ export default function AutoTripsPage() {
           selectedTab={kpiTab}
           onSelect={changeTab}
           run={run}
+          mileage={mileage}
           runLoading={deliveredSample.loading}
           runFailed={Boolean(deliveredSample.error)}
         />
@@ -577,15 +676,32 @@ export default function AutoTripsPage() {
             className="atx-table"
             columns={columns}
             rows={items}
+            // Lean by default: Truck · Route · Driver · Left plant · Total km ·
+            // Missing docs · Status. The rest (trip time, diesel, km/L, SAP,
+            // tonnes, freight, margin) are one click away in the column menu and
+            // a customer's choice is remembered.
+            columnPrefsKey="gnb.table.autotrips.columns"
+            defaultHidden={[
+              'time',
+              'burnedL',
+              'kmPerL',
+              'sap',
+              'loadTonnes',
+              'loadFreight',
+              'loadMargin',
+            ]}
             paginated={true}
             rowKey={(r) => r._id}
             loading={loading}
             error={error}
-            onRetry={refetch}
+            onRetry={retryTripList}
             showing={items.length}
             total={total}
             pagination={pagination}
             toolbarExtra={tools}
+            sortBy={sorting ? sortBy : null}
+            sortOrder={sorting ? sortOrder : null}
+            onSort={onSort}
             onRowClick={(r) => navigate(tripDetailHref(r._id, searchParams))}
             emptyTitle={
               urlSearch
@@ -596,7 +712,7 @@ export default function AutoTripsPage() {
             }
             emptyHint={
               urlSearch
-                ? 'Search looks at pickup and drop place names. Try a shorter term or a different spelling.'
+                ? 'Search looks at truck numbers, driver names and pickup / drop places. Try a shorter term or a different spelling.'
                 : range.range !== 'all'
                   ? 'No truck left a pickup in this period. Try a longer range.'
                   : statusTab

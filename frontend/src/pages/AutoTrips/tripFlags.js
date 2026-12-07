@@ -16,7 +16,8 @@ const DROP_FLAGS = ['DROP_UNKNOWN', 'DROP_INFERRED'];
 
 /** The checks a trip needs: the flags the route line does not already say. */
 export function checkFlagsOf(trip) {
-  const flags = trip?.flags || [];
+  const delivered = ['COMPLETE', 'CONFIRMED'].includes(trip?.status);
+  const flags = (trip?.flags || []).filter((flag) => !(delivered && STALE_FLAGS.has(flag)));
   const dropFlag = flags.some((f) => DROP_FLAGS.includes(f));
   return flags.filter((f) => !DROP_FLAGS.includes(f) && !(dropFlag && f === 'PICKUP_TO_PICKUP'));
 }
@@ -26,6 +27,7 @@ export const flagLabel = (flag) => FLAG_LABEL[flag] || humanizeCode(flag);
 
 /** What the server wrote about a trip that stayed open. Null when it wrote nothing. */
 export function staleDetail(trip) {
+  if (['COMPLETE', 'CONFIRMED'].includes(trip?.status)) return null;
   const detail = trip?.staleReason?.detail;
   return typeof detail === 'string' && detail.trim() ? detail.trim() : null;
 }
@@ -44,4 +46,4 @@ export function flagReason(trip, flag) {
 }
 
 /** Every flag's reason, in the order the server listed them — the row's tooltip. */
-export const flagReasons = (trip) => (trip?.flags || []).map((flag) => flagReason(trip, flag));
+export const flagReasons = (trip) => checkFlagsOf(trip).map((flag) => flagReason(trip, flag));

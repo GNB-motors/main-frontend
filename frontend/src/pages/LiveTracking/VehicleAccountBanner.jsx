@@ -18,8 +18,13 @@ export default function VehicleAccountBanner({ account = null }) {
       <p className="m-0 flex items-start gap-2 text-[13px] font-semibold text-[var(--rd-act-ink)]">
         <TriangleAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>
-          This truck&apos;s {account.vendor === 'IALERT' ? 'iAlert' : 'FleetEdge'} account is
-          disconnected. Live data stopped {formatAgo(account.lastDataAt)}.
+          This truck&apos;s{' '}
+          {account.vendor === 'IALERT'
+            ? 'iAlert'
+            : account.vendor === 'WHEELSEYE'
+              ? 'WheelsEye'
+              : 'FleetEdge'}{' '}
+          account is disconnected. Live data stopped {formatAgo(account.lastDataAt)}.
         </span>
       </p>
       <Link

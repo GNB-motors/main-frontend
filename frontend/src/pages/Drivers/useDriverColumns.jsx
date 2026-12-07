@@ -10,12 +10,12 @@ import { Eye, Pencil, Trash2, ToggleRight } from 'lucide-react';
  *   👁  View profile/edit  |  ✏️  Edit  |  🗑  Delete
  * For deactivated employees, the edit/delete pair is replaced with "Mark as active".
  */
-function DriverInlineActions({ driver, isSubmitting, onEdit, onDelete, onActivateHere }) {
+function DriverInlineActions({ driver, isSubmitting, onView, onEdit, onDelete, onActivateHere }) {
   const isDeactivatedHere = driver?.branchStatus === 'DEACTIVATED';
 
   const handleView = (e) => {
     e.stopPropagation();
-    onEdit(driver);
+    onView(driver);
   };
 
   const handleEdit = (e) => {
@@ -58,32 +58,33 @@ function DriverInlineActions({ driver, isSubmitting, onEdit, onDelete, onActivat
           <ToggleRight size={16} />
         </button>
       ) : (
-        <>
-          <button
-            className="vehicle-inline-btn vehicle-inline-btn--edit"
-            onClick={handleEdit}
-            disabled={isSubmitting}
-            title="Edit employee"
-            type="button"
-          >
-            <Pencil size={16} />
-          </button>
-          <button
-            className="vehicle-inline-btn vehicle-inline-btn--delete"
-            onClick={handleDelete}
-            disabled={isSubmitting}
-            title="Delete employee"
-            type="button"
-          >
-            <Trash2 size={16} />
-          </button>
-        </>
+        <button
+          className="vehicle-inline-btn vehicle-inline-btn--edit"
+          onClick={handleEdit}
+          disabled={isSubmitting}
+          title="Edit employee"
+          type="button"
+        >
+          <Pencil size={16} />
+        </button>
+      )}
+      {isDeactivatedHere ? null : (
+        <button
+          className="vehicle-inline-btn vehicle-inline-btn--delete"
+          onClick={handleDelete}
+          disabled={isSubmitting}
+          title="Delete employee"
+          type="button"
+        >
+          <Trash2 size={16} />
+        </button>
       )}
     </div>
   );
 }
 
 export function useDriverColumns({
+  onView,
   onEdit,
   onDelete,
   onActivateHere,
@@ -275,6 +276,7 @@ export function useDriverColumns({
         <DriverInlineActions
           driver={driver}
           isSubmitting={isSubmitting}
+          onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}
           onActivateHere={onActivateHere}

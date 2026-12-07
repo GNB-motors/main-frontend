@@ -79,22 +79,22 @@ export function boardStats(boards) {
   const drivers = new Set();
   const ranked = new Set();
   const groups = new Set();
-  let unranked = 0;
   (boards || []).forEach((board) => {
     (board?.groups || []).forEach((group) => {
       groups.add(group?.dutyGroup);
       (group?.rows || []).forEach((row) => {
         const id = row?.driverId || row?.key;
         if (id) drivers.add(id);
-        if (row?.rank != null) {
-          if (id) ranked.add(id);
-        } else {
-          unranked += 1;
-        }
+        if (id && row?.rank != null) ranked.add(id);
       });
     });
   });
-  return { drivers: drivers.size, ranked: ranked.size, groups: groups.size, unranked };
+  return {
+    drivers: drivers.size,
+    ranked: ranked.size,
+    groups: groups.size,
+    unranked: drivers.size - ranked.size,
+  };
 }
 
 /** The learned floor of a duty group, in words. */

@@ -22,6 +22,7 @@ import {
 import { SortIcon } from './SortIcon.jsx';
 import DateRangeFilter from './DateRangeFilter';
 import MileageVarianceSection from './orgDetail/MileageVarianceSection';
+import OrgUsersSection from './orgDetail/OrgUsersSection';
 import { getUserRole } from '../../../utils/session';
 import '../SuperAdminPage.css';
 import './OrgDetailPage.css';
@@ -188,12 +189,20 @@ const OrgDetailPage = () => {
           </p>
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
         </div>
-        <button
-          className="btn btn-secondary"
-          onClick={() => navigate(`/superadmin/organizations/${orgId}/audit-trail`)}
-        >
-          View Audit Trail
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate(`/superadmin/organizations/${orgId}/usage`)}
+          >
+            View App Usage
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate(`/superadmin/organizations/${orgId}/audit-trail`)}
+          >
+            View Audit Trail
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -235,6 +244,9 @@ const OrgDetailPage = () => {
           ))}
         </div>
       </div>
+
+      {/* Users of this organisation (owner first) with the reset action */}
+      <OrgUsersSection orgId={orgId} />
 
       {/* Vehicle analysis table */}
       <div className="content-card orgs-table-card">

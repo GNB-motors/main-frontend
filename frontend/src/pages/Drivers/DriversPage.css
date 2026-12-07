@@ -1066,6 +1066,9 @@
 .drivers-modal-form select:hover {
   border-color: var(--color-primary-300);
 }
+.drivers-modal-form .pwf-input {
+  padding-right: 44px;
+}
 
 .drivers-modal-form input:disabled,
 .drivers-modal-form select:disabled {

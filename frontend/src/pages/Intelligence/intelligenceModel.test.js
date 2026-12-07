@@ -11,6 +11,7 @@ import {
   bucketReportCards,
   classifyTrip,
   issueCounts,
+  selectIssueRows,
   issuesInGroup,
   periodDates,
   periodRangeLabel,
@@ -113,6 +114,59 @@ describe('issueCounts', () => {
     expect(counts.watch).toBe(1);
     expect(counts.groups.gps).toBe(2);
     expect(counts.groups.account).toBe(1);
+  });
+});
+
+describe('current issue snapshots', () => {
+  it('keeps only the newest daily snapshot for each truck and kind before counts', () => {
+    const rows = [
+      {
+        id: 'old',
+        kind: 'NO_DATA',
+        severity: 'act',
+        registrationNumber: 'WB11 A1234',
+        lastSeenAt: '2026-11-01T10:00:00Z',
+      },
+      {
+        id: 'new',
+        kind: 'NO_DATA',
+        severity: 'act',
+        registrationNumber: 'WB11A1234',
+        lastSeenAt: '2026-11-02T10:00:00Z',
+      },
+      {
+        id: 'gps',
+        kind: 'GPS_FROZEN',
+        severity: 'watch',
+        registrationNumber: 'WB11A1234',
+        lastSeenAt: '2026-11-02T10:00:00Z',
+      },
+    ];
+    const selected = selectIssueRows(rows);
+    expect(selected.map((row) => row.id)).toEqual(['new', 'gps']);
+    expect(issueCounts(selected)).toMatchObject({ all: 2, act: 1, watch: 1 });
+  });
+
+  it('counts an account finding by account name even when it carries a sample truck', () => {
+    const rows = [
+      {
+        id: 'account',
+        kind: 'ACCOUNT_DISCONNECTED',
+        severity: 'act',
+        accountName: 'GNB Fleet',
+        registrationNumber: 'BR44GB1162',
+      },
+    ];
+    expect(issueCounts(rows).act).toBe(1);
+  });
+
+  it('counts a truck once in a kind chip when that kind has multiple findings', () => {
+    expect(
+      issueCounts([
+        { id: 'a', kind: 'GPS_FROZEN', severity: 'watch', registrationNumber: 'WB11A1234' },
+        { id: 'b', kind: 'GPS_JUMPS', severity: 'watch', registrationNumber: 'wb11a1234' },
+      ]).groups.gps,
+    ).toBe(1);
   });
 });
 
@@ -275,7 +329,10 @@ describe('the issue groups', () => {
   });
 
   it('drops the shared advice when the trucks were told different things', () => {
-    const [group] = groupIssuesByKind([silent('a', 'A', 4), { ...silent('b', 'B', 5), advice: 'Other.' }]);
+    const [group] = groupIssuesByKind([
+      silent('a', 'A', 4),
+      { ...silent('b', 'B', 5), advice: 'Other.' },
+    ]);
     expect(group.advice).toBeNull();
   });
 

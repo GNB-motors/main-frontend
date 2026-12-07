@@ -19,8 +19,8 @@ import {
   Warehouse,
   Route,
   Bell,
-  Activity,
   Sparkles,
+  Gauge,
   MapPinned,
   Receipt,
   FileUp,
@@ -234,14 +234,48 @@ export const SIDE_NAV_ITEMS = [
     icon: Radar,
     hint: 'Live map of every truck, with places, landmarks and each truck’s history.',
   },
+  // Trip Operations (handoff 2026-11-29, decision A5): trips and their paperwork,
+  // trucks that are down, costs and setup — the Fleet side of operations,
+  // distinct from the ERP Operations group. Replaces the single "Trip" link.
+  // Loads, parties, gate, documents and a trip's own P&L live inside Trip
+  // details (A6); tags get no sidebar item (A10), they are managed under Setup.
+  // Access follows Trips (owner, 29 Nov): whoever sees Trips sees every child,
+  // so no child carries a feature-flag key (pages/TripOps/shared/tripOpsAccess.js).
   {
-    type: 'link',
-    key: null,
+    type: 'group',
+    groupId: 'tripOperations',
     access: 'fleet',
-    to: '/auto-trips',
-    label: 'Trip',
+    label: 'Trip Operations',
     icon: Navigation,
-    hint: 'Every trip: loaded runs, empty runs, plant-to-plant runs, and history.',
+    hint: 'Trips with their loads and papers, e-way bills, trucks that are down, and trip costs.',
+    children: [
+      {
+        to: '/auto-trips',
+        label: 'Trips',
+        hint: 'Every trip: loaded runs, empty runs, plant-to-plant runs, and history.',
+      },
+      {
+        to: '/trip-ops/eway-bills',
+        label: 'E-way Bills',
+        hint: 'E-way bills received for your branches, loads with no trip, and transit passes.',
+      },
+      {
+        to: '/trip-ops/downtime',
+        label: 'Vehicle Downtime',
+        hint: 'Which trucks are down, why, where, and for how long.',
+      },
+      {
+        to: '/trip-ops/costs',
+        label: 'Costs',
+        hint: 'Spend by trip, truck, cost head and month.',
+      },
+      {
+        to: '/trip-ops/setup',
+        label: 'Setup',
+        hint: 'Rate cards, document packs and the tags your forms use.',
+      },
+    ],
+    matchRoutes: ['/auto-trips', '/trip-ops'],
   },
   {
     type: 'link',
@@ -264,6 +298,31 @@ export const SIDE_NAV_ITEMS = [
     icon: Sparkles,
     hint: 'Everything we worked out about your trucks and drivers, good and bad, with the reasons.',
     badgeKey: 'intelligenceActIssues',
+  },
+  // Built and routed but missing from the nav until now. Every built feature is
+  // visible to every org (plan P7.1); a page with thin data says why.
+  {
+    type: 'group',
+    groupId: 'drivingIntelligence',
+    access: 'fleet',
+    label: 'Driving & Routes',
+    icon: Gauge,
+    hint: 'How each driver drives, the best speed on each road and when to refuel.',
+    children: [
+      // Driving DNA now lives inside Intelligence (?tab=drivingDna), reachable
+      // per-entity from the truck Driving tab and the driver profile too.
+      {
+        to: '/optimal-speed',
+        label: 'Optimal Speed',
+        hint: 'The speed that burns the least fuel on each road.',
+      },
+      {
+        to: '/refuel-advisory',
+        label: 'Refuel Advisory',
+        hint: 'Where and when each truck should refuel.',
+      },
+    ],
+    matchRoutes: ['/optimal-speed', '/refuel-advisory'],
   },
   {
     type: 'group',
@@ -293,6 +352,9 @@ export const SIDE_NAV_ITEMS = [
         key: 'fuelIntegrity',
         hint: 'DEF filled and used per truck.',
       },
+      // Moved from Intelligence; ungated there, so ungated here.
+      { to: '/idling', label: 'Idling', hint: 'Every long idle with the engine on.' },
+      { to: '/fuel-checks', label: 'Fuel checks', hint: 'Fuel that went down while parked.' },
     ],
     matchRoutes: [
       '/mileage',
@@ -301,6 +363,8 @@ export const SIDE_NAV_ITEMS = [
       '/fuel-comparison',
       '/fuel-integrity',
       '/def-ledger',
+      '/idling',
+      '/fuel-checks',
       '/trip-management',
     ],
   },
@@ -420,15 +484,7 @@ export const SIDE_NAV_ITEMS = [
   },
 
   { type: 'section', label: 'Account' },
-  {
-    type: 'link',
-    key: null,
-    to: '/usage',
-    label: 'App Usage',
-    icon: Activity,
-    hint: 'How many times your team opens each screen.',
-    roles: ['OWNER', 'MANAGER'],
-  },
+  // App Usage moved to the superadmin page (organization by organization).
   // Data Imports — bulk CSV upload of drivers, driver↔vehicle assignments and
   // vehicle master fields (always preview first, then apply). The backend
   // route is authorize('OWNER','MANAGER'), so the menu entry carries the same

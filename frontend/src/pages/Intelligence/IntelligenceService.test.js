@@ -96,7 +96,13 @@ describe('IntelligenceService', () => {
     expect(apiClient.get).toHaveBeenCalledWith(
       '/api/fleet-view/mileage',
       expect.objectContaining({
-        params: { groupBy: 'truck', from: '2026-10-27', to: '2026-11-02', vehicle: undefined },
+        params: {
+          groupBy: 'truck',
+          from: '2026-10-27',
+          to: '2026-11-02',
+          vehicle: undefined,
+          telemetry: 'true',
+        },
       }),
     );
   });
@@ -163,6 +169,38 @@ describe('IntelligenceService', () => {
       '/api/auto-trips',
       expect.objectContaining({
         params: { from: 'a', to: 'b', page: 2, limit: 200 },
+      }),
+    );
+  });
+
+  it('reads time-weighted cruise share for the selected period and truck', async () => {
+    apiClient.get.mockResolvedValue({ data: { items: [] } });
+    await IntelligenceService.getCruiseShare({
+      from: '2026-10-27',
+      to: '2026-11-02',
+      vehicle: 'WB11A1234',
+    });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/intelligence/cruise-share',
+      expect.objectContaining({
+        params: { from: '2026-10-27', to: '2026-11-02', vehicle: 'WB11A1234' },
+      }),
+    );
+  });
+
+  it('asks mileage for its paired telemetry counters too', async () => {
+    apiClient.get.mockResolvedValue({ data: { items: [], totals: {} } });
+    await IntelligenceService.getMileage({ from: '2026-10-27', to: '2026-11-02' });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/fleet-view/mileage',
+      expect.objectContaining({
+        params: {
+          groupBy: 'truck',
+          from: '2026-10-27',
+          to: '2026-11-02',
+          vehicle: undefined,
+          telemetry: 'true',
+        },
       }),
     );
   });

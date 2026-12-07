@@ -39,6 +39,10 @@ const ReceiptApprovalPage = lazy(
   () => import('../../pages/Superadmin/components/ReceiptApprovalPage.jsx'),
 );
 const AuditTrailPage = lazy(() => import('../../pages/AuditTrail/AuditTrailPage.jsx'));
+const UsageOrgsPage = lazy(
+  () => import('../../pages/Superadmin/components/usage/UsageOrgsPage.jsx'),
+);
+const UsageAnalyticsPage = lazy(() => import('../../pages/UsageAnalytics/UsageAnalyticsPage.jsx'));
 const SupportTicketsPage = lazy(
   () => import('../../pages/Superadmin/components/supportTickets/SupportTicketsPage.jsx'),
 );
@@ -103,6 +107,22 @@ const superAdminRoutes = (
         element={
           <Suspense fallback={null}>
             <SuperAdminLearningPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="usage"
+        element={
+          <Suspense fallback={null}>
+            <UsageOrgsPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="organizations/:orgId/usage"
+        element={
+          <Suspense fallback={null}>
+            <UsageAnalyticsPage />
           </Suspense>
         }
       />

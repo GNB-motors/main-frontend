@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import DrivingDnaPage from './DrivingDnaPage';
+import DrivingDnaPage from './VehicleScores';
 import { DrivingDnaService } from './DrivingDnaService';
 
 vi.mock('./DrivingDnaService', () => ({

@@ -1,0 +1,107 @@
+/* Only the recently added owner sections adopt the Vehicle360 recipe. */
+.nova-digest.digest-owner-extras {
+  --font-ui: var(--ui-font);
+  --font-mono: var(--ui-font-mono);
+  --font-eyebrow: var(--ui-font);
+  --bg-surface: var(--ui-card);
+  --bg-subtle: var(--ui-sunk);
+  --fg-primary: var(--ui-ink);
+  --fg-secondary: var(--ui-ink-3);
+  --fg-tertiary: var(--ui-ink-4);
+  --border-default: var(--ui-card-edge-on-grey);
+  --border-subtle: var(--ui-line);
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+  min-width: 0;
+}
+.digest-owner-extras .nd-page {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0;
+  min-width: 0;
+}
+.digest-owner-extras .nd-cols {
+  gap: 20px;
+}
+.digest-owner-extras .nd-card {
+  min-width: 0;
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.digest-owner-extras .nd-card-head {
+  padding: 18px 20px 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.digest-owner-extras .nd-card-head h2 {
+  margin: 0;
+  font: 600 13px/1.5 var(--ui-font);
+}
+.digest-owner-extras .nd-ministats {
+  padding: 0 20px 18px;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.digest-owner-extras .nd-ministat .nd-k {
+  color: var(--ui-ink-3);
+  font: 400 11px/1.5 var(--ui-font);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.digest-owner-extras .nd-ministat .nd-v {
+  font: 500 26px/1.2 var(--ui-font-figure);
+  letter-spacing: 0;
+}
+.digest-owner-extras .nd-reading-note {
+  display: block;
+  font: 400 12px/1.5 var(--ui-font);
+  color: var(--ui-ink-3);
+  margin-top: 6px;
+}
+.digest-owner-extras .nd-tbl-wrap {
+  overflow-x: auto;
+}
+.digest-owner-extras .nd-tbl th {
+  background: var(--ui-sunk);
+  font: 400 11px/1.5 var(--ui-font);
+  color: var(--ui-ink-4);
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 10px 20px;
+}
+.digest-owner-extras .nd-tbl td {
+  padding: 12px 20px;
+}
+.digest-owner-extras .nd-tbl .nd-num {
+  font-family: var(--ui-font-mono);
+  font-weight: 400;
+}
+.digest-owner-extras .nd-tbl tbody tr {
+  cursor: default;
+}
+.digest-owner-extras .nd-tbl tbody tr[role='button'] {
+  cursor: pointer;
+}
+.digest-owner-extras .nd-tbl tbody tr:focus-visible {
+  outline-color: var(--ui-link);
+}
+.digest-owner-extras .nd-tbl tbody tr:hover {
+  background: var(--ui-sunk);
+}
+.digest-owner-extras .nd-unavailable {
+  padding: 0 20px 18px;
+}
+.digest-owner-extras .nd-load {
+  padding: 18px 20px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+@media (max-width: 600px) {
+  .digest-owner-extras .nd-cols--half {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

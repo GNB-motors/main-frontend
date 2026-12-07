@@ -65,6 +65,7 @@ export default function FleetOperationsOverview({
   accounts,
   onRefresh,
   legacy = null,
+  extras = null,
 }) {
   const digest = report.data?.payload;
   // The quick read leaves the day's km out: those parts keep loading until the full read lands.
@@ -224,6 +225,16 @@ export default function FleetOperationsOverview({
             />
           }
         />
+
+        {extras ? (
+          <section className="db-section" aria-labelledby="db-extras-title">
+            <header className="db-section-head">
+              <h2 id="db-extras-title">Fleet health and plans</h2>
+              <p>Health, downtime risk, calendar and refuelling.</p>
+            </header>
+            {extras}
+          </section>
+        ) : null}
 
         {legacy?.reports ? (
           <section className="db-section" aria-labelledby="db-legacy-title">

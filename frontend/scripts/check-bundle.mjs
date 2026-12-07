@@ -17,8 +17,16 @@ const BUDGET = 600_000; // bytes; ~3% headroom — the plan target
 // Basis 2026-11-14: largest chunk three.module (Vehicle360 3D) = 734,293 B;
 // all JS ~7.95 MB over 578 files; 8.2 MB budget provides ~3% headroom for
 // fresh CI dependency resolution without a committed lockfile.
+// Basis 2026-11-29: Trip Operations (Trip details tabs, E-way Bills, Vehicle
+// Downtime, Costs, Setup) added ~208 KB of lazy route code: all JS 8,260,964 B
+// over 617 files (origin/main was 8,053,147 B). 8.5 MB keeps ~3% headroom;
+// the main-chunk budget above is unchanged (394,410 B).
 const LARGEST_CHUNK_BUDGET = 800_000;
-const TOTAL_JS_BUDGET = 8_200_000;
+// Basis 2026-12-02: a clean build of main with the same dependencies is
+// 8,497,129 B. Feature coverage table, fair Driving DNA, breakdown evidence
+// and metric reports add 30,172 B (8,527,301 B total). Leave ~1.4% room for
+// dependency-resolution variance; entry and largest-chunk limits stay fixed.
+const TOTAL_JS_BUDGET = 8_650_000;
 
 const DIST = join(process.cwd(), 'dist');
 const ASSETS = join(DIST, 'assets');

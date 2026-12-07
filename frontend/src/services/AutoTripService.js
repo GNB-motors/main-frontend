@@ -55,6 +55,30 @@ export const AutoTripService = {
   tolls: async (id, { signal } = {}) =>
     parsed('autoTripTollsSchema', await apiClient.get(`${BASE}/${id}/tolls`, { signal })),
 
+  /**
+   * The litres this trip burnt, and the fuel that left the tank without the
+   * engine burning it (the drain alerts inside the trip's window).
+   */
+  fuelSummary: async (id, { signal } = {}) =>
+    parsed(
+      'autoTripFuelSummarySchema',
+      await apiClient.get(`${BASE}/${id}/fuel-summary`, { signal }),
+    ),
+
+  /**
+   * Answer for one fuel drop of the trip: FALSE (false alarm), CONFIRMED, or
+   * WITHDRAWN (take the answer back). The key holds colons, so it is encoded.
+   */
+  reviewFuelIncident: async ({ id, key, review }, { signal } = {}) =>
+    parsed(
+      'autoTripFuelIncidentReviewSchema',
+      await apiClient.put(
+        `${BASE}/${id}/fuel-incidents/${encodeURIComponent(key)}/review`,
+        { review },
+        { signal },
+      ),
+    ),
+
   /** Add a trip the detector missed; the server builds it from the truck's GPS in the window. */
   addManual: async (body, { signal } = {}) =>
     parsed('autoTripSchema', await apiClient.post(`${BASE}/manual`, body, { signal })),

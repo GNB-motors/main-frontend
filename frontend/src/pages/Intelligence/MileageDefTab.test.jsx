@@ -97,10 +97,11 @@ describe('MileageDefTab', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('link', { name: /Open Mileage/ })).toHaveAttribute(
-      'href',
-      '/mileage?tab=live&subtab=completed',
-    );
+    const link = await screen.findByRole('link', { name: /Open Mileage/ });
+    expect(link.getAttribute('href')).toContain('/mileage?');
+    expect(link.getAttribute('href')).toContain('from=2026-10-27');
+    expect(link.getAttribute('href')).toContain('to=2026-11-02');
+    expect(link.getAttribute('href')).toContain('subtab=completed');
   });
 
   it('says the endpoint is still being built on a 404', async () => {

@@ -17,6 +17,8 @@ import {
   travelledSegments,
 } from './tripPathModel';
 import TollMarkers from './TollMarkers';
+import FuelIncidentMarkers from './FuelIncidentMarkers';
+import { fuelIncidentMarks } from './tripFuelIncidents';
 import { justPassed, tollMarks } from './tripTolls';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 
@@ -116,6 +118,7 @@ export default function AutoTripReplay({
   roadTrail = null,
   detours = null,
   tolls = null,
+  fuelIncidents = null,
   loading,
   error,
   autoPlay = false,
@@ -213,6 +216,9 @@ export default function AutoTripReplay({
   // an invented point.
   const suspicious = useMemo(() => suspiciousDropPoint(trip), [trip]);
   const marks = tollMarks(tolls?.passes, head?.at, { includeReturn: track?.scope === 'JOURNEY' });
+  const fuelMarks = fuelIncidentMarks(fuelIncidents, head?.at, {
+    includeAll: track?.scope === 'JOURNEY',
+  });
   const windowEnd = track?.to ? new Date(track.to).getTime() : null;
   const stopMarks = useMemo(() => {
     const byId = new Map((trip?.routeStops || []).map((s) => [String(s._id), s]));
@@ -445,6 +451,7 @@ export default function AutoTripReplay({
                 />
               ))}
             <TollMarkers marks={marks} />
+            <FuelIncidentMarkers marks={fuelMarks} />
             {truckIcon && head ? (
               <MarkerF
                 position={{ lat: truckAt.lat, lng: truckAt.lng }}

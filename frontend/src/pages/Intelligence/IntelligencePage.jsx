@@ -1,6 +1,6 @@
 import './reportCardsReference.css';
 import { lazy, Suspense } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import IntelligenceSkeleton from './IntelligenceSkeleton';
 import { useApi } from '@/hooks/useApi';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
@@ -12,19 +12,30 @@ import IntelligenceService from './IntelligenceService';
 import {
   INSTANCE_TABS,
   INTELLIGENCE_SECTIONS,
+  movedTabDestination,
   resolveIntelligenceTab,
   sectionOfTab,
   tabById,
 } from './intelligenceTabs';
-import { periodDates, periodRangeLabel, resolvePeriod } from './intelligenceModel';
+import {
+  issueCounts,
+  selectIssueRows,
+  periodDates,
+  periodRangeLabel,
+  resolvePeriod,
+} from './intelligenceModel';
 import './IntelligencePage.css';
 import './IntelligenceDesign.css';
+import './recentIntelligenceDesign.css';
+import '../../components/ui/designScope.css';
 import '../Performance/performancePanels.css';
 import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
+const FeatureCoverageTab = lazy(() => import('./FeatureCoverageTab'));
 const IssuesTab = lazy(() => import('./IssuesTab'));
 const ReportCardsTab = lazy(() => import('./ReportCardsTab'));
 const RunsTab = lazy(() => import('./RunsTab'));
+const CruiseTab = lazy(() => import('./CruiseTab'));
 const InstancesTab = lazy(() => import('./InstancesTab'));
 const MileageDefTab = lazy(() => import('./MileageDefTab'));
 const PlacesTab = lazy(() => import('./PlacesTab'));
@@ -38,6 +49,7 @@ const DetoursTab = lazy(() => import('./DetoursTab'));
 const PerfVehiclesTab = lazy(() => import('../Performance/VehiclesTab'));
 const PerfDriversTab = lazy(() => import('../Performance/DriversTab'));
 const LeaderboardsTab = lazy(() => import('../Performance/LeaderboardsTab'));
+const DrivingDnaPage = lazy(() => import('../DrivingDna/DrivingDnaPage'));
 
 /** The shape of a tab while its code is still being fetched. */
 const TAB_FALLBACK = <IntelligenceSkeleton variant="table" />;
@@ -57,12 +69,29 @@ const DRIVING_TASK_TABS =
 /** The performance tables; they cover the whole fleet and own their window. */
 const PERFORMANCE_TABS = ['perfVehicles', 'perfDrivers', 'leaderboards'];
 
-function TabContent({ active, from, to, vehicle, driver, kind, headerControl, summary }) {
+function TabContent({
+  active,
+  from,
+  to,
+  vehicle,
+  driver,
+  kind,
+  headerControl,
+  summary,
+  issuesRead,
+}) {
+  if (active === 'coverage')
+    return (
+      <Suspense fallback={TAB_FALLBACK}>
+        <FeatureCoverageTab />
+      </Suspense>
+    );
   if (active === 'issues') {
     return (
       <Suspense fallback={<IntelligenceSkeleton />}>
         <IssuesTab
           key={`${from}:${to}:${vehicle}:${kind}`}
+          read={issuesRead}
           from={from}
           to={to}
           vehicle={vehicle}
@@ -84,6 +113,13 @@ function TabContent({ active, from, to, vehicle, driver, kind, headerControl, su
           vehicle={vehicle}
           driver={driver}
         />
+      </Suspense>
+    );
+  }
+  if (active === 'drivingDna') {
+    return (
+      <Suspense fallback={TAB_FALLBACK}>
+        <DrivingDnaPage embedded />
       </Suspense>
     );
   }
@@ -160,17 +196,24 @@ function TabContent({ active, from, to, vehicle, driver, kind, headerControl, su
       </Suspense>
     );
   }
+  if (active === 'cruise') {
+    return (
+      <Suspense fallback={TAB_FALLBACK}>
+        <CruiseTab from={from} to={to} vehicle={vehicle} driver={driver} />
+      </Suspense>
+    );
+  }
   if (active === 'perfVehicles') {
     return (
       <Suspense fallback={TAB_FALLBACK}>
-        <PerfVehiclesTab />
+        <PerfVehiclesTab key={`${from}:${to}`} from={from} to={to} />
       </Suspense>
     );
   }
   if (active === 'perfDrivers') {
     return (
       <Suspense fallback={TAB_FALLBACK}>
-        <PerfDriversTab />
+        <PerfDriversTab key={`${from}:${to}`} from={from} to={to} />
       </Suspense>
     );
   }
@@ -203,7 +246,7 @@ function TabContent({ active, from, to, vehicle, driver, kind, headerControl, su
  * reason for every claim.
  *
  * The page answers "what needs me" first: five numbers, then the tabs in
- * five sections. The tab, the period and the filters all live in the URL,
+ * sections. The tab, the period and the filters all live in the URL,
  * so a link to a page is a link to that exact view and the Back button goes
  * back through it.
  */
@@ -217,6 +260,17 @@ export default function IntelligencePage() {
   const kind = searchParams.get('kind') ?? '';
   const period = resolvePeriod({ from: searchParams.get('from'), to: searchParams.get('to') });
   const { from, to } = period;
+  const showFleetOverview =
+    !requested ||
+    ![
+      'vehicles',
+      'drivers',
+      'drivingDna',
+      'perfVehicles',
+      'perfDrivers',
+      'leaderboards',
+      'coverage',
+    ].includes(requested);
 
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
@@ -232,14 +286,22 @@ export default function IntelligencePage() {
     loading: summaryLoading,
     error: summaryError,
     refetch: summaryRefetch,
-  } = useApi((signal) => IntelligenceService.getSummary({ from, to, signal }), [from, to]);
+  } = useApi((signal) => IntelligenceService.getSummary({ from, to, signal }), [from, to], {
+    enabled: showFleetOverview,
+    scopeKey: showFleetOverview ? `${from}:${to}` : null,
+  });
 
-  const { data: issues, loading: issuesLoading } = useApi(
+  const issuesRead = useApi(
     (signal) => IntelligenceService.getIssues({ from, to, signal }),
     [from, to],
+    { enabled: showFleetOverview, scopeKey: showFleetOverview ? `${from}:${to}` : null },
   );
+  const { data: issues, loading: issuesLoading, error: issuesError } = issuesRead;
 
-  const actCount = issues?.counts?.act ?? null;
+  const actCount =
+    !driver && !issuesLoading && !issuesError && issues && !issues.held
+      ? issueCounts(selectIssueRows(issues.items, { vehicle, kind })).act
+      : null;
   const active = resolveIntelligenceTab(requested, actCount);
   const section = sectionOfTab(active);
   const activeTab = tabById(active);
@@ -247,51 +309,65 @@ export default function IntelligencePage() {
   const drivingTask = DRIVING_TASK_TABS.includes(active);
   const periodLabel = periodRangeLabel(from, to);
 
+  // Idling and Fuel checks live under Fuel Management.
+  const movedTo = movedTabDestination(searchParams);
+  if (movedTo) return <Navigate to={movedTo} replace />;
+
   return (
-    <div className="intelligence-page min-w-0 w-full">
+    <div className="intelligence-page ui-design min-w-0 w-full">
       <header className="intel-header">
         <div className="min-w-0">
           <h1 className="intel-title">Intelligence</h1>
           <p className="intel-subtitle">
             What your trucks and drivers did, and what needs you
-            <span className="intel-subtitle-period">{periodRangeLabel(from, to)}</span>
+            {active !== 'coverage' ? (
+              <span className="intel-subtitle-period">{periodRangeLabel(from, to)}</span>
+            ) : null}
           </p>
-          {summary?.tiles?.length && !summary?.held ? (
+          {summary?.tiles?.length && !summary?.held && !vehicle && !driver && !kind ? (
             <IntelligenceSummaryTiles tiles={summary.tiles} onOpenTab={openTab} />
           ) : null}
         </div>
 
-        <div className="intel-header-controls">
-          <IntelligenceFilters
-            showVehicle={!['drivers', ...FLEET_ONLY_TABS, ...PERFORMANCE_TABS].includes(active)}
-            showDriver={active === 'drivers' || Object.hasOwn(INSTANCE_TABS, active)}
-            vehicle={vehicle}
-            driver={driver}
-            onChange={(next) => updateParams({ vehicle: next.vehicle, driver: next.driver })}
-          />
-          <IntelligencePeriodPicker
-            period={period}
-            onPreset={(presetId) => {
-              const dates = periodDates(presetId);
-              updateParams({ from: dates.from, to: dates.to });
-            }}
-            onCustom={(range) => updateParams({ from: range.from, to: range.to })}
-          />
-        </div>
+        {active !== 'coverage' ? (
+          <div className="intel-header-controls">
+            <IntelligenceFilters
+              showVehicle={
+                !['coverage', 'drivers', ...FLEET_ONLY_TABS, ...PERFORMANCE_TABS].includes(active)
+              }
+              showDriver={active === 'drivers' || Object.hasOwn(INSTANCE_TABS, active)}
+              vehicle={vehicle}
+              driver={driver}
+              onChange={(next) => updateParams({ vehicle: next.vehicle, driver: next.driver })}
+            />
+            <IntelligencePeriodPicker
+              period={period}
+              onPreset={(presetId) => {
+                const dates = periodDates(presetId);
+                updateParams({ from: dates.from, to: dates.to });
+              }}
+              onCustom={(range) => updateParams({ from: range.from, to: range.to })}
+            />
+          </div>
+        ) : null}
       </header>
       <AlertPageGuide page="intelligence" />
 
-      <IntelligenceOverview
-        summary={summary?.held ? null : summary}
-        issues={issues}
-        issuesLoading={issuesLoading}
-        from={from}
-        to={to}
-        vehicle={vehicle}
-        onOpenTab={openTab}
-        compact={drivingTask}
-        breadcrumb={drivingTask ? ['Intelligence', section.label, activeTab?.label] : []}
-      />
+      {showFleetOverview ? (
+        <IntelligenceOverview
+          summary={summary?.held ? null : summary}
+          issues={issuesError ? null : issues}
+          issuesLoading={issuesLoading}
+          from={from}
+          to={to}
+          vehicle={vehicle}
+          driver={driver}
+          kind={kind}
+          onOpenTab={openTab}
+          compact={drivingTask}
+          breadcrumb={drivingTask ? ['Intelligence', section.label, activeTab?.label] : []}
+        />
+      ) : null}
 
       <nav className="intel-sections" aria-label="Intelligence sections">
         <div role="tablist" aria-label="Intelligence sections" className="intel-section-list">
@@ -325,7 +401,7 @@ export default function IntelligencePage() {
           <div className="intel-panel-heading-copy">
             <div className="intel-panel-heading-title">
               <h2>{activeTab?.label}</h2>
-              {periodLabel ? (
+              {periodLabel && active !== 'coverage' ? (
                 <span className="intel-panel-heading-period">{periodLabel}</span>
               ) : null}
             </div>
@@ -364,6 +440,7 @@ export default function IntelligencePage() {
           vehicle={vehicle}
           driver={driver}
           kind={kind}
+          issuesRead={issuesRead}
           summary={{
             data: summary,
             loading: summaryLoading,

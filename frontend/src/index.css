@@ -1717,6 +1717,9 @@ a.ov-kpi:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  /* A paginated table prints its count in the pagination bar, not here, so
+     these tools are often the toolbar's only child: keep them on the right. */
+  margin-left: auto;
 }
 .dt-tool {
   display: inline-flex;

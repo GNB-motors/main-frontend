@@ -1,0 +1,101 @@
+/*
+ * EmptyState (prefix `es-`), to the gnb-ui-design skill: --ui-* tokens, Inter,
+ * sentence case, centred only because it is an empty state (skill §4.3). The
+ * card around it keeps its natural height; nothing here stretches it.
+ */
+.es {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Only matters when a caller gives it a min-height (FeatureGate). */
+  justify-content: center;
+  text-align: center;
+  font-family: var(--ui-font);
+  min-width: 0;
+}
+.es-art {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.es-art svg {
+  max-width: 100%;
+  height: auto;
+}
+.es-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand);
+}
+.es-title {
+  color: var(--ui-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.es-hint {
+  max-width: 460px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.es-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Table / card: the small picture. */
+.es--table {
+  gap: 6px;
+  padding: 28px 20px 32px;
+}
+.es--table .es-art {
+  margin-bottom: 8px;
+}
+.es--table .es-title {
+  font-size: 14px;
+  color: var(--ui-ink-2);
+}
+.es--table .es-hint {
+  font-size: 12.5px;
+  color: var(--ui-ink-4);
+}
+.es--table .es-action {
+  margin-top: 8px;
+}
+
+/* Page / section: the scene and one primary action. */
+.es--page {
+  gap: 8px;
+  padding: 36px 24px 44px;
+}
+.es--page .es-art {
+  margin-bottom: 16px;
+}
+.es--page .es-title {
+  font-size: 18px;
+  letter-spacing: -0.2px;
+}
+.es--page .es-hint {
+  font-size: 13.5px;
+  color: var(--ui-ink-3);
+}
+.es--page .es-action {
+  margin-top: 16px;
+}
+
+.es--compact.es--table {
+  gap: 4px;
+  padding: 18px 16px 20px;
+}
+.es--compact.es--page {
+  padding: 24px 16px 28px;
+}
+.es--warning .es-title {
+  color: var(--ui-warn-ink);
+}

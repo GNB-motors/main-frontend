@@ -27,11 +27,11 @@ const issue = {
   action: null,
 };
 
-function renderGroup(items) {
+function renderGroup(items, to) {
   const [group] = groupIssuesByKind(items);
   return render(
     <MemoryRouter>
-      <IssueGroup group={group} />
+      <IssueGroup group={group} to={to} />
     </MemoryRouter>,
   );
 }
@@ -150,5 +150,27 @@ describe('IssueGroup', () => {
 
     expect(screen.getAllByRole('button', { name: /show details/ })).toHaveLength(6);
     expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+  });
+
+  it('summarises evidence days in words instead of an unreadable dot strip', () => {
+    renderGroup([issue], '2026-11-03');
+    expect(screen.getByText(/Recorded on 1 of the last 14 days · last/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Evidence recorded/ })).not.toBeInTheDocument();
+  });
+
+  it('uses the account name when an account finding includes a sample truck plate', () => {
+    renderGroup([
+      {
+        ...issue,
+        id: 'account-1',
+        kind: 'ACCOUNT_DISCONNECTED',
+        severity: 'act',
+        accountName: 'GNB Fleet',
+        registrationNumber: 'BR44GB1162',
+      },
+    ]);
+    expect(screen.getByText('1 account')).toBeInTheDocument();
+    expect(screen.getByText('GNB Fleet')).toBeInTheDocument();
+    expect(screen.queryByText('BR44GB1162')).not.toBeInTheDocument();
   });
 });

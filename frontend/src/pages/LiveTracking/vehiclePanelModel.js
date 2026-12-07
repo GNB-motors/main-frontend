@@ -148,9 +148,11 @@ export function fallbackNow(vehicle, driver = null) {
         tankL: null,
         tankSource: null,
       },
-      odometerKm: vehicle.readings?.odometerKm ?? readingFrom(vehicle.odo ?? null, { at, ageMin, freshness }),
-      ignition: vehicle.readings?.ignition ?? (
-        ignitionValue === null
+      odometerKm:
+        vehicle.readings?.odometerKm ?? readingFrom(vehicle.odo ?? null, { at, ageMin, freshness }),
+      ignition:
+        vehicle.readings?.ignition ??
+        (ignitionValue === null
           ? null
           : { value: ignitionValue, at, ageMin, freshness, source: 'FLEETEDGE' }),
       gps: { at, ageMin, freshness, satellites: null },
@@ -208,8 +210,10 @@ export function fuelTileValues(readings) {
  */
 export function defTileValues(readings) {
   const pct = readings?.def?.pct ?? null;
-  const litres = readings?.def?.litres ?? null;
   const tankL = readings?.def?.tankL ?? null;
+  // Protect the tile while an older API may still return a vendor sentinel tank.
+  const invalidTank = tankL != null && (!Number.isFinite(tankL) || tankL <= 0 || tankL > 200);
+  const litres = invalidTank ? null : (readings?.def?.litres ?? null);
   const tankSource = readings?.def?.tankSource ?? null;
 
   if (pct?.value == null) {
@@ -270,4 +274,11 @@ export function reportedActivity(vehicle) {
     };
   }
   return null;
+}
+
+/** The inbox, already searched for this truck and on its open items. */
+export function truckInboxLink(plate) {
+  const search = String(plate || '').trim();
+  if (!search) return '/alert-inbox';
+  return `/alert-inbox?${new URLSearchParams({ inboxStatus: 'OPEN', inboxSearch: search })}`;
 }

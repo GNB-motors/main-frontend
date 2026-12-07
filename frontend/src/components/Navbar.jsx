@@ -108,7 +108,11 @@ const Navbar = ({ toggleSidebar, pageTitle = null }) => {
     return path.charAt(0).toUpperCase() + path.slice(1);
   };
 
-  const isTripsPage = location.pathname.includes('/trips') || location.pathname.includes('/trip');
+  // `/trip-ops/*` is a separate operations area; matching `/trip` used to put
+  // the trip-creation action on downtime and other non-trip pages.
+  const isTripsPage =
+    !location.pathname.startsWith('/trip-ops') &&
+    (location.pathname.includes('/trips') || location.pathname.includes('/trip'));
   const isMileageListPage = location.pathname === '/mileage-tracking';
   const isAdBlueListPage = location.pathname === '/adblue-tracking';
   const isTripListPage = location.pathname === '/trip-management';

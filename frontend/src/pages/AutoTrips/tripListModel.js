@@ -3,6 +3,8 @@
  * KPI strip and the "needs your answer" breakdown. No React, no I/O.
  */
 import { toDate } from './autoTripFormat';
+import { formatNum } from '../../utils/formatters';
+import { measured, isKnown } from '../TripOps/shared/opsFormat';
 
 const countOf = (counts, status) =>
   Number.isFinite(counts?.[status]) ? Math.max(0, counts[status]) : 0;
@@ -101,6 +103,18 @@ export const loadedKm = (trip) => trip?.km?.ladenOdo ?? trip?.km?.laden ?? null;
 /** Minutes from leaving the plant to the last drop (transit time when that is all we have). */
 export const loadedMin = (trip) => trip?.durations?.ladenMin ?? trip?.durations?.transitMin ?? null;
 
+/** A completed trip with a measured zero or implausibly short, long run needs review. */
+export function isShortCompletedRun(trip) {
+  const km = loadedKm(trip);
+  const minutes = loadedMin(trip);
+  return (
+    ['COMPLETE', 'DELIVERED'].includes(trip?.status) &&
+    !trip?.kmPartial &&
+    km != null &&
+    (km === 0 || (km < 10 && minutes != null && minutes >= 360))
+  );
+}
+
 /** Minutes since a truck still on the road left the plant; null for any other trip. */
 export function minutesOnRoad(trip, now = new Date()) {
   if (trip?.status !== 'OPEN' || trip?.drop?.arrivedAt) return null;
@@ -163,6 +177,37 @@ export function typicalRun(items) {
   };
 }
 
+/**
+ * Litres the truck burned on the laden leg, the Oil & Average report's rule: the
+ * older rows' fuelLadenL, else the laden role's fuel when every segment was measured.
+ * A PARTIAL sum misses litres and would overstate the km/L.
+ */
+export function ladenFuelL(trip) {
+  if (trip?.fuelLadenL > 0) return trip.fuelLadenL;
+  const laden = trip?.roleEconomics?.laden;
+  return laden?.fuelBasis === 'AVAILABLE' && laden.fuelL > 0 ? laden.fuelL : null;
+}
+
+/** Shorter loaded runs burn so little that the gauge's noise is most of the reading. */
+export const MIN_MILEAGE_KM = 10;
+
+/** The loaded mileage of the latest delivered trips: median km/L, and how many it is the median of. */
+export function typicalMileage(items) {
+  const rows = Array.isArray(items) ? items : [];
+  const kmpl = rows
+    .map((trip) => {
+      const km = loadedKm(trip);
+      const litres = ladenFuelL(trip);
+      return km != null && km >= MIN_MILEAGE_KM && litres ? km / litres : null;
+    })
+    .filter((v) => v != null);
+  return {
+    kmpl: kmpl.length >= MIN_SAMPLE ? median(kmpl) : null,
+    sample: rows.length,
+    measured: kmpl.length,
+  };
+}
+
 /** "20%" of a whole; null when the whole is zero. */
 export function shareText(part, whole) {
   if (!whole) return null;
@@ -222,5 +267,100 @@ export function placeQueue(items, top = 10) {
     trips: sum(list),
     top: Math.min(top, list.length),
     topTrips: sum(list.slice(0, top)),
+  };
+}
+
+// ─── Loads on a trip (Trip Operations, handoff §3.1) ─────────────────────────
+
+const NO_LOADS = 'No loads recorded on this trip yet';
+const NO_SUMMARY = 'Loads not known for this trip';
+
+/**
+ * The four load columns of one row, from the `loads` summary the list sends per
+ * trip: `{ count, tonnes, freight: Measured, missingDocs, margin: Measured }`.
+ * A missing summary or a missing figure is `—` with the reason — never 0, and an
+ * unknown count is never read as "no loads".
+ */
+export function loadsCells(trip) {
+  const s = trip?.loads;
+  const count = isKnown(s?.count) ? Number(s.count) : null;
+  if (!s || count === 0) {
+    const why = s ? NO_LOADS : NO_SUMMARY;
+    const none = { text: '—', unknown: true, estimated: false, why, note: null };
+    return {
+      count,
+      tonnes: none,
+      freight: none,
+      missingDocs: { ...none, tone: 'neutral' },
+      margin: none,
+    };
+  }
+  const loadsNote = count == null ? null : `${count} ${count === 1 ? 'load' : 'loads'}`;
+  const tonnes = isKnown(s.tonnes)
+    ? {
+        text: `${formatNum(Number(s.tonnes), { decimals: 1 })} t`,
+        unknown: false,
+        estimated: false,
+        why: null,
+        note: loadsNote,
+      }
+    : {
+        text: '—',
+        unknown: true,
+        estimated: false,
+        why: 'Tonnes not recorded on its loads',
+        note: loadsNote,
+      };
+  const money = (m, fallbackWhy) => {
+    const view = measured(m);
+    return {
+      text: view.text,
+      unknown: view.unknown,
+      estimated: view.estimated,
+      why: view.unknown
+        ? m
+          ? view.why
+          : fallbackWhy
+        : view.estimated
+          ? `${view.basisText}${view.why ? ` · ${view.why}` : ''}`
+          : view.why,
+      note: view.estimated ? view.basisText : null,
+    };
+  };
+  let missingDocs;
+  if (!isKnown(s.missingDocs)) {
+    missingDocs = {
+      text: '—',
+      unknown: true,
+      estimated: false,
+      why: 'Document checklist not worked out',
+      note: null,
+      tone: 'neutral',
+    };
+  } else if (Number(s.missingDocs) === 0) {
+    missingDocs = {
+      text: 'None',
+      unknown: false,
+      estimated: false,
+      why: null,
+      note: null,
+      tone: 'ok',
+    };
+  } else {
+    missingDocs = {
+      text: `${formatNum(Number(s.missingDocs))} missing`,
+      unknown: false,
+      estimated: false,
+      why: 'Papers the document pack asks for that are not attached',
+      note: null,
+      tone: 'warn',
+    };
+  }
+  return {
+    count,
+    tonnes,
+    freight: money(s.freight, 'Freight not worked out'),
+    missingDocs,
+    margin: money(s.margin, 'Margin not worked out'),
   };
 }

@@ -3,6 +3,8 @@ import {
   INTELLIGENCE_SECTIONS,
   INTELLIGENCE_TABS,
   INSTANCE_TABS,
+  MOVED_TABS,
+  movedTabDestination,
   resolveIntelligenceTab,
   sectionOfTab,
 } from './intelligenceTabs';
@@ -11,8 +13,10 @@ describe('the Intelligence tabs', () => {
   it('has the tabs the spec asks for, in order', () => {
     expect(INTELLIGENCE_TABS.map((tab) => tab.id)).toEqual([
       'issues',
+      'coverage',
       'vehicles',
       'drivers',
+      'drivingDna',
       'runs',
       'idling',
       'cruise',
@@ -34,12 +38,34 @@ describe('the Intelligence tabs', () => {
     });
   });
 
-  it('puts every tab in exactly one section, so none is dropped', () => {
-    const placed = INTELLIGENCE_SECTIONS.flatMap((section) => section.tabs);
+  it('gives score cards and measured performance tables distinct names', () => {
+    const labels = new Map(INTELLIGENCE_TABS.map((tab) => [tab.id, tab.label]));
+    expect(labels.get('vehicles')).toBe('Truck scores');
+    expect(labels.get('drivers')).toBe('Driver scores');
+    expect(labels.get('perfVehicles')).toBe('Truck measurements');
+    expect(labels.get('perfDrivers')).toBe('Driver measurements');
+  });
+
+  it('puts every tab in exactly one section or on its own page, so none is dropped', () => {
+    const placed = [
+      ...INTELLIGENCE_SECTIONS.flatMap((section) => section.tabs),
+      ...Object.keys(MOVED_TABS),
+    ];
     expect([...placed].sort()).toEqual(INTELLIGENCE_TABS.map((tab) => tab.id).sort());
     expect(new Set(placed).size).toBe(placed.length);
-    expect(sectionOfTab('fuel').id).toBe('fuel');
+    expect(sectionOfTab('overspeed').id).toBe('driving');
+    expect(sectionOfTab('mileage').id).toBe('fuel');
     expect(sectionOfTab('nope').id).toBe('issues');
+  });
+
+  it('sends links to the moved tabs to their Fuel Management pages with every filter', () => {
+    const at = (query) => movedTabDestination(new URLSearchParams(query));
+    expect(
+      at('tab=idling&vehicle=WB11S6162&from=2026-11-23&to=2026-11-23&idleSubview=instances'),
+    ).toBe('/idling?vehicle=WB11S6162&from=2026-11-23&to=2026-11-23&idleSubview=instances');
+    expect(at('tab=fuel&fuelView=drain')).toBe('/fuel-checks?fuelView=drain');
+    expect(at('tab=mileage')).toBeNull();
+    expect(at('tab=overspeed')).toBeNull();
   });
 
   it('maps the instance tabs to the kinds the API knows', () => {

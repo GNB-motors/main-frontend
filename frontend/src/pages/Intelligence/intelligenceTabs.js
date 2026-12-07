@@ -2,9 +2,11 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Droplets,
+  Fingerprint,
   Fuel,
   Gauge,
   MapPin,
+  ListChecks,
   Route,
   Timer,
   Trophy,
@@ -29,16 +31,28 @@ export const INTELLIGENCE_TABS = [
     icon: AlertTriangle,
   },
   {
+    id: 'coverage',
+    label: 'What we know',
+    hint: 'Feature coverage, missing records and where to find each feature.',
+    icon: ListChecks,
+  },
+  {
     id: 'vehicles',
-    label: 'Trucks',
+    label: 'Truck scores',
     hint: 'Which trucks are doing well or slipping, and why.',
     icon: Truck,
   },
   {
     id: 'drivers',
-    label: 'Drivers',
+    label: 'Driver scores',
     hint: 'Which drivers are doing well or slipping, and why.',
     icon: Users,
+  },
+  {
+    id: 'drivingDna',
+    label: 'Driving DNA',
+    hint: 'Like-for-like driving on the same roads, plus each truck’s coarse score.',
+    icon: Fingerprint,
   },
   {
     id: 'runs',
@@ -93,13 +107,13 @@ export const INTELLIGENCE_TABS = [
   // cannot be compared says so instead of showing a zero.
   {
     id: 'perfVehicles',
-    label: 'Vehicles',
+    label: 'Truck measurements',
     hint: 'Per-truck km/L, idling and gear use, each number with its source.',
     icon: Gauge,
   },
   {
     id: 'perfDrivers',
-    label: 'Drivers',
+    label: 'Driver measurements',
     hint: 'Driver DNA and road pace, each number with its source.',
     icon: Users,
   },
@@ -112,7 +126,7 @@ export const INTELLIGENCE_TABS = [
 ];
 
 /**
- * The five sections the tabs sit in.
+ * The sections the tabs sit in.
  *
  * Eleven tabs in one row overflowed the page, so the page shows the
  * sections first and the tabs of the open section underneath. Every tab is
@@ -120,9 +134,10 @@ export const INTELLIGENCE_TABS = [
  */
 export const INTELLIGENCE_SECTIONS = [
   { id: 'issues', label: 'Issues', tabs: ['issues'] },
-  { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers'] },
-  { id: 'driving', label: 'Driving', tabs: ['idling', 'overspeed', 'cruise', 'detours'] },
-  { id: 'fuel', label: 'Fuel & DEF', tabs: ['fuel', 'mileage'] },
+  { id: 'coverage', label: 'What we know', tabs: ['coverage'] },
+  { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers', 'drivingDna'] },
+  { id: 'driving', label: 'Driving', tabs: ['overspeed', 'cruise', 'detours'] },
+  { id: 'fuel', label: 'Fuel & DEF', tabs: ['mileage'] },
   { id: 'runs', label: 'Runs & places', tabs: ['runs', 'places'] },
   {
     id: 'performance',
@@ -130,6 +145,26 @@ export const INTELLIGENCE_SECTIONS = [
     tabs: ['perfVehicles', 'perfDrivers', 'leaderboards'],
   },
 ];
+
+/**
+ * Tabs that moved to their own pages under Fuel Management. Old links
+ * (digest chips, truck page, report cards, bookmarks) still say
+ * `/intelligence?tab=idling`; the page sends them on with every filter kept.
+ */
+export const MOVED_TABS = {
+  idling: '/idling',
+  fuel: '/fuel-checks',
+};
+
+/** Where an `/intelligence?…` link for a moved tab now opens, or null. */
+export function movedTabDestination(searchParams) {
+  const path = MOVED_TABS[searchParams.get('tab')];
+  if (!path) return null;
+  const next = new URLSearchParams(searchParams);
+  next.delete('tab');
+  const query = next.toString();
+  return query ? `${path}?${query}` : path;
+}
 
 /** The section a tab belongs to. */
 export function sectionOfTab(tabId) {

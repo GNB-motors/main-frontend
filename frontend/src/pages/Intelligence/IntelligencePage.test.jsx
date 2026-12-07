@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 
 // Navigation is exercised here; each tab's API and contents have dedicated tests.
@@ -18,6 +18,7 @@ vi.mock('./IntelligenceService', () => ({
   default: {
     getSummary: vi.fn(),
     getIssues: vi.fn(),
+    getHome: vi.fn(),
     getReportCards: vi.fn(),
     getInstances: vi.fn(),
     getMileage: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('./IntelligenceService', () => ({
 
 import IntelligenceService from './IntelligenceService';
 import IntelligencePage from './IntelligencePage';
+import MileageDefRedirect from '@/components/routes/MileageDefRedirect';
 
 const summary = {
   period: { from: '2026-10-27T18:30:00Z', to: '2026-11-02T18:30:00Z' },
@@ -55,6 +57,49 @@ const summary = {
 };
 
 const noIssues = { items: [], total: 0, counts: { good: 0, info: 0, watch: 0, act: 0 } };
+
+const home = {
+  orgId: 'org-1',
+  asOf: '2026-11-02T18:30:00Z',
+  recentDays: 7,
+  groups: [
+    {
+      question: 'Fuel honesty',
+      features: [
+        {
+          id: 'fuel-siphon',
+          name: 'Fuel siphon watch',
+          ownerQuestion: 'Fuel honesty',
+          routes: ['/api/hotspots?kind=fuel'],
+          flagKey: null,
+          flagState: null,
+          flagOn: null,
+          job: null,
+          visible: true,
+          reasonHidden: null,
+          coverage: { have: 12, total: 340, text: '12 of 340 rows are from the last 7 days' },
+          asOf: '2026-11-02T10:00:00Z',
+        },
+        {
+          id: 'fuel-bills',
+          name: 'Fuel bills',
+          ownerQuestion: 'Fuel honesty',
+          routes: [],
+          flagKey: 'fuelBills',
+          flagState: 'missing',
+          flagOn: false,
+          job: 'fuel-bills',
+          visible: true,
+          reasonHidden: 'the fuel-bills job has never run',
+          coverage: { have: null, total: null, text: 'the count did not finish' },
+          asOf: null,
+        },
+      ],
+    },
+  ],
+  features: [],
+};
+
 const withIssues = {
   items: [
     {
@@ -94,6 +139,7 @@ function renderPage(entry = '/intelligence') {
       <LocationDisplay />
       <Routes>
         <Route path="/intelligence" element={<IntelligencePage />} />
+        <Route path="/mileage-def" element={<MileageDefRedirect />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -104,6 +150,7 @@ describe('IntelligencePage', () => {
     vi.clearAllMocks();
     IntelligenceService.getSummary.mockResolvedValue(summary);
     IntelligenceService.getIssues.mockResolvedValue(noIssues);
+    IntelligenceService.getHome.mockResolvedValue(home);
     IntelligenceService.getReportCards.mockResolvedValue({ items: [] });
     IntelligenceService.getInstances.mockResolvedValue({ summary: null, items: [], total: 0 });
     IntelligenceService.getMileage.mockResolvedValue({ items: [] });
@@ -112,7 +159,7 @@ describe('IntelligencePage', () => {
     IntelligenceService.getPlaceQuestions.mockResolvedValue({ items: [], total: 0 });
   });
 
-  it('shows the title, the five sections, and every tab inside its section', async () => {
+  it('shows the title, the sections, and every tab inside its section', async () => {
     renderPage('/intelligence?tab=issues');
 
     expect(screen.getByText('Intelligence')).toBeInTheDocument();
@@ -121,17 +168,37 @@ describe('IntelligencePage', () => {
     ).toBeInTheDocument();
     const sections = {
       Issues: [],
-      'Trucks & drivers': ['Trucks', 'Drivers'],
-      Driving: ['Idling', 'Overspeed', 'Cruise & gears', 'Detours'],
-      'Fuel & DEF': ['Fuel checks', 'Mileage & DEF'],
+      'Trucks & drivers': ['Truck scores', 'Driver scores', 'Driving DNA'],
+      Driving: ['Overspeed', 'Cruise & gears', 'Detours'],
       'Runs & places': ['Loaded & empty runs', 'Places'],
     };
     for (const [section, tabs] of Object.entries(sections)) {
-      fireEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${section}`) }));
+      fireEvent.click(await screen.findByRole('tab', { name: section }));
       for (const label of tabs) {
         expect(await screen.findByRole('tab', { name: label })).toBeInTheDocument();
       }
     }
+    fireEvent.click(screen.getByRole('tab', { name: 'Fuel & DEF' }));
+    expect(await screen.findByRole('tabpanel', { name: 'Mileage & DEF' })).toBeInTheDocument();
+    await waitFor(() => expect(IntelligenceService.getMileage).toHaveBeenCalled());
+  });
+
+  it('opens the former Mileage & DEF URL inside Intelligence with its truck and dates', async () => {
+    renderPage('/mileage-def?vehicle=WB11G0762&from=2026-11-23&to=2026-11-24');
+
+    expect(await screen.findByRole('tabpanel', { name: 'Mileage & DEF' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Fuel & DEF' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await waitFor(() =>
+      expect(IntelligenceService.getMileage).toHaveBeenCalledWith(
+        expect.objectContaining({ vehicle: 'WB11G0762', from: '2026-11-23', to: '2026-11-24' }),
+      ),
+    );
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/intelligence?vehicle=WB11G0762&from=2026-11-23&to=2026-11-24&tab=mileage',
+    );
   });
 
   it('shows the period at a glance from the issues and the instances', async () => {
@@ -154,6 +221,79 @@ describe('IntelligencePage', () => {
     expect(glance).toHaveTextContent('124of 124');
     expect(glance).toHaveTextContent('1 h 35 min over the limit');
     expect(glance).toHaveTextContent('Not available for this period');
+  });
+
+  it('keeps driver-filtered summaries scoped and hides fleet-only issue counts', async () => {
+    IntelligenceService.getInstances.mockImplementation(({ kind, driver, from, to }) =>
+      Promise.resolve({
+        summary: { count: 2, totalMin: 12 },
+        items: [],
+        total: 2,
+        kind,
+        driver,
+        from,
+        to,
+      }),
+    );
+    renderPage('/intelligence?tab=overspeed&driver=driver-7&from=2026-11-01&to=2026-11-07');
+
+    const glance = await screen.findByRole('region', { name: 'This period at a glance' });
+    await waitFor(() =>
+      expect(IntelligenceService.getInstances).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'overspeed',
+          driver: 'driver-7',
+          from: '2026-11-01',
+          to: '2026-11-07',
+        }),
+      ),
+    );
+    expect(glance).toHaveTextContent('Issue counts are not broken down by driver');
+    expect(glance).toHaveTextContent('2');
+    expect(screen.queryByText('112 h')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Issues \d/ })).not.toBeInTheDocument();
+  });
+
+  it('does not keep the previous period summary tiles visible while a new period loads', async () => {
+    IntelligenceService.getSummary
+      .mockResolvedValueOnce(summary)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    renderPage('/intelligence?tab=issues&from=2026-10-01&to=2026-10-07');
+
+    expect(await screen.findByText('112 h')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+
+    await waitFor(() => expect(screen.queryByText('112 h')).not.toBeInTheDocument());
+  });
+
+  it('uses one affected-subject count across the overview, section, briefing and issue filters', async () => {
+    IntelligenceService.getIssues.mockResolvedValue({
+      items: [
+        { id: 'a', kind: 'NO_DATA', severity: 'act', registrationNumber: 'WB11T0662' },
+        { id: 'b', kind: 'WARNING_LAMP', severity: 'act', registrationNumber: 'wb11t0662' },
+        { id: 'c', kind: 'GPS_FROZEN', severity: 'watch', registrationNumber: 'WB11T0999' },
+        { id: 'd', kind: 'BATTERY', severity: 'watch', registrationNumber: 'wb11t0999' },
+      ],
+      counts: { act: 175 },
+      briefing: { needsYou: 27, highlights: [], watch: 0, vehicles: 27, kinds: 1 },
+    });
+    renderPage('/intelligence?tab=issues');
+
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'This period at a glance' })).toHaveTextContent(
+        'Needs you1',
+      ),
+    );
+    expect(screen.getByRole('tab', { name: /Issues 1/ })).toBeInTheDocument();
+    const briefing = await screen.findByRole('region', { name: 'Issues briefing' });
+    expect(within(briefing).getByRole('button', { name: /^Watch/ })).toHaveTextContent('Watch1');
+    expect(within(briefing).getByRole('button', { name: /^Needs you/ })).toHaveTextContent(
+      'Needs you1',
+    );
+    const filters = screen.getByRole('group', { name: 'Filter the issues' });
+    expect(within(filters).getByRole('button', { name: 'Needs you 1' })).toBeInTheDocument();
+    expect(within(filters).getByRole('button', { name: 'Watch 1' })).toBeInTheDocument();
+    expect(IntelligenceService.getIssues).toHaveBeenCalledTimes(1);
   });
 
   it('draws no summary box at all while the summary endpoint is not deployed', async () => {
@@ -198,17 +338,27 @@ describe('IntelligencePage', () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: 'Trucks' })).toHaveAttribute('aria-selected', 'true'),
+      expect(screen.getByRole('tab', { name: 'Truck scores' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
     );
   });
 
   it('opens on the tab the URL asks for', async () => {
-    renderPage('/intelligence?tab=mileage');
+    renderPage('/intelligence?tab=detours');
 
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /Mileage & DEF/ })).toHaveAttribute(
-        'aria-selected',
-        'true',
+      expect(screen.getByRole('tab', { name: /Detours/ })).toHaveAttribute('aria-selected', 'true'),
+    );
+  });
+
+  it('sends a link to a tab that moved under Fuel Management on, filters kept', async () => {
+    renderPage('/intelligence?tab=idling&vehicle=WB11S6162&from=2026-11-23&to=2026-11-23');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/idling?vehicle=WB11S6162&from=2026-11-23&to=2026-11-23',
       ),
     );
   });
@@ -218,12 +368,12 @@ describe('IntelligencePage', () => {
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Driving' }));
     await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent('/intelligence?tab=idling'),
+      expect(screen.getByTestId('location')).toHaveTextContent('/intelligence?tab=overspeed'),
     );
-    fireEvent.click(screen.getByRole('tab', { name: 'Overspeed' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Detours' }));
 
     await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent('/intelligence?tab=overspeed'),
+      expect(screen.getByTestId('location')).toHaveTextContent('/intelligence?tab=detours'),
     );
   });
 
@@ -252,5 +402,43 @@ describe('IntelligencePage', () => {
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('tab=overspeed'));
     expect(screen.getByRole('tab', { name: 'Overspeed' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('loads the catalogue only inside its separate table tab', async () => {
+    renderPage();
+    await screen.findByRole('tab', { name: 'What we know' });
+    expect(IntelligenceService.getHome).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'What we know' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'What we know' }));
+    const section = await screen.findByRole('region', { name: 'What we know' });
+    expect(within(section).getByRole('table')).toBeInTheDocument();
+    expect(within(section).getByText('Fuel siphon watch')).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'Open page →' })).toHaveAttribute(
+      'href',
+      '/fuel-checks',
+    );
+    expect(screen.queryByRole('combobox', { name: 'Filter by truck' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('tab=coverage');
+  });
+
+  it('filters the feature table without hiding unknown counts as zero', async () => {
+    renderPage('/intelligence?tab=coverage');
+    const section = await screen.findByRole('region', { name: 'What we know' });
+    fireEvent.change(within(section).getByRole('searchbox', { name: 'Search features' }), {
+      target: { value: 'Fuel bills' },
+    });
+    const row = within(section).getByText('Fuel bills').closest('tr');
+    expect(within(row).getAllByText('—')).toHaveLength(2);
+    expect(within(row).getByText('the fuel-bills job has never run')).toBeInTheDocument();
+    expect(within(section).queryByText('Fuel siphon watch')).not.toBeInTheDocument();
+  });
+
+  it('keeps a missing catalogue endpoint local to its own tab', async () => {
+    IntelligenceService.getHome.mockRejectedValue(
+      Object.assign(new Error('Not found'), { status: 404 }),
+    );
+    renderPage('/intelligence?tab=coverage');
+    expect(await screen.findByText('Not available yet')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Issues' })).toBeInTheDocument();
   });
 });

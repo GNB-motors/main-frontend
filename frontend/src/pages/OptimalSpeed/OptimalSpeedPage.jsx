@@ -1,136 +1,175 @@
-import { useState } from 'react';
-import { Gauge, TrendingDown } from 'lucide-react';
-import PageShell from '../../components/ui/PageShell';
+import { useEffect, useMemo, useState } from 'react';
+import DesignPage from '../../components/ui/DesignPage';
 import PanelErrorBoundary from '../../components/cluster/PanelErrorBoundary';
+import OpsCard from '../TripOps/shared/OpsCard';
+import OpsStat from '../TripOps/shared/OpsStat';
+import OpsError from '../TripOps/shared/OpsError';
+import DataTable from '../../components/ui/DataTable';
+import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import { useApi } from '../../hooks/useApi';
 import { OptimalSpeedService } from './OptimalSpeedService';
 import { optimalSpeedResponseSchema } from '../../schemas/optimalSpeed.schema';
-import { formatInrCompact, formatNum } from '../../utils/formatters';
+import { formatInrCompact, formatNum, isKnownNumber } from '../../utils/formatters';
+import '../../components/learning/reviewSurfaces.css';
+import '../TripOps/shared/tripOps.css';
 
-const CARD_BORDER = '1px solid color-mix(in srgb, var(--cluster-text) 16%, transparent)';
+const SORTS = [
+  { id: 'savings', label: 'By ₹ opportunity' },
+  { id: 'efficiency', label: 'By worst efficiency' },
+];
 
 function bandLabel(p) {
-  if (p.optimalMinKmh == null || p.optimalMaxKmh == null) return '—';
+  if (!isKnownNumber(p.optimalMinKmh) || !isKnownNumber(p.optimalMaxKmh)) return '—';
   const max = p.optimalMaxKmh >= 999 ? '+' : `–${formatNum(p.optimalMaxKmh)}`;
   return `${formatNum(p.optimalMinKmh)}${max} km/h`;
 }
 
+const num = (v, suffix = '') => (isKnownNumber(v) ? `${formatNum(v)}${suffix}` : '—');
+
 export default function OptimalSpeedPage() {
   const [sort, setSort] = useState('savings');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
-  const { data, loading, error } = useApi(
+  const { data, loading, error, refetch } = useApi(
     (signal) =>
       OptimalSpeedService.getProfiles({ sort }, signal).then((d) =>
         optimalSpeedResponseSchema.parse(d),
       ),
     [sort],
+    { scopeKey: sort },
   );
 
-  const profiles = data?.profiles ?? [];
-  const totalSavings = data?.summary?.totalPotentialSavingsInr ?? 0;
+  const profiles = useMemo(() => data?.profiles ?? [], [data]);
+  const totalSavings = data?.summary?.totalPotentialSavingsInr;
+
+  // The list arrives whole, so pages are sliced on the client. Reset to the
+  // first page whenever the sort or page size changes the ordering or length.
+  const total = profiles.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    setPage(1);
+  }, [sort, pageSize]);
+  const pageRows = useMemo(
+    () => profiles.slice((page - 1) * pageSize, page * pageSize),
+    [profiles, page, pageSize],
+  );
+
+  const columns = [
+    {
+      key: 'registrationNumber',
+      label: 'Vehicle',
+      render: (p) => p.registrationNumber || 'Unknown',
+    },
+    { key: 'band', label: 'Optimal band', render: bandLabel },
+    {
+      key: 'optimalEfficiencyKmpl',
+      label: 'Best km/L',
+      align: 'right',
+      render: (p) => num(p.optimalEfficiencyKmpl),
+    },
+    {
+      key: 'avgSpeedKmh',
+      label: 'Avg speed',
+      align: 'right',
+      render: (p) => num(p.avgSpeedKmh, ' km/h'),
+    },
+    {
+      key: 'avgEfficiencyKmpl',
+      label: 'Avg km/L',
+      align: 'right',
+      render: (p) => num(p.avgEfficiencyKmpl),
+    },
+    {
+      key: 'pctDistanceInOptimalBand',
+      label: 'In band',
+      align: 'right',
+      render: (p) => num(p.pctDistanceInOptimalBand, '%'),
+    },
+    {
+      key: 'potentialSavingsInr',
+      label: '₹ opportunity',
+      align: 'right',
+      render: (p) =>
+        isKnownNumber(p.potentialSavingsInr) ? (
+          <strong style={{ color: 'var(--ui-bad-ink)', fontWeight: 600 }}>
+            {formatInrCompact(p.potentialSavingsInr)}
+          </strong>
+        ) : (
+          '—'
+        ),
+    },
+  ];
 
   return (
-    <div className="cluster-page">
-      <PageShell
+    <div className="cluster-page ir-surface">
+      <DesignPage
         title="Optimal Speed"
-        subtitle="The average-speed band each vehicle burns the least fuel in, and the ₹ lost running outside it."
+        subtitle="The average-speed band each truck burns the least fuel in, and the ₹ lost running outside it."
       >
         <PanelErrorBoundary name="optimal-speed">
-          {loading && !data ? (
-            <div className="text-dim p-6 text-sm">Loading optimal-speed profiles…</div>
-          ) : error ? (
-            <div className="p-6 text-sm" style={{ color: 'var(--critical)' }}>
-              Could not load optimal-speed profiles. {error.message || ''}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="ov-kpi" style={{ border: CARD_BORDER }}>
-                <span className="ov-kpi-label">
-                  <TrendingDown size={13} style={{ color: 'var(--critical)' }} />
-                  Total ₹ opportunity / month
-                </span>
-                <span className="ov-kpi-value" style={{ color: 'var(--critical)' }}>
-                  {formatInrCompact(totalSavings)}
-                </span>
-                <span className="ov-kpi-sub">
-                  If out-of-band distance matched each vehicle&apos;s most efficient speed band
-                </span>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSort('savings')}
-                  className="ov-pill"
-                  style={{ opacity: sort === 'savings' ? 1 : 0.55 }}
+          <div className="ir-stack">
+            {error && !data ? (
+              <OpsError error={error} onRetry={refetch} />
+            ) : (
+              <>
+                <OpsStat
+                  label="₹ opportunity / month"
+                  figure={isKnownNumber(totalSavings) ? formatInrCompact(totalSavings) : '—'}
+                  qualifier="across the fleet"
+                  unknown={!isKnownNumber(totalSavings)}
+                  bad={isKnownNumber(totalSavings) && totalSavings > 0}
+                  note="What the fleet would save in a month if out-of-band distance ran at each truck's most efficient speed band."
+                />
+                <OpsCard
+                  flush
+                  title="By vehicle"
+                  subtitle="Each truck's most efficient average-speed band, measured from its own fuel windows."
                 >
-                  By ₹ opportunity
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSort('efficiency')}
-                  className="ov-pill"
-                  style={{ opacity: sort === 'efficiency' ? 1 : 0.55 }}
-                >
-                  By worst efficiency
-                </button>
-              </div>
-
-              {profiles.length === 0 ? (
-                <div className="text-dim p-4 text-sm">
-                  No optimal-speed profiles yet — the sweep needs a few fuel windows per vehicle.
-                </div>
-              ) : (
-                <div className="ov-panel overflow-x-auto p-0" style={{ border: CARD_BORDER }}>
-                  <table className="w-full text-sm" style={{ color: 'var(--cluster-text)' }}>
-                    <thead>
-                      <tr className="text-dim text-left text-xs uppercase tracking-wide">
-                        <th className="p-3">Vehicle</th>
-                        <th className="p-3">Optimal band</th>
-                        <th className="num p-3 text-right">Best km/L</th>
-                        <th className="num p-3 text-right">Avg speed</th>
-                        <th className="num p-3 text-right">Avg km/L</th>
-                        <th className="num p-3 text-right">% in band</th>
-                        <th className="num p-3 text-right">₹ opportunity</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {profiles.map((p) => (
-                        <tr
-                          key={p._id || p.registrationNumber}
-                          style={{ borderTop: '1px solid var(--hairline)' }}
-                        >
-                          <td className="p-3 font-semibold">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Gauge size={13} className="text-dim" />
-                              {p.registrationNumber || 'Unknown'}
-                            </span>
-                          </td>
-                          <td className="p-3">{bandLabel(p)}</td>
-                          <td className="num p-3 text-right">
-                            {formatNum(p.optimalEfficiencyKmpl)}
-                          </td>
-                          <td className="num p-3 text-right">{formatNum(p.avgSpeedKmh)} km/h</td>
-                          <td className="num p-3 text-right">{formatNum(p.avgEfficiencyKmpl)}</td>
-                          <td className="num p-3 text-right">
-                            {formatNum(p.pctDistanceInOptimalBand)}%
-                          </td>
-                          <td
-                            className="num p-3 text-right font-semibold"
-                            style={{ color: 'var(--critical)' }}
+                  <DataTable
+                    className="ui-design tops-data-table optimal-speed-table"
+                    toolbarLead={
+                      <div className="tops-segment" role="group" aria-label="Sort">
+                        {SORTS.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            aria-pressed={sort === s.id}
+                            onClick={() => setSort(s.id)}
                           >
-                            {formatInrCompact(p.potentialSavingsInr)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    }
+                    columns={columns}
+                    rows={pageRows}
+                    rowKey={(p) => p._id || p.registrationNumber}
+                    loading={loading}
+                    error={error && !data ? error : null}
+                    onRetry={refetch}
+                    total={total}
+                    pagination={
+                      total > 0 ? (
+                        <EnterprisePagination
+                          page={page}
+                          totalPages={totalPages}
+                          totalItems={total}
+                          pageSize={pageSize}
+                          onPageChange={setPage}
+                          onPageSizeChange={setPageSize}
+                        />
+                      ) : null
+                    }
+                    emptyTitle="No optimal-speed profiles yet"
+                    emptyHint="A profile appears once a truck has a few fuel windows to compare speed bands across."
+                  />
+                </OpsCard>
+              </>
+            )}
+          </div>
         </PanelErrorBoundary>
-      </PageShell>
+      </DesignPage>
     </div>
   );
 }
