@@ -66,6 +66,13 @@ export const AutoTripService = {
     ),
 
   /**
+   * How long this trip's truck sat idling inside the trip window: total idle
+   * minutes vs the EXCESS (wasted) share, and the ₹ on the priced excess stops.
+   */
+  idling: async (id, { signal } = {}) =>
+    unwrap(await apiClient.get(`${BASE}/${id}/idling`, { signal })),
+
+  /**
    * Answer for one fuel drop of the trip: FALSE (false alarm), CONFIRMED, or
    * WITHDRAWN (take the answer back). The key holds colons, so it is encoded.
    */
