@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Suspense, lazy } from 'react';
-import { formatKm, formatNum, timeAgo } from '../../utils/formatters';
+import { formatKm, formatLitres, formatNum, timeAgo } from '../../utils/formatters';
 import { formatDateIST } from '../../utils/dateUtils';
 import FleetLinkVehicleNotice from '../../components/FleetLinkVehicleNotice.jsx';
 import EmissionNorm from './EmissionNorm.jsx';
@@ -20,6 +20,17 @@ const VehicleMiniMap = lazy(() => import('./VehicleMiniMap'));
 /** Donut geometry from the source design: r=26, stroke 6, rotated -90°. */
 const RING_R = 26;
 const RING_C = 2 * Math.PI * RING_R;
+
+/**
+ * A number the backend actually sent, or null.
+ * null / undefined / '' / NaN / Infinity all stay unknown — they never
+ * become a confident 0.
+ */
+const numOrNull = (value) => {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
 
 export function Breadcrumbs({ reg }) {
   const navigate = useNavigate();
@@ -245,69 +256,93 @@ export function HeroRow({
     (fleetMaster?.emissionNorm || '').toUpperCase().includes('BS-VI') ||
     (fleetMaster?.emissionNorm || '').toUpperCase().includes('BS 6');
 
-  const gvm = Number(fleetMaster?.gvm) || 0;
   const isTipper = (fleetMaster?.vehicleCategory || fleetEdge?.vehicleType || '')
     .toLowerCase()
     .includes('tipper');
   const targetMonthlyKm = isTipper ? 4000 : 8000;
 
   // Multi-tier dynamic odometer resolution: CAN signal -> prediction odometer -> live tracking odometer -> master
+  // Multi-tier dynamic odometer resolution: CAN signal -> prediction odometer ->
+  // live tracking odometer -> master. A tier nobody answered stays unknown
+  // (null) — it never becomes a confident 0.
   const currentOdo =
-    health?.canOdo ??
-    prediction?.currentOdometer ??
-    livePosition?.odometer ??
-    (Number.isFinite(Number(fleetMaster?.currentOdometer))
-      ? Number(fleetMaster.currentOdometer)
-      : 0);
+    numOrNull(health?.canOdo) ??
+    numOrNull(prediction?.currentOdometer) ??
+    numOrNull(livePosition?.odometer) ??
+    numOrNull(fleetMaster?.currentOdometer);
 
-  // Dynamic engine hours resolution
-  const engineHours = health?.engineRunHour ?? (currentOdo > 0 ? Math.round(currentOdo / 28) : 0);
-  const hoursToday = health?.today?.engineHours ?? 0;
+  // Engine hours come from the CAN signal only — an odometer is not an engine
+  // hour, and the old `currentOdo / 28` guess is gone.
+  const engineHours = numOrNull(health?.engineRunHour);
+  const hoursToday = numOrNull(health?.today?.engineHours);
 
   // Speed and motion
-  const speed = livePosition?.speed ?? 0;
-  const isMoving = speed > 0 || livePosition?.view?.status === 'moving';
+  const speed = numOrNull(livePosition?.speed);
+  const motionStatus = livePosition?.view?.status ?? null;
+  const isMoving = (speed != null && speed > 0) || motionStatus === 'moving';
 
   // Service distance
   const remainingKm =
     svc.km != null
       ? svc.km
-      : prediction?.projectedServiceDueOdometer && currentOdo
+      : numOrNull(prediction?.projectedServiceDueOdometer) != null && currentOdo != null
         ? Math.max(0, prediction.projectedServiceDueOdometer - currentOdo)
         : null;
 
-  // Fluid and distance readings
+  // Fluid and distance readings.
+  // Tank capacity: only a real capacity the backend sent. The old GVW default
+  // (365/250/160) is gone — a guessed capacity must never produce a shown value.
   const tankCapacity =
-    health?.primaryFuelTankCapacityL ||
-    fleetMaster?.fuelCapacity ||
-    fleetMaster?.fuelTankCapacity ||
-    ialert?.primaryFuelTankCapacityL ||
-    (gvm >= 28000 ? 365 : gvm >= 16000 ? 250 : 160);
-  const fuelPct = health?.primaryFuelLevel ?? livePosition?.primaryFuelLevel ?? null;
-  const fuelLitres =
-    health?.primaryFuelLevelL != null
-      ? health.primaryFuelLevelL
-      : fuelPct != null
-        ? Math.round((fuelPct / 100) * tankCapacity)
-        : null;
+    numOrNull(health?.primaryFuelTankCapacityL) ??
+    numOrNull(fleetMaster?.fuelCapacity) ??
+    numOrNull(fleetMaster?.fuelTankCapacity) ??
+    numOrNull(ialert?.primaryFuelTankCapacityL);
 
-  const defCapacity =
-    health?.defTankCapacityL || fleetMaster?.defCapacity || ialert?.defTankCapacityL || 45;
-  const defPct = health?.defLevel;
-  const defLitres =
-    health?.defLitres != null
-      ? health.defLitres
-      : defPct != null
-        ? Math.round((defPct / 100) * defCapacity)
-        : null;
+  // Litres: the CAN litres field first, then the live status level
+  // (FleetEdge primaryFuelLevel is LITRES).
+  const rawHealthFuel = numOrNull(health?.primaryFuelLevel);
+  const rawHealthFuelL = numOrNull(health?.primaryFuelLevelL);
+  const rawLiveFuel = numOrNull(livePosition?.primaryFuelLevel);
+
+  // Percent: only a field the backend names as a percent, and only inside
+  // 0-100. A level above 100 cannot be a percent, so it is read as litres.
+  const healthFuelPct =
+    rawHealthFuel != null &&
+    (health?.fuelLevelUnit === 'percent' || health?.fuelLevelUnit === '%') &&
+    rawHealthFuel >= 0 &&
+    rawHealthFuel <= 100
+      ? rawHealthFuel
+      : null;
+
+  const fuelLitres =
+    rawHealthFuelL ??
+    (rawHealthFuel != null && rawHealthFuel > 100 ? rawHealthFuel : null) ??
+    rawLiveFuel ??
+    (healthFuelPct != null && tankCapacity != null && tankCapacity > 0
+      ? (healthFuelPct / 100) * tankCapacity
+      : null);
+
+  // No percent without a percent to show — litres alone fill no ring.
+  const fuelPct =
+    healthFuelPct ??
+    (fuelLitres != null && tankCapacity != null && tankCapacity > 0
+      ? Math.max(0, Math.min(100, (fuelLitres / tankCapacity) * 100))
+      : null);
+
+  // DEF: percent only. The old 45 L default reservoir is gone — litres are
+  // never derived from a guessed capacity.
+  const defPct = numOrNull(health?.defLevel);
+  const defLitres = numOrNull(health?.defLitres);
 
   const travelled =
     distanceInWindow(history) ??
-    (prediction?.currentOdometer && prediction?.lastServiceOdometer
+    (numOrNull(prediction?.currentOdometer) != null &&
+    numOrNull(prediction?.lastServiceOdometer) != null
       ? Math.max(0, prediction.currentOdometer - prediction.lastServiceOdometer)
-      : 0);
+      : null);
 
-  const distPct = targetMonthlyKm > 0 ? Math.min(1, travelled / targetMonthlyKm) : 0;
+  const distPct =
+    travelled != null && targetMonthlyKm > 0 ? Math.min(1, travelled / targetMonthlyKm) : null;
 
   const rcExpiry = (fleetMaster?.documents || []).find((d) => d.docType === 'RC')?.expiryDate;
 
@@ -387,7 +422,7 @@ export function HeroRow({
               sub={
                 health?.batteryVoltage != null
                   ? `${health.batteryVoltage} V battery`
-                  : hoursToday > 0
+                  : hoursToday != null && hoursToday > 0
                     ? `+${formatNum(hoursToday, { decimals: 1 })} h today`
                     : 'cumulative runtime'
               }
@@ -410,11 +445,17 @@ export function HeroRow({
             />
             <Readout
               label="Speed"
-              value={`${formatNum(speed)} km/h`}
+              value={speed != null ? `${formatNum(speed)} km/h` : '—'}
               sub={
                 isMoving
                   ? `Moving · ${livePosition?.eventDateTime ? timeAgo(livePosition.eventDateTime) : 'live'}`
-                  : 'Parked · Ignition off'
+                  : motionStatus === 'stopped'
+                    ? 'Stopped'
+                    : motionStatus === 'idling'
+                      ? 'Idling'
+                      : motionStatus === 'offline'
+                        ? 'Offline'
+                        : '—'
               }
             />
           </div>
@@ -428,7 +469,11 @@ export function HeroRow({
             ink="var(--ink3)"
             big={fuelPct != null ? `${Math.round(fuelPct)}%` : '—'}
             label="Fuel level"
-            sub={fuelLitres != null ? `${fuelLitres} L in tank` : 'Awaiting sensor'}
+            sub={
+              fuelLitres != null
+                ? `${formatLitres(fuelLitres, { decimals: 0 })} in tank`
+                : 'Awaiting sensor'
+            }
           />
           <Ring
             pct={distPct}
@@ -451,7 +496,11 @@ export function HeroRow({
               ink="var(--ink3)"
               big={defPct != null ? `${Math.round(defPct)}%` : '—'}
               label="DEF (AdBlue)"
-              sub={defLitres != null ? `${defLitres} L in reservoir` : 'Awaiting sensor'}
+              sub={
+                defLitres != null
+                  ? `${formatLitres(defLitres, { decimals: 0 })} in reservoir`
+                  : 'Awaiting sensor'
+              }
             />
           ) : (
             <Ring

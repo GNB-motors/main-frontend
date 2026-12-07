@@ -130,12 +130,29 @@ const ComparisonTable = ({
                   ? `${rec.driverId.firstName || ''} ${rec.driverId.lastName || ''}`.trim()
                   : null;
 
-                const billedL = rec.billFuelConsumed ?? 0;
-                const telematicsL = rec.fleetEdgeFuelConsumed ?? 0;
-                const diffL = -(rec.variance ?? 0);
-                const diffPct = -(rec.variancePercent ?? 0);
+                // A figure the backend did not send stays unknown (null) — it is
+                // never shown as 0 and never coloured as a variance.
+                const hasBilled =
+                  rec.billFuelConsumed != null && Number.isFinite(Number(rec.billFuelConsumed));
+                const hasTelematics =
+                  rec.status !== 'NO_DATA' &&
+                  rec.fleetEdgeFuelConsumed != null &&
+                  Number.isFinite(Number(rec.fleetEdgeFuelConsumed));
+                const billedL = hasBilled ? Number(rec.billFuelConsumed) : null;
+                const telematicsL = hasTelematics ? Number(rec.fleetEdgeFuelConsumed) : null;
+                const diffL = hasBilled && hasTelematics ? -(rec.variance ?? 0) : null;
+                const diffPct =
+                  hasBilled && hasTelematics && rec.variancePercent != null
+                    ? -(rec.variancePercent ?? 0)
+                    : null;
                 const varianceTone =
-                  diffL < -0.01 ? 'is-over' : Math.abs(diffL) <= 5 ? 'is-clean' : 'is-under';
+                  diffL == null
+                    ? ''
+                    : diffL < -0.01
+                      ? 'is-over'
+                      : Math.abs(diffL) <= 5
+                        ? 'is-clean'
+                        : 'is-under';
 
                 let durationStr = '';
                 if (rec.fromDate && rec.toDate) {
@@ -187,7 +204,7 @@ const ComparisonTable = ({
                     {/* Telematics Fuel */}
                     <td className="fc-center">
                       <span className="fc-mono font-semibold text-sm text-slate-700 dark:text-slate-300">
-                        {fmtLitres(telematicsL)}
+                        {telematicsL != null ? fmtLitres(telematicsL) : '—'}
                       </span>
                     </td>
 
@@ -196,12 +213,12 @@ const ComparisonTable = ({
                     <td className="fc-center">
                       <div className={`fc-variance-chip ${varianceTone}`}>
                         <span className="fc-variance-val fc-mono">
-                          {diffL > 0 ? '+' : ''}
-                          {diffL.toFixed(1)} L
+                          {diffL != null ? `${diffL > 0 ? '+' : ''}${diffL.toFixed(1)} L` : '—'}
                         </span>
                         <span className="fc-variance-pct fc-mono">
-                          ({diffPct > 0 ? '+' : ''}
-                          {diffPct.toFixed(1)}%)
+                          {diffPct != null
+                            ? `(${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%)`
+                            : ''}
                         </span>
                       </div>
                     </td>

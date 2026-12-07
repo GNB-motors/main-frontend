@@ -17,6 +17,11 @@ const ComparisonKpiStrip = ({ kpiMetrics, activeTab, setActiveTab, loadError = n
       : loaded
         ? `${loaded} loaded interval${loaded === 1 ? '' : 's'}`
         : 'No intervals loaded';
+  // Intervals with no telematics fuel are left out of the telematics total —
+  // the total says how many it left out.
+  const withoutData = kpiMetrics.withoutDataCount ?? 0;
+  const telematicsNote =
+    withoutData > 0 ? `${litresNote} (${withoutData} without data)` : litresNote;
   const litresValue = (value) => (value == null ? '—' : fmtLitres(value));
   const countValue = (value) => (value == null ? '—' : value);
   const countNote = (value) => (value == null ? 'Audit totals unavailable' : 'whole audit');
@@ -44,7 +49,7 @@ const ComparisonKpiStrip = ({ kpiMetrics, activeTab, setActiveTab, loadError = n
           </div>
         </div>
         <div className="fc-kpi-card__val fc-mono">{litresValue(kpiMetrics.totalTelematics)}</div>
-        <div className="fc-kpi-card__note">{litresNote}</div>
+        <div className="fc-kpi-card__note">{telematicsNote}</div>
       </div>
 
       {/* Flagged Divergence (Filterable) */}

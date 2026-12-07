@@ -82,7 +82,13 @@ const MileageTrackingVehicleDetail = () => {
         ? (withMileage.reduce((acc, i) => acc + i.mileageKmPerL, 0) / withMileage.length).toFixed(2)
         : '—';
     const totalDist = intervals.reduce((acc, i) => acc + (i.distanceKm || 0), 0);
-    const totalFuel = intervals.reduce((acc, i) => acc + (i.fuelConsumedLiters || 0), 0);
+    // Only real readings are summed — an interval nobody measured contributes
+    // nothing, and a total with no reading at all stays unknown (null).
+    const fuelValues = intervals
+      .map((i) => i.fuelConsumedLiters)
+      .filter((v) => v != null && Number.isFinite(Number(v)))
+      .map(Number);
+    const totalFuel = fuelValues.length ? fuelValues.reduce((acc, v) => acc + v, 0) : null;
     const flaggedCount = intervals.filter((i) => {
       const fe = i.fleetEdge || {};
       return fe.isFlaggedFuel || fe.isFlaggedDistance || fe.isFlaggedMileage;

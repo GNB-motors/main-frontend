@@ -69,8 +69,12 @@ export function buildDigestKpis({
       id: 'fuel',
       icon: Fuel,
       // Telemetry burn × diesel price — an estimate, not money paid (audit DD-04).
+      // No estimate means no number: "—" instead of a confident ₹0.
       label: 'Fuel burned (est.)',
-      value: `₹${formatNum(m?.fuelCostInr || 0)}`,
+      value:
+        m?.fuelCostInr != null && Number.isFinite(Number(m.fuelCostInr))
+          ? `₹${formatNum(Number(m.fuelCostInr))}`
+          : '—',
       note: `${windowWord} · from telemetry`,
       to: '/refuel-logs',
     },

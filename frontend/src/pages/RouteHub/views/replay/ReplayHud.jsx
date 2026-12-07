@@ -1,6 +1,10 @@
 import { fmtT } from '../../routeHubFormat';
 
 export default function ReplayHud({ frame, limitKmh, erpTripId }) {
+  // A fix with no speed reading shows "—" and never colours as overspeed.
+  const speed = frame?.speed ?? null;
+  const hasSpeed = typeof speed === 'number' && Number.isFinite(speed);
+
   return (
     <div className="ov hud">
       <div>
@@ -16,11 +20,8 @@ export default function ReplayHud({ frame, limitKmh, erpTripId }) {
         >
           Speed · device
         </div>
-        <div
-          className="v"
-          style={{ color: (frame?.speed || 0) > limitKmh ? '#C2323A' : 'inherit' }}
-        >
-          {frame ? frame.speed : '—'}{' '}
+        <div className="v" style={{ color: hasSpeed && speed > limitKmh ? '#C2323A' : 'inherit' }}>
+          {hasSpeed ? speed : '—'}{' '}
           <span style={{ fontSize: 11, color: 'var(--fg-secondary)', fontWeight: 500 }}>km/h</span>
         </div>
       </div>
