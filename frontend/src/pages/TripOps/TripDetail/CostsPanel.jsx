@@ -3,6 +3,7 @@ import OpsSectionHead from '../shared/OpsSectionHead';
 import CostsListCard from './CostsListCard';
 import CostDialog from './CostDialog';
 import PnlCard from './PnlCard';
+import PnlStats from './PnlStats';
 import '../shared/tripOps.css';
 
 /**
@@ -40,10 +41,12 @@ export default function CostsPanel({ tripKey, pnlApi, canEdit, onChanged }) {
           ) : null
         }
       />
-      {/* The P&L is the answer — did the trip earn? — so it leads, full width;
-          the itemised costs it is built from sit below it. One tab, stacked:
-          the two are tightly related (the P&L is derived from the costs), so
-          splitting them across tabs would hide that link. */}
+      {/* One tab, stacked top-to-bottom: the totals (did the trip earn?) as
+          stat cards, the full P&L statement broken down by head, then the
+          itemised 'all costs' the statement is built from. The P&L is derived
+          from the costs, so keeping them together — not in separate tabs —
+          shows that link. */}
+      <PnlStats pnlApi={pnlApi} />
       <PnlCard pnlApi={pnlApi} tripKey={tripKey} />
       <CostsListCard
         tripKey={tripKey}
