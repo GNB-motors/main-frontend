@@ -12,6 +12,7 @@ import { LocationsManager } from './settingsLocations';
 import { FleetDataSettings } from './settingsFleetData';
 import { IdleThresholdSetting } from './settingsIdling';
 import { NetFuelSetting } from './settingsNetFuel';
+import { OptimalSpeedBandsSetting } from './settingsOptimalSpeed';
 import { EmailReportSettings } from './settingsEmailReports';
 import './Settings.css';
 
@@ -30,6 +31,7 @@ export default function SettingsPage() {
     role,
     fleetAccess: hasFleetAccess(isEnabled),
     coverageFlag: canAccess('fleetIntelligence'),
+    optimalSpeedFlag: canAccess('optimalSpeed'),
   });
   const sections = visibleSections(access);
   const active = sections.find((s) => s.key === searchParams.get('section')) || sections[0];
@@ -104,6 +106,9 @@ export default function SettingsPage() {
                 <IdleThresholdSetting canEdit={access.editIdling} />
                 <NetFuelSetting canEdit={access.editIdling} />
               </>
+            ) : null}
+            {active.key === 'optimal-speed' ? (
+              <OptimalSpeedBandsSetting canEdit={access.editOptimalSpeed} />
             ) : null}
             {active.key === 'email-reports' ? (
               <EmailReportSettings canEdit={access.editEmailReports} />
