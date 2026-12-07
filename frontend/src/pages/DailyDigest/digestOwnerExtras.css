@@ -105,3 +105,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The mileage list's plate opens the truck — style the plate button as a link. */
+.digest-owner-extras .nd-plate--link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ui-link);
+  font: inherit;
+}
+.digest-owner-extras .nd-plate--link:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}

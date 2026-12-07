@@ -48,6 +48,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
   const downtime = data?.downtimeRisk ?? null;
   const calendar = data?.fleetCalendar ?? null;
   const refuelling = data?.refuellingToday ?? null;
+  const efficiency = data?.fuelEfficiency ?? null;
 
   // The calendar knows a truck by its id, the refuel log by its plate: both
   // open the same truck.
@@ -63,6 +64,11 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
 
   const openVehicle = (idOrPlate) => {
     const plate = plateOf.get(String(idOrPlate));
+    if (plate) navigate(`/vehicles/${encodeURIComponent(plate)}`);
+  };
+  // The mileage list carries real plates (not calendar ids), so it opens the
+  // truck directly rather than through the calendar lookup.
+  const openPlate = (plate) => {
     if (plate) navigate(`/vehicles/${encodeURIComponent(plate)}`);
   };
 
@@ -101,7 +107,11 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
           />
         ) : null}
         <section className="nd-cols nd-cols--half">
-          <NdHealthCard healthScore={healthScore} />
+          <NdHealthCard
+            healthScore={healthScore}
+            efficiency={efficiency}
+            onOpenVehicle={openPlate}
+          />
           <NdDowntimeCard downtime={downtime} />
         </section>
         {calendar ? (
