@@ -50,7 +50,7 @@ const VehicleKpiStrip = ({ statusTab, setStatusTab, stats, pagination }) => (
         </span>
       </div>
       <div className="mt-kpi-card__val">
-        <span>{stats.totalFuel.toFixed(1)}</span>
+        <span>{stats.totalFuel != null ? stats.totalFuel.toFixed(1) : '—'}</span>
         <span className="mt-kpi-card__unit">L</span>
       </div>
       <div className="mt-kpi-card__sub">On active page</div>

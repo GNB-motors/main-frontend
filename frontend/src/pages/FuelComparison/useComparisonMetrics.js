@@ -15,10 +15,27 @@ const useComparisonMetrics = (records, status, { loaded = true } = {}) => {
     const rows = records || [];
     let totalBilled = 0;
     let totalTelematics = 0;
+    let billedCount = 0;
+    let telematicsCount = 0;
+    let withoutTelematics = 0;
 
     rows.forEach((r) => {
-      totalBilled += r.billFuelConsumed || 0;
-      totalTelematics += r.fleetEdgeFuelConsumed || 0;
+      const billed = Number(r.billFuelConsumed);
+      if (r.billFuelConsumed != null && Number.isFinite(billed)) {
+        totalBilled += billed;
+        billedCount += 1;
+      }
+      // A row with no telematics fuel (status NO_DATA) is left out of the
+      // telematics total — it contributes nothing and it is counted as skipped.
+      const tele = Number(r.fleetEdgeFuelConsumed);
+      const hasTele =
+        r.status !== 'NO_DATA' && r.fleetEdgeFuelConsumed != null && Number.isFinite(tele);
+      if (hasTele) {
+        totalTelematics += tele;
+        telematicsCount += 1;
+      } else {
+        withoutTelematics += 1;
+      }
     });
 
     const auditClean =
@@ -28,9 +45,12 @@ const useComparisonMetrics = (records, status, { loaded = true } = {}) => {
 
     return {
       // No intervals on screen means there is nothing to total — not zero litres.
-      totalBilled: loaded && rows.length ? totalBilled : null,
-      totalTelematics: loaded && rows.length ? totalTelematics : null,
+      // Same when no loaded row carries the figure at all: "—", never ₹0.
+      totalBilled: loaded && rows.length && billedCount ? totalBilled : null,
+      totalTelematics: loaded && rows.length && telematicsCount ? totalTelematics : null,
       loadedCount: rows.length,
+      // Intervals left out of the telematics total — the totals say how many.
+      withoutDataCount: withoutTelematics,
       flaggedCount: status?.flagged ?? null,
       cleanCount: auditClean,
       pendingCount: status?.needsAction ?? null,

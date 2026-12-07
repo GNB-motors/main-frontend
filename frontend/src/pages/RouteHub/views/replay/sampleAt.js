@@ -11,7 +11,8 @@ export default function sampleAt(trip, t) {
   const f = (clamped - a.t) / span;
   return {
     ll: [a.ll[0] + (b.ll[0] - a.ll[0]) * f, a.ll[1] + (b.ll[1] - a.ll[1]) * f],
-    speed: b.speed ?? a.speed ?? 0,
+    // A fix with no speed stays unknown — it never becomes 0 km/h.
+    speed: b.speed ?? a.speed ?? null,
     km: a.km + (b.km - a.km) * f,
     at: new Date(a.at.getTime() + (b.at.getTime() - a.at.getTime()) * f),
     upto: hi,

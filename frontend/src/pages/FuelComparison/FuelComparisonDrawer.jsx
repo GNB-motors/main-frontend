@@ -72,13 +72,25 @@ const FuelComparisonDrawer = ({
     ? `${task.driverId.firstName || ''} ${task.driverId.lastName || ''}`.trim()
     : 'Unassigned';
 
-  const billedL = task.billFuelConsumed ?? 0;
-  const telematicsL = task.fleetEdgeFuelConsumed ?? 0;
-  const diffL = -(task.variance ?? 0);
-  const diffPct = -(task.variancePercent ?? 0);
+  // A figure the backend did not send stays unknown (null) — it is never shown
+  // as 0 and never coloured as a variance.
+  const hasBilled = task.billFuelConsumed != null && Number.isFinite(Number(task.billFuelConsumed));
+  const hasTelematics =
+    task.status !== 'NO_DATA' &&
+    task.fleetEdgeFuelConsumed != null &&
+    Number.isFinite(Number(task.fleetEdgeFuelConsumed));
+  const billedL = hasBilled ? Number(task.billFuelConsumed) : null;
+  const telematicsL = hasTelematics ? Number(task.fleetEdgeFuelConsumed) : null;
+  const diffL = hasBilled && hasTelematics ? -(task.variance ?? 0) : null;
+  const diffPct =
+    hasBilled && hasTelematics && task.variancePercent != null
+      ? -(task.variancePercent ?? 0)
+      : null;
+  const hasBoth = billedL != null && telematicsL != null && diffL != null;
 
-  const isClean = Math.abs(diffL) <= 5;
-  const varianceTone = diffL < -0.01 ? 'is-over' : isClean ? 'is-clean' : 'is-under';
+  const isClean = diffL != null && Math.abs(diffL) <= 5;
+  const varianceTone =
+    diffL == null ? '' : diffL < -0.01 ? 'is-over' : isClean ? 'is-clean' : 'is-under';
 
   const isReview = task.status === 'PENDING_REVIEW';
   const hasPhoto = Boolean(task.odometerDoc?.publicUrl);
@@ -180,12 +192,10 @@ const FuelComparisonDrawer = ({
             <div className={`fc-hero-gauge__diff ${varianceTone}`}>
               <span className="text-[11px] font-bold uppercase tracking-wider">Variance</span>
               <span className="fc-mono text-[16px] font-bold">
-                {diffL > 0 ? '+' : ''}
-                {diffL.toFixed(2)} L
+                {diffL != null ? `${diffL > 0 ? '+' : ''}${diffL.toFixed(2)} L` : '—'}
               </span>
               <span className="fc-mono text-[11px] font-semibold">
-                ({diffPct > 0 ? '+' : ''}
-                {diffPct.toFixed(1)}%)
+                {diffPct != null ? `(${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%)` : ''}
               </span>
             </div>
 
@@ -193,7 +203,9 @@ const FuelComparisonDrawer = ({
               <span className="fc-hero-gauge__label flex items-center justify-end gap-1.5">
                 <Radio size={13} className="text-emerald-500" /> CAN-bus Telematics
               </span>
-              <span className="fc-hero-gauge__val fc-mono">{fmtLitres(telematicsL)}</span>
+              <span className="fc-hero-gauge__val fc-mono">
+                {telematicsL != null ? fmtLitres(telematicsL) : 'No telematics fuel'}
+              </span>
             </div>
           </div>
 
@@ -225,7 +237,9 @@ const FuelComparisonDrawer = ({
               <div className="fc-diag-banner__msg">
                 {task.flagReason ||
                   (task.isFlagged
-                    ? `Billed volume (${billedL.toFixed(2)}L) diverges from telematics engine consumption (${telematicsL.toFixed(2)}L) by ${Math.abs(diffL).toFixed(2)}L.`
+                    ? hasBoth
+                      ? `Billed volume (${billedL.toFixed(2)}L) diverges from telematics engine consumption (${telematicsL.toFixed(2)}L) by ${Math.abs(diffL).toFixed(2)}L.`
+                      : 'Flagged for review — the billed and telematics volumes are not both available yet.'
                     : isReview
                       ? task.reviewReason ||
                         'Odometer doc reading or date window requires manual confirmation.'

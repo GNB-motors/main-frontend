@@ -14,16 +14,17 @@ export default function TodayCard({ health, livePosition }) {
     batteryV != null ? (batteryV < 16 ? batteryV < 11.8 : batteryV < 23.5) : false;
   const batteryTone = isBatteryLow ? 'warn' : 'ok';
 
-  const kmToday = today.distanceKm ?? 0;
-  const fuelToday = today.fuelBurnedL ?? 0;
-  const runH = today.engineHours ?? 0;
-  const idleMin = today.idlingDurationMin ?? 0;
+  // A figure the backend did not send stays unknown — it never becomes 0.
+  const kmToday = today.distanceKm ?? null;
+  const fuelToday = today.fuelBurnedL ?? null;
+  const runH = today.engineHours ?? null;
+  const idleMin = today.idlingDurationMin ?? null;
 
   const todayMileage = kmToday > 0 && fuelToday > 0 ? (kmToday / fuelToday).toFixed(2) : null;
 
+  const viewStatus = livePosition?.view?.status ?? null;
   const isMoving =
-    livePosition?.view?.status === 'moving' ||
-    (livePosition?.speed != null && livePosition.speed > 0);
+    viewStatus === 'moving' || (livePosition?.speed != null && livePosition.speed > 0);
 
   return (
     <section className="v360-card">
@@ -45,29 +46,27 @@ export default function TodayCard({ health, livePosition }) {
       />
 
       <p className="v360-figure">
-        <span className="v360-figure-value">{formatKm(kmToday)}</span>
+        <span className="v360-figure-value">{kmToday != null ? formatKm(kmToday) : '—'}</span>
         <span className="v360-figure-note">
           {todayMileage
             ? `${todayMileage} km/L shift economy`
             : isMoving
               ? 'in transit'
-              : 'parked at depot'}
+              : viewStatus === 'stopped'
+                ? 'stopped'
+                : ''}
         </span>
       </p>
 
       <dl className="v360-kv" style={{ marginTop: 10 }}>
         <dt>Fuel burned</dt>
-        <dd>{fuelToday > 0 ? formatLitres(fuelToday) : '0 L'}</dd>
+        <dd>{fuelToday != null ? formatLitres(fuelToday) : '—'}</dd>
         <dt>Engine running</dt>
-        <dd>{runH > 0 ? `${formatNum(runH, { decimals: 1 })} h` : '0.0 h'}</dd>
+        <dd>{runH != null ? `${formatNum(runH, { decimals: 1 })} h` : '—'}</dd>
         <dt>Idling time</dt>
-        <dd>{idleMin > 0 ? `${formatNum(idleMin)} min` : '0 min'}</dd>
-        <dt>Cellular Network</dt>
-        <dd>
-          {livePosition?.view?.hasGpsFix || livePosition?.latitude != null
-            ? 'Connected (Cell Tower / 4G)'
-            : 'Standby'}
-        </dd>
+        <dd>{idleMin != null ? `${formatNum(idleMin)} min` : '—'}</dd>
+        <dt>GPS fix</dt>
+        <dd>{livePosition?.view?.hasGpsFix ? 'Yes' : '—'}</dd>
       </dl>
     </section>
   );
