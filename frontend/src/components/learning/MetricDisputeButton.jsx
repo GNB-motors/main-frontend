@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Flag } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -53,9 +54,9 @@ export default function MetricDisputeButton({
       <button
         hidden={!canReport}
         type="button"
-        className={triggerContent ? 'ir-metric-report-trigger' : 'ir-link'}
+        className={triggerContent ? 'ir-metric-report-trigger' : 'ir-flag-badge'}
         aria-label={`Report a problem with ${label}`}
-        title={triggerContent ? `Report a problem with ${label}` : undefined}
+        title={`Report a problem with ${label}`}
         onClick={() => {
           write.reset();
           setReportedFor(null);
@@ -74,7 +75,12 @@ export default function MetricDisputeButton({
           });
         }}
       >
-        {triggerContent ?? 'This looks wrong'}
+        {triggerContent ?? (
+          <>
+            <Flag size={11} aria-hidden="true" />
+            Flag
+          </>
+        )}
       </button>
       {reportedFor === currentKey ? (
         <span className="ir-caption" role="status">
