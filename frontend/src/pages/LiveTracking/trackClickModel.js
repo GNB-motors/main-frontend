@@ -31,6 +31,7 @@ export function clampRadius(value, min = PLACE_RADIUS_MIN, max = PLACE_RADIUS_MA
 export function clickMenuItems({ canEdit = false, canCreateZone = canEdit } = {}) {
   const items = [];
   if (canEdit) items.push({ id: 'makePlace', label: 'Make this a place' });
+  if (canEdit) items.push({ id: 'saveSpot', label: 'Save this spot' });
   if (canCreateZone) items.push({ id: 'alertZone', label: 'Alert zone here' });
   items.push({ id: 'openInGoogleMaps', label: 'Open in Google Maps' });
   return items;

@@ -35,6 +35,9 @@ import useTrackPlaces from './useTrackPlaces.js';
 import RoutesListView from './RoutesListView.jsx';
 import PlacesListView from './PlacesListView.jsx';
 import PlaceDetailPanel from './PlaceDetailPanel.jsx';
+import usePlaceLists from './placeLists/usePlaceLists.js';
+import SavedListsView from './placeLists/SavedListsView.jsx';
+import { savedPins as savedPinsOf } from './placeLists/placeListsModel.js';
 import EditPlaceDialog from './EditPlaceDialog.jsx';
 import IdentifyJourneyPlaceDialog from './IdentifyJourneyPlaceDialog.jsx';
 import {
@@ -99,6 +102,10 @@ import {
 import './LiveTracking.css';
 
 /* ---------------- Main LiveTrackingPage Component ---------------- */
+
+/** Nothing is drawn on the map for the saved lists when the view is closed. */
+const NO_SAVED_PINS = [];
+
 const LiveTrackingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -163,6 +170,7 @@ const LiveTrackingPage = () => {
   // The control room: what a click on the map can start, and the live layers
   // the owner has switched on.
   const [mapClick, setMapClick] = useState(null);
+  const [savingSpot, setSavingSpot] = useState(null);
   const [placeDraft, setPlaceDraft] = useState(null);
   const [zoneDraft, setZoneDraft] = useState(null);
   const [draftError, setDraftError] = useState(null);
@@ -398,7 +406,16 @@ const LiveTrackingPage = () => {
 
   // Places layer (Place Hub's confirmed places) — off until the user turns it on.
   const trackPlaces = useTrackPlaces();
-  const placesTab = searchParams.get('placesTab') === 'routes' ? 'routes' : 'places';
+  const placesTabParam = searchParams.get('placesTab');
+  const placesTab =
+    placesTabParam === 'routes' ? 'routes' : placesTabParam === 'saved' ? 'saved' : 'places';
+  // The org's saved place lists — fetched once, when the Places view opens.
+  const placeLists = usePlaceLists({ enabled: isPlacesView });
+  const savedPins = useMemo(() => savedPinsOf(placeLists.lists), [placeLists.lists]);
+  const visibleSavedPins = useMemo(
+    () => (isPlacesView && !isVehiclePlaces ? savedPins : NO_SAVED_PINS),
+    [isPlacesView, isVehiclePlaces, savedPins],
+  );
   const setPlacesTab = useCallback(
     (tab) =>
       setSearchParams(
@@ -590,6 +607,21 @@ const LiveTrackingPage = () => {
     focusPlace(place);
   };
 
+  /** A saved place picked from the Saved tab — put the map on it. */
+  const pickSavedPlace = (placeLike) => {
+    fenceRequest.current += 1;
+    const match = trackPlaces.places.find(
+      (p) => placeLike?.sourceId && String(p.sourceId) === String(placeLike.sourceId),
+    );
+    if (match) {
+      trackPlaces.show();
+      trackPlaces.selectPlace(match.id);
+      focusPlace(match);
+      return;
+    }
+    focusPlace(placeLike);
+  };
+
   const selectPlaceFromMap = (id) => {
     setReviewSite(null);
     setPlacesTab('places');
@@ -617,13 +649,21 @@ const LiveTrackingPage = () => {
   };
 
   /* ---- The click menu: a click is an offer, never an action. ---- */
-  const closeClickMenu = useCallback(() => setMapClick(null), []);
+  const closeClickMenu = useCallback(() => {
+    setMapClick(null);
+    setSavingSpot(null);
+  }, []);
 
   const handleClickChoice = useCallback(
     (action) => {
       const click = mapClick;
-      setMapClick(null);
       if (!click) return;
+      if (action === 'saveSpot' && canEditPlacesHere) {
+        // The menu stays open: the Save popover is drawn inside it.
+        setSavingSpot({ lat: click.lat, lng: click.lng });
+        return;
+      }
+      setMapClick(null);
       if (action === 'openInGoogleMaps') {
         openInGoogleMaps({ lat: click.lat, lng: click.lng });
         return;
@@ -1280,6 +1320,8 @@ const LiveTrackingPage = () => {
                     : []
               }
               extraPlaces={showPlaceLayers ? mapPlaces.items : []}
+              savedPins={visibleSavedPins}
+              onSelectSavedPin={pickSavedPlace}
               selectedPlaceId={trackPlaces.selectedPlace?.id ?? null}
               onSelectPlace={isVehicleHistory ? selectHistoryPlace : selectPlaceFromMap}
               placesDark={theme === 'dark' && mapMode !== 'sat'}
@@ -1326,6 +1368,9 @@ const LiveTrackingPage = () => {
               canCreateZone={canCreateZoneHere}
               onChoose={handleClickChoice}
               onClose={closeClickMenu}
+              placeLists={placeLists}
+              savingSpot={savingSpot}
+              onSaveSpotDone={() => setSavingSpot(null)}
             />
 
             {placeDraft ? (
@@ -1627,6 +1672,18 @@ const LiveTrackingPage = () => {
                     >
                       Routes
                     </button>
+                    {!isVehiclePlaces ? (
+                      <button
+                        type="button"
+                        role="tab"
+                        className="rail-tab"
+                        disabled={savingDraft}
+                        aria-selected={placesTab === 'saved'}
+                        onClick={() => changePlacesTab('saved')}
+                      >
+                        Saved
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
                 {isPlacesView &&
@@ -1714,7 +1771,7 @@ const LiveTrackingPage = () => {
                       key={`${contextReg}:${placesTab}:${searchQuery}`}
                       registrationNumber={contextReg}
                       vehicleId={historyVehicleId}
-                      tab={placesTab}
+                      tab={placesTab === 'saved' ? 'places' : placesTab}
                       query={searchQuery}
                       onMapPlaces={setHistoryMap}
                     />
@@ -1722,7 +1779,7 @@ const LiveTrackingPage = () => {
                     <VehicleJourneyPanel
                       journey={trackMode}
                       onOpenPlace={openJourneyPlace}
-                      tab={placesTab}
+                      tab={placesTab === 'saved' ? 'places' : placesTab}
                       query={searchQuery}
                       onSeek={isTrackMode ? trackMode.seekToTime : undefined}
                       onFocus={(row) => {
@@ -1767,6 +1824,12 @@ const LiveTrackingPage = () => {
                         />
                       )}
                     </>
+                  ) : isPlacesView && !isVehiclePlaces && placesTab === 'saved' ? (
+                    <SavedListsView
+                      placeLists={placeLists}
+                      canEdit={canEditPlacesHere}
+                      onPick={pickSavedPlace}
+                    />
                   ) : (
                     <>
                       <PlacesListView
@@ -1782,6 +1845,8 @@ const LiveTrackingPage = () => {
                         onPickVehicle={pickVehicleFromPlace}
                         onEditPlace={canEditPlacesHere ? editSavedPlace : undefined}
                         onEditFence={canEditPlacesHere ? editFenceForSite : undefined}
+                        placeLists={placeLists}
+                        canEdit={canEditPlacesHere}
                       />
                     </>
                   )}
@@ -1850,6 +1915,8 @@ const LiveTrackingPage = () => {
               place={journeyPlace}
               backLabel="Back to journey"
               vehicles={vehicles}
+              placeLists={placeLists}
+              canEdit={canEditPlacesHere}
               onBack={() => {
                 journeyPlaceRequest.current += 1;
                 setJourneyPlace(null);

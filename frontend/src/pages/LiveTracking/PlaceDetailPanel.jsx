@@ -21,6 +21,7 @@ import PlaceLandmarkActions from './PlaceLandmarkActions';
 import PlaceRecentVisits from './PlaceRecentVisits';
 import PlaceCampusList from './PlaceCampusList';
 import { isOurPlace } from './placePanelModel.js';
+import SaveToListButton from './placeLists/SaveToListButton.jsx';
 import usePlaceStats from './usePlaceStats.js';
 import { formatDuration } from '../../utils/redesign/format';
 import './PlaceDetailPanel.css';
@@ -33,6 +34,8 @@ export default function PlaceDetailPanel({
   onEditPlace,
   onEditFence,
   backLabel = 'All places',
+  placeLists = null,
+  canEdit = false,
 }) {
   const here = useMemo(() => vehiclesAtPlace(place, vehicles), [place, vehicles]);
   const ours = isOurPlace(place);
@@ -109,6 +112,7 @@ export default function PlaceDetailPanel({
                 <ScanLine size={14} aria-hidden="true" /> Edit fence
               </button>
             ) : null}
+            {placeLists && canEdit ? <SaveToListButton place={place} placeLists={placeLists} /> : null}
           </div>
         </header>
 
