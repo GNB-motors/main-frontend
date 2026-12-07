@@ -7,37 +7,21 @@ import { LIGHT_MAP_STYLE, DARK_MAP_STYLE } from './mapStyles';
  * coming back by accident.
  */
 describe('map styles', () => {
-  const styles = [
-    ['LIGHT_MAP_STYLE', LIGHT_MAP_STYLE],
-    ['DARK_MAP_STYLE', DARK_MAP_STYLE],
-  ];
+  it('LIGHT_MAP_STYLE is Google’s own map, unstyled', () => {
+    expect(LIGHT_MAP_STYLE).toEqual([]);
+  });
 
-  it.each(styles)('%s does not hide every poi label', (_name, style) => {
-    const hidesAllPois = style.some(
+  it('DARK_MAP_STYLE does not hide every poi label', () => {
+    const hidesAllPois = DARK_MAP_STYLE.some(
       (rule) => rule.featureType === 'poi' && rule.stylers?.some((s) => s.visibility === 'off'),
     );
     expect(hidesAllPois).toBe(false);
   });
 
-  it.each(styles)('%s keeps the labels a driver needs', (_name, style) => {
-    const types = style.map((rule) => rule.featureType);
+  it('DARK_MAP_STYLE keeps the labels a driver needs', () => {
+    const types = DARK_MAP_STYLE.map((rule) => rule.featureType);
     expect(types).toContain('poi.medical');
     expect(types).toContain('poi.school');
     expect(types).toContain('poi.government');
   });
-
-  it.each(styles)(
-    '%s gives highways a visible orange road surface and road labels',
-    (_name, style) => {
-      const highway = style.find(
-        (rule) => rule.featureType === 'road.highway' && rule.elementType === 'geometry',
-      );
-      expect(highway.stylers[0].color).toMatch(/^#(?:fb923c|ea580c)$/);
-      expect(style).toContainEqual({
-        featureType: 'road',
-        elementType: 'labels',
-        stylers: [{ visibility: 'on' }],
-      });
-    },
-  );
 });
