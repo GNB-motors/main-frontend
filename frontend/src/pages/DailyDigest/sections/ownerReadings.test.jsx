@@ -11,6 +11,30 @@ describe('Owner digest missing readings', () => {
     expect(screen.getByText('Not measured yet')).toBeTruthy();
     expect(screen.queryByText('0/100')).toBeNull();
   });
+  it('lists every truck’s mileage, a dash for the ones not measured', () => {
+    render(
+      <NdHealthCard
+        healthScore={{ grade: 'B', score: 84 }}
+        efficiency={{
+          fleetKmpl: 4.9,
+          vehicles: [
+            { registrationNumber: 'WB11A1111', model: 'Tata', kmpl: 3.2 },
+            { registrationNumber: 'WB11B2222', model: null, kmpl: null },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText('WB11A1111')).toBeTruthy();
+    expect(screen.getByText('3.2 km/L')).toBeTruthy();
+    expect(screen.getByText('WB11B2222')).toBeTruthy();
+    // the unmeasured truck shows a dash, not a zero
+    expect(screen.getByText('—')).toBeTruthy();
+    expect(screen.getByText('1 of 2 trucks measured')).toBeTruthy();
+  });
+  it('shows no mileage list when efficiency was not returned', () => {
+    render(<NdHealthCard healthScore={{ grade: 'B', score: 84 }} />);
+    expect(screen.queryByText('Fleet mileage')).toBeNull();
+  });
   it('distinguishes unavailable downtime from no trucks needing service', () => {
     render(<NdDowntimeCard downtime={null} />);
     expect(screen.getByText('Downtime risk is not available')).toBeTruthy();
