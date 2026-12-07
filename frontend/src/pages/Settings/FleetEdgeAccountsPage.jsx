@@ -11,6 +11,8 @@ import Modal from './fleetEdgeAccountsModal';
 import RenameForm from './fleetEdgeAccountsRenameForm';
 import DriftTab from './fleetEdgeAccountsDrift';
 import FleetEdgeAccountLink from './fleetEdgeAccountsLink';
+import WheelseyeAccountsSection from './WheelseyeAccountsSection.jsx';
+import { canViewWheelseyeAccounts } from './wheelseyeAccountsModel.js';
 
 export default function FleetEdgeAccountsPage() {
   const navigate = useNavigate();
@@ -99,7 +101,7 @@ export default function FleetEdgeAccountsPage() {
           <span>FleetEdge Accounts</span>
         </span>
       }
-      subtitle="Manage the FleetEdge accounts supplying data to this organisation"
+      subtitle="Manage the FleetEdge and WheelsEye accounts supplying data to this organisation"
       count={activeTab === 'accounts' && !loading ? accounts.length : null}
       footer={
         activeTab === 'accounts' && !loading && accounts.length > 0
@@ -202,6 +204,10 @@ export default function FleetEdgeAccountsPage() {
             ))}
           </div>
         ))}
+
+      {activeTab === 'accounts' && canViewWheelseyeAccounts(getUserRole()) && (
+        <WheelseyeAccountsSection />
+      )}
 
       {modal?.kind === 'rename' && (
         <Modal title="Rename Account" onClose={closeModal}>

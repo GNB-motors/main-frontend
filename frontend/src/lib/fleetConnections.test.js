@@ -24,15 +24,17 @@ describe('fleetEdgeAccountTitle', () => {
     expect(fleetEdgeAccountTitle({ fleetId: 'U1', friendlyName: 'BD Roadlines — Bihar' })).toBe(
       'BD Roadlines — Bihar',
     );
-    expect(fleetEdgeAccountTitle({ fleetId: 'U1', friendlyName: 'FleetEdge — Kolkata depot' })).toBe(
-      'FleetEdge — Kolkata depot',
-    );
+    expect(
+      fleetEdgeAccountTitle({ fleetId: 'U1', friendlyName: 'FleetEdge — Kolkata depot' }),
+    ).toBe('FleetEdge — Kolkata depot');
   });
 });
 
 describe('ialertAccountTitle', () => {
   it('prefers the friendly name, then the iALERT owner id', () => {
-    expect(ialertAccountTitle({ friendlyName: 'Kolkata', externalAccountId: '410001' })).toBe('Kolkata');
+    expect(ialertAccountTitle({ friendlyName: 'Kolkata', externalAccountId: '410001' })).toBe(
+      'Kolkata',
+    );
     expect(ialertAccountTitle({ externalAccountId: '410001' })).toBe('iALERT owner 410001');
     expect(ialertAccountTitle({})).toBe('iALERT account');
   });
@@ -58,6 +60,14 @@ describe('overviewTiles', () => {
     ]);
   });
 
+  it('adds WheelsEye accounts, trucks and reconnects', () => {
+    const we = [
+      { accountStatus: 'ACTIVE', connection: 'CONNECTED', vehicleCount: 14 },
+      { accountStatus: 'ACTIVE', connection: 'NEEDS_REAUTH', vehicleCount: 2 },
+    ];
+    expect(overviewTiles(fe, ia, we).map((t) => t.value)).toEqual([6, 142, 3]);
+  });
+
   it('reads "None" when nothing needs action, and survives missing data', () => {
     expect(overviewTiles({ accounts: [{ state: 'HEALTHY', vehicleCount: 1 }] }, null)[2]).toEqual({
       key: 'attention',
@@ -73,21 +83,30 @@ describe('overviewTiles', () => {
 describe('ialertFreshness', () => {
   const now = Date.parse('2026-10-21T20:00:00Z');
   it('grades how old the newest iALERT data is', () => {
-    expect(ialertFreshness({ lastDataAt: '2026-10-21T19:58:00Z' }, now)).toEqual({ tone: 'ok', minutes: 2 });
-    expect(ialertFreshness({ lastDataAt: '2026-10-21T17:00:00Z' }, now)).toEqual({ tone: 'warn', minutes: 180 });
-    expect(ialertFreshness({ lastDataAt: '2026-10-20T20:00:00Z' }, now)).toEqual({ tone: 'crit', minutes: 1440 });
+    expect(ialertFreshness({ lastDataAt: '2026-10-21T19:58:00Z' }, now)).toEqual({
+      tone: 'ok',
+      minutes: 2,
+    });
+    expect(ialertFreshness({ lastDataAt: '2026-10-21T17:00:00Z' }, now)).toEqual({
+      tone: 'warn',
+      minutes: 180,
+    });
+    expect(ialertFreshness({ lastDataAt: '2026-10-20T20:00:00Z' }, now)).toEqual({
+      tone: 'crit',
+      minutes: 1440,
+    });
     expect(ialertFreshness({ lastDataAt: null }, now)).toEqual({ tone: 'muted', minutes: null });
   });
 });
 
 describe('ialertRenewalNote', () => {
   it('tells the customer what keeps the link alive', () => {
-    expect(ialertRenewalNote({ accountStatus: 'ACTIVE', status: 'ACTIVE', canSelfRenew: true })).toBe(
-      'Renews on its own.',
-    );
-    expect(ialertRenewalNote({ accountStatus: 'ACTIVE', status: 'ACTIVE', canSelfRenew: false })).toMatch(
-      /Doesn't renew on its own yet/,
-    );
+    expect(
+      ialertRenewalNote({ accountStatus: 'ACTIVE', status: 'ACTIVE', canSelfRenew: true }),
+    ).toBe('Renews on its own.');
+    expect(
+      ialertRenewalNote({ accountStatus: 'ACTIVE', status: 'ACTIVE', canSelfRenew: false }),
+    ).toMatch(/Doesn't renew on its own yet/);
     expect(
       ialertRenewalNote({ accountStatus: 'ACTIVE', status: 'NEEDS_REAUTH', canSelfRenew: false }),
     ).toMatch(/Sign in to iALERT again/);
