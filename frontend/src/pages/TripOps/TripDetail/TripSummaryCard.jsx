@@ -43,7 +43,9 @@ export default function TripSummaryCard({ trip, dest, open, tolls }) {
       <TripDetailGroup title="Route and load" icon={<Route size={16} aria-hidden="true" />}>
         <div className="atx-fields atx-details-route">
           <TripField label="Loaded at">
-            {trip.pickup?.name ? titleCasePlace(trip.pickup.name) : 'Not recorded'}
+            {trip.pickup?.name || trip.pickup?.label
+              ? titleCasePlace(trip.pickup.name || trip.pickup.label)
+              : 'Not recorded'}
           </TripField>
           <TripField label="Unloaded at">
             {dest.state === 'reached'

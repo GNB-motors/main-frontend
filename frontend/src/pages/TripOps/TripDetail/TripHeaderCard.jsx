@@ -48,8 +48,10 @@ export default function TripHeaderCard({
           </div>
           <div className="tdx-descriptor">
             <span>
-              <span title={trip.pickup?.name || undefined}>
-                {trip.pickup?.name ? titleCasePlace(trip.pickup.name) : 'Pickup not recorded'}
+              <span title={trip.pickup?.name || trip.pickup?.label || undefined}>
+                {trip.pickup?.name || trip.pickup?.label
+                  ? titleCasePlace(trip.pickup.name || trip.pickup.label)
+                  : 'Pickup not recorded'}
               </span>{' '}
               <span className="tdx-route-arrow" aria-hidden="true">
                 →
