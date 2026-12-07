@@ -44,11 +44,11 @@ export default function NdHealthCard({ healthScore, efficiency = null }) {
               {kmpl(efficiency.fleetKmpl)}
               {efficiency.fleetKmpl == null ? (
                 <span className="nd-reading-note">Not measured yet</span>
-              ) : (
+              ) : vehicles.length ? (
                 <span className="nd-reading-note">
                   {measured} of {vehicles.length} trucks measured
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
         ) : null}
