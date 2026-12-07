@@ -6,6 +6,9 @@ import DrivingPanel from './DrivingPanel';
 vi.mock('../../DrivingDna/FairDnaPanel', () => ({
   default: ({ subjectId }) => <div>fair comparison {subjectId}</div>,
 }));
+vi.mock('../../DrivingDna/VehicleDnaScore', () => ({
+  default: ({ vehicleId }) => <div>dna score {vehicleId}</div>,
+}));
 vi.mock('./AttributionPanel', () => ({
   default: ({ vehicleId }) => <div>truck card {vehicleId}</div>,
 }));
@@ -35,7 +38,7 @@ describe('DrivingPanel', () => {
     expect(screen.getByText('fair comparison v1')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Compare the assigned driver on the same roads →' }),
-    ).toHaveAttribute('href', '/driving-dna?kind=driver&subject=d1');
+    ).toHaveAttribute('href', '/intelligence?tab=drivingDna&view=fair&kind=driver&subject=d1');
   });
 
   it('loads the 3D model only when asked', async () => {

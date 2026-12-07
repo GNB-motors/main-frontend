@@ -168,12 +168,12 @@ describe('IntelligencePage', () => {
     ).toBeInTheDocument();
     const sections = {
       Issues: [],
-      'Trucks & drivers': ['Truck scores', 'Driver scores'],
+      'Trucks & drivers': ['Truck scores', 'Driver scores', 'Driving DNA'],
       Driving: ['Overspeed', 'Cruise & gears', 'Detours'],
       'Runs & places': ['Loaded & empty runs', 'Places'],
     };
     for (const [section, tabs] of Object.entries(sections)) {
-      fireEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${section}`) }));
+      fireEvent.click(await screen.findByRole('tab', { name: section }));
       for (const label of tabs) {
         expect(await screen.findByRole('tab', { name: label })).toBeInTheDocument();
       }

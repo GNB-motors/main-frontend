@@ -121,12 +121,10 @@ describe('data imports nav entry', () => {
 describe('built intelligence pages in the nav', () => {
   const group = SIDE_NAV_ITEMS.find((item) => item.groupId === 'drivingIntelligence');
 
-  it('lists Driving DNA, Optimal Speed and Refuel Advisory', () => {
-    expect(group.children.map((c) => c.to)).toEqual([
-      '/driving-dna',
-      '/optimal-speed',
-      '/refuel-advisory',
-    ]);
+  // Driving DNA moved into Intelligence (?tab=drivingDna) and the per-entity
+  // pages, so it is no longer a standalone nav child here.
+  it('lists Optimal Speed and Refuel Advisory', () => {
+    expect(group.children.map((c) => c.to)).toEqual(['/optimal-speed', '/refuel-advisory']);
   });
 
   it('gates none of them behind a flag, so every org sees them', () => {

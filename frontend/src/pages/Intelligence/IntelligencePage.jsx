@@ -49,6 +49,7 @@ const DetoursTab = lazy(() => import('./DetoursTab'));
 const PerfVehiclesTab = lazy(() => import('../Performance/VehiclesTab'));
 const PerfDriversTab = lazy(() => import('../Performance/DriversTab'));
 const LeaderboardsTab = lazy(() => import('../Performance/LeaderboardsTab'));
+const DrivingDnaPage = lazy(() => import('../DrivingDna/DrivingDnaPage'));
 
 /** The shape of a tab while its code is still being fetched. */
 const TAB_FALLBACK = <IntelligenceSkeleton variant="table" />;
@@ -112,6 +113,13 @@ function TabContent({
           vehicle={vehicle}
           driver={driver}
         />
+      </Suspense>
+    );
+  }
+  if (active === 'drivingDna') {
+    return (
+      <Suspense fallback={TAB_FALLBACK}>
+        <DrivingDnaPage embedded />
       </Suspense>
     );
   }
@@ -254,9 +262,15 @@ export default function IntelligencePage() {
   const { from, to } = period;
   const showFleetOverview =
     !requested ||
-    !['vehicles', 'drivers', 'perfVehicles', 'perfDrivers', 'leaderboards', 'coverage'].includes(
-      requested,
-    );
+    ![
+      'vehicles',
+      'drivers',
+      'drivingDna',
+      'perfVehicles',
+      'perfDrivers',
+      'leaderboards',
+      'coverage',
+    ].includes(requested);
 
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);

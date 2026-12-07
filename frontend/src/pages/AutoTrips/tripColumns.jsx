@@ -4,7 +4,6 @@ import SapPill from '../Sap/SapPill';
 import { BASIS_LABEL, sapNoteText } from '../Sap/sapModel';
 import TripStatus from './TripStatus';
 import { flagReasons } from './tripFlags';
-import { PARTIAL_LABEL } from '../../utils/measured';
 import { STATUS_LABEL, fmtDayTime, fmtKm } from './autoTripFormat';
 import {
   SUSPICIOUS_UNLOAD_LABEL,
@@ -163,7 +162,6 @@ export default function tripColumns({
           <span className="atx-num" title={m?.note || 'Trip measurement unavailable'}>
             {fmtKm(m?.totalKm)}
             {m?.soFar ? ' so far' : ''}
-            {m?.partial ? <span className="atx-chip atx-chip--watch">{PARTIAL_LABEL}</span> : null}
             <small className="block atx-cell-quiet">
               Loaded {fmtKm(m?.loadedKm)} · Empty {fmtKm(m?.emptyKm)}
             </small>
