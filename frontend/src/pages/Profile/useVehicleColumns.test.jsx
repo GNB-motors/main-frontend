@@ -46,6 +46,26 @@ describe('vehicle average mileage cell', () => {
     );
     expect(screen.getByText('—')).toHaveAttribute('title', 'Only one completed cycle.');
   });
+  it('labels an engine-data km/L as an estimate and says what it is built on', () => {
+    render(
+      <MemoryRouter>
+        <MileageCell
+          vehicle={{
+            registrationNumber: 'WB11S6362',
+            kmPerLitre: {
+              kmPerL: 5.49,
+              published: true,
+              source: 'ECU_ESTIMATE',
+              ecuOnly: { km: 9120, litres: 1660.5, days: 14 },
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: /≈ 5.49 km\/L/ });
+    expect(link).toHaveTextContent('Engine estimate · 9120 km / 1660.5 L · 14 days');
+    expect(link).toHaveAttribute('title', expect.stringMatching(/no full-tank fills logged/i));
+  });
   it('shows a dash with the reason when there is no mileage rollup yet', () => {
     render(
       <MemoryRouter>
