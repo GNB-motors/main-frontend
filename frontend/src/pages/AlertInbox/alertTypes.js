@@ -89,6 +89,27 @@ export function quickCounts(items = []) {
 }
 
 /**
+ * The alert kinds inside one type ("Fuel change to check", "Fuel gauge to
+ * check"), for the group's own tabs: the kind with a critical item first,
+ * then the bigger one. The label is the backend's own wording.
+ */
+export function kindsOf(items = []) {
+  const kinds = new Map();
+  for (const item of items) {
+    const key = item.condition || item.label || 'UNKNOWN';
+    if (!kinds.has(key)) {
+      kinds.set(key, { key, label: item.label || 'Other alert', count: 0, critical: 0 });
+    }
+    const kind = kinds.get(key);
+    kind.count += 1;
+    if (item.severity === 'critical') kind.critical += 1;
+  }
+  return [...kinds.values()].sort(
+    (a, b) => Number(b.critical > 0) - Number(a.critical > 0) || b.count - a.count,
+  );
+}
+
+/**
  * The items as type groups, most urgent first: a group with a critical item
  * comes before one without, then the bigger group. Inside a group the items
  * keep the order they came in, critical first.
@@ -111,6 +132,7 @@ export function groupByType(items = []) {
           (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9),
         ),
         critical: list.filter((i) => i.severity === 'critical').length,
+        kinds: kindsOf(list),
         worst: worst(list),
       };
     })

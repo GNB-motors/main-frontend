@@ -64,30 +64,21 @@
   color: var(--ui-bad-ink);
   font-weight: 500;
 }
-.aiq-segment button:focus-visible,
-.aig-head:focus-visible {
+.aiq-segment button:focus-visible {
   outline: 2px solid var(--ui-link);
   outline-offset: 2px;
 }
 
 /* ── Groups ────────────────────────────────────────────────────── */
 .aig-group + .aig-group {
-  border-top: 1px solid var(--ui-line);
+  border-top: 8px solid var(--ui-sunk);
 }
 .aig-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  padding: 14px 20px;
-  border: 0;
-  background: var(--ui-sunk);
-  color: var(--ui-ink);
-  text-align: left;
-  cursor: pointer;
-}
-.aig-head:hover {
-  background: var(--ui-divider);
+  padding: 16px 20px 10px;
+  background: var(--ui-card);
 }
 .aig-icon {
   display: inline-grid;
@@ -109,6 +100,7 @@
   color: var(--ui-bad-ink);
 }
 .aig-title {
+  margin: 0;
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -126,19 +118,64 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.aig-toggle {
+/* The kinds inside a type: underline tabs (gnb-ui-design §5 tabs). */
+.aig-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 20px 0 58px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-card);
+  scrollbar-width: none;
+}
+.aig-tabs::-webkit-scrollbar {
+  display: none;
+}
+.aig-tabs button {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
   color: var(--ui-ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aig-tabs button:hover {
+  color: var(--ui-ink);
+}
+.aig-tabs button[aria-selected='true'] {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.aig-tabs button[aria-selected='true']::after {
+  position: absolute;
+  right: 6px;
+  bottom: -1px;
+  left: 6px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ui-brand);
+  content: '';
+}
+.aig-tabs button > span {
+  color: var(--ui-ink-5);
+  font-family: var(--ui-font-mono);
   font-size: 12px;
+  font-weight: 400;
 }
-.aig-toggle svg {
-  transition: transform 0.15s ease;
+.aig-tabs button > span.is-bad {
+  color: var(--ui-bad-ink);
+  font-weight: 500;
 }
-.aig-head[aria-expanded='false'] .aig-toggle svg {
-  transform: rotate(-90deg);
+.aig-tabs button:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: -2px;
 }
 /* Inside a group the table needs no toolbar of its own: the header says it. */
 .aig .ai-table .dt-tools {
