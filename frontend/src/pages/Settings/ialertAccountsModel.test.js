@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canViewIalertAccounts,
   connectionBadge,
+  ialertStatusForAccount,
   planFleetTotal,
   planPhrases,
   statusRows,
@@ -9,6 +10,19 @@ import {
 } from './ialertAccountsModel.js';
 
 describe('ialertAccountsModel', () => {
+  it('matches legacy portal owner ids to iALERT sessions across account collections', () => {
+    const rows = [
+      { accountId: 'other', externalAccountId: '111111', status: 'ACTIVE' },
+      { accountId: 'ialert-account', externalAccountId: '299314', status: 'ACTIVE' },
+    ];
+    const portal = { _id: 'legacy-portal-account', externalAccountId: 'ialert:299314' };
+    expect(ialertStatusForAccount(rows, portal)).toBe(rows[1]);
+    expect(ialertStatusForAccount(rows, { _id: 'other' })).toBe(rows[0]);
+    expect(ialertStatusForAccount(rows, { externalAccountId: 'ialert:222222' })).toBeNull();
+    expect(ialertStatusForAccount(null, portal)).toBeNull();
+    expect(ialertStatusForAccount([{}], {})).toBeNull();
+  });
+
   it('unwraps the API envelope', () => {
     const rows = [{ accountId: 'a' }];
     expect(statusRows({ status: 'success', data: rows })).toBe(rows);

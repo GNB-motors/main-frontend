@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import apiClient from '../../utils/axiosConfig';
+import FleetLinkContext from '../../contexts/fleetLinkContext';
+import { indexLinkHealth } from '../../lib/fleetLink';
+import { getUserRole } from '../../utils/session.js';
+import FleetEdgeAccountsPage from './FleetEdgeAccountsPage.jsx';
+
+vi.mock('../../utils/axiosConfig', () => ({ default: { get: vi.fn() } }));
+vi.mock('../../utils/session.js', () => ({ getUserRole: vi.fn() }));
+
+const portal = {
+  _id: '6ad97fe18edff101253b03dc',
+  source: 'IALERT_PORTAL',
+  externalAccountId: 'ialert:299314',
+  friendlyName: 'BD ROADLINES iALERT portal',
+  status: 'ACTIVE',
+  vehicleCount: 0,
+};
+const tata = {
+  _id: 'tata-account',
+  source: 'EXTENSION',
+  externalAccountId: 'U16451868559667502300',
+  friendlyName: 'Avinash Pandey',
+  status: 'ACTIVE',
+  vehicleCount: 119,
+};
+const session = {
+  accountId: 'different-ialert-account-id',
+  externalAccountId: '299314',
+  accountStatus: 'ACTIVE',
+  status: 'ACTIVE',
+  canSelfRenew: true,
+  vehicleCount: 5,
+  lastDataAt: '2026-12-08T18:30:06.856Z',
+};
+const openPanel = vi.fn();
+
+function show({ accounts = [portal, tata], rows = [session], failure = false } = {}) {
+  apiClient.get.mockImplementation((url) => {
+    if (url === '/api/fleetedge/accounts') {
+      return Promise.resolve({ data: { data: { accounts } } });
+    }
+    if (url === '/api/extension/ialert/status') {
+      return failure
+        ? Promise.reject(new Error('Network Error'))
+        : Promise.resolve({ data: { status: 'success', data: rows } });
+    }
+    if (url === '/api/extension/wheelseye/accounts') return Promise.resolve({ data: { data: [] } });
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  const data = { accounts: [{ accountId: tata._id, state: 'HEALTHY' }] };
+  return render(
+    <MemoryRouter>
+      <FleetLinkContext.Provider
+        value={{ enabled: true, data, index: indexLinkHealth(data), openPanel }}
+      >
+        <FleetEdgeAccountsPage />
+      </FleetLinkContext.Provider>
+    </MemoryRouter>,
+  );
+}
+
+describe('FleetEdge accounts provider connection status', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getUserRole.mockReturnValue('OWNER');
+  });
+
+  it('shows a connected legacy iALERT portal using the same session as the connections panel', async () => {
+    show();
+    const chip = await screen.findByTitle('iALERT connection details');
+    await screen.findByText('Renews on its own.');
+    expect(chip).toHaveTextContent('Connected');
+    expect(screen.queryByText('Not connected')).not.toBeInTheDocument();
+    expect(screen.getByText('5 vehicles')).toBeInTheDocument();
+    expect(screen.getByText('119 vehicles')).toBeInTheDocument();
+    expect(screen.getByTitle('FleetEdge connection details')).toHaveTextContent('Connected');
+    fireEvent.click(chip);
+    expect(openPanel).toHaveBeenCalledWith(session.accountId);
+    expect(
+      apiClient.get.mock.calls.filter(([url]) => url === '/api/extension/ialert/status'),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    [false, 'Reconnect needed'],
+    [true, 'Renewing'],
+  ])(
+    'uses iALERT session health even when the portal account is ACTIVE (auto renew: %s)',
+    async (canSelfRenew, label) => {
+      show({ rows: [{ ...session, status: 'NEEDS_REAUTH', canSelfRenew }] });
+      expect(await screen.findByText(label)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['DISABLED', 'Disabled by admin'],
+    ['AUTH_FAILED', 'Reconnect needed'],
+  ])('respects the portal admin state %s over an active session', async (status, label) => {
+    show({ accounts: [{ ...portal, status }] });
+    await screen.findByText('5 vehicles');
+    expect(screen.getByTitle('iALERT connection details')).toHaveTextContent(label);
+    expect(screen.queryByText('Renews on its own.')).not.toBeInTheDocument();
+  });
+
+  it('respects the iALERT admin state over the active legacy account', async () => {
+    show({ rows: [{ ...session, accountStatus: 'DISABLED' }] });
+    expect(await screen.findByText('Disabled by admin')).toBeInTheDocument();
+  });
+
+  it.each([
+    { rows: [] },
+    { rows: [{ ...session, externalAccountId: 'another-owner' }] },
+    { failure: true },
+  ])(
+    'shows an unknown connection when iALERT has no matching health result: %j',
+    async (options) => {
+      show(options);
+      expect(await screen.findByText('Connection status unavailable')).toBeInTheDocument();
+      expect(screen.queryByText('Not connected')).not.toBeInTheDocument();
+    },
+  );
+
+  it('does not request iALERT status without portal accounts', async () => {
+    show({ accounts: [tata] });
+    await screen.findByText(tata.friendlyName);
+    expect(apiClient.get.mock.calls.some(([url]) => url === '/api/extension/ialert/status')).toBe(
+      false,
+    );
+  });
+
+  it('does not call the restricted iALERT endpoint for other roles', async () => {
+    getUserRole.mockReturnValue('DRIVER');
+    show();
+    expect(await screen.findByText('Connection status unavailable')).toBeInTheDocument();
+    expect(apiClient.get.mock.calls.some(([url]) => url === '/api/extension/ialert/status')).toBe(
+      false,
+    );
+  });
+});

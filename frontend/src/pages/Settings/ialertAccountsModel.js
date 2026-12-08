@@ -16,6 +16,19 @@ export function statusRows(responseBody) {
   return Array.isArray(rows) ? rows : [];
 }
 
+/** Portal accounts predate IalertAccount and use `ialert:<owner id>` in FleetEdgeAccount. */
+export function ialertStatusForAccount(rows, account) {
+  const list = rows || [];
+  const byId = list.find((row) => row.accountId && String(row.accountId) === String(account._id));
+  if (byId) return byId;
+  const ownerId = String(account.externalAccountId || '').replace(/^ialert:/i, '');
+  return ownerId
+    ? list.find(
+        (row) => String(row.externalAccountId || '').replace(/^ialert:/i, '') === ownerId,
+      ) || null
+    : null;
+}
+
 /** One badge per row. The account's admin state wins over the session state. */
 export function connectionBadge(row) {
   if (row?.accountStatus === 'DISABLED') return { label: 'Disabled by admin', tone: 'grey' };

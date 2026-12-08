@@ -1,3 +1,4 @@
+import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
 import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import useApi from '../../../hooks/useApi';
 import FleetDataService from '../../../services/FleetDataService';
@@ -23,6 +24,84 @@ const display = (reading) => {
     ? formatNum(reading.value, { decimals: 1 })
     : String(reading.value);
 };
+
+const dayCount = (day) => (Number.isFinite(day?.count) ? day.count : day?.received ? 1 : 0);
+const channelAvg = (channel) => {
+  const days = channel.days || [];
+  // Real per-day volume only; older API responses carry just the received flag.
+  if (!days.some((day) => Number.isFinite(day?.count))) return null;
+  const active = days.map(dayCount).filter((count) => count > 0);
+  if (!active.length) return null;
+  const total = active.reduce((sum, count) => sum + count, 0);
+  return `~${formatNum(Math.round(total / active.length), { decimals: 0 })}/day`;
+};
+
+function SparkTooltip({ active, payload, channelName }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0].payload;
+  const count = dayCount(point);
+  return (
+    <DataTooltip
+      className="vtelemetry-spark-tip"
+      label={channelName}
+      value={count > 0 ? formatNum(count, { decimals: 0 }) : '0'}
+      details={[
+        formatDateIST(`${point.day}T12:00:00+05:30`),
+        count > 0 ? 'observations recorded' : 'No observation recorded',
+      ]}
+    />
+  );
+}
+
+function ChannelSparkline({ channel }) {
+  const data = (channel.days || []).map((day) => {
+    const count = dayCount(day);
+    return { day: day.day, count, plot: count > 0 ? count : null };
+  });
+  const max = data.reduce((peak, day) => Math.max(peak, day.count), 0);
+  const active = data.filter((day) => day.count > 0).length;
+  if (!data.length || max === 0) {
+    return (
+      <span
+        className="vtelemetry-spark vtelemetry-spark--empty"
+        aria-label={`${channel.name}: no observation recorded in the last 30 days`}
+      >
+        <span className="vtelemetry-spark-flat" aria-hidden="true" />
+        <small>No observation in 30 days</small>
+      </span>
+    );
+  }
+  return (
+    <span
+      className="vtelemetry-spark"
+      role="img"
+      aria-label={`${channel.name}: observations stored per day over the last 30 days; ${active} of 30 days had data`}
+    >
+      <ResponsiveContainer width="100%" height={40}>
+        <AreaChart data={data} margin={{ top: 4, right: 1, left: 1, bottom: 0 }}>
+          <Tooltip
+            cursor={{ stroke: 'var(--ui-line-strong)', strokeWidth: 1 }}
+            wrapperStyle={{ zIndex: 30, outline: 'none' }}
+            allowEscapeViewBox={{ x: false, y: true }}
+            content={(props) => <SparkTooltip {...props} channelName={channel.name} />}
+          />
+          <Area
+            dataKey="plot"
+            type="monotone"
+            stroke="var(--ui-brand)"
+            strokeWidth={1.5}
+            fill="var(--ui-brand)"
+            fillOpacity={0.14}
+            dot={false}
+            activeDot={{ r: 2.5, fill: 'var(--ui-brand)', stroke: 'var(--ui-card)', strokeWidth: 1 }}
+            isAnimationActive={false}
+            connectNulls={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </span>
+  );
+}
 
 export default function TelemetryPanel({ registrationNumber, assignedDriver }) {
   const telemetry = useApi(
@@ -150,7 +229,7 @@ export default function TelemetryPanel({ registrationNumber, assignedDriver }) {
                 <div className="vtelemetry-channel-table">
                   <div className="vtelemetry-channel-heading">
                     <span>Channel</span>
-                    <span>Stored observations · last 30 days</span>
+                    <span>Observations per day · last 30 days</span>
                     <span>Last data</span>
                   </div>
                   {channels.map((channel) => (
@@ -159,38 +238,19 @@ export default function TelemetryPanel({ registrationNumber, assignedDriver }) {
                         <b>{channel.name}</b>
                         <small>{channel.via}</small>
                       </span>
-                      <span className="vtelemetry-cells">
-                        {channel.days.map((day, index) => (
-                          <button
-                            key={day.day}
-                            className={day.received ? 'vtelemetry-cell--received' : ''}
-                            aria-label={`${channel.name} · ${day.day} · ${day.received ? 'Observation recorded' : 'No observation recorded'}`}
-                          >
-                            <DataTooltip
-                              className={`vtelemetry-tooltip${index > 15 ? ' vtelemetry-tooltip--end' : ''}`}
-                              aria-hidden="true"
-                              label={channel.name}
-                              details={[
-                                formatDateIST(`${day.day}T12:00:00+05:30`),
-                                day.received ? 'Observation recorded' : 'No observation recorded',
-                              ]}
-                            />
-                          </button>
-                        ))}
-                      </span>
+                      <ChannelSparkline channel={channel} />
                       <span className="vtelemetry-last">
                         {stamp(channel.at) != null ? formatDateIST(channel.at) : 'Not available'}
+                        <small>{channelAvg(channel) || '—'}</small>
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="vtelemetry-legend">
+                <div className="vtelemetry-legend vtelemetry-legend--spark">
                   <span>
-                    <i /> Observation recorded
+                    <i /> Daily observation volume
                   </span>
-                  <span>
-                    <i /> No observation recorded
-                  </span>
+                  <span>A break in the line marks a day with none.</span>
                 </div>
                 <p>{telemetry.data?.coverageNote}</p>
               </section>

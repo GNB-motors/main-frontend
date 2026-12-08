@@ -1,0 +1,43 @@
+.def-ledger-table .dt-tools,
+.def-ledger-table .dt-tools-right {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.def-ledger-table .dt-tools-right {
+  flex: 1;
+  min-width: 0;
+}
+.def-ledger-filters {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+.def-ledger-filter {
+  display: flex;
+  flex: 1 1 170px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.def-ledger-filter label {
+  color: var(--ds-ink2);
+  font-size: 12px;
+}
+.def-ledger-search {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.def-ledger-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  color: var(--ds-ink3);
+}
+.def-ledger-search input {
+  padding-left: 30px;
+}

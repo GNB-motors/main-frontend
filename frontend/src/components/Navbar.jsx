@@ -90,6 +90,8 @@ const Navbar = ({ toggleSidebar, pageTitle = null }) => {
       return 'Trip Details';
     }
     if (location.pathname === '/place-hub') return 'Place Hub';
+    // Idling carries its own in-page heading, so the top bar does not repeat it.
+    if (location.pathname === '/idling' || location.pathname.startsWith('/idling/spot/')) return '';
 
     // The fallback below is a URL slug, so any route ending in a raw
     // ObjectId would render the id as the page title. Fall back to the
