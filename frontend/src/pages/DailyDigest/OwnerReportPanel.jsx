@@ -524,7 +524,7 @@ const TREND_REPEATS = new Set(['trips', 'km']);
  */
 const NOT_IN_NUMBERS = new Set(['exceptions', 'fleetNow', 'dataHealth']);
 
-function ReportSection({ section, onRetry, isPendingDay, day }) {
+function ReportSection({ section, onRetry, isPendingDay, day, detailsOpen, onToggleDetails }) {
   const state = sectionState(section);
   const pairs = useMemo(
     () =>
@@ -585,11 +585,19 @@ function ReportSection({ section, onRetry, isPendingDay, day }) {
           </span>
         </p>
       ) : section?.id === 'trend' ? (
-        <TrendBody numbers={section.numbers} day={day} pending={isPendingDay} />
+        <TrendBody
+          numbers={section.numbers}
+          day={day}
+          pending={isPendingDay}
+          open={detailsOpen}
+          onToggle={onToggleDetails}
+        />
       ) : (
         <ExpandableKv
           rows={known}
           sectionId={section?.id}
+          open={detailsOpen}
+          onToggle={onToggleDetails}
           details={
             unknownGroups.length || partial ? (
               <>
@@ -681,6 +689,8 @@ function BriefingPanel({
   performance = null,
 }) {
   const isPendingDay = useMemo(() => isToday(day), [day]);
+  // One "All details" state for every report card: opening one opens the row.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const sections = useMemo(
     () => (Array.isArray(report$.data?.sections) ? report$.data.sections : []),
     [report$.data],
@@ -799,6 +809,8 @@ function BriefingPanel({
                 day={day}
                 key={section?.id || section?.title}
                 section={section}
+                detailsOpen={detailsOpen}
+                onToggleDetails={() => setDetailsOpen((open) => !open)}
                 onRetry={report$.refetch}
                 isPendingDay={isPendingDay}
               />

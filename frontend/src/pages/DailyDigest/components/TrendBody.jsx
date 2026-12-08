@@ -4,7 +4,7 @@ import { DASH } from '../ownerReportModel';
 import ExpandableKv from './ExpandableKv';
 
 /** The Trend card's body, in the same rows and foot lines as the other report cards. */
-export default function TrendBody({ numbers, day, pending }) {
+export default function TrendBody({ numbers, day, pending, open, onToggle }) {
   const { known, unknown, partial, pendingNote, basis } = trendModel(numbers, { day, pending });
   const details =
     unknown.length || partial || pendingNote || basis ? (
@@ -24,5 +24,13 @@ export default function TrendBody({ numbers, day, pending }) {
         {basis ? <p className="db-foot-line">{basis}</p> : null}
       </>
     ) : null;
-  return <ExpandableKv rows={known} sectionId="trend" details={details} />;
+  return (
+    <ExpandableKv
+      rows={known}
+      sectionId="trend"
+      details={details}
+      open={open}
+      onToggle={onToggle}
+    />
+  );
 }

@@ -555,6 +555,29 @@ describe('OwnerReportPanel', () => {
     expect(toggle).toHaveTextContent('Hide');
   });
 
+  it('opens every report card together from any "All details"', async () => {
+    fleetViewService.getOwnerReport.mockResolvedValue({
+      ...REPORT,
+      sections: [
+        ...REPORT.sections.filter((s) => s.id !== 'moneyOut'),
+        {
+          id: 'moneyOut',
+          title: 'Money out',
+          state: 'ok',
+          numbers: { dieselBillInr: 100, tollInr: 50, expenseRecordedInr: 20, advanceInr: 5 },
+        },
+      ],
+    });
+    renderPanel();
+    expect(await screen.findByText('Today so far')).toBeTruthy();
+    const toggles = screen.getAllByRole('button', { name: /All details/ });
+    expect(toggles.length).toBeGreaterThan(1);
+    fireEvent.click(toggles[1]);
+    for (const t of toggles) expect(t).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggles[0]);
+    for (const t of toggles) expect(t).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('explains no long idling when the idling cost card still names trucks', async () => {
     // The cost card counts every idle minute; "Long idling" lists only stops
     // over the org's limit. Both are right, so the empty line must say why.

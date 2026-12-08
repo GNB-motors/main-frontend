@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import headlineRows from '../headlineRows';
 
@@ -13,10 +13,10 @@ const Rows = ({ rows }) =>
 /**
  * A report card's label → value rows: the headline rows always show; the
  * rest and the foot lines (`details`) sit behind one full-width toggle at
- * the card's bottom (gnb-ui-design §6.15 expandable section).
+ * the card's bottom (gnb-ui-design §6.15 expandable section). `open` is
+ * owned by the panel so every card in the row opens and closes together.
  */
-export default function ExpandableKv({ rows, sectionId, details = null }) {
-  const [open, setOpen] = useState(false);
+export default function ExpandableKv({ rows, sectionId, details = null, open, onToggle }) {
   const moreId = useId();
   const { headline, rest } = headlineRows(rows, sectionId);
   const hasMore = rest.length > 0 || Boolean(details);
@@ -42,7 +42,7 @@ export default function ExpandableKv({ rows, sectionId, details = null }) {
             className="db-expand"
             aria-expanded={open}
             aria-controls={moreId}
-            onClick={() => setOpen(!open)}
+            onClick={onToggle}
           >
             <span>All details</span>
             <span className="db-expand-hint">
