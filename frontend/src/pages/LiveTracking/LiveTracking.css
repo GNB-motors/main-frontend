@@ -4066,6 +4066,37 @@ html.dark .wx-icon .wx-star,
   color: var(--fg-primary);
   box-shadow: 0 1px 3px #0000000d;
 }
+.gnb-lt-page .lt-make-option--icon {
+  padding: 5px 9px;
+  gap: 6px;
+}
+.gnb-lt-page .lt-make-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.gnb-lt-page .lt-make-mark--tata {
+  background: #1e4fa0;
+}
+.gnb-lt-page .lt-make-mark--al {
+  background: #b91c1c;
+  font-size: 10px;
+}
+.gnb-lt-page .lt-make-mark--we {
+  background: #ea6a1e;
+  font-size: 10px;
+}
+.gnb-lt-page .lt-make-mark--other {
+  background: var(--fg-secondary);
+  font-size: 10px;
+}
 .gnb-lt-page .lt-make-count {
   color: var(--fg-secondary);
   font-size: 12px;

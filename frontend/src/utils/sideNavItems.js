@@ -340,12 +340,14 @@ export const SIDE_NAV_ITEMS = [
         anyKey: ['fuelIntegrity', 'vehicleActivity', 'fuelComparison'],
         hint: 'km/L and DEF for every truck and every fill-to-fill cycle.',
       },
+      /* Temporarily hidden; keep the entry to restore Fuel Integrity later.
       {
         to: '/fuel-integrity',
         label: 'Fuel Integrity',
         key: 'fuelIntegrity',
         hint: 'Checks that every litre is explained by driving.',
       },
+      */
       {
         to: '/def-ledger',
         label: 'DEF Ledger',
@@ -361,7 +363,7 @@ export const SIDE_NAV_ITEMS = [
       '/refuel-logs',
       '/mileage-tracking',
       '/fuel-comparison',
-      '/fuel-integrity',
+      // '/fuel-integrity', // Temporarily hidden.
       '/def-ledger',
       '/idling',
       '/fuel-checks',

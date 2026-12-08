@@ -46,7 +46,8 @@ const MileageIntervalDetailPage = lazy(
 );
 const LocationPage = lazy(() => import('../../pages/Locations/LocationPage.jsx'));
 const AddLocationPage = lazy(() => import('../../pages/Locations/AddLocationPage.jsx'));
-const FuelIntegrityPage = lazy(() => import('../../pages/FuelIntegrity/FuelIntegrityPage.jsx'));
+// Temporarily hidden; retain the page and its route entries for re-enabling.
+// const FuelIntegrityPage = lazy(() => import('../../pages/FuelIntegrity/FuelIntegrityPage.jsx'));
 const RouteHubPage = lazy(() => import('../../pages/RouteHub/RouteHubPage.jsx'));
 const AutoTripsPage = lazy(() => import('../../pages/AutoTrips/AutoTripsPage.jsx'));
 const TripPlansPage = lazy(() => import('../../pages/AutoTrips/TripPlansPage.jsx'));
@@ -89,6 +90,9 @@ const RefuelAdvisoryPage = lazy(() => import('../../pages/RefuelAdvisory/RefuelA
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
+// Idling redesign: overview + spots table, with a full-page spot detail.
+const IdlingPage = lazy(() => import('../../pages/Idling/IdlingPage.jsx'));
+const IdlingSpotPage = lazy(() => import('../../pages/Idling/IdlingSpotPage.jsx'));
 const FleetCoveragePage = lazy(() => import('../../pages/FleetCoverage/FleetCoveragePage.jsx'));
 const Vehicle360Page = lazy(() => import('../../pages/Vehicle360/Vehicle360Page.jsx'));
 const AccessControlPage = lazy(() => import('../../pages/AccessControl/AccessControlPage.jsx'));
@@ -113,7 +117,8 @@ const dashboardRoutes = (
     <Route path="/fleet-coverage" element={<FleetCoveragePage />} />
     <Route path="/route-hub" element={<RouteHubPage />} />
     <Route path="/intelligence" element={<IntelligencePage />} />
-    <Route path="/idling" element={<FuelInsightPage tab="idling" />} />
+    <Route path="/idling" element={<IdlingPage />} />
+    <Route path="/idling/spot/:spotId" element={<IdlingSpotPage />} />
     <Route path="/fuel-checks" element={<FuelInsightPage tab="fuel" />} />
     <Route path="/mileage-def" element={<MileageDefRedirect />} />
     <Route
@@ -131,7 +136,8 @@ const dashboardRoutes = (
     />
     <Route path="/vehicles/:registrationNumber" element={<Vehicle360Page />} />
     <Route path="/reports" element={<ReportsPage />} />
-    <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
+    {/* <Route path="/fuel-integrity" element={<FuelIntegrityPage />} /> */}
+    <Route path="/fuel-integrity" element={<RedirectWithState to="/mileage" />} />
     <Route
       path="/approvals"
       element={
@@ -222,7 +228,7 @@ const dashboardRoutes = (
     {/* Fuel Management Routes */}
     <Route path="/mileage" element={<MileagePage />} />
     <Route path="/fuel-ledger" element={<RedirectWithState to="/mileage?tab=live" />} />
-    <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
+    {/* <Route path="/fuel-integrity" element={<FuelIntegrityPage />} /> */}
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     <Route path="/def-ledger/log" element={<AdBlueLogPage />} />
     {/* Backward-compatibility redirects for unified Mileage */}

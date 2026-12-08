@@ -1,0 +1,239 @@
+/* Idling redesign — landing (ReportFrame) tweaks + the spot detail page.
+   The landing table cells live inside .rpt, so they inherit the rpt tokens;
+   the detail page uses the global rd-* design tokens. */
+
+/* ---- landing table cells ---- */
+.idle-cell-location {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.idle-cell-location strong {
+  font-weight: 600;
+  color: var(--rpt-ink-strong, #111827);
+}
+.idle-cell-location span {
+  font-size: 11px;
+  color: var(--rpt-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+.idle-cell-excess {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.idle-cell-excess span {
+  font-size: 11px;
+  color: var(--rpt-muted, #64748b);
+}
+
+/* ---- landing notice row ---- */
+.idle-notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.idle-live-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b45309;
+  text-decoration: none;
+}
+.idle-live-strip:hover {
+  text-decoration: underline;
+}
+.idle-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ea6a1e;
+  box-shadow: 0 0 0 3px rgba(234, 106, 30, 0.2);
+}
+.idle-trunc {
+  font-size: 12px;
+  color: var(--rpt-muted, #64748b);
+}
+
+/* The date range already shows in the subtitle, so the "Selected range" badge
+   is redundant on these pages. */
+.idle-report .rpt-date-display {
+  display: none;
+}
+
+/* Taller tables on both the landing and the detail page. When the ReportFrame
+   fills the page the scroll area flexes; this is the floor for it. */
+.idle-report .dt-scroll {
+  min-height: 460px;
+}
+
+/* ---- detail page (wrapped in .rpt, so rpt-* tokens apply) ---- */
+.idle-detail .idle-detail-head {
+  margin-bottom: 16px;
+}
+.idle-detail-head h1 {
+  margin: 8px 0 2px;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--rpt-ink-strong, #111827);
+}
+.idle-detail-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rpt-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+.idle-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rpt-accent, #2563eb);
+  text-decoration: none;
+}
+.idle-back:hover {
+  text-decoration: underline;
+}
+.idle-detail-status {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid var(--rpt-edge, #dce1e8);
+  border-radius: 12px;
+  background: var(--rpt-surface, #fff);
+  font-size: 14px;
+  color: var(--rpt-ink, #374151);
+}
+.idle-detail-status button,
+.idle-detail-status a {
+  color: var(--rpt-accent, #2563eb);
+}
+
+.idle-detail-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 900px) {
+  .idle-detail-top {
+    grid-template-columns: 1fr;
+  }
+}
+.idle-detail-map {
+  position: relative;
+  min-height: 460px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--rpt-edge, #dce1e8);
+  background: var(--rpt-head-bg, #f1f5f9);
+  box-shadow: var(--rpt-shadow);
+}
+/* PlacePreviewMap sizes to its own 260px min-height; make it fill the card
+   (whatever height the grid row settles on) so no grey shows below the map. */
+.idle-detail-map .ph-preview-map {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.idle-detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Fill the grid row so the column lines up with the map on the left. */
+  height: 100%;
+}
+/* The last card absorbs the spare height, so the right side ends level with
+   the map instead of leaving a grey gap below the vehicles card. */
+.idle-detail-side > .idle-card:last-child {
+  flex: 1 1 auto;
+}
+/* Stack the stat tiles two-up inside the narrower side column. */
+.idle-detail-side .rpt-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+/* A bordered card, matching the report surfaces. */
+.idle-card {
+  padding: 14px 16px;
+  border: 1px solid var(--rpt-edge, #dce1e8);
+  border-radius: 12px;
+  background: var(--rpt-surface, #fff);
+  box-shadow: var(--rpt-shadow);
+}
+.idle-card h2,
+.idle-section-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rpt-ink-strong, #111827);
+}
+
+.idle-split {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--rpt-head-bg, #eef2f7);
+}
+.idle-split span {
+  display: block;
+  height: 100%;
+}
+.idle-split--legit {
+  background: #22a06b;
+}
+.idle-split--excess {
+  background: #e5484d;
+}
+.idle-split-legend {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--rpt-muted, #64748b);
+}
+
+.idle-truck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.idle-truck-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rpt-edge, #dce1e8);
+  background: var(--rpt-head-bg, #f8fafc);
+  font-size: 12px;
+  color: var(--rpt-ink, #374151);
+}
+
+.idle-events {
+  margin-top: 4px;
+}
+
+/* ---- class badges (both pages) ---- */
+.idle-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.idle-badge--excess {
+  background: #fde8e8;
+  color: #b42318;
+}
+.idle-badge--refuel {
+  background: #fef3c7;
+  color: #92400e;
+}
+.idle-badge--legit {
+  background: #e6f4ec;
+  color: #1a7f4b;
+}
