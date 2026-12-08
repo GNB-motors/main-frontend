@@ -9,7 +9,7 @@ import { istDayString } from '../../utils/dateUtils';
 import useFleetVehicles from '../LiveTracking/useFleetVehicles';
 import FleetOperationsOverview from './FleetOperationsOverview';
 import ReleaseDigest from './ReleaseDigest';
-import DigestOwnerExtras from './DigestOwnerExtras';
+import DigestRedesign from './redesign/DigestRedesign';
 import useOwnerReport from './useOwnerReport';
 import { buildFuelTrend } from './fleetOverviewModel';
 import digestRouteMemory from './digestRouteMemory';
@@ -175,13 +175,7 @@ export default function DailyDigestPage() {
       />
     );
   }
-  // The owner-value extras used to render only in the release digest. They wait
-  // for the report: a 404 switches to ReleaseDigest, which reads them itself.
-  return (
-    <FleetOperationsOverview
-      {...props}
-      onRefresh={() => refresh()}
-      extras={report.data ? <DigestOwnerExtras /> : null}
-    />
-  );
+  // The redesigned page (GNB web look, app language). It reads the same answers
+  // the previous layout read, and loads fleet health and plans itself.
+  return <DigestRedesign {...props} onRefresh={() => refresh()} />;
 }
