@@ -24,7 +24,12 @@ vi.mock('../../utils/session', async (importOriginal) => ({
   getUserRole,
 }));
 vi.mock('../../services/fleetViewService', () => ({
-  fleetViewService: { getPlaceQuestions, answerPlaceQuestion, getTripsHistory: vi.fn() },
+  fleetViewService: {
+    getPlaceQuestions,
+    answerPlaceQuestion,
+    getTripsHistory: vi.fn(),
+    getWhereNext: vi.fn().mockResolvedValue(null),
+  },
 }));
 vi.mock('../../components/ui/confirmContext', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('../../hooks/useKnownEtas', () => ({ useKnownEtas: () => new Map() }));
