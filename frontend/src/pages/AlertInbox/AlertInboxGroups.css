@@ -1,0 +1,162 @@
+/* Alert inbox: quick filters (aiq-) and the queue grouped by alert type (aig-).
+   Values follow gnb-ui-design: §6.13 segmented filter, §6.15 expandable
+   section, §6.12 pills, §9 tables. */
+
+/* ── Quick filters ─────────────────────────────────────────────── */
+.aiq {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ui-divider);
+  background: var(--ui-card);
+}
+.aiq-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.aiq-label {
+  flex: none;
+  width: 56px;
+  color: var(--ui-ink-4);
+  font-size: 12px;
+}
+.aiq-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-line);
+}
+.aiq-segment button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aiq-segment button:hover {
+  color: var(--ui-ink);
+}
+.aiq-segment button[aria-pressed='true'] {
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.aiq-segment button > span {
+  color: var(--ui-ink-5);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+}
+/* Critical with something in it: the count reads red so it is found first. */
+.aiq-segment button.aiq-chip--bad > span {
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+}
+.aiq-segment button:focus-visible,
+.aig-head:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+
+/* ── Groups ────────────────────────────────────────────────────── */
+.aig-group + .aig-group {
+  border-top: 1px solid var(--ui-line);
+}
+.aig-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.aig-head:hover {
+  background: var(--ui-divider);
+}
+.aig-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+}
+.aig-icon--fuel,
+.aig-icon--idling {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+}
+.aig-icon--safety {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+.aig-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.aig-count {
+  color: var(--ui-ink-3);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+}
+.aig-critical {
+  padding: 3px 8px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.aig-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+}
+.aig-toggle svg {
+  transition: transform 0.15s ease;
+}
+.aig-head[aria-expanded='false'] .aig-toggle svg {
+  transform: rotate(-90deg);
+}
+/* Inside a group the table needs no toolbar of its own: the header says it. */
+.aig .ai-table .dt-tools {
+  display: none;
+}
+.aig .ai-table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .aiq-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .aiq-segment {
+    border-radius: 12px;
+  }
+}

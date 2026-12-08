@@ -311,8 +311,9 @@ it('offers a keyboard-accessible subject control without a separate Details butt
     name: 'View details for MH12AB1234: Fuel loss',
   });
   expect(subject.tagName).toBe('BUTTON');
-  expect(screen.getByRole('columnheader', { name: 'Issue and next step' })).toBeInTheDocument();
-  expect(screen.getByRole('columnheader', { name: 'Last reported' })).toBeInTheDocument();
+  // Each type group is its own table, with its own headers.
+  expect(screen.getAllByRole('columnheader', { name: 'Issue and next step' }).length).toBe(2);
+  expect(screen.getAllByRole('columnheader', { name: 'Last reported' }).length).toBe(2);
   fireEvent.click(subject);
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
   expect(acknowledgeItem).not.toHaveBeenCalled();
@@ -341,4 +342,38 @@ it('shows bill checks and source updates directly in the details instead of open
   expect(within(dialog).getByText('Driver confirmation needed.')).toBeInTheDocument();
   expect(within(dialog).queryByRole('link', { name: 'Review alert' })).not.toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Mark as reviewed' })).toBeInTheDocument();
+});
+
+it('groups the queue by alert type, most urgent group first', async () => {
+  mount();
+  const groups = await screen.findAllByRole('region', { name: /^(Fuel|Drivers and support)$/ });
+  expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Fuel', 'Drivers and support']);
+  const fuelHead = within(groups[0]).getByRole('button', { name: /^Fuel/ });
+  expect(fuelHead).toHaveTextContent('1 critical');
+  expect(within(groups[0]).getByText('Fuel loss')).toBeInTheDocument();
+  expect(within(groups[1]).getByText('Support waiting')).toBeInTheDocument();
+  // A group folds on its own header.
+  fireEvent.click(fuelHead);
+  expect(fuelHead).toHaveAttribute('aria-expanded', 'false');
+  expect(within(groups[1]).getByRole('button', { name: /Drivers and support/ })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+});
+
+it('filters in one click by priority and by type, with counts on the chips', async () => {
+  mount();
+  const priority = await screen.findByRole('group', { name: 'Priority' });
+  const critical = within(priority).getByRole('button', { name: /Critical/ });
+  expect(critical).toHaveTextContent('1');
+  fireEvent.click(critical);
+  expect(critical).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('Fuel loss')).toBeInTheDocument();
+  expect(screen.queryByText('Support waiting')).toBeNull();
+
+  fireEvent.click(within(priority).getByRole('button', { name: /^All/ }));
+  const types = screen.getByRole('group', { name: 'Alert type' });
+  fireEvent.click(within(types).getByRole('button', { name: /Drivers and support/ }));
+  expect(screen.getByText('Support waiting')).toBeInTheDocument();
+  expect(screen.queryByText('Fuel loss')).toBeNull();
 });
