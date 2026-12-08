@@ -1,47 +1,67 @@
 import InfoTip from '../../../components/redesign/InfoTip';
 import sectionCopy from '../sectionCopy';
-import { DASH, numberPairs, sectionState } from '../ownerReportModel';
+import { sectionState } from '../ownerReportModel';
 
-/** Counts that mean something is wrong once they are above zero. */
-const BAD_WHEN_ANY = new Set(['trucksNoData', 'trucksDark', 'vendorFeedsFailing']);
+const num = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+const fmt = (v) => v.toLocaleString('en-IN');
 
 /**
- * The Data health section's counts as one line at the top of "Trucks needing
- * attention", which already lists the trucks and feeds those counts are about.
+ * The tiles, in reading order. A count that was not measured is left out
+ * (the full numbers are behind the ⓘ and on the live map), never shown as 0.
+ */
+function healthTiles(n = {}) {
+  const trucks = num(n.trucks);
+  const noData = num(n.trucksNoData);
+  const dark = num(n.trucksDark);
+  const feeds = num(n.vendorFeeds);
+  const failing = num(n.vendorFeedsFailing);
+  const navKm = num(n.kmWithAppNavigation);
+  return [
+    trucks != null && { key: 'trucks', value: fmt(trucks), label: 'Trucks' },
+    noData != null && { key: 'noData', value: fmt(noData), label: 'No data', bad: noData > 0 },
+    dark != null && { key: 'dark', value: fmt(dark), label: 'Dark', bad: dark > 0 },
+    failing != null && {
+      key: 'feeds',
+      value: feeds != null ? `${fmt(failing)} of ${fmt(feeds)}` : fmt(failing),
+      label: 'Vendor feeds failing',
+      bad: failing > 0,
+    },
+    navKm != null && { key: 'navKm', value: `${fmt(navKm)} km`, label: 'With app navigation' },
+  ].filter(Boolean);
+}
+
+/**
+ * The Data health section as a row of small tiles at the top of "Trucks
+ * needing attention", which lists the trucks and feeds those counts are about.
  */
 export default function DataHealthLine({ section }) {
   if (!section) return null;
   const state = sectionState(section);
   if (state === 'empty') return null;
-  const pairs = numberPairs(section.numbers);
+  const tiles = state === 'error' ? [] : healthTiles(section.numbers);
+  if (state !== 'error' && !tiles.length) return null;
   return (
-    <p className="db-health" aria-label="Data health">
-      <span className="db-health-title">
+    <section className="db-health" aria-label="Data health">
+      <p className="db-health-title">
         Data health
         <InfoTip
           text={sectionCopy.about(section)}
           basis={sectionCopy.updated(section)}
           label="About Data health"
         />
-      </span>
+      </p>
       {state === 'error' ? (
-        <span className="is-unknown">Couldn&apos;t load</span>
+        <p className="db-health-error">Couldn&apos;t load</p>
       ) : (
-        pairs.map((pair) => (
-          <span
-            key={pair.key}
-            className={
-              pair.unknown
-                ? 'is-unknown'
-                : BAD_WHEN_ANY.has(pair.key) && Number(section.numbers[pair.key]) > 0
-                  ? 'is-bad'
-                  : undefined
-            }
-          >
-            {pair.label} <strong>{pair.unknown ? DASH : pair.value}</strong>
-          </span>
-        ))
+        <dl className="db-health-tiles">
+          {tiles.map((tile) => (
+            <div key={tile.key} className={tile.bad ? 'is-bad' : undefined}>
+              <dt>{tile.label}</dt>
+              <dd>{tile.value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </p>
+    </section>
   );
 }

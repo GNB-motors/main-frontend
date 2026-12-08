@@ -1778,30 +1778,64 @@
   border-radius: 4px;
 }
 
-/* Data health, folded into "Trucks needing attention": one quiet line of
-   counts above the truck groups. */
+/* Data health, folded into "Trucks needing attention": a row of small stat
+   tiles — figure over label — tinted only when the count needs someone. */
 .db-health {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--rd-card-2);
-  font-size: 12.5px;
-  color: var(--rd-ink-2);
+  margin: 0 0 16px;
 }
 .db-health-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--rd-ink-2);
+  font-size: 12px;
   font-weight: 600;
+}
+.db-health-error {
+  margin: 0;
+  color: var(--rd-ink-3);
+  font-size: 12.5px;
+}
+.db-health-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.db-health-tiles > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--rd-line);
+  border-radius: 8px;
+  background: var(--rd-card-2);
+}
+.db-health-tiles dt {
+  overflow: hidden;
+  color: var(--rd-ink-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-health-tiles dd {
+  margin: 0;
   color: var(--rd-ink);
-}
-.db-health strong {
+  font-size: 20px;
   font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
 }
-.db-health .is-bad strong {
+.db-health-tiles > div.is-bad {
+  border-color: transparent;
+  background: var(--rd-act-tint);
+}
+.db-health-tiles > div.is-bad dt {
   color: var(--rd-act-ink);
 }
-.db-health .is-unknown {
-  color: var(--rd-ink-3);
+.db-health-tiles > div.is-bad dd {
+  color: var(--rd-act-ink);
 }

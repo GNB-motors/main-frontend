@@ -538,8 +538,11 @@ describe('OwnerReportPanel', () => {
     expect(screen.queryByRole('heading', { name: 'Data health' })).toBeNull();
     // Its counts sit in "Trucks needing attention" instead.
     const health = screen.getByLabelText('Data health');
-    expect(health).toHaveTextContent('Trucks with no data 2');
-    expect(health).toHaveTextContent('Vendor feeds failing 0');
+    const tile = (label) => within(health).getByText(label).closest('div');
+    expect(tile('No data')).toHaveTextContent('2');
+    expect(tile('No data')).toHaveClass('is-bad');
+    expect(tile('Vendor feeds failing')).toHaveTextContent('0');
+    expect(tile('Vendor feeds failing')).not.toHaveClass('is-bad');
   });
 
   it('shows three headline numbers and opens the rest with "All details"', async () => {
