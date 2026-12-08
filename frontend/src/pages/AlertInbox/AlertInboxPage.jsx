@@ -36,10 +36,13 @@ import {
 } from './inboxModel.js';
 import AccountLinkBanner from './AccountLinkBanner.jsx';
 import IncidentsTab from './IncidentsTab.jsx';
-import AlertInboxTable from './AlertInboxTable';
+import AlertTypeTabs from './AlertTypeTabs';
+import AlertQuickFilters from './AlertQuickFilters';
+import { ALERT_TYPES, alertType, groupByType, quickCounts } from './alertTypes';
 import { billCheckView } from '../../utils/billCheck';
 
 import './AlertInbox.css';
+import './AlertTypeTabs.css';
 import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
 export default function AlertInboxPage() {
@@ -52,6 +55,7 @@ export default function AlertInboxPage() {
   const [query, setQuery] = useUrlFilter('inboxSearch');
   const [severity, setSeverity] = useUrlFilter('inboxSeverity');
   const [source, setSource] = useUrlFilter('inboxSource');
+  const [kind, setKind] = useUrlFilter('inboxType', '', ['', ...ALERT_TYPES.map((t) => t.key)]);
   const [topic, setTopic] = useUrlFilter('inboxTopic', '', ['', 'fuel']);
   const [detailId, setDetailId] = React.useState(null);
   const [view, setView] = useUrlFilter('inboxView', 'ALERTS', ['ALERTS', 'INCIDENTS']);
@@ -148,7 +152,16 @@ export default function AlertInboxPage() {
       ? filterInbox(data?.items || [], { status: 'ALL', fuelOnly: true })
       : data?.items || [];
   const open = all.filter((item) => item.status === 'OPEN');
-  const items = filterInbox(all, { status, query, severity, source });
+  // The type tabs count with the priority applied; the priority chips count
+  // inside the open type. Either number is what clicking it would show.
+  const base = filterInbox(all, { status, query, source });
+  const ofSeverity = severity ? base.filter((item) => item.severity === severity) : base;
+  const groups = groupByType(ofSeverity);
+  const activeType = groups.some((g) => g.key === kind) ? kind : groups[0]?.key || '';
+  const inType = activeType ? base.filter((item) => alertType(item) === activeType) : base;
+  const chipCounts = { all: inType.length, priority: quickCounts(inType).priority };
+  const items = groups.find((g) => g.key === activeType)?.items || [];
+  const filtered = Boolean(query || severity || source);
   const detail = all.find((item) => item.id === detailId);
   const vehicleCount = new Set(
     open
@@ -292,17 +305,6 @@ export default function AlertInboxPage() {
                   />
                 </label>
                 <SearchableSelect
-                  aria-label="Priority"
-                  className="ai-filter ai-filter--priority"
-                  value={severity}
-                  onChange={(event) => setSeverity(event.target.value)}
-                >
-                  <option value="">All priorities</option>
-                  <option value="critical">Critical</option>
-                  <option value="caution">Needs review</option>
-                  <option value="info">Information</option>
-                </SearchableSelect>
-                <SearchableSelect
                   aria-label="Source"
                   className="ai-filter ai-filter--source"
                   value={source}
@@ -354,6 +356,9 @@ export default function AlertInboxPage() {
                 )}
               </div>
             </div>
+            {data ? (
+              <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
+            ) : null}
             {error || actionError ? (
               <div role="alert" className="ai-error">
                 {error || actionError}{' '}
@@ -414,7 +419,7 @@ export default function AlertInboxPage() {
               <div className="ai-empty">
                 <Bell size={28} aria-hidden="true" />
                 <h2>
-                  {query || severity || source
+                  {filtered
                     ? 'No matching alerts'
                     : status === 'OPEN'
                       ? topic === 'fuel'
@@ -425,11 +430,11 @@ export default function AlertInboxPage() {
                         : 'No reviewed alerts'}
                 </h2>
                 <p>
-                  {query || severity || source
+                  {filtered
                     ? 'Try another search or clear your filters.'
                     : 'Source feeds update periodically. Review urgent incidents in their dedicated pages.'}
                 </p>
-                {(query || severity || source) && (
+                {filtered && (
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -444,9 +449,10 @@ export default function AlertInboxPage() {
               </div>
             ) : null}
             {items.length > 0 ? (
-              <AlertInboxTable
-                items={items}
-                total={all.filter((item) => item.status === status).length}
+              <AlertTypeTabs
+                groups={groups}
+                active={activeType}
+                onChange={setKind}
                 pending={pending}
                 onSelect={(item) => setDetailId(item.id)}
                 onReview={ack}

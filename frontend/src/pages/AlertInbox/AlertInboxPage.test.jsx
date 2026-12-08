@@ -108,36 +108,39 @@ beforeEach(() => {
 describe('Alert Inbox integration', () => {
   it('keeps alert evidence in the modal and opens the exact support ticket', async () => {
     mount();
-    fireEvent.click((await screen.findByText('Fuel loss')).closest('tr'));
+    fireEvent.click((await screen.findByText('Fuel loss', { selector: 'strong' })).closest('tr'));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Review alert' })).not.toBeInTheDocument();
     expect(screen.getByText('18 litres lost')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close alert details' }));
-    fireEvent.click(screen.getByText('Support waiting').closest('tr'));
+    fireEvent.click(screen.getByRole('tab', { name: /Drivers and support/ }));
+    fireEvent.click(screen.getByText('Support waiting', { selector: 'strong' }).closest('tr'));
     fireEvent.click(screen.getByRole('button', { name: 'Open ticket' }));
     expect(openPortal).toHaveBeenCalledWith('ticket123');
   });
   it('filters alerts and displays evidence in an accessible dialog', async () => {
     mount();
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     fireEvent.change(screen.getByRole('textbox', { name: 'Search alerts' }), {
       target: { value: 'MH12' },
     });
     expect(screen.queryByText('#123')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Fuel loss').closest('tr'));
+    fireEvent.click(screen.getByText('Fuel loss', { selector: 'strong' }).closest('tr'));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('18 litres lost')).toBeInTheDocument();
   });
   it('acknowledges a row without claiming source resolution', async () => {
     mount();
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Mark as reviewed' })[0]);
-    await waitFor(() => expect(screen.queryByText('Fuel loss')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText('Fuel loss', { selector: 'strong' })).not.toBeInTheDocument(),
+    );
     expect(acknowledgeItem).toHaveBeenCalledWith('fuel');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reviewed/ }));
-    expect(screen.getByText('Fuel loss')).toBeInTheDocument();
+    expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText(/does not resolve the source issue/)).toBeInTheDocument();
   });
   it('explains the row action and lets a user mark reviewed after reading the details', async () => {
@@ -170,14 +173,14 @@ describe('Alert Inbox integration', () => {
       within(dialog).queryByRole('button', { name: 'Mark as reviewed' }),
     ).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByText('Fuel loss')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fuel loss', { selector: 'strong' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reviewed/ }));
-    expect(screen.getByText('Fuel loss')).toBeInTheDocument();
+    expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
   });
   it('keeps the details action available when marking reviewed fails', async () => {
     acknowledgeItem.mockRejectedValueOnce(new Error('Could not save review'));
     mount();
-    fireEvent.click((await screen.findByText('Fuel loss')).closest('tr'));
+    fireEvent.click((await screen.findByText('Fuel loss', { selector: 'strong' })).closest('tr'));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as reviewed' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not save review');
@@ -188,16 +191,16 @@ describe('Alert Inbox integration', () => {
     mount();
     await screen.findByRole('alert');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it('retains an alert after acknowledgement fails', async () => {
     acknowledgeItem.mockRejectedValueOnce(new Error('Cannot acknowledge'));
     mount();
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Mark as reviewed' })[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot acknowledge');
-    expect(screen.getByText('Fuel loss')).toBeInTheDocument();
+    expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
   });
   it('shows a reconnect banner for a disconnected account', async () => {
     fleetViewService.getAccountsLinkState.mockResolvedValue({
@@ -220,16 +223,17 @@ describe('Alert Inbox integration', () => {
   });
   it('confirms the matching IDs before acknowledging them', async () => {
     mount();
-    await screen.findByText('Fuel loss');
-    fireEvent.click(screen.getByRole('button', { name: 'Mark 2 matching reviewed' }));
+    await screen.findByText('Fuel loss', { selector: 'strong' });
+    // The bulk action covers the open type tab only: what the owner can see.
+    fireEvent.click(screen.getByRole('button', { name: 'Mark 1 matching reviewed' }));
     expect(
       screen.getByText(
-        'Mark these 2 matching alerts reviewed? Their source outcomes remain separate.',
+        'Mark these 1 matching alerts reviewed? Their source outcomes remain separate.',
       ),
     ).toBeInTheDocument();
     expect(acknowledgeSelected).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Mark matching reviewed' }));
-    await waitFor(() => expect(acknowledgeSelected).toHaveBeenCalledWith(['fuel', 'ticket']));
+    await waitFor(() => expect(acknowledgeSelected).toHaveBeenCalledWith(['fuel']));
   });
   it('shows the incident board on the incidents view', async () => {
     getIncidents.mockResolvedValue({
@@ -258,7 +262,7 @@ describe('Alert Inbox integration', () => {
       unpaired: 0,
     });
     mount();
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
     expect(await screen.findByText('INC-42')).toBeInTheDocument();
     expect(screen.getByText('Breakdown')).toBeInTheDocument();
@@ -267,7 +271,7 @@ describe('Alert Inbox integration', () => {
   });
   it('shows no banner when the account endpoint is not deployed', async () => {
     mount();
-    await screen.findByText('Fuel loss');
+    await screen.findByText('Fuel loss', { selector: 'strong' });
     expect(screen.queryByText(/account disconnected/)).not.toBeInTheDocument();
     expect(screen.queryByText(/link expires soon/)).not.toBeInTheDocument();
   });
@@ -275,8 +279,8 @@ describe('Alert Inbox integration', () => {
 
 it('opens a fuel-only inbox and can return to all alert topics', async () => {
   mount('/alert-inbox?inboxTopic=fuel');
-  expect(await screen.findByText('Fuel loss')).toBeInTheDocument();
-  expect(screen.queryByText('Support waiting')).not.toBeInTheDocument();
+  expect(await screen.findByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Support waiting', { selector: 'strong' })).not.toBeInTheDocument();
   expect(screen.getByText('Fuel reports · current inbox queue')).toBeInTheDocument();
   expect(
     screen.getByText(/including reports outside the Fuel Checks date range/),
@@ -285,12 +289,13 @@ it('opens a fuel-only inbox and can return to all alert topics', async () => {
   expect(screen.getByRole('region', { name: 'Fuel report queue' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /matching reviewed/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Show all alert topics' }));
-  expect(await screen.findByText('Support waiting')).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('tab', { name: /Drivers and support/ }));
+  expect(await screen.findByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
 });
 
 it('explains the review flow and how this inbox differs from the other pages', async () => {
   mount();
-  await screen.findByText('Fuel loss');
+  await screen.findByText('Fuel loss', { selector: 'strong' });
   expect(screen.getByRole('region', { name: 'How to use this page' })).toBeInTheDocument();
   expect(screen.getByText('Read the details')).toBeInTheDocument();
   expect(screen.getByText('Check the reports')).toBeInTheDocument();
@@ -334,11 +339,39 @@ it('shows bill checks and source updates directly in the details instead of open
     ],
   });
   mount();
-  fireEvent.click((await screen.findByText('Fuel loss')).closest('tr'));
+  fireEvent.click((await screen.findByText('Fuel loss', { selector: 'strong' })).closest('tr'));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByText('Refuel bill check: Bill can’t tell')).toBeInTheDocument();
   expect(within(dialog).getByText('Not enough readings to compare.')).toBeInTheDocument();
   expect(within(dialog).getByText('Driver confirmation needed.')).toBeInTheDocument();
   expect(within(dialog).queryByRole('link', { name: 'Review alert' })).not.toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Mark as reviewed' })).toBeInTheDocument();
+});
+
+it('shows one tab per alert type, most urgent first, and lists the open tab', async () => {
+  mount();
+  const tablist = await screen.findByRole('tablist', { name: 'Alert types' });
+  const tabs = within(tablist).getAllByRole('tab');
+  expect(tabs.map((t) => t.textContent)).toEqual(['Fuel11 critical', 'Drivers and support1']);
+  expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Support waiting', { selector: 'strong' })).toBeNull();
+
+  fireEvent.click(tabs[1]);
+  expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Fuel loss', { selector: 'strong' })).toBeNull();
+});
+
+it('filters by priority in one click, with counts for the open type', async () => {
+  mount();
+  const priority = await screen.findByRole('group', { name: 'Priority' });
+  const critical = within(priority).getByRole('button', { name: /Critical/ });
+  expect(critical).toHaveTextContent('1');
+  fireEvent.click(critical);
+  expect(critical).toHaveAttribute('aria-pressed', 'true');
+  // Only types with a critical alert keep a tab.
+  const tabs = within(screen.getByRole('tablist', { name: 'Alert types' })).getAllByRole('tab');
+  expect(tabs).toHaveLength(1);
+  expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
 });
