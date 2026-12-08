@@ -99,6 +99,8 @@ export function mapPlaceIcon(
     url: mapPlaceIconUrl(place, { size, selected, hollow, color: customColor, risk }),
     scaledSize: new window.google.maps.Size(size, size),
     anchor: new window.google.maps.Point(size / 2, size / 2),
+    // A name label (street zoom) sits just under the pin, not on top of it.
+    labelOrigin: new window.google.maps.Point(size / 2, size + 9),
   };
 }
 
