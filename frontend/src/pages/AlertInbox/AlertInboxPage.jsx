@@ -36,13 +36,13 @@ import {
 } from './inboxModel.js';
 import AccountLinkBanner from './AccountLinkBanner.jsx';
 import IncidentsTab from './IncidentsTab.jsx';
-import AlertInboxGroups from './AlertInboxGroups';
+import AlertTypeTabs from './AlertTypeTabs';
 import AlertQuickFilters from './AlertQuickFilters';
 import { ALERT_TYPES, alertType, groupByType, quickCounts } from './alertTypes';
 import { billCheckView } from '../../utils/billCheck';
 
 import './AlertInbox.css';
-import './AlertInboxGroups.css';
+import './AlertTypeTabs.css';
 import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
 export default function AlertInboxPage() {
@@ -152,19 +152,16 @@ export default function AlertInboxPage() {
       ? filterInbox(data?.items || [], { status: 'ALL', fuelOnly: true })
       : data?.items || [];
   const open = all.filter((item) => item.status === 'OPEN');
-  // Each quick-filter row counts with the other row's choice applied, so a
-  // chip's number is what clicking it would show.
+  // The type tabs count with the priority applied; the priority chips count
+  // inside the open type. Either number is what clicking it would show.
   const base = filterInbox(all, { status, query, source });
-  const ofKind = kind ? base.filter((item) => alertType(item) === kind) : base;
   const ofSeverity = severity ? base.filter((item) => item.severity === severity) : base;
-  const chipCounts = {
-    all: ofKind.length,
-    priority: quickCounts(ofKind).priority,
-    type: quickCounts(ofSeverity).type,
-  };
-  const items = severity ? ofKind.filter((item) => item.severity === severity) : ofKind;
-  const groups = groupByType(items);
-  const filtered = Boolean(query || severity || source || kind);
+  const groups = groupByType(ofSeverity);
+  const activeType = groups.some((g) => g.key === kind) ? kind : groups[0]?.key || '';
+  const inType = activeType ? base.filter((item) => alertType(item) === activeType) : base;
+  const chipCounts = { all: inType.length, priority: quickCounts(inType).priority };
+  const items = groups.find((g) => g.key === activeType)?.items || [];
+  const filtered = Boolean(query || severity || source);
   const detail = all.find((item) => item.id === detailId);
   const vehicleCount = new Set(
     open
@@ -360,13 +357,7 @@ export default function AlertInboxPage() {
               </div>
             </div>
             {data ? (
-              <AlertQuickFilters
-                counts={chipCounts}
-                severity={severity}
-                onSeverity={setSeverity}
-                type={kind}
-                onType={setKind}
-              />
+              <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
             ) : null}
             {error || actionError ? (
               <div role="alert" className="ai-error">
@@ -450,7 +441,6 @@ export default function AlertInboxPage() {
                       setQuery('');
                       setSeverity('');
                       setSource('');
-                      setKind('');
                     }}
                   >
                     Clear filters
@@ -459,8 +449,10 @@ export default function AlertInboxPage() {
               </div>
             ) : null}
             {items.length > 0 ? (
-              <AlertInboxGroups
+              <AlertTypeTabs
                 groups={groups}
+                active={activeType}
+                onChange={setKind}
                 pending={pending}
                 onSelect={(item) => setDetailId(item.id)}
                 onReview={ack}

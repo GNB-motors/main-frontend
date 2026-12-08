@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertType, groupByType, kindsOf, quickCounts } from './alertTypes';
+import { alertType, groupByType, quickCounts } from './alertTypes';
 
 const item = (id, condition, severity = 'caution', label = condition) => ({
   id,
@@ -38,19 +38,5 @@ describe('alertTypes', () => {
     expect(groups.map((g) => g.key)).toEqual(['fuel', 'safety', 'idling']);
     expect(groups[0].items.map((i) => i.id)).toEqual(['f2', 'f1']);
     expect(groups[0].critical).toBe(1);
-  });
-
-  it('lists the kinds inside a type, critical kind first, then the bigger one', () => {
-    const kinds = kindsOf([
-      item('a', 'FUEL_RISK', 'caution', 'Fuel change to check'),
-      item('b', 'FUEL_RISK', 'caution', 'Fuel change to check'),
-      item('c', 'GAUGE_FAULT', 'critical', 'Fuel gauge to check'),
-      item('d', 'LEVEL_DROP_PARKED', 'caution', 'Fuel level moved while parked'),
-    ]);
-    expect(kinds.map((k) => [k.label, k.count, k.critical])).toEqual([
-      ['Fuel gauge to check', 1, 1],
-      ['Fuel change to check', 2, 0],
-      ['Fuel level moved while parked', 1, 0],
-    ]);
   });
 });

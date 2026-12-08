@@ -1,55 +1,35 @@
-import { ALERT_TYPES, PRIORITIES } from './alertTypes';
-
-function Segment({ label, options, value, onChange }) {
-  return (
-    <div className="aiq-segment" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.key || 'all'}
-          type="button"
-          aria-pressed={value === option.key}
-          className={option.tone ? `aiq-chip--${option.tone}` : undefined}
-          onClick={() => onChange(option.key)}
-        >
-          {option.label}
-          <span>{option.count}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+import { PRIORITIES } from './alertTypes';
 
 /**
- * One-click filters above the queue: priority, then alert type. A chip shows
- * how many items it would leave; a type with none is left out.
+ * One-click priority filter above the type tabs. Each chip shows how many
+ * alerts of the open type it would leave.
  */
-export default function AlertQuickFilters({ counts, severity, onSeverity, type, onType }) {
-  const priorities = [
+export default function AlertQuickFilters({ counts, severity, onSeverity }) {
+  const options = [
     { key: '', label: 'All', count: counts.all },
     ...PRIORITIES.map((p) => ({
       key: p.key,
       label: p.label,
       count: counts.priority[p.key] || 0,
-      tone: p.key === 'critical' && counts.priority.critical ? 'bad' : null,
-    })),
-  ];
-  const types = [
-    { key: '', label: 'All types', count: counts.all },
-    ...ALERT_TYPES.filter((t) => counts.type[t.key] || t.key === type).map((t) => ({
-      key: t.key,
-      label: t.label,
-      count: counts.type[t.key] || 0,
+      bad: p.key === 'critical' && Boolean(counts.priority.critical),
     })),
   ];
   return (
     <div className="aiq">
-      <div className="aiq-row">
-        <span className="aiq-label">Priority</span>
-        <Segment label="Priority" options={priorities} value={severity} onChange={onSeverity} />
-      </div>
-      <div className="aiq-row">
-        <span className="aiq-label">Type</span>
-        <Segment label="Alert type" options={types} value={type} onChange={onType} />
+      <span className="aiq-label">Priority</span>
+      <div className="aiq-segment" role="group" aria-label="Priority">
+        {options.map((option) => (
+          <button
+            key={option.key || 'all'}
+            type="button"
+            aria-pressed={severity === option.key}
+            className={option.bad ? 'aiq-chip--bad' : undefined}
+            onClick={() => onSeverity(option.key)}
+          >
+            {option.label}
+            <span>{option.count}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

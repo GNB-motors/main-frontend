@@ -113,6 +113,7 @@ describe('Alert Inbox integration', () => {
     expect(screen.queryByRole('link', { name: 'Review alert' })).not.toBeInTheDocument();
     expect(screen.getByText('18 litres lost')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close alert details' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Drivers and support/ }));
     fireEvent.click(screen.getByText('Support waiting', { selector: 'strong' }).closest('tr'));
     fireEvent.click(screen.getByRole('button', { name: 'Open ticket' }));
     expect(openPortal).toHaveBeenCalledWith('ticket123');
@@ -223,15 +224,16 @@ describe('Alert Inbox integration', () => {
   it('confirms the matching IDs before acknowledging them', async () => {
     mount();
     await screen.findByText('Fuel loss', { selector: 'strong' });
-    fireEvent.click(screen.getByRole('button', { name: 'Mark 2 matching reviewed' }));
+    // The bulk action covers the open type tab only: what the owner can see.
+    fireEvent.click(screen.getByRole('button', { name: 'Mark 1 matching reviewed' }));
     expect(
       screen.getByText(
-        'Mark these 2 matching alerts reviewed? Their source outcomes remain separate.',
+        'Mark these 1 matching alerts reviewed? Their source outcomes remain separate.',
       ),
     ).toBeInTheDocument();
     expect(acknowledgeSelected).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Mark matching reviewed' }));
-    await waitFor(() => expect(acknowledgeSelected).toHaveBeenCalledWith(['fuel', 'ticket']));
+    await waitFor(() => expect(acknowledgeSelected).toHaveBeenCalledWith(['fuel']));
   });
   it('shows the incident board on the incidents view', async () => {
     getIncidents.mockResolvedValue({
@@ -287,6 +289,7 @@ it('opens a fuel-only inbox and can return to all alert topics', async () => {
   expect(screen.getByRole('region', { name: 'Fuel report queue' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /matching reviewed/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Show all alert topics' }));
+  fireEvent.click(await screen.findByRole('tab', { name: /Drivers and support/ }));
   expect(await screen.findByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
 });
 
@@ -313,9 +316,8 @@ it('offers a keyboard-accessible subject control without a separate Details butt
     name: 'View details for MH12AB1234: Fuel loss',
   });
   expect(subject.tagName).toBe('BUTTON');
-  // Each type group is its own table, with its own headers.
-  expect(screen.getAllByRole('columnheader', { name: 'Issue and next step' }).length).toBe(2);
-  expect(screen.getAllByRole('columnheader', { name: 'Last reported' }).length).toBe(2);
+  expect(screen.getByRole('columnheader', { name: 'Issue and next step' })).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: 'Last reported' })).toBeInTheDocument();
   fireEvent.click(subject);
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
   expect(acknowledgeItem).not.toHaveBeenCalled();
@@ -346,34 +348,30 @@ it('shows bill checks and source updates directly in the details instead of open
   expect(within(dialog).getByRole('button', { name: 'Mark as reviewed' })).toBeInTheDocument();
 });
 
-it('groups the queue by alert type, most urgent group first', async () => {
+it('shows one tab per alert type, most urgent first, and lists the open tab', async () => {
   mount();
-  const groups = await screen.findAllByRole('region', { name: /^(Fuel|Drivers and support)$/ });
-  expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Fuel', 'Drivers and support']);
-  expect(within(groups[0]).getByText('1 critical')).toBeInTheDocument();
-  expect(within(groups[1]).getByRole('cell', { name: /Support waiting/ })).toBeInTheDocument();
-  // Every group is open, with a tab per alert kind inside it.
-  const fuelTabs = within(groups[0]).getByRole('tablist', { name: 'Fuel alert kinds' });
-  expect(within(fuelTabs).getByRole('tab', { name: /^All/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  expect(within(fuelTabs).getByRole('tab', { name: /Fuel loss/ })).toBeInTheDocument();
+  const tablist = await screen.findByRole('tablist', { name: 'Alert types' });
+  const tabs = within(tablist).getAllByRole('tab');
+  expect(tabs.map((t) => t.textContent)).toEqual(['Fuel11 critical', 'Drivers and support1']);
+  expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Support waiting', { selector: 'strong' })).toBeNull();
+
+  fireEvent.click(tabs[1]);
+  expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Fuel loss', { selector: 'strong' })).toBeNull();
 });
 
-it('filters in one click by priority and by type, with counts on the chips', async () => {
+it('filters by priority in one click, with counts for the open type', async () => {
   mount();
   const priority = await screen.findByRole('group', { name: 'Priority' });
   const critical = within(priority).getByRole('button', { name: /Critical/ });
   expect(critical).toHaveTextContent('1');
   fireEvent.click(critical);
   expect(critical).toHaveAttribute('aria-pressed', 'true');
+  // Only types with a critical alert keep a tab.
+  const tabs = within(screen.getByRole('tablist', { name: 'Alert types' })).getAllByRole('tab');
+  expect(tabs).toHaveLength(1);
   expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
-  expect(screen.queryByText('Support waiting', { selector: 'strong' })).toBeNull();
-
-  fireEvent.click(within(priority).getByRole('button', { name: /^All/ }));
-  const types = screen.getByRole('group', { name: 'Alert type' });
-  fireEvent.click(within(types).getByRole('button', { name: /Drivers and support/ }));
-  expect(screen.getByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
-  expect(screen.queryByText('Fuel loss', { selector: 'strong' })).toBeNull();
 });

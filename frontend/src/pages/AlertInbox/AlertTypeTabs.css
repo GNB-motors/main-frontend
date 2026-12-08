@@ -1,0 +1,152 @@
+/* Alert inbox: the priority quick filter (aiq-) and the alert type tabs (ait-).
+   Values follow gnb-ui-design: §6.13 segmented filter, §5 tabs, §9 tables. */
+
+/* ── Priority quick filter ─────────────────────────────────────── */
+.aiq {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px 4px;
+  background: var(--ui-card);
+}
+.aiq-label {
+  color: var(--ui-ink-4);
+  font-size: 12px;
+}
+.aiq-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-line);
+}
+.aiq-segment button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aiq-segment button:hover {
+  color: var(--ui-ink);
+}
+.aiq-segment button[aria-pressed='true'] {
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.aiq-segment button > span {
+  color: var(--ui-ink-5);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+}
+.aiq-segment button.aiq-chip--bad > span {
+  color: var(--ui-bad-ink);
+  font-weight: 500;
+}
+.aiq-segment button:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+
+/* ── Alert type tabs (gnb-ui-design §5 tabs: underline, counts after) ── */
+.ait-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-card);
+  scrollbar-width: none;
+}
+.ait-tabs::-webkit-scrollbar {
+  display: none;
+}
+.ait-tabs button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-ink-3);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ait-tabs button:hover {
+  color: var(--ui-ink);
+}
+.ait-tabs button[aria-selected='true'] {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.ait-tabs button[aria-selected='true']::after {
+  position: absolute;
+  right: 6px;
+  bottom: -1px;
+  left: 6px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ui-brand);
+  content: '';
+}
+.ait-tabs button:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: -2px;
+}
+.ait-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ui-r-chip);
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+}
+.ait-icon--fuel,
+.ait-icon--idling {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+}
+.ait-icon--safety {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+.ait-count {
+  color: var(--ui-ink-4);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ait-critical {
+  padding: 2px 7px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+/* The table under the tabs needs no toolbar of its own: the tab says it. */
+.ait .ai-table .dt-tools {
+  display: none;
+}
+.ait .ai-table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
