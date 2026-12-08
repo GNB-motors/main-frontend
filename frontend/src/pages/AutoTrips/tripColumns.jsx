@@ -4,7 +4,7 @@ import SapPill from '../Sap/SapPill';
 import { BASIS_LABEL, sapNoteText } from '../Sap/sapModel';
 import TripStatus from './TripStatus';
 import { flagReasons } from './tripFlags';
-import { STATUS_LABEL, fmtDayTime, fmtKm } from './autoTripFormat';
+import { STATUS_LABEL, fmtDayTime, fmtKm, notReachedYet } from './autoTripFormat';
 import {
   SUSPICIOUS_UNLOAD_LABEL,
   SUSPICIOUS_UNLOAD_REASON,
@@ -31,7 +31,7 @@ function loadCell(label, cell) {
       ) : (
         cell.text
       )}
-      {cell.note ? <small className="block atx-cell-quiet">{cell.note}</small> : null}
+      {cell.note ? <small className="atx-cell-quiet">{cell.note}</small> : null}
     </span>
   );
   if (!cell.why) return body;
@@ -158,13 +158,21 @@ export default function tripColumns({
       sortKey: 'totalDistance',
       render: (r) => {
         const m = r.measurement;
+        const split = m?.loadedKm != null || m?.emptyKm != null;
         return (
-          <span className="atx-num" title={m?.note || 'Trip measurement unavailable'}>
-            {fmtKm(m?.totalKm)}
-            {m?.soFar ? ' so far' : ''}
-            <small className="block atx-cell-quiet">
-              Loaded {fmtKm(m?.loadedKm)} · Empty {fmtKm(m?.emptyKm)}
-            </small>
+          <span className="atx-num atx-stack" title={m?.note || 'Trip measurement unavailable'}>
+            <span>
+              {fmtKm(m?.totalKm)}
+              {m?.soFar && m?.totalKm != null ? ' so far' : ''}
+            </span>
+            {/* The split only when there is one; an open trip is measured at its drop. */}
+            {split ? (
+              <small className="atx-cell-quiet">
+                Loaded {fmtKm(m?.loadedKm)} · Empty {fmtKm(m?.emptyKm)}
+              </small>
+            ) : m?.totalKm == null && notReachedYet(r) ? (
+              <small className="atx-cell-quiet">at the drop</small>
+            ) : null}
           </span>
         );
       },
@@ -174,10 +182,10 @@ export default function tripColumns({
       label: 'Diesel burned',
       align: 'right',
       render: (r) => (
-        <span className="atx-num">
-          {r.measurement?.burnedL == null ? '—' : `${r.measurement.burnedL} L`}
+        <span className="atx-num atx-stack">
+          <span>{r.measurement?.burnedL == null ? '—' : `${r.measurement.burnedL} L`}</span>
           {r.measurement?.fuelPartial ? (
-            <small className="block atx-cell-quiet">Partial coverage</small>
+            <small className="atx-cell-quiet">Partial coverage</small>
           ) : null}
         </span>
       ),
@@ -187,9 +195,9 @@ export default function tripColumns({
       label: 'km/L',
       align: 'right',
       render: (r) => (
-        <span className="atx-num">
-          {r.measurement?.kmPerL ?? '—'}
-          <small className="block atx-cell-quiet">
+        <span className="atx-num atx-stack">
+          <span>{r.measurement?.kmPerL ?? '—'}</span>
+          <small className="atx-cell-quiet">
             {r.measurement?.efficiencyBasis === 'LOADED_LEG'
               ? 'Loaded leg'
               : r.measurement?.efficiencyBasis === 'TRIP'
@@ -242,7 +250,8 @@ export default function tripColumns({
           );
         }
         const reasons = flagReasons(r);
-        if (!reasons.length) return <TripStatus status={r.status} />;
+        if (!reasons.length)
+          return <TripStatus status={r.status} registrationNumber={r.registrationNumber} />;
         // A suspicious unload is worth a person's attention, so the row shows a
         // "+1" beside the status; what it is, and every other check, is in the
         // tooltip, so the row stays one line.
@@ -261,7 +270,7 @@ export default function tripColumns({
             details={details}
             ariaLabel={[statusText, ...details].join('. ')}
           >
-            <TripStatus status={r.status} />
+            <TripStatus status={r.status} registrationNumber={r.registrationNumber} />
             {suspicious ? (
               <span className="atx-chip atx-chip--watch atx-chip--more" aria-hidden="true">
                 +1
