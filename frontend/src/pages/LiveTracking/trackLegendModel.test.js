@@ -20,12 +20,22 @@ describe('default selections', () => {
     expect(selection).toEqual({ moving: true, idling: true, stopped: true, offline: true });
   });
 
-  it('starts our places and pumps on, and the rest off', () => {
+  it('starts the truck layers on and the dense city layers off', () => {
     const selection = defaultLayerSelection();
-    expect(selection.ourPlaces).toBe(true);
-    expect(selection.pumps).toBe(true);
-    expect(selection.dhabas).toBe(false);
-    expect(selection.hospitals).toBe(false);
+    for (const id of [
+      'ourPlaces',
+      'pumps',
+      'dhabas',
+      'hospitals',
+      'police',
+      'workshops',
+      'dealers',
+      'parking',
+      'warehouses',
+    ]) {
+      expect(selection[id]).toBe(true);
+    }
+    for (const id of ['food', 'lodging', 'industry', 'tolls']) expect(selection[id]).toBe(false);
   });
 });
 

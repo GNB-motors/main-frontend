@@ -5,6 +5,7 @@ import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markercluste
 import { colorForPlace, mapPlaceIcon, layerForPlace } from './mapPlaceIcon.js';
 import { resolveMapColor } from './mapColor.js';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
+import { pillLabel, showsPillLabels } from './placePillLabel.js';
 
 const EMPTY = [];
 const BATCH_SIZE = 80;
@@ -33,6 +34,22 @@ function MapPlacesLayer({ places = EMPTY, selectedId = null }) {
       current.markers.clear();
       current.icons.clear();
     };
+  }, [map]);
+
+  // Names appear under the pills once the map reaches street zoom.
+  useEffect(() => {
+    if (typeof map?.addListener !== 'function') return undefined;
+    const current = live.current;
+    let shown = showsPillLabels(map.getZoom?.());
+    const listener = map.addListener('zoom_changed', () => {
+      const next = showsPillLabels(map.getZoom());
+      if (next === shown) return;
+      shown = next;
+      current.markers.forEach(({ marker, place }) =>
+        marker.setLabel(next ? pillLabel(place) : null),
+      );
+    });
+    return () => listener.remove();
   }, [map]);
 
   useEffect(() => {
@@ -122,6 +139,7 @@ function MapPlacesLayer({ places = EMPTY, selectedId = null }) {
         const marker = new maps.Marker({
           position: { lat: place.lat, lng: place.lng },
           icon: current.icons.get(iconKey),
+          label: showsPillLabels(map.getZoom?.()) ? pillLabel(place) : null,
           title: place.name,
           clickable: true,
           zIndex: selected ? 900 : 20,

@@ -5818,3 +5818,12 @@ html.dark .wx-icon .wx-star,
     max-height: 100%;
   }
 }
+
+/* Place pill names (street zoom): a white halo keeps them readable on any map. */
+.lt-place-pill-label {
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff;
+  white-space: nowrap;
+}
