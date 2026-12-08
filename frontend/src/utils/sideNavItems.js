@@ -24,6 +24,7 @@ import {
   MapPinned,
   Receipt,
   FileUp,
+  ScrollText,
 } from 'lucide-react';
 
 /**
@@ -77,6 +78,18 @@ export const SIDE_NAV_ITEMS = [
     label: 'Daily Digest',
     icon: CalendarClock,
     hint: "Today's story: loaded and empty runs, who drove well, and what needs you.",
+  },
+
+  // Papers — every eTP, e-way bill and POD on the road, with the time left on
+  // it. Koi module gate nahi: paper ka kaam dono modules me hai (ERP ke
+  // consignment bhi, Fleet ke truck bhi), isliye ye har org ko dikhta hai.
+  {
+    type: 'link',
+    key: null,
+    to: '/papers',
+    label: 'Papers',
+    icon: ScrollText,
+    hint: 'Every eTP, e-way bill and POD on the road, with the time left on it.',
   },
 
   // ─── Shared master data ────────────────────────────────────────────────────
@@ -181,10 +194,13 @@ export const SIDE_NAV_ITEMS = [
       { to: '/erp/billing', label: 'Billing & Receivables', key: 'erpBilling' },
       { to: '/erp/payables', label: 'Payables', key: 'erpAccounts' },
       { to: '/erp/accounts', label: 'Ledger', key: 'erpAccounts' },
+      // GST position — the month's GST, the credit, and the cash to pay. No
+      // feature flag: it ships on.
+      { to: '/gst', label: 'GST Position', key: null },
     ],
     // `/erp/accounts` bina slash ke Account 360 aur voucher detail dono ko cover
     // kar leta hai (isGroupActive prefix match karta hai).
-    matchRoutes: ['/erp/billing', '/erp/payables', '/erp/accounts'],
+    matchRoutes: ['/erp/billing', '/erp/payables', '/erp/accounts', '/gst'],
   },
   {
     type: 'group',

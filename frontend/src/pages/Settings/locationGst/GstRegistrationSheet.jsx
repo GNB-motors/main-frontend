@@ -10,6 +10,7 @@ import {
 import { useApi } from '../../../hooks/useApi';
 import { useMutation } from '../../../hooks/useMutation';
 import TripOpsService from '../../../services/TripOpsService';
+import GstApi from '../../GstPosition/GstPositionService';
 import OpsNote from '../../TripOps/shared/OpsNote';
 import OpsRows from '../../TripOps/shared/OpsRows';
 import { opsErrorMessage } from '../../TripOps/shared/opsErrors';
@@ -66,6 +67,8 @@ export default function GstRegistrationSheet({
       : defaultSelection(branches, registrations, unassigned),
   );
   const [failedNames, setFailedNames] = useState([]);
+  const [testResult, setTestResult] = useState(null);
+  const test = useMutation((branchId) => GstApi.testAuth(branchId));
   const firstId = registration?.branches?.[0]?._id || null;
   const live = useApi((signal) => TripOpsService.gstBranchStatus(firstId, signal), [firstId], {
     enabled: mode === 'edit' && Boolean(firstId) && tripOpsOn('gstIntegration'),
@@ -146,6 +149,40 @@ export default function GstRegistrationSheet({
                 onChange={(field, value) => setValues((v) => ({ ...v, [field]: value }))}
               />
             )}
+            {mode === 'edit' && firstId ? (
+              <div className="tops-field">
+                <label htmlFor="lgst-test">E-way bill portal login</label>
+                <button
+                  id="lgst-test"
+                  type="button"
+                  className="tops-btn tops-btn--sm"
+                  disabled={test.loading}
+                  onClick={async () => {
+                    try {
+                      const res = await test.mutate(firstId);
+                      setTestResult({
+                        ok: Boolean(res?.ok),
+                        text: res?.ok
+                          ? 'The portal accepted our login.'
+                          : res?.message || 'The portal refused the login.',
+                      });
+                    } catch (error) {
+                      setTestResult({
+                        ok: false,
+                        text: error?.message || 'The test could not be run.',
+                      });
+                    }
+                  }}
+                >
+                  {test.loading ? 'Testing…' : 'Test the login'}
+                </button>
+                {testResult ? (
+                  <span className={`lgst-check${testResult.ok ? ' is-ok' : ' is-bad'}`} role="status">
+                    {testResult.text}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             {registration?.mixedLogin ? (
               <OpsNote tone="warn">
                 The locations on this GSTIN have different portal usernames. Saving sets one login
