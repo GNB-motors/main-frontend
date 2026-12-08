@@ -17,6 +17,7 @@ import useDocumentTheme from './useDocumentTheme.js';
 import useToastAndRefresh from './useToastAndRefresh.js';
 import useFleetMasterData from './useFleetMasterData.js';
 import useFleetVehicles from './useFleetVehicles.js';
+import { vehicleBucket } from './manufacturerFilters.js';
 import useLiveMap from './useLiveMap.js';
 import useVehicleWeather from './useVehicleWeather.js';
 import useFleetWeather from './useFleetWeather.js';
@@ -1240,15 +1241,20 @@ const LiveTrackingPage = () => {
           manufacturers={manufacturers}
           manufacturerCounts={Object.fromEntries(
             manufacturers
-              .map((name) => [name, vehicles.filter((v) => v.manufacturer === name).length])
-              .concat([['Unclassified', vehicles.filter((v) => !v.manufacturer).length]]),
+              .map((name) => [name, vehicles.filter((v) => vehicleBucket(v) === name).length])
+              .concat([
+                [
+                  'Unclassified',
+                  vehicles.filter((v) => vehicleBucket(v) === 'Unclassified').length,
+                ],
+              ]),
           )}
           selectedManufacturers={selectedManufacturers}
           setSelectedManufacturers={setSelectedManufacturers}
           lastEventAt={lastEventAt}
           positionsError={positionsError}
           onMapCount={mapVehicles.length}
-          unclassifiedCount={vehicles.filter((v) => !v.manufacturer).length}
+          unclassifiedCount={vehicles.filter((v) => vehicleBucket(v) === 'Unclassified').length}
         />
 
         {/* Stage Area: Map + Docked Fleet Rail */}
@@ -1725,6 +1731,8 @@ const LiveTrackingPage = () => {
                         setSelectedId={setSelectedId}
                         error={positionsError}
                         onRetry={handleRefresh}
+                        onVehicleAdded={handleRefresh}
+                        showToast={showToast}
                         idlingByPlate={idlingByPlate}
                         alertCounts={alertCounts}
                         knownEtas={knownEtas}

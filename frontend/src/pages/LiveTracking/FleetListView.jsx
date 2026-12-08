@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import Skel from './Skel.jsx';
 import VehicleCardSkeleton from './VehicleCardSkeleton.jsx';
+import AddWheelseyeVehicleDialog from './AddWheelseyeVehicleDialog.jsx';
 import renderIconSvg from './renderIconSvg.jsx';
 import { NOVA_STATUS } from './statusPalettes.js';
 import { formatAgoText } from './minutesAgoFormat.js';
@@ -29,9 +31,13 @@ export default function FleetListView({
   alertCounts = new Map(),
   alerts = [],
   filter = 'all',
+  onVehicleAdded = null,
+  showToast = null,
 }) {
   // A failed load is not an empty fleet. Say so instead of showing "0 vehicles".
   const loadFailed = Boolean(error) && vehicles.length === 0;
+  // The WheelsEye plate whose "Add to Vehicles" dialog is open, or null.
+  const [addPlate, setAddPlate] = useState(null);
 
   return (
     <div className="railview">
@@ -115,7 +121,14 @@ export default function FleetListView({
                     <div className="vc-vin">VIN: {v.vin || '—'}</div>
                     {v.inVehicleList === false ? (
                       <p className="vc-unlisted">
-                        Not in your Vehicles list. Add it with its chassis number.
+                        Not in your Vehicles list.{' '}
+                        <button
+                          type="button"
+                          className="vc-add-btn"
+                          onClick={() => setAddPlate(v.plate)}
+                        >
+                          Add to Vehicles
+                        </button>
                       </p>
                     ) : null}
                     {vehicleAlerts.length ? (
@@ -174,6 +187,15 @@ export default function FleetListView({
           })
         )}
       </div>
+
+      {addPlate ? (
+        <AddWheelseyeVehicleDialog
+          plate={addPlate}
+          showToast={showToast}
+          onClose={() => setAddPlate(null)}
+          onAdded={onVehicleAdded}
+        />
+      ) : null}
     </div>
   );
 }

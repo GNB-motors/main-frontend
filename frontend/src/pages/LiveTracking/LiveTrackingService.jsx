@@ -29,6 +29,25 @@ export const LiveTrackingService = {
   },
 
   /**
+   * Quick-add a WheelsEye-tracked truck that is on the live map but not yet in
+   * the org's Vehicles list. WheelsEye sends no chassis, so this adds it by
+   * registration only; the owner picks the manufacturer.
+   * @param {{ registrationNumber: string, manufacturer: string, model?: string }} body
+   */
+  quickRegisterWheelseye: async ({ registrationNumber, manufacturer, model }) => {
+    try {
+      const response = await apiClient.post('/api/vehicles/wheelseye-quick-register', {
+        registrationNumber,
+        manufacturer,
+        ...(model ? { model } : {}),
+      });
+      return response.data?.data || null;
+    } catch (error) {
+      throw ApiError.from(error);
+    }
+  },
+
+  /**
    * Ordered breadcrumb trail (oldest-first) for one vehicle.
    * @param {string} reg - vehicle registration number
    * @param {object} params - { from, to, limit }

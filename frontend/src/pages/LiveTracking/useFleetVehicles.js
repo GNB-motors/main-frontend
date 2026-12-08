@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { countVehiclesByStatus } from './vehicleStatus.js';
 import { viewOf } from '../../utils/liveView.js';
-import { normalizeManufacturer } from './manufacturerFilters.js';
+import { normalizeManufacturer, vehicleBucket } from './manufacturerFilters.js';
 import { filterBySelection } from './trackLegendModel.js';
 
 export default function useFleetVehicles({
@@ -106,11 +106,14 @@ export default function useFleetVehicles({
     return map;
   }, [vehicles]);
 
-  // Only the makes this fleet actually has (audit DC-06).
+  // Only the source/make buckets this fleet actually has (audit DC-06).
+  // Grouped by telematics source: WheelsEye-fed trucks collapse into one
+  // 'WheelsEye' bucket; FleetEdge/iALERT rows keep their make.
   const manufacturers = useMemo(() => {
     const names = new Set();
     vehicles.forEach((v) => {
-      if (v.manufacturer) names.add(v.manufacturer);
+      const bucket = vehicleBucket(v);
+      if (bucket && bucket !== 'Unclassified') names.add(bucket);
     });
     Object.values(vehiclesMeta).forEach((meta) => {
       const name = normalizeManufacturer(meta.manufacturer || meta.make);
@@ -123,12 +126,10 @@ export default function useFleetVehicles({
   // single-value filters are still honoured when no set is given.
   const scopedVehicles = useMemo(() => {
     if (makeSelection) {
-      return filterBySelection(vehicles, makeSelection, (v) => v.manufacturer || 'Unclassified');
+      return filterBySelection(vehicles, makeSelection, vehicleBucket);
     }
     return vehicles.filter(
-      (v) =>
-        selectedManufacturers.length === 0 ||
-        selectedManufacturers.includes(v.manufacturer || 'Unclassified'),
+      (v) => selectedManufacturers.length === 0 || selectedManufacturers.includes(vehicleBucket(v)),
     );
   }, [vehicles, selectedManufacturers, makeSelection]);
 
