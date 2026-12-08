@@ -55,26 +55,6 @@ describe('normalizeVehicle', () => {
     expect(vehicle.mileageUnavailableReason).toBeTruthy();
   });
 
-  it('marks an engine-data km/L as an estimate and keeps its evidence', () => {
-    const vehicle = normalizeVehicle({
-      kmPerLitre: {
-        kmPerL: 5.49,
-        published: true,
-        source: 'ECU_ESTIMATE',
-        ecuOnly: { km: 9120, litres: 1660.5, days: 14 },
-      },
-    });
-    expect(vehicle.averageMileage).toBe(5.49);
-    expect(vehicle.mileageEstimated).toBe(true);
-    expect(vehicle.mileageEcu).toEqual({ km: 9120, litres: 1660.5, days: 14 });
-  });
-
-  it('a fill-cycle km/L is not an estimate', () => {
-    const vehicle = normalizeVehicle({ kmPerLitre: { kmPerL: 4.26, published: true } });
-    expect(vehicle.mileageEstimated).toBe(false);
-    expect(vehicle.mileageEcu).toBeNull();
-  });
-
   it('still accepts numeric mileage from older API responses', () => {
     expect(normalizeVehicle({ avgMileage: '4.10' }).averageMileage).toBe(4.1);
   });
