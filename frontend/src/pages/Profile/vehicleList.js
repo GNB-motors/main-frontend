@@ -40,10 +40,6 @@ export function normalizeVehicle(v) {
     mileageExpected: efficiency?.expectedKmPerL ?? efficiency?.expected ?? null,
     mileageCycles: efficiency?.cycles ?? null,
     mileageDutyGroup: efficiency?.dutyGroupLabel ?? efficiency?.dutyGroup ?? null,
-    // ECU_ESTIMATE = the truck's own engine km ÷ litres, used only when no
-    // full-tank fills are logged; it must never read as a fill-cycle figure.
-    mileageEstimated: efficiency?.source === 'ECU_ESTIMATE',
-    mileageEcu: efficiency?.source === 'ECU_ESTIMATE' ? (efficiency.ecuOnly ?? null) : null,
     mileageWithheld:
       averageMileage == null &&
       (efficiency?.published === false || Boolean(efficiency?.withheldReason)),
