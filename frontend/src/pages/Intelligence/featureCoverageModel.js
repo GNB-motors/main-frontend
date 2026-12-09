@@ -2,7 +2,7 @@
 const DESTINATIONS = [
   ['/api/driving-dna', '/driving-dna'],
   ['/api/refuel-advisory', '/live-tracking'],
-  ['/api/optimal-speed', '/optimal-speed'],
+  ['/api/optimal-speed', '/route-hub?tab=optimal-speed'],
   ['/api/hotspots', '/fuel-checks'],
   ['/api/fuel-integrity', '/fuel-integrity'],
   ['/api/fleet-view/bills', '/mileage'],

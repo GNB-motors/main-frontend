@@ -84,7 +84,6 @@ const KhataLedgerVehicleDetailPage = lazy(
   () => import('../../pages/KhataLedger/KhataLedgerVehicleDetailPage.jsx'),
 );
 const DailyDigestPage = lazy(() => import('../../pages/DailyDigest/DailyDigestPage.jsx'));
-const OptimalSpeedPage = lazy(() => import('../../pages/OptimalSpeed/OptimalSpeedPage.jsx'));
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
@@ -123,7 +122,10 @@ const dashboardRoutes = (
       path="/route-intelligence"
       element={<RedirectWithState to="/route-hub?tab=intelligence" />}
     />
-    <Route path="/optimal-speed" element={<OptimalSpeedPage />} />
+    <Route
+      path="/optimal-speed"
+      element={<RedirectWithState to="/route-hub?tab=optimal-speed" />}
+    />
     <Route path="/refuel-advisory" element={<RedirectWithState to="/live-tracking" />} />
     <Route path="/driving-dna" element={<RedirectWithState to="/intelligence?tab=drivingDna" />} />
     {/* The Performance page was folded into the Intelligence page's Performance

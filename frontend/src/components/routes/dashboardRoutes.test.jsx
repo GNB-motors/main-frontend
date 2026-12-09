@@ -47,6 +47,10 @@ vi.mock('../../pages/AlertInbox/AlertInboxPage.jsx', () => ({
   default: () => <div>Alert inbox target</div>,
 }));
 
+vi.mock('../../pages/RouteHub/RouteHubPage.jsx', () => ({
+  default: () => <div>Route Hub target</div>,
+}));
+
 import dashboardRoutes from './dashboardRoutes';
 
 const renderAt = (path) =>
@@ -152,4 +156,12 @@ describe('dashboard routes', () => {
       `${path}?from=deep-link#panel`,
     );
   });
+});
+
+it('redirects the old Optimal Speed URL into Route Hub while keeping its filters', async () => {
+  renderAt('/optimal-speed?vehicle=WB11F8162#from-report');
+  expect(await screen.findByText('Route Hub target')).toBeInTheDocument();
+  expect(screen.getByLabelText('current route')).toHaveTextContent(
+    '/route-hub?vehicle=WB11F8162&tab=optimal-speed#from-report',
+  );
 });

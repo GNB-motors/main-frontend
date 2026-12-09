@@ -33,7 +33,6 @@ const FLEET_ROUTES = [
   '/alert-inbox',
   '/reports',
   '/performance',
-  '/optimal-speed',
   '/driving-dna',
   '/fleet-coverage',
   '/approvals',
@@ -58,6 +57,9 @@ export function fleetDestination(to) {
   if (trip) {
     url.pathname = `/auto-trips/${trip[1]}`;
     if (trip[2]) url.searchParams.set('play', '1');
+  } else if (path === '/optimal-speed') {
+    url.pathname = '/route-hub';
+    url.searchParams.set('tab', 'optimal-speed');
   } else if (path === '/trips') url.pathname = '/auto-trips';
   else if (
     ['/fuel-and-mileage', '/fuel-consumption', '/fuel-spend', '/fuel-bills'].includes(path)
