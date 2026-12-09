@@ -73,6 +73,8 @@ const addVehicle = async (businessRefId, vehicleData) => {
       registrationNumber: vehicleData.registration_no || vehicleData.registrationNumber,
       chassisNumber: vehicleData.chassis_number || vehicleData.chassisNumber || null,
       model: vehicleData.model || null,
+      axleClass: vehicleData.axleClass || undefined,
+      bodyType: vehicleData.bodyType || undefined,
       // Ensure inventory is always an array (backend validation requires an array)
       inventory: vehicleData.inventory || [],
       // Owning location. The form's explicit choice wins: a real id, or null for
@@ -179,6 +181,8 @@ const updateVehicle = async (businessRefId, vehicleId, vehicleData) => {
     if (vehicleData.chassis_number !== undefined) body.chassisNumber = vehicleData.chassis_number;
     if (vehicleData.chassisNumber !== undefined) body.chassisNumber = vehicleData.chassisNumber;
     if (vehicleData.model !== undefined) body.model = vehicleData.model;
+    if (vehicleData.axleClass !== undefined) body.axleClass = vehicleData.axleClass || null;
+    if (vehicleData.bodyType !== undefined) body.bodyType = vehicleData.bodyType || null;
     if (vehicleData.status !== undefined) body.status = vehicleData.status;
     if (vehicleData.inventory !== undefined) body.inventory = vehicleData.inventory;
     // Include manufacturer and vehicleCategory for manual override

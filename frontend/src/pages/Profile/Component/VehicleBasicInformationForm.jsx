@@ -6,6 +6,58 @@ import { canonicalManufacturer } from '../vehicleManufacturerOptions.js';
 import '../../Drivers/Component/BasicInformationForm.css';
 
 const EMPTY_INITIAL_DATA = {};
+const CONFIGURATION_FIELDS = [
+  {
+    field: 'axleClass',
+    label: 'Axle class',
+    options: [
+      '4x2',
+      '4x4',
+      '6x2',
+      '6x4',
+      '6x6',
+      '8x2',
+      '8x4',
+      '8x6',
+      '8x8',
+      '10x2',
+      '10x4',
+      '10x6',
+      '10x8',
+      '12x4',
+      '12x6',
+      '12x8',
+    ],
+  },
+  {
+    field: 'bodyType',
+    label: 'Body type',
+    options: [
+      'Tractor only',
+      'Tip trailer',
+      'Sidewall trailer',
+      'Flatbed trailer',
+      'Container trailer',
+      'Low-bed trailer',
+      'Curtainside trailer',
+      'Tanker trailer',
+      'Bulker trailer',
+      'Car carrier',
+      'Open body',
+      'High-side deck',
+      'Drop-side body',
+      'Flatbed',
+      'Box body',
+      'Refrigerated body',
+      'Tipper',
+      'Tanker',
+      'Cement bulker',
+      'Concrete mixer',
+      'Crane truck',
+      'Recovery truck',
+    ],
+  },
+];
 
 const VehicleBasicInformationForm = forwardRef(
   (
@@ -43,6 +95,8 @@ const VehicleBasicInformationForm = forwardRef(
       registration_no: '',
       chassis_number: '',
       model: '',
+      axleClass: '',
+      bodyType: '',
       manufacturer: '',
       expected_mileage: '',
     });
@@ -51,6 +105,8 @@ const VehicleBasicInformationForm = forwardRef(
         registration_no: initialData.registration_no || '',
         chassis_number: initialData.chassis_number || '',
         model: initialData.model || '',
+        axleClass: initialData.axleClass || '',
+        bodyType: initialData.bodyType || '',
         manufacturer:
           initialData.manufacturer === 'UNKNOWN'
             ? ''
@@ -79,8 +135,13 @@ const VehicleBasicInformationForm = forwardRef(
         formData.manufacturer &&
         formData.manufacturer === canonicalManufacturer(initialData.manufacturer);
       if (!selectable && !unchanged) return;
-      const { expected_mileage, ...rest } = formData;
-      onSubmit(showExpectedMileage ? { ...rest, expected_mileage } : rest);
+      const { expected_mileage, axleClass, bodyType, ...rest } = formData;
+      onSubmit({
+        ...rest,
+        ...(axleClass || initialData.axleClass ? { axleClass: axleClass || null } : {}),
+        ...(bodyType || initialData.bodyType ? { bodyType: bodyType || null } : {}),
+        ...(showExpectedMileage ? { expected_mileage } : {}),
+      });
     };
     const legacyMake =
       formData.manufacturer && !manufacturers.some((item) => item.value === formData.manufacturer);
@@ -223,6 +284,32 @@ const VehicleBasicInformationForm = forwardRef(
                     <p className="field-hint-text">Leave blank to use the model average.</p>
                   </div>
                 )}
+              </div>
+              <div className="basic-info-form-row">
+                {CONFIGURATION_FIELDS.map(({ field, label, options }) => (
+                  <div className="basic-info-form-field" key={field}>
+                    <label htmlFor={`vehicle-${field}`} className="basic-info-label">
+                      {label} <span className="field-badge-optional">Optional</span>
+                    </label>
+                    <SearchableSelect
+                      id={`vehicle-${field}`}
+                      className="basic-info-input"
+                      value={formData[field]}
+                      onChange={(event) => change(field, event.target.value)}
+                      disabled={isSubmitting}
+                    >
+                      <option value="">Unspecified</option>
+                      {formData[field] && !options.includes(formData[field]) ? (
+                        <option value={formData[field]}>{formData[field]}</option>
+                      ) : null}
+                      {options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </SearchableSelect>
+                  </div>
+                ))}
               </div>
               <section
                 className="telematics-assignment-section"

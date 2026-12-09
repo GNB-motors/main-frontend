@@ -28,6 +28,8 @@ export function normalizeVehicle(v) {
     // New classification fields
     manufacturer: v.manufacturer || null,
     vehicleCategory: v.vehicleCategory || null,
+    axleClass: v.axleClass ?? null,
+    bodyType: v.bodyType ?? null,
     classification: v.classification || null,
     fleetEdgeAccountId: v.fleetEdgeAccountId || null,
     // Server-computed — which of the tracked document types this vehicle has
