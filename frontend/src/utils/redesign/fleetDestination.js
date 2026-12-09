@@ -30,8 +30,6 @@ const FLEET_ROUTES = [
   '/settings',
   '/settings/fleetedge-accounts',
   '/settings/ialert-accounts',
-  '/owner-alerts',
-  '/fleet-alerts',
   '/alert-inbox',
   '/reports',
   '/performance',
@@ -95,6 +93,28 @@ export function fleetDestination(to) {
     url.searchParams.set('inboxSource', 'incidents');
     url.searchParams.set('inboxType', 'safety');
     url.searchParams.set('inboxStatus', 'OPEN');
+  }
+  if (['/owner-alerts', '/fleet-alerts'].includes(url.pathname)) {
+    url.pathname = '/alert-inbox';
+    const vehicle = url.searchParams.get('vehicle');
+    if (vehicle) url.searchParams.set('inboxSearch', vehicle.trim());
+    const severity = { critical: 'critical', warning: 'caution', info: 'info' }[
+      url.searchParams.get('severity')?.toLowerCase()
+    ];
+    if (severity) url.searchParams.set('inboxSeverity', severity);
+    const acknowledged = url.searchParams.get('acknowledged');
+    if (acknowledged === 'true') url.searchParams.set('inboxStatus', 'ACKNOWLEDGED');
+    for (const key of [
+      'vehicle',
+      'severity',
+      'acknowledged',
+      'from',
+      'to',
+      'type',
+      'page',
+      'limit',
+    ])
+      url.searchParams.delete(key);
   }
   if (url.pathname === '/intelligence') {
     const tabAliases = {

@@ -187,7 +187,7 @@ it('opens the badge reason directly without selecting the truck', async () => {
   ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: "Review this truck's alerts" })).toHaveAttribute(
     'href',
-    expect.stringContaining('/owner-alerts?'),
+    expect.stringContaining('/alert-inbox?'),
   );
   expect(setSelectedId).not.toHaveBeenCalled();
 });

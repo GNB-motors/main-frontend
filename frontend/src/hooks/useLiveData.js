@@ -61,7 +61,13 @@ export const RESYNC_MIN_GAP_MS = 2000;
 
 export function useLiveData(
   eventType,
-  { initialFetch, applyDiff, enabled = true, resyncMinGapMs = RESYNC_MIN_GAP_MS } = {},
+  {
+    initialFetch,
+    applyDiff,
+    refreshOnEvent = false,
+    enabled = true,
+    resyncMinGapMs = RESYNC_MIN_GAP_MS,
+  } = {},
 ) {
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -149,9 +155,9 @@ export function useLiveData(
         if (cancelled) return;
         const stream = getLiveStream();
         unsubscribe = stream.subscribe(eventType, (payload) => {
-          if (!baseReadyRef.current) {
-            // The base fetch has not landed (or failed). A diff on its own is a
-            // partial fleet, so refetch the base instead of showing one.
+          if (refreshOnEvent || !baseReadyRef.current) {
+            // A notification may name source records rather than the grouped
+            // dataset. Refetch those feeds, and any feed whose base is missing.
             if (!refetchingRef.current) {
               refetchingRef.current = true;
               Promise.resolve(runFetch()).finally(() => {
@@ -202,7 +208,7 @@ export function useLiveData(
       if (unsubscribe) unsubscribe();
       if (unsubscribeState) unsubscribeState();
     };
-  }, [enabled, eventType, resyncMinGapMs, runFetch]);
+  }, [enabled, eventType, refreshOnEvent, resyncMinGapMs, runFetch]);
 
   const refresh = useCallback(() => runFetch(), [runFetch]);
 

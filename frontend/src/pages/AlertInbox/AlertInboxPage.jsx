@@ -4,7 +4,6 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import { Link } from 'react-router-dom';
 import {
   Bell,
-  ShieldAlert,
   Truck,
   RefreshCw,
   Search,
@@ -16,6 +15,8 @@ import {
   FileText,
   Clock,
 } from 'lucide-react';
+import { Card, CardContent } from '../../components/ui/card';
+import { Skeleton } from '../../components/ui/skeleton';
 import PageShell from '../../components/ui/PageShell.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { Dialog, DialogContent, DialogTitle, DialogClose } from '../../components/ui/dialog.jsx';
@@ -230,28 +231,26 @@ export default function AlertInboxPage() {
           {
             label: topic === 'fuel' ? 'Open fuel reports' : 'Open alerts',
             value: open.length,
-            Icon: Bell,
           },
           {
             label: topic === 'fuel' ? 'Critical fuel reports' : 'Critical',
             value: open.filter((item) => item.severity === 'critical').length,
-            Icon: ShieldAlert,
           },
           {
             label: topic === 'fuel' ? 'Vehicles with open fuel reports' : 'Vehicles affected',
             value: vehicleCount,
-            Icon: Truck,
           },
-        ].map(({ label, value, Icon }) => (
-          <div className="ai-stat" key={label}>
-            <span className="ai-stat-icon">
-              {React.createElement(Icon, { size: 19, 'aria-hidden': true })}
-            </span>
-            <div>
-              <span>{label}</span>
-              <strong>{data ? value : '—'}</strong>
-            </div>
-          </div>
+        ].map(({ label, value }) => (
+          <Card key={label} role="group" aria-label={label}>
+            <CardContent className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">{label}</span>
+              {data ? (
+                <span className="text-2xl font-semibold tabular-nums">{value}</span>
+              ) : (
+                <Skeleton className="h-8 w-24" />
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
       <section

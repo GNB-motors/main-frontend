@@ -10,6 +10,11 @@ const marketing = createRoutesFromElements(publicRoutes);
 describe('fleet report destinations', () => {
   it.each([
     ['/trips', '/auto-trips'],
+    ['/owner-alerts', '/alert-inbox'],
+    [
+      '/fleet-alerts?vehicle=WB11F8162&severity=warning&from=2026-11-01',
+      '/alert-inbox?inboxSearch=WB11F8162&inboxSeverity=caution',
+    ],
     [
       '/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE&from=2026-11-04&to=2026-11-04',
       '/alert-inbox?inboxSource=incidents&inboxType=safety&inboxStatus=OPEN',

@@ -29,7 +29,7 @@ const DESTINATIONS = [
   ['/api/route-deviation', '/route-hub?tab=deviation'],
   ['/api/place-intelligence/routes', '/route-hub'],
   ['/api/alert-inbox', '/alert-inbox'],
-  ['/api/fleet-alerts', '/fleet-alerts'],
+  ['/api/alert-inbox', '/alert-inbox'],
 ];
 export function featureDestination(feature) {
   for (const route of feature.routes || []) {

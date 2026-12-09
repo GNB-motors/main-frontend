@@ -42,12 +42,6 @@ export const FleetDataService = {
   getVehicleHealth: (registrationNumber, params = {}, signal) =>
     get(`/api/vehicle-health/${encodeURIComponent(registrationNumber)}`, params, signal),
 
-  /** Native FleetEdge alert timeline (paginated). */
-  getFleetAlerts: (params = {}, signal) => get('/api/fleet-alerts', params, signal),
-
-  /** Alert counts grouped by type for filter chips. */
-  getFleetAlertSummary: (params = {}, signal) => get('/api/fleet-alerts/summary', params, signal),
-
   /** AdBlue/DEF claimed-vs-consumed ledger per vehicle. */
   getDefLedger: async (signal, params = {}) => {
     const { source, ...scope } = params;

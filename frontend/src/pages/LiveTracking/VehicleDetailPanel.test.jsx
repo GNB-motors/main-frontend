@@ -90,7 +90,7 @@ describe('VehicleDetailPanel', () => {
     expect(screen.getByText('Fuel fell by 35 L while parked.')).toBeVisible();
     expect(screen.getByRole('link', { name: "Review this truck's alerts" })).toHaveAttribute(
       'href',
-      expect.stringContaining('/owner-alerts?'),
+      expect.stringContaining('/alert-inbox?'),
     );
     expect(screen.queryByText('FLEETEDGE_ALERT_FUEL_DRAIN')).not.toBeInTheDocument();
   });

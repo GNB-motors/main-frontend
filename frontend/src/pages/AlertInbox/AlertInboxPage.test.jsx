@@ -311,3 +311,12 @@ it('filters by priority in one click, with counts for the open type', async () =
   expect(tabs).toHaveLength(1);
   expect(screen.getByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
 });
+
+it('uses shared cards for the alert summary', async () => {
+  mount();
+  const open = await screen.findByRole('group', { name: 'Open alerts' });
+  expect(open).toHaveAttribute('data-slot', 'card');
+  expect(open).toHaveTextContent('2');
+  expect(screen.getByRole('group', { name: 'Critical' })).toHaveAttribute('data-slot', 'card');
+  expect(screen.getByRole('group', { name: 'Vehicles affected' })).toHaveTextContent('1');
+});
