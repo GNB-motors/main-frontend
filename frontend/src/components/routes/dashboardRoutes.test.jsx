@@ -12,6 +12,9 @@ vi.mock('../../pages/Superadmin/components/ReceiptApprovalDetailPage.jsx', () =>
 vi.mock('../../pages/Mileage/MileagePage.jsx', () => ({
   default: () => <div>Mileage target</div>,
 }));
+vi.mock('../../pages/LiveTracking/LiveTrackingPage.jsx', () => ({
+  default: () => <div>Live tracking target</div>,
+}));
 vi.mock('../../pages/KhataLedger/KhataLedgerPage.jsx', () => ({
   default: () => <div>Assignments ledger target</div>,
 }));
@@ -59,6 +62,13 @@ function CurrentLocation() {
 }
 
 describe('dashboard routes', () => {
+  it('redirects the removed Refuel Advisory page to live tracking with vehicle context', async () => {
+    renderAt('/refuel-advisory?vehicle=WB11F8162');
+    expect(await screen.findByText('Live tracking target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/live-tracking?vehicle=WB11F8162',
+    );
+  });
   // U09 — the approval routes used `fallback={null}`, so the content area went
   // blank while the chunk loaded.
   it('shows a page-shaped placeholder while an approval route loads', async () => {

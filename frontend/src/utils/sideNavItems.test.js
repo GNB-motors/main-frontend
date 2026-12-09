@@ -123,8 +123,8 @@ describe('built intelligence pages in the nav', () => {
 
   // Driving DNA moved into Intelligence (?tab=drivingDna) and the per-entity
   // pages, so it is no longer a standalone nav child here.
-  it('lists Optimal Speed and Refuel Advisory', () => {
-    expect(group.children.map((c) => c.to)).toEqual(['/optimal-speed', '/refuel-advisory']);
+  it('lists Optimal Speed without a standalone Refuel Advisory page', () => {
+    expect(group.children.map((c) => c.to)).toEqual(['/optimal-speed']);
   });
 
   it('gates none of them behind a flag, so every org sees them', () => {

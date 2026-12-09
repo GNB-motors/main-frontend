@@ -21,6 +21,7 @@ import { fmtDayTime, notReachedYet } from './autoTripFormat';
 import OpsTabs from '../TripOps/shared/OpsTabs';
 import useUrlTab from '../TripOps/shared/useUrlTab';
 import TripHeaderCard from '../TripOps/TripDetail/TripHeaderCard';
+import TripDetailSkeleton from '../TripOps/TripDetail/TripDetailSkeleton';
 import TripOverviewPanel from '../TripOps/TripDetail/TripOverviewPanel';
 import LoadsPanel from '../TripOps/TripDetail/LoadsPanel';
 import PapersPanel from '../TripOps/TripDetail/PapersPanel';
@@ -212,7 +213,7 @@ export default function AutoTripDetailPage() {
   if (loading && !trip) {
     return (
       <Shell>
-        <div className="atx-state">Loading the trip…</div>
+        <TripDetailSkeleton canEdit={canEdit} />
       </Shell>
     );
   }

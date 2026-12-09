@@ -1,7 +1,7 @@
 /** Catalogue API routes describe data sources. Only known frontend destinations become links. */
 const DESTINATIONS = [
   ['/api/driving-dna', '/driving-dna'],
-  ['/api/refuel-advisory', '/refuel-advisory'],
+  ['/api/refuel-advisory', '/live-tracking'],
   ['/api/optimal-speed', '/optimal-speed'],
   ['/api/hotspots', '/fuel-checks'],
   ['/api/fuel-integrity', '/fuel-integrity'],

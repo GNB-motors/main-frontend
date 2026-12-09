@@ -307,7 +307,7 @@ export const SIDE_NAV_ITEMS = [
     access: 'fleet',
     label: 'Driving & Routes',
     icon: Gauge,
-    hint: 'How each driver drives, the best speed on each road and when to refuel.',
+    hint: 'The best speed on each road.',
     children: [
       // Driving DNA now lives inside Intelligence (?tab=drivingDna), reachable
       // per-entity from the truck Driving tab and the driver profile too.
@@ -316,13 +316,8 @@ export const SIDE_NAV_ITEMS = [
         label: 'Optimal Speed',
         hint: 'The speed that burns the least fuel on each road.',
       },
-      {
-        to: '/refuel-advisory',
-        label: 'Refuel Advisory',
-        hint: 'Where and when each truck should refuel.',
-      },
     ],
-    matchRoutes: ['/optimal-speed', '/refuel-advisory'],
+    matchRoutes: ['/optimal-speed'],
   },
   {
     type: 'group',
@@ -445,7 +440,6 @@ export const SIDE_NAV_ITEMS = [
       // toggled on per org independently of the rest of this group.
       { to: '/idling-console', label: 'Idling Console', key: 'idlingConsole' },
       { to: '/optimal-speed', label: 'Optimal Speed', key: 'optimalSpeed' },
-      { to: '/refuel-advisory', label: 'Refuel Advisory', key: 'refuelAdvisory' },
       { to: '/driving-dna', label: 'Driving DNA', key: 'drivingDna' },
       // Route Intelligence, Deviation, Replay, Profitability and Overspeed
       // used to be five separate entries — now one card-based hub page.
@@ -454,7 +448,6 @@ export const SIDE_NAV_ITEMS = [
     matchRoutes: [
       '/idling-console',
       '/optimal-speed',
-      '/refuel-advisory',
       '/driving-dna',
       '/route-hub',
       '/route-intelligence',

@@ -1,9 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import FleetListView from './FleetListView.jsx';
 import { MemoryRouter } from 'react-router-dom';
+import { RefuelAdvisoryService } from '../RefuelAdvisory/RefuelAdvisoryService';
+
+vi.mock('../RefuelAdvisory/RefuelAdvisoryService', () => ({
+  RefuelAdvisoryService: { getAdvisories: vi.fn() },
+}));
 
 vi.mock('../../services/PlaceService', () => ({ resolvePlace: vi.fn().mockResolvedValue(null) }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  RefuelAdvisoryService.getAdvisories.mockResolvedValue({ advisories: [] });
+});
 
 /**
  * A failed fleet read must not look like an empty fleet. The rail says what
@@ -180,4 +190,67 @@ it('opens the badge reason directly without selecting the truck', async () => {
     expect.stringContaining('/owner-alerts?'),
   );
   expect(setSelectedId).not.toHaveBeenCalled();
+});
+
+it('shows refuel state before clicking and opens the same advice without selecting the truck', async () => {
+  const truck = { id: 'truck', plate: 'WB11F8162', status: 'parked', gps: 'Fix' };
+  const setSelectedId = vi.fn();
+  RefuelAdvisoryService.getAdvisories.mockResolvedValue({
+    advisories: [
+      { registrationNumber: 'OTHER01', status: 'OK', estimatedRangeKm: 999 },
+      { registrationNumber: 'WB11F8162', status: 'REFUEL_SOON', estimatedRangeKm: 120 },
+    ],
+  });
+  renderRail({ vehicles: [truck], filteredVehicles: [truck], setSelectedId });
+  expect(screen.queryByText('Fix')).not.toBeInTheDocument();
+  const button = await screen.findByRole('button', {
+    name: 'Refuel advice for WB11F8162: Refuel soon',
+  });
+  expect(button).toHaveAttribute('data-refuel-state', 'needed');
+  expect(button.textContent).toBe('');
+  expect(button).toHaveAttribute('title', 'Refuel soon');
+  fireEvent.click(button);
+  expect(screen.getByRole('dialog', { name: 'Refuel status' })).toBeInTheDocument();
+  expect(screen.getByText('120 km')).toBeInTheDocument();
+  expect(screen.queryByText('999 km')).not.toBeInTheDocument();
+  expect(setSelectedId).not.toHaveBeenCalled();
+  expect(RefuelAdvisoryService.getAdvisories).toHaveBeenCalledWith(
+    { limit: 500 },
+    expect.any(AbortSignal),
+  );
+  expect(RefuelAdvisoryService.getAdvisories).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Close refuel advice' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('shows Normal for healthy fuel and Refuel now for critical fuel before opening a modal', async () => {
+  const trucks = [
+    { id: 'normal', plate: 'NORMAL01', status: 'parked' },
+    { id: 'critical', plate: 'LOW01', status: 'parked' },
+    { id: 'unknown', plate: 'UNKNOWN01', status: 'parked' },
+  ];
+  RefuelAdvisoryService.getAdvisories.mockResolvedValue({
+    advisories: [
+      { registrationNumber: 'NORMAL01', status: 'OK' },
+      { registrationNumber: 'LOW01', status: 'CRITICAL' },
+    ],
+  });
+  renderRail({ vehicles: trucks, filteredVehicles: trucks });
+  expect(
+    await screen.findByRole('button', { name: 'Refuel advice for NORMAL01: Normal' }),
+  ).toHaveAttribute('data-refuel-state', 'normal');
+  expect(
+    screen.getByRole('button', { name: 'Refuel advice for LOW01: Refuel now' }),
+  ).toHaveAttribute('data-refuel-state', 'needed');
+  expect(
+    screen.getByRole('button', { name: 'Refuel advice for UNKNOWN01: No data' }),
+  ).toHaveAttribute('data-refuel-state', 'unknown');
+  expect(RefuelAdvisoryService.getAdvisories).toHaveBeenCalledTimes(1);
+});
+
+it('can hide refuel advice when the account does not have access', () => {
+  const truck = { id: 'truck', plate: 'WB11F8162', status: 'parked', gps: 'Fix' };
+  renderRail({ vehicles: [truck], filteredVehicles: [truck], canViewRefuel: false });
+  expect(screen.queryByRole('button', { name: /Refuel advice/ })).not.toBeInTheDocument();
+  expect(RefuelAdvisoryService.getAdvisories).not.toHaveBeenCalled();
 });

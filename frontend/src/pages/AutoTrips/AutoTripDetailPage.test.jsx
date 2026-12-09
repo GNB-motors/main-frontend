@@ -107,6 +107,47 @@ beforeEach(() => {
   AutoTripService.idling.mockResolvedValue(null);
 });
 
+it('shows a page-shaped skeleton until the trip arrives, then replaces it with the details', async () => {
+  let resolveTrip;
+  AutoTripService.get.mockReturnValue(
+    new Promise((resolve) => {
+      resolveTrip = resolve;
+    }),
+  );
+  open();
+  const loading = screen.getByRole('status', { name: 'Loading trip details' });
+  expect(loading).toHaveAttribute('aria-busy', 'true');
+  expect(loading.querySelector('[data-slot="skeleton"]')).toBeInTheDocument();
+  expect(screen.queryByText('Loading the trip…')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Back to trips' })).toBeInTheDocument();
+  await act(async () => {
+    resolveTrip(trip);
+  });
+  expect(await screen.findByRole('heading', { name: 'WB11F4262' })).toBeInTheDocument();
+  expect(screen.queryByRole('status', { name: 'Loading trip details' })).not.toBeInTheDocument();
+});
+
+it('shows the skeleton when switching trips instead of leaving the previous trip on screen', async () => {
+  let resolveOtherTrip;
+  AutoTripService.get.mockImplementation((id) =>
+    id === 'trip-1'
+      ? Promise.resolve(trip)
+      : new Promise((resolve) => {
+          resolveOtherTrip = resolve;
+        }),
+  );
+  openWithSwitch();
+  await screen.findByRole('heading', { name: 'WB11F4262' });
+  fireEvent.click(screen.getByRole('button', { name: 'other trip' }));
+  expect(screen.getByRole('status', { name: 'Loading trip details' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'WB11F4262' })).not.toBeInTheDocument();
+  await act(async () => {
+    resolveOtherTrip({ ...trip, _id: 'trip-2', registrationNumber: 'WB11M2562' });
+  });
+  expect(await screen.findByRole('heading', { name: 'WB11M2562' })).toBeInTheDocument();
+  expect(screen.queryByRole('status', { name: 'Loading trip details' })).not.toBeInTheDocument();
+});
+
 it('heads the trip with the truck, one status chip and the route in title case', async () => {
   open();
   expect(await screen.findByRole('heading', { name: 'WB11F4262' })).toBeInTheDocument();

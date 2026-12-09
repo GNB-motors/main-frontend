@@ -21,7 +21,6 @@ export default function MapOverlayControls({
   listLabel = 'Fleet list',
   searchBox = null,
   legend = null,
-  trafficToggle = null,
   followCameraToggle = null,
   trackTollStatus = null,
 }) {
@@ -30,7 +29,7 @@ export default function MapOverlayControls({
 
   // The map has four corners and each one holds ONE stack, so nothing can be
   // drawn on top of anything else: the left column (search, live telemetry,
-  // the filters), the right column (traffic, fleet list, trail dates, road
+  // the filters), the right column (fleet list, follow, trail dates, road
   // legend), the zoom at the bottom-right and Map/Satellite at the
   // bottom-left. Each stack grows downwards (or upwards) inside its own box.
   return (
@@ -53,7 +52,6 @@ export default function MapOverlayControls({
             {renderIconSvg('list', 15)}
             {listLabel}
           </button>
-          {trafficToggle}
           {followCameraToggle}
         </div>
 

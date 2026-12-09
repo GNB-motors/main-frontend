@@ -36,7 +36,6 @@ const FLEET_ROUTES = [
   '/reports',
   '/performance',
   '/optimal-speed',
-  '/refuel-advisory',
   '/driving-dna',
   '/fleet-coverage',
   '/approvals',
@@ -68,7 +67,8 @@ export function fleetDestination(to) {
     url.pathname = '/mileage';
     url.searchParams.set('tab', 'live');
     if (path === '/fuel-consumption') url.searchParams.set('subtab', 'completed');
-  } else if (path === '/vehicle-tracking') url.pathname = '/live-tracking';
+  } else if (['/vehicle-tracking', '/refuel-advisory'].includes(path))
+    url.pathname = '/live-tracking';
   else if (path === '/driver-management') url.pathname = '/drivers';
   else if (path === '/settings/integrations') url.pathname = '/settings/fleetedge-accounts';
   else if (path === '/refuel-logs') {

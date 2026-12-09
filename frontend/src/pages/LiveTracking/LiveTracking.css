@@ -2033,6 +2033,44 @@ html.dark,
 .vc-meta .sp {
   flex: 1;
 }
+.vc-meta .vc-refuel {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.vc-refuel:hover {
+  background: var(--bg-hover, rgba(0, 0, 0, 0.05));
+  color: var(--fg-primary);
+}
+.vc-refuel:focus-visible {
+  outline: 2px solid var(--rd-brand);
+  outline-offset: 2px;
+}
+.vc-meta .vc-refuel svg {
+  color: inherit;
+}
+.vc-meta .vc-refuel[data-refuel-state='needed'] {
+  color: var(--rd-act);
+}
+.vc-meta .vc-refuel[data-refuel-state='needed']:hover {
+  background: var(--rd-act-tint);
+}
+.vc-meta .vc-refuel[data-refuel-state='normal'] {
+  color: var(--rd-ink-2);
+}
 .fempty {
   padding: var(--space-6) var(--space-4);
   text-align: center;

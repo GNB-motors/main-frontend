@@ -21,6 +21,7 @@ describe('fleet report destinations', () => {
     ],
     ['/driver-management', '/drivers'],
     ['/vehicle-tracking', '/live-tracking'],
+    ['/refuel-advisory?vehicle=WB11F8162', '/live-tracking?vehicle=WB11F8162'],
     ['/settings/integrations', '/settings/fleetedge-accounts'],
     ['/intelligence?tab=report-cards', '/intelligence?tab=vehicles'],
     ['/intelligence?kind=GPS_FREEZE', '/intelligence?kind=GPS_FREEZE&tab=issues'],
