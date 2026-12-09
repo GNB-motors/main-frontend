@@ -51,7 +51,6 @@ import { fromSite } from '../PlaceHub/model/mergePlaces.js';
 import TrackLegend from './TrackLegend.jsx';
 import TrackMapKey from './TrackMapKey.jsx';
 import MapSearchBox from './MapSearchBox.jsx';
-import TrafficToggle from './TrafficToggle.jsx';
 import FollowCameraToggle from './FollowCameraToggle.jsx';
 import useMapPlaces from './useMapPlaces.js';
 import useTrackMode from './useTrackMode.js';
@@ -94,12 +93,7 @@ import { ErpSiteService } from '../../services/erpSiteService.js';
 import { getUserRole } from '../../utils/session.js';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 import '../PlaceHub/PlaceHub.css';
-import {
-  readLayerSelection,
-  readTrafficOn,
-  writeLayerSelection,
-  writeTrafficOn,
-} from './trackLegendPrefs.js';
+import { readLayerSelection, writeLayerSelection } from './trackLegendPrefs.js';
 import './LiveTracking.css';
 
 /* ---------------- Main LiveTrackingPage Component ---------------- */
@@ -166,7 +160,6 @@ const LiveTrackingPage = () => {
     });
   const [selectedManufacturers, setSelectedManufacturers] = useState([]);
   const [layerSelection, setLayerSelection] = useState(() => readLayerSelection());
-  const [isTrafficOn, setIsTrafficOn] = useState(() => readTrafficOn());
 
   // The control room: what a click on the map can start, and the live layers
   // the owner has switched on.
@@ -289,11 +282,6 @@ const LiveTrackingPage = () => {
       return next;
     });
   };
-  const handleToggleTraffic = () =>
-    setIsTrafficOn((prev) => {
-      writeTrafficOn(!prev);
-      return !prev;
-    });
 
   const passiveTrail = usePassiveTrail(
     selectedId,
@@ -350,6 +338,18 @@ const LiveTrackingPage = () => {
     showToast,
     onMapClick: handleMapClick,
   });
+
+  const returnToFleet = () => {
+    trackMode.setIsPlaying(false);
+    exitReplay();
+    setSelectedIdState(null);
+    setWhereNext(null);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
+      return next;
+    });
+  };
 
   // Search, make filters and live status changes can also remove the selected
   // truck. Release that focus rather than leave a stale vehicle in the sidebar.
@@ -1225,24 +1225,14 @@ const LiveTrackingPage = () => {
   }, [showToast]);
 
   const showTrackLog = isTrackMode && !isPlacesView;
-  const clearVehicle = () => {
-    trackMode.setIsPlaying(false);
-    exitReplay();
-    setSelectedIdState(null);
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
-      return next;
-    });
-  };
   const fitFleet = () => {
     setIsFollowCameraOn(false);
-    if (contextReg || selectedId) clearVehicle();
+    if (contextReg || selectedId) returnToFleet();
     setSearchQuery('');
     requestFleetFit();
   };
   const clearVehicleButton = (
-    <button type="button" className="btn btn--sm" onClick={clearVehicle}>
+    <button type="button" className="btn btn--sm" onClick={returnToFleet}>
       Clear vehicle
     </button>
   );
@@ -1356,7 +1346,6 @@ const LiveTrackingPage = () => {
               selectedPlaceId={trackPlaces.selectedPlace?.id ?? null}
               onSelectPlace={isVehicleHistory ? selectHistoryPlace : selectPlaceFromMap}
               placesDark={theme === 'dark' && mapMode !== 'sat'}
-              isTrafficOn={isTrafficOn}
               map={mapRef.current}
               track={isTrackMode ? trackMode.track : null}
               trackPlayheadTime={isTrackMode ? trackMode.playheadTime : null}
@@ -1453,7 +1442,7 @@ const LiveTrackingPage = () => {
             ) : null}
 
             {/* Floating controls: the search, live telemetry and the legend
-                (which IS the filter) down the left; traffic at the top-right.
+                (which IS the filter) down the left; fleet and follow at the top-right.
                 MapOverlayControls owns the corners so nothing overlaps. */}
             {focusedRoute ? (
               <div className="lt-route-focus-bar">
@@ -1469,7 +1458,6 @@ const LiveTrackingPage = () => {
                     : 'Places list'
                   : 'Fleet list'
               }
-              trafficToggle={<TrafficToggle on={isTrafficOn} onToggle={handleToggleTraffic} />}
               followCameraToggle={
                 !isPlacesView && activeVehicle ? (
                   <FollowCameraToggle
@@ -1608,13 +1596,14 @@ const LiveTrackingPage = () => {
                 />
               </div>
             ) : null}
-            {contextReg && !showTrackLog ? (
+            {contextReg && isPlacesView ? (
               <div className="lt-vehicle-context">
                 <div>
                   <strong>{contextReg}</strong>
-                  <span>{isTrackMode ? 'Replay' : 'Selected vehicle'}</span>
                 </div>
-                {clearVehicleButton}
+                <button type="button" className="btn btn--sm" onClick={returnToFleet}>
+                  {renderIconSvg('chevLeft', 16)} Fleet
+                </button>
                 {isVehiclePlaces ? (
                   <div className="lt-vehicle-period">
                     {isVehicleHistory ? (
@@ -1734,6 +1723,10 @@ const LiveTrackingPage = () => {
                     <>
                       {/* Primary Fleet List View */}
                       <FleetListView
+                        canViewRefuel={
+                          isEnabled('refuelAdvisory') &&
+                          ['OWNER', 'MANAGER'].includes(getUserRole())
+                        }
                         isLiveLoading={isLiveLoading}
                         vehicles={vehicles}
                         filteredVehicles={filteredVehicles}
@@ -1748,11 +1741,13 @@ const LiveTrackingPage = () => {
                         showToast={showToast}
                         idlingByPlate={idlingByPlate}
                         alertCounts={alertCounts}
+                        alerts={alerts}
                         knownEtas={knownEtas}
                       />
 
                       {/* Vehicle Detail Slide-in Drawer */}
                       <VehicleDetailPanel
+                        onBackToFleet={returnToFleet}
                         onWhereNext={setWhereNext}
                         selectedVehicle={activeVehicle}
                         setSelectedId={setSelectedId}

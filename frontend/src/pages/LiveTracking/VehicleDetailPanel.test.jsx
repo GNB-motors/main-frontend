@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import VehicleDetailPanel from './VehicleDetailPanel';
 
@@ -49,6 +49,15 @@ function renderPanel(vehicle = releaseVehicle, extra = {}) {
 }
 
 describe('VehicleDetailPanel', () => {
+  it('uses the vehicle header for Fleet without an extra navigation row', () => {
+    const onBackToFleet = vi.fn();
+    const { container } = renderPanel(releaseVehicle, { onBackToFleet });
+    expect(container.querySelector('.dtop')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Back to fleet' });
+    expect(button.closest('header')).toContainElement(screen.getByText(releaseVehicle.plate));
+    fireEvent.click(button);
+    expect(onBackToFleet).toHaveBeenCalledTimes(1);
+  });
   beforeEach(() => {
     getWhereNext.mockReset();
     // There is no `/now` endpoint to wait for any more: the panel reads the
@@ -56,7 +65,7 @@ describe('VehicleDetailPanel', () => {
     getWhereNext.mockRejectedValue(Object.assign(new Error('Not found'), { status: 404 }));
   });
 
-  it('shows the reason before the readings rather than hiding it behind an alert code', () => {
+  it('opens the truck’s alerts in a modal from the icon beside Track', () => {
     renderPanel(releaseVehicle, {
       vehicleAlerts: [
         {
@@ -67,9 +76,22 @@ describe('VehicleDetailPanel', () => {
         },
       ],
     });
-    const reason = screen.getByText('Fuel fell by 35 L while parked.');
-    const fuel = screen.getByText('Fuel');
-    expect(reason.compareDocumentPosition(fuel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Fuel fell by 35 L while parked.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Alerts')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Alerts to review/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Unacknowledged · last 24 hours')).not.toBeInTheDocument();
+    const alertButton = screen.getByRole('button', { name: /View 1 unacknowledged alert/ });
+    expect(alertButton).toHaveTextContent('Alert');
+    expect(alertButton.parentElement).toBe(
+      screen.getByRole('link', { name: 'Track' }).parentElement,
+    );
+    fireEvent.click(alertButton);
+    expect(screen.getByRole('dialog', { name: 'Alerts for WB 01 AB 1234' })).toBeInTheDocument();
+    expect(screen.getByText('Fuel fell by 35 L while parked.')).toBeVisible();
+    expect(screen.getByRole('link', { name: "Review this truck's alerts" })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/alert-inbox?'),
+    );
     expect(screen.queryByText('FLEETEDGE_ALERT_FUEL_DRAIN')).not.toBeInTheDocument();
   });
 

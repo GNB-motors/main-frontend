@@ -35,7 +35,7 @@ describe('Digest filter handoff', () => {
     ],
     [
       '/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE',
-      { inboxView: 'INCIDENTS', incidentStatus: 'ACTIVE', from: '2026-11-04', to: '2026-11-04' },
+      { inboxSource: 'incidents', inboxType: 'safety', inboxStatus: 'OPEN' },
     ],
     [
       '/khata-ledger?tab=all&expenseStatus=PENDING',

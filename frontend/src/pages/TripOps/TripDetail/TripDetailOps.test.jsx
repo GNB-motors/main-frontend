@@ -181,6 +181,17 @@ it('puts the trip’s operations figures in the header strip, unknown margin as 
   expect(TripOpsService.tripLoads).toHaveBeenCalledWith(trip.key, expect.anything());
 });
 
+it('shows a dash for unavailable papers instead of an endless skeleton when a trip has no loads', async () => {
+  TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: [] });
+  open();
+  const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
+  await waitFor(() =>
+    expect(within(header).getByRole('button', { name: /^Loads: 0\./ })).toBeInTheDocument(),
+  );
+  expect(within(header).getByRole('button', { name: /^Papers missing: —\./ })).toBeInTheDocument();
+  expect(TripOpsService.packStatus).not.toHaveBeenCalled();
+});
+
 it('says the papers are partial when the trip has more loads than the page checks', async () => {
   const many = Array.from({ length: 11 }, (_, i) => ({ ...load, _id: `load-${i}` }));
   TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: many });

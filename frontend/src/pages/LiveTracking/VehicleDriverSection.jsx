@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react';
+import { Phone, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SectionCard from '../../components/redesign/SectionCard';
 import ToneBadge from '../../components/redesign/ToneBadge';
@@ -13,7 +13,7 @@ import { formatIst } from '../../utils/redesign/format';
  */
 export default function VehicleDriverSection({ driver = null }) {
   return (
-    <SectionCard icon={null} tone="info" title="Driver">
+    <SectionCard icon={UserRound} tone="info" title="Driver">
       {!driver ? (
         <>
           <p className="m-0 text-[13px] text-[var(--rd-ink-3)]">
@@ -29,7 +29,11 @@ export default function VehicleDriverSection({ driver = null }) {
       ) : (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-semibold text-[var(--rd-ink)]">{String(driver.name || '').replace(/\s+N\/?A$/i, '').trim() || 'Name not known'}</span>
+            <span className="text-[14px] font-semibold text-[var(--rd-ink)]">
+              {String(driver.name || '')
+                .replace(/\s+N\/?A$/i, '')
+                .trim() || 'Name not known'}
+            </span>
             {driver.source === 'INFERRED' ? (
               <>
                 <ToneBadge tone="watch">Inferred</ToneBadge>
@@ -50,7 +54,9 @@ export default function VehicleDriverSection({ driver = null }) {
             ) : null}
           </div>
           <p className="m-0 text-[12px] text-[var(--rd-ink-3)]">
-            {driver.since ? `Assigned since ${formatIst(driver.since)}` : 'Assignment date not known'}
+            {driver.since
+              ? `Assigned since ${formatIst(driver.since)}`
+              : 'Assignment date not known'}
             {driver.source === 'MANUAL' ? ' · from your driver list' : ''}
           </p>
         </div>

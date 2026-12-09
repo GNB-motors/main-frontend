@@ -10,6 +10,16 @@ const marketing = createRoutesFromElements(publicRoutes);
 describe('fleet report destinations', () => {
   it.each([
     ['/trips', '/auto-trips'],
+    ['/optimal-speed?vehicle=WB11F8162', '/route-hub?vehicle=WB11F8162&tab=optimal-speed'],
+    ['/owner-alerts', '/alert-inbox'],
+    [
+      '/fleet-alerts?vehicle=WB11F8162&severity=warning&from=2026-11-01',
+      '/alert-inbox?inboxSearch=WB11F8162&inboxSeverity=caution',
+    ],
+    [
+      '/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE&from=2026-11-04&to=2026-11-04',
+      '/alert-inbox?inboxSource=incidents&inboxType=safety&inboxStatus=OPEN',
+    ],
     ['/trips?from=2026-11-01&vehicle=BR44GB1162', '/auto-trips?from=2026-11-01&vehicle=BR44GB1162'],
     ['/trips/trip-1', '/auto-trips/trip-1'],
     ['/trips/trip-1/track?at=now', '/auto-trips/trip-1?at=now&play=1'],
@@ -21,6 +31,7 @@ describe('fleet report destinations', () => {
     ],
     ['/driver-management', '/drivers'],
     ['/vehicle-tracking', '/live-tracking'],
+    ['/refuel-advisory?vehicle=WB11F8162', '/live-tracking?vehicle=WB11F8162'],
     ['/settings/integrations', '/settings/fleetedge-accounts'],
     ['/intelligence?tab=report-cards', '/intelligence?tab=vehicles'],
     ['/intelligence?kind=GPS_FREEZE', '/intelligence?kind=GPS_FREEZE&tab=issues'],

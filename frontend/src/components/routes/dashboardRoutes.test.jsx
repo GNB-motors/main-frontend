@@ -12,6 +12,9 @@ vi.mock('../../pages/Superadmin/components/ReceiptApprovalDetailPage.jsx', () =>
 vi.mock('../../pages/Mileage/MileagePage.jsx', () => ({
   default: () => <div>Mileage target</div>,
 }));
+vi.mock('../../pages/LiveTracking/LiveTrackingPage.jsx', () => ({
+  default: () => <div>Live tracking target</div>,
+}));
 vi.mock('../../pages/KhataLedger/KhataLedgerPage.jsx', () => ({
   default: () => <div>Assignments ledger target</div>,
 }));
@@ -40,6 +43,14 @@ vi.mock('../../pages/PlaceHub/PlaceHubPage.jsx', () => ({
   default: () => <div>Place Hub target</div>,
 }));
 
+vi.mock('../../pages/AlertInbox/AlertInboxPage.jsx', () => ({
+  default: () => <div>Alert inbox target</div>,
+}));
+
+vi.mock('../../pages/RouteHub/RouteHubPage.jsx', () => ({
+  default: () => <div>Route Hub target</div>,
+}));
+
 import dashboardRoutes from './dashboardRoutes';
 
 const renderAt = (path) =>
@@ -59,6 +70,23 @@ function CurrentLocation() {
 }
 
 describe('dashboard routes', () => {
+  it.each(['/owner-alerts', '/fleet-alerts'])(
+    'redirects retired %s links to the inbox with truck context',
+    async (path) => {
+      renderAt(`${path}?vehicle=WB11F8162&severity=critical&from=2026-11-01#details`);
+      expect(await screen.findByText('Alert inbox target')).toBeInTheDocument();
+      expect(screen.getByLabelText('current route')).toHaveTextContent(
+        '/alert-inbox?inboxSearch=WB11F8162&inboxSeverity=critical#details',
+      );
+    },
+  );
+  it('redirects the removed Refuel Advisory page to live tracking with vehicle context', async () => {
+    renderAt('/refuel-advisory?vehicle=WB11F8162');
+    expect(await screen.findByText('Live tracking target')).toBeInTheDocument();
+    expect(screen.getByLabelText('current route')).toHaveTextContent(
+      '/live-tracking?vehicle=WB11F8162',
+    );
+  });
   // U09 — the approval routes used `fallback={null}`, so the content area went
   // blank while the chunk loaded.
   it('shows a page-shaped placeholder while an approval route loads', async () => {
@@ -128,4 +156,12 @@ describe('dashboard routes', () => {
       `${path}?from=deep-link#panel`,
     );
   });
+});
+
+it('redirects the old Optimal Speed URL into Route Hub while keeping its filters', async () => {
+  renderAt('/optimal-speed?vehicle=WB11F8162#from-report');
+  expect(await screen.findByText('Route Hub target')).toBeInTheDocument();
+  expect(screen.getByLabelText('current route')).toHaveTextContent(
+    '/route-hub?vehicle=WB11F8162&tab=optimal-speed#from-report',
+  );
 });

@@ -95,7 +95,11 @@ export function opsTiles(summary, { loadsOn, costsOn, loadsLoading, pnlLoading, 
     tiles.push({
       id: 'papers',
       label: 'Papers missing',
-      loading: packsLoading && !p?.known,
+      // A disabled pack read has no work to finish when the trip has no loads.
+      loading: Boolean(
+        (loadsLoading && summary.loadCount == null) ||
+        (packsLoading && summary.loadCount > 0 && !p?.known),
+      ),
       // None missing on the loads checked is not "complete" while others are unknown.
       value: p?.value == null || (partial && p.value === 0) ? '—' : formatNum(p.value),
       unknown: p?.value == null || (partial && p.value === 0),

@@ -24,6 +24,9 @@ vi.mock('../../utils/session', async (original) => ({
 vi.mock('../../hooks/useLivePositions', () => ({
   useLivePositions: () => ({ positions: seen.positions || [], isLoading: false, refresh: vi.fn() }),
 }));
+vi.mock('../../hooks/useLiveAlerts.js', () => ({
+  useLiveAlerts: () => ({ alerts: seen.alerts || [], isLoading: false, refresh: vi.fn() }),
+}));
 vi.mock('../../hooks/useShareLink', () => ({
   useShareLink: () => ({ createAndCopy: vi.fn(), creating: false }),
 }));
@@ -187,6 +190,54 @@ import apiClient from '../../utils/axiosConfig';
 import AutoTripService from '../../services/AutoTripService';
 
 describe('LiveTrackingPage master data', () => {
+  it('opens the clicked truck’s alert details from the same feed as its badge count', async () => {
+    const now = new Date().toISOString();
+    seen.positions = [
+      { registrationNumber: 'WB11M2562', latitude: 22, longitude: 88, eventDateTime: now },
+    ];
+    seen.alerts = [
+      {
+        id: 'truck-alert',
+        vehicleNumber: 'WB11M2562',
+        type: 'FLEETEDGE_ALERT_FUEL_DRAIN',
+        message: 'Fuel fell by 35 L while parked.',
+        at: now,
+        severity: 'WARNING',
+      },
+      { id: 'other-alert', vehicleNumber: 'OTHER01', message: 'Another truck alert.', at: now },
+      {
+        id: 'ack-alert',
+        vehicleNumber: 'WB11M2562',
+        message: 'Already reviewed.',
+        at: now,
+        acknowledged: true,
+      },
+    ];
+    const view = render(
+      <MemoryRouter initialEntries={['/live-tracking']}>
+        <LiveTrackingPage />
+      </MemoryRouter>,
+    );
+    try {
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'View 1 unacknowledged alert for WB11M2562' }),
+      );
+      expect(
+        await screen.findByRole('dialog', { name: 'Alerts for WB11M2562' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Fuel fell by 35 L while parked.')).toBeInTheDocument();
+      expect(
+        screen.queryByText('The live feed did not include details for this alert.'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Another truck alert.')).not.toBeInTheDocument();
+      expect(screen.queryByText('Already reviewed.')).not.toBeInTheDocument();
+      expect(seen.map.selectedId).toBeNull();
+    } finally {
+      view.unmount();
+      seen.positions = null;
+      seen.alerts = null;
+    }
+  });
   it('enables 3D follow for a selected vehicle and resets it when returning to the fleet', async () => {
     seen.mapsLoaded = true;
     seen.positions = [
@@ -204,6 +255,7 @@ describe('LiveTrackingPage master data', () => {
     );
     try {
       expect(screen.queryByRole('button', { name: '3D follow' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Traffic' })).not.toBeInTheDocument();
       act(() => seen.map.setSelectedId('live-TEST01'));
       await waitFor(() => expect(screen.getByRole('button', { name: '3D follow' })).toBeEnabled());
       fireEvent.click(screen.getByRole('button', { name: '3D follow' }));
@@ -212,7 +264,10 @@ describe('LiveTrackingPage master data', () => {
         'aria-pressed',
         'true',
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Clear vehicle' }));
+      expect(screen.queryByText('Selected vehicle')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear vehicle' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Back to fleet' }));
+      expect(seen.map.selectedId).toBeNull();
       expect(seen.map.followCameraEnabled).toBe(false);
       expect(screen.queryByRole('button', { name: '3D follow' })).not.toBeInTheDocument();
     } finally {
@@ -267,7 +322,7 @@ describe('LiveTrackingPage master data', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
     expect(screen.getByRole('tab', { name: 'Routes' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Recorded routes' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear vehicle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fleet' }));
     expect(screen.getByRole('heading', { name: 'Delivery routes' })).toBeInTheDocument();
     expect(screen.getByTestId('url')).not.toHaveTextContent('v=TEST01');
     view.unmount();
@@ -315,7 +370,7 @@ describe('LiveTrackingPage master data', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Live tracking' }));
     expect(seen.map.selectedId).toBe('live-TEST01');
-    expect(screen.getByRole('button', { name: 'Clear vehicle' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to fleet' })).toBeInTheDocument();
     view.unmount();
     seen.positions = null;
   });
@@ -442,7 +497,7 @@ describe('LiveTrackingPage master data', () => {
       try {
         act(() => seen.map.setSelectedId('live-PICK01'));
         await waitFor(() => expect(seen.map.selectedId).toBe('live-PICK01'));
-        expect(screen.getByRole('button', { name: 'Clear vehicle' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Back to fleet' })).toBeInTheDocument();
         fireEvent.change(screen.getByRole('searchbox', { name: 'Search vehicles' }), {
           target: { value: 'PICK' },
         });
@@ -450,7 +505,7 @@ describe('LiveTrackingPage master data', () => {
         await waitFor(() => expect(seen.map.selectedId).toBeNull());
         expect(screen.getByTestId('fleet-url')).toHaveTextContent('status=moving');
         expect(screen.getByTestId('fleet-url')).not.toHaveTextContent('vehicle=');
-        expect(screen.queryByRole('button', { name: 'Clear vehicle' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Back to fleet' })).not.toBeInTheDocument();
         expect(document.querySelector('.railview--detail.open')).toBeNull();
         expect(seen.map.mapVehicles.some((v) => v.plate === 'MOVE02')).toBe(true);
         expect(seen.map.mapVehicles.every((v) => v.status === 'moving')).toBe(true);

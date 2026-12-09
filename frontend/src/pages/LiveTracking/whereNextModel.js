@@ -1,5 +1,11 @@
 import { formatIst } from '../../utils/redesign/format';
 
+export function namedDestination(place) {
+  const name = typeof place?.name === 'string' ? place.name.trim().replace(/\s+/g, ' ') : '';
+  if (!name || /^unnamed(?:\s+(?:stop|place|site))?(?:\s+near\b.*)?$/i.test(name)) return null;
+  return name;
+}
+
 export function destinationName(place) {
   if (place?.name && place.name !== 'Unnamed place') return place.name;
   const locality = place?.locality || place?.town || place?.siteAddress?.locality;
@@ -21,7 +27,13 @@ export function heldReason(data) {
     return 'On the road between places — we’ll guess once it reaches or leaves a known place';
   }
   if (data?.heldWhy) return 'Learning this truck’s routes';
-  return data?.why?.text || data?.heldWhy?.text || basis || data?.noPredictionWhy?.text || 'Not enough information to guess yet.';
+  return (
+    data?.why?.text ||
+    data?.heldWhy?.text ||
+    basis ||
+    data?.noPredictionWhy?.text ||
+    'Not enough information to guess yet.'
+  );
 }
 
 export function destinationHeading(destination) {
@@ -35,13 +47,23 @@ export function routeLines(data, open, position) {
   if (!data || data.held || !Array.isArray(data.destinations)) return [];
   return data.destinations.slice(0, open ? 3 : 1).flatMap((destination, index) => {
     const points = destination.route?.polyline;
-    if (!Array.isArray(points) || points.length < 2 || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) return [];
+    if (
+      !Array.isArray(points) ||
+      points.length < 2 ||
+      !points.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+    )
+      return [];
     let start = 0;
     if (Number.isFinite(position?.lat) && Number.isFinite(position?.lng)) {
       let best = Infinity;
       points.forEach(([lat, lng], i) => {
-        const distance = (lat - position.lat) ** 2 + ((lng - position.lng) * Math.cos(position.lat * Math.PI / 180)) ** 2;
-        if (distance < best) { best = distance; start = i; }
+        const distance =
+          (lat - position.lat) ** 2 +
+          ((lng - position.lng) * Math.cos((position.lat * Math.PI) / 180)) ** 2;
+        if (distance < best) {
+          best = distance;
+          start = i;
+        }
       });
     }
     const path = points.slice(start).map(([lat, lng]) => ({ lat, lng }));

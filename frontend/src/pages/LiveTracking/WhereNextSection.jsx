@@ -5,7 +5,7 @@ import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import { formatIst } from '../../utils/redesign/format';
 import { etaHasPassed, ETA_PASSED_TEXT } from './etaPassed';
-import { destinationName, heldReason } from './whereNextModel';
+import { namedDestination, heldReason } from './whereNextModel';
 
 /**
  * WhereNextSection — where is this truck likely going?
@@ -54,6 +54,9 @@ export default function WhereNextSection({ registrationNumber, onPrediction = nu
     );
   }
 
+  const name = namedDestination(top?.place);
+  if (!name) return null;
+
   const eta = top?.eta ?? null;
   const km = top?.route?.km;
   const sub = [
@@ -69,9 +72,7 @@ export default function WhereNextSection({ registrationNumber, onPrediction = nu
 
   return (
     <SectionCard icon={Navigation} tone="info" title="Likely next stop">
-      <p className="m-0 text-[14px] font-semibold text-[var(--rd-ink)]">
-        {destinationName(top.place)}
-      </p>
+      <p className="m-0 text-[14px] font-semibold text-[var(--rd-ink)]">{name}</p>
       {sub ? <p className="m-0 mt-0.5 text-[12px] text-[var(--rd-ink-2)]">{sub}</p> : null}
     </SectionCard>
   );

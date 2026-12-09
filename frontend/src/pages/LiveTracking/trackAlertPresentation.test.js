@@ -27,14 +27,11 @@ it('keeps warning fuel evidence labelled for review rather than claiming a loss'
   );
 });
 
-it('links the counted source feed with this truck, all severities and the same 24-hour window', () => {
-  const now = Date.parse('2026-11-28T10:00:00Z');
-  const url = new URL(truckOwnerAlertsLink(' WB11F8162 ', now), 'https://local.test');
-  expect(url.pathname).toBe('/owner-alerts');
+it('opens the current alert inbox filtered to the truck', () => {
+  const url = new URL(truckOwnerAlertsLink(' WB11F8162 '), 'https://local.test');
+  expect(url.pathname).toBe('/alert-inbox');
   expect(Object.fromEntries(url.searchParams)).toEqual({
-    vehicle: 'WB11F8162',
-    severity: 'all',
-    from: '2026-11-27T10:00:00.000Z',
-    to: '2026-11-28T10:00:00.000Z',
+    inboxSearch: 'WB11F8162',
+    inboxStatus: 'OPEN',
   });
 });

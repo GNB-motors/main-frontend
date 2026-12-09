@@ -59,12 +59,34 @@ describe('WhereNextSection', () => {
   it('shows the top guess as one plain line', async () => {
     getWhereNext.mockResolvedValue({ destinations: [destination], basis: null, computedAt: null });
     render(<WhereNextSection registrationNumber="WB11L8862" />);
-    await waitFor(() =>
-      expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument());
     expect(screen.getByText('Likely next stop')).toBeInTheDocument();
     expect(screen.getByText(/412 km/)).toBeInTheDocument();
   });
+
+  it.each([
+    null,
+    {},
+    { name: '' },
+    { name: '   ' },
+    { name: 'Unnamed stop' },
+    { name: ' unnamed PLACE ' },
+    { name: 'Unnamed place', locality: 'Panagarh' },
+  ])(
+    'hides an unnamed top stop instead of showing an empty prediction card (%j)',
+    async (place) => {
+      const response = { destinations: [{ ...destination, place }] };
+      const onPrediction = vi.fn();
+      getWhereNext.mockResolvedValue(response);
+      const { container } = render(
+        <WhereNextSection registrationNumber="WB11L8862" onPrediction={onPrediction} />,
+      );
+      await waitFor(() =>
+        expect(onPrediction).toHaveBeenLastCalledWith(expect.objectContaining({ data: response })),
+      );
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 
   // The model internals an owner never needs: the sample paragraph, the raw
   // reason with its run counts, the learned traffic band, and the raw
@@ -76,9 +98,7 @@ describe('WhereNextSection', () => {
       computedAt: null,
     });
     render(<WhereNextSection registrationNumber="WB11L8862" />);
-    await waitFor(() =>
-      expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument());
     expect(screen.queryByText(/18 of 24 times/)).not.toBeInTheDocument();
     expect(screen.queryByText(/fleet visits/)).not.toBeInTheDocument();
     expect(screen.queryByText(/learned band/)).not.toBeInTheDocument();
@@ -108,9 +128,7 @@ describe('WhereNextSection', () => {
       computedAt: null,
     });
     render(<WhereNextSection registrationNumber="WB11L8862" />);
-    await waitFor(() =>
-      expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument());
     expect(screen.queryByText(/ETA \d/)).not.toBeInTheDocument();
     expect(screen.getByText(/ETA passed/)).toBeInTheDocument();
   });
@@ -122,9 +140,7 @@ describe('WhereNextSection', () => {
       computedAt: null,
     });
     render(<WhereNextSection registrationNumber="WB11L8862" />);
-    await waitFor(() =>
-      expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('DANKUNI SIDING')).toBeInTheDocument());
     expect(screen.getByText(/ETA \d/)).toBeInTheDocument();
     expect(screen.queryByText(/ETA passed/)).not.toBeInTheDocument();
   });
