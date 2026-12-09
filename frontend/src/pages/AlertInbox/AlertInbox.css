@@ -30,54 +30,6 @@
   margin-bottom: 16px;
 }
 
-/* ── Top View Switcher (Alerts vs Incidents) ──────────────────── */
-.ai-views {
-  display: inline-flex;
-  gap: 4px;
-  background: #f1f5f9;
-  border: 1px solid var(--ai-line);
-  padding: 4px;
-  border-radius: 10px;
-  margin: 0 0 16px;
-}
-.ai-views button {
-  border: 0;
-  background: transparent;
-  color: var(--ai-muted);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 6px 16px;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.ai-views button:hover {
-  color: var(--ai-ink);
-}
-.ai-views button[aria-pressed='true'] {
-  background: #ffffff;
-  color: var(--ai-brand);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-.ai-views button span {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: #e2e8f0;
-  color: #475569;
-  font-variant-numeric: tabular-nums;
-}
-.ai-views button[aria-pressed='true'] span {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
 /* ── KPI Summary Cards ───────────────────────────────────────── */
 .ai-summary {
   display: grid;

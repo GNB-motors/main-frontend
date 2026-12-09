@@ -87,6 +87,15 @@ export function fleetDestination(to) {
     }
   } else url.pathname = path;
 
+  // Stored digests can still point to the retired incident board. SOS reports
+  // now use the current alert queue, which does not support date filters.
+  if (url.pathname === '/alert-inbox' && url.searchParams.get('inboxView') === 'INCIDENTS') {
+    for (const key of ['inboxView', 'incidentStatus', 'incidentSeverity', 'from', 'to'])
+      url.searchParams.delete(key);
+    url.searchParams.set('inboxSource', 'incidents');
+    url.searchParams.set('inboxType', 'safety');
+    url.searchParams.set('inboxStatus', 'OPEN');
+  }
   if (url.pathname === '/intelligence') {
     const tabAliases = {
       'report-cards': 'vehicles',

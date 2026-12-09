@@ -35,7 +35,6 @@ import {
   subjectTitle,
 } from './inboxModel.js';
 import AccountLinkBanner from './AccountLinkBanner.jsx';
-import IncidentsTab from './IncidentsTab.jsx';
 import AlertTypeTabs from './AlertTypeTabs';
 import AlertQuickFilters from './AlertQuickFilters';
 import { ALERT_TYPES, alertType, groupByType, quickCounts } from './alertTypes';
@@ -57,7 +56,6 @@ export default function AlertInboxPage() {
   const [kind, setKind] = useUrlFilter('inboxType', '', ['', ...ALERT_TYPES.map((t) => t.key)]);
   const [topic, setTopic] = useUrlFilter('inboxTopic', '', ['', 'fuel']);
   const [detailId, setDetailId] = React.useState(null);
-  const [view, setView] = useUrlFilter('inboxView', 'ALERTS', ['ALERTS', 'INCIDENTS']);
   const [ackAllOpen, setAckAllOpen] = React.useState(false);
   const [ackAllPending, setAckAllPending] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState('');
@@ -227,244 +225,219 @@ export default function AlertInboxPage() {
           <AccountLinkBanner key={account.accountId} account={account} />
         ))}
 
-      <div className="ai-tabs ai-views" role="group" aria-label="Inbox views">
-        <button type="button" aria-pressed={view === 'ALERTS'} onClick={() => setView('ALERTS')}>
-          Alerts <span>{open.length}</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === 'INCIDENTS'}
-          onClick={() => setView('INCIDENTS')}
-        >
-          Incidents
-        </button>
+      <div className="ai-summary">
+        {[
+          {
+            label: topic === 'fuel' ? 'Open fuel reports' : 'Open alerts',
+            value: open.length,
+            Icon: Bell,
+          },
+          {
+            label: topic === 'fuel' ? 'Critical fuel reports' : 'Critical',
+            value: open.filter((item) => item.severity === 'critical').length,
+            Icon: ShieldAlert,
+          },
+          {
+            label: topic === 'fuel' ? 'Vehicles with open fuel reports' : 'Vehicles affected',
+            value: vehicleCount,
+            Icon: Truck,
+          },
+        ].map(({ label, value, Icon }) => (
+          <div className="ai-stat" key={label}>
+            <span className="ai-stat-icon">
+              {React.createElement(Icon, { size: 19, 'aria-hidden': true })}
+            </span>
+            <div>
+              <span>{label}</span>
+              <strong>{data ? value : '—'}</strong>
+            </div>
+          </div>
+        ))}
       </div>
-
-      {view === 'INCIDENTS' ? (
-        <IncidentsTab />
-      ) : (
-        <>
-          <div className="ai-summary">
-            {[
-              {
-                label: topic === 'fuel' ? 'Open fuel reports' : 'Open alerts',
-                value: open.length,
-                Icon: Bell,
-              },
-              {
-                label: topic === 'fuel' ? 'Critical fuel reports' : 'Critical',
-                value: open.filter((item) => item.severity === 'critical').length,
-                Icon: ShieldAlert,
-              },
-              {
-                label: topic === 'fuel' ? 'Vehicles with open fuel reports' : 'Vehicles affected',
-                value: vehicleCount,
-                Icon: Truck,
-              },
-            ].map(({ label, value, Icon }) => (
-              <div className="ai-stat" key={label}>
-                <span className="ai-stat-icon">
-                  {React.createElement(Icon, { size: 19, 'aria-hidden': true })}
-                </span>
-                <div>
-                  <span>{label}</span>
-                  <strong>{data ? value : '—'}</strong>
-                </div>
-              </div>
+      <section
+        className="ai-panel"
+        aria-label={topic === 'fuel' ? 'Fuel report queue' : 'Fleet alert queue'}
+        aria-busy={loading}
+      >
+        <div className="ai-toolbar">
+          <div className="ai-tabs" role="group" aria-label="Alert status">
+            {['OPEN', 'ACKNOWLEDGED'].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={status === value}
+                onClick={() => setStatus(value)}
+              >
+                {value === 'OPEN' ? 'To review' : 'Reviewed'}{' '}
+                <span>{all.filter((item) => item.status === value).length}</span>
+              </button>
             ))}
           </div>
-          <section
-            className="ai-panel"
-            aria-label={topic === 'fuel' ? 'Fuel report queue' : 'Fleet alert queue'}
-            aria-busy={loading}
-          >
-            <div className="ai-toolbar">
-              <div className="ai-tabs" role="group" aria-label="Alert status">
-                {['OPEN', 'ACKNOWLEDGED'].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={status === value}
-                    onClick={() => setStatus(value)}
-                  >
-                    {value === 'OPEN' ? 'To review' : 'Reviewed'}{' '}
-                    <span>{all.filter((item) => item.status === value).length}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="ai-toolbar-controls">
-                <label className="ai-search">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    aria-label="Search alerts"
-                    placeholder="Search vehicle or issue"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </label>
-                <SearchableSelect
-                  aria-label="Source"
-                  className="ai-filter ai-filter--source"
-                  value={source}
-                  onChange={(event) => setSource(event.target.value)}
-                >
-                  <option value="">All sources</option>
-                  {Object.entries(SOURCE_LABELS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </SearchableSelect>
-                {topic === 'fuel' ? null : ackAllOpen ? (
-                  <span
-                    className="ai-confirm"
-                    role="group"
-                    aria-label="Confirm marking every alert as seen"
-                  >
-                    <span>{`Mark these ${ackAllOpen.length} matching alerts reviewed? Their source outcomes remain separate.`}</span>
-                    <Button size="sm" onClick={ackEverything} disabled={ackAllPending}>
-                      {ackAllPending ? 'Saving…' : 'Mark matching reviewed'}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAckAllOpen(false)}>
-                      Cancel
-                    </Button>
-                  </span>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="ai-bulk-review"
-                    onClick={() =>
-                      setAckAllOpen(
-                        items
-                          .filter((item) => item.status === 'OPEN')
-                          .slice(0, 1000)
-                          .map((item) => item.id),
-                      )
-                    }
-                    disabled={loading || !items.some((item) => item.status === 'OPEN')}
-                  >
-                    <CheckCheck size={14} aria-hidden="true" />
-                    Mark {Math.min(
-                      1000,
-                      items.filter((item) => item.status === 'OPEN').length,
-                    )}{' '}
-                    matching reviewed
-                  </Button>
-                )}
-              </div>
-            </div>
-            {data ? (
-              <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
-            ) : null}
-            {error || actionError ? (
-              <div role="alert" className="ai-error">
-                {error || actionError}{' '}
-                {error && (
-                  <button type="button" onClick={load}>
-                    Retry
-                  </button>
-                )}
-              </div>
-            ) : null}
-            {!data && loading ? (
-              <div role="status" className="ai-empty" aria-label="Loading your fleet alerts…">
-                <span className="sr-only">Loading your fleet alerts…</span>
-                <div
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    padding: 8,
-                  }}
-                >
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="ai-row ai-row--skeleton"
-                      style={{ width: '100%', margin: 0 }}
-                    >
-                      <div
-                        className="ai-skel-bar"
-                        style={{ width: 96, height: 26, borderRadius: 6, flexShrink: 0 }}
-                      />
-                      <div className="ai-row-main">
-                        <div className="ai-skel-bar" style={{ width: 140, height: 18 }} />
-                        <div
-                          className="ai-skel-bar"
-                          style={{ width: '65%', height: 20, marginTop: 8 }}
-                        />
-                        <div
-                          className="ai-skel-bar"
-                          style={{ width: '90%', height: 36, marginTop: 8 }}
-                        />
-                        <div
-                          className="ai-skel-bar"
-                          style={{ width: 220, height: 14, marginTop: 8 }}
-                        />
-                      </div>
-                      <div className="ai-row-actions">
-                        <div className="ai-skel-bar" style={{ width: 70, height: 32 }} />
-                        <div className="ai-skel-bar" style={{ width: 95, height: 32 }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {!loading && !error && items.length === 0 ? (
-              <div className="ai-empty">
-                <Bell size={28} aria-hidden="true" />
-                <h2>
-                  {filtered
-                    ? 'No matching alerts'
-                    : status === 'OPEN'
-                      ? topic === 'fuel'
-                        ? 'No open fuel reports'
-                        : 'No open inbox alerts'
-                      : topic === 'fuel'
-                        ? 'No reviewed fuel reports'
-                        : 'No reviewed alerts'}
-                </h2>
-                <p>
-                  {filtered
-                    ? 'Try another search or clear your filters.'
-                    : 'Source feeds update periodically. Review urgent incidents in their dedicated pages.'}
-                </p>
-                {filtered && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setQuery('');
-                      setSeverity('');
-                      setSource('');
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                )}
-              </div>
-            ) : null}
-            {items.length > 0 ? (
-              <AlertTypeTabs
-                groups={groups}
-                active={activeType}
-                onChange={setKind}
-                pending={pending}
-                onSelect={(item) => setDetailId(item.id)}
-                onReview={ack}
+          <div className="ai-toolbar-controls">
+            <label className="ai-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                aria-label="Search alerts"
+                placeholder="Search vehicle or issue"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
               />
-            ) : null}
-            {data && (
-              <div className="ai-footer">
-                Marking an item reviewed records that you checked it; it does not resolve the source
-                issue.
-              </div>
+            </label>
+            <SearchableSelect
+              aria-label="Source"
+              className="ai-filter ai-filter--source"
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <option value="">All sources</option>
+              {Object.entries(SOURCE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SearchableSelect>
+            {topic === 'fuel' ? null : ackAllOpen ? (
+              <span
+                className="ai-confirm"
+                role="group"
+                aria-label="Confirm marking every alert as seen"
+              >
+                <span>{`Mark these ${ackAllOpen.length} matching alerts reviewed? Their source outcomes remain separate.`}</span>
+                <Button size="sm" onClick={ackEverything} disabled={ackAllPending}>
+                  {ackAllPending ? 'Saving…' : 'Mark matching reviewed'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setAckAllOpen(false)}>
+                  Cancel
+                </Button>
+              </span>
+            ) : (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ai-bulk-review"
+                onClick={() =>
+                  setAckAllOpen(
+                    items
+                      .filter((item) => item.status === 'OPEN')
+                      .slice(0, 1000)
+                      .map((item) => item.id),
+                  )
+                }
+                disabled={loading || !items.some((item) => item.status === 'OPEN')}
+              >
+                <CheckCheck size={14} aria-hidden="true" />
+                Mark {Math.min(1000, items.filter((item) => item.status === 'OPEN').length)}{' '}
+                matching reviewed
+              </Button>
             )}
-          </section>
-        </>
-      )}
+          </div>
+        </div>
+        {data ? (
+          <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
+        ) : null}
+        {error || actionError ? (
+          <div role="alert" className="ai-error">
+            {error || actionError}{' '}
+            {error && (
+              <button type="button" onClick={load}>
+                Retry
+              </button>
+            )}
+          </div>
+        ) : null}
+        {!data && loading ? (
+          <div role="status" className="ai-empty" aria-label="Loading your fleet alerts…">
+            <span className="sr-only">Loading your fleet alerts…</span>
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                padding: 8,
+              }}
+            >
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="ai-row ai-row--skeleton"
+                  style={{ width: '100%', margin: 0 }}
+                >
+                  <div
+                    className="ai-skel-bar"
+                    style={{ width: 96, height: 26, borderRadius: 6, flexShrink: 0 }}
+                  />
+                  <div className="ai-row-main">
+                    <div className="ai-skel-bar" style={{ width: 140, height: 18 }} />
+                    <div
+                      className="ai-skel-bar"
+                      style={{ width: '65%', height: 20, marginTop: 8 }}
+                    />
+                    <div
+                      className="ai-skel-bar"
+                      style={{ width: '90%', height: 36, marginTop: 8 }}
+                    />
+                    <div className="ai-skel-bar" style={{ width: 220, height: 14, marginTop: 8 }} />
+                  </div>
+                  <div className="ai-row-actions">
+                    <div className="ai-skel-bar" style={{ width: 70, height: 32 }} />
+                    <div className="ai-skel-bar" style={{ width: 95, height: 32 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {!loading && !error && items.length === 0 ? (
+          <div className="ai-empty">
+            <Bell size={28} aria-hidden="true" />
+            <h2>
+              {filtered
+                ? 'No matching alerts'
+                : status === 'OPEN'
+                  ? topic === 'fuel'
+                    ? 'No open fuel reports'
+                    : 'No open inbox alerts'
+                  : topic === 'fuel'
+                    ? 'No reviewed fuel reports'
+                    : 'No reviewed alerts'}
+            </h2>
+            <p>
+              {filtered
+                ? 'Try another search or clear your filters.'
+                : 'Source feeds update periodically. Refresh to check for new alerts.'}
+            </p>
+            {filtered && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuery('');
+                  setSeverity('');
+                  setSource('');
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+        ) : null}
+        {items.length > 0 ? (
+          <AlertTypeTabs
+            groups={groups}
+            active={activeType}
+            onChange={setKind}
+            pending={pending}
+            onSelect={(item) => setDetailId(item.id)}
+            onReview={ack}
+          />
+        ) : null}
+        {data && (
+          <div className="ai-footer">
+            Marking an item reviewed records that you checked it; it does not resolve the source
+            issue.
+          </div>
+        )}
+      </section>
       <p className="sr-only" role="status">
         {announcement}
       </p>

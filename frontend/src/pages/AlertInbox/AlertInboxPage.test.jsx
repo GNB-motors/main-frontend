@@ -8,7 +8,6 @@ import {
   acknowledgeSelected,
   getIncidents,
   getIncidentSummary,
-  acknowledgeIncident,
 } from '../../services/AlertInboxService';
 import { fleetViewService } from '../../services/fleetViewService';
 import SupportPortalContext from '../../contexts/supportPortalContext';
@@ -58,32 +57,13 @@ function mount(path = '/alert-inbox') {
     </MemoryRouter>,
   );
 }
-it('opens the Digest SOS shortcut on unresolved incidents and sends the same IST day to list and summary', async () => {
-  getIncidents.mockResolvedValue({
-    items: [
-      { _id: 'active', status: 'OPEN', type: 'BREAKDOWN', incidentNumber: 'ACTIVE-1' },
-      { _id: 'resolved', status: 'RESOLVED', type: 'BREAKDOWN', incidentNumber: 'RESOLVED-1' },
-    ],
-    pagination: { total: 2 },
-  });
-  render(
-    <MemoryRouter
-      initialEntries={[
-        '/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE&from=2026-11-04&to=2026-11-04',
-      ]}
-    >
-      <AlertInboxPage />
-    </MemoryRouter>,
-  );
-  await waitFor(() =>
-    expect(getIncidents).toHaveBeenCalledWith(
-      expect.objectContaining({ from: '2026-11-03T18:30:00.000Z', to: '2026-11-04T18:29:59.999Z' }),
-    ),
-  );
-  expect(getIncidentSummary).toHaveBeenCalledWith(
-    expect.objectContaining({ from: '2026-11-03T18:30:00.000Z', to: '2026-11-04T18:29:59.999Z' }),
-  );
-  expect(screen.queryByText('RESOLVED-1')).not.toBeInTheDocument();
+it('shows alerts for an old incidents link without an inbox view switch', async () => {
+  mount('/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE');
+  expect(await screen.findByText('Fuel loss', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'Inbox views' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Incidents/ })).not.toBeInTheDocument();
+  expect(getIncidents).not.toHaveBeenCalled();
+  expect(getIncidentSummary).not.toHaveBeenCalled();
 });
 beforeEach(() => {
   vi.clearAllMocks();
@@ -99,7 +79,6 @@ beforeEach(() => {
     total: 0,
     unpaired: 0,
   });
-  acknowledgeIncident.mockResolvedValue({ _id: 'inc-1', status: 'ACKNOWLEDGED' });
   // The account endpoint is not on prod yet; the inbox works without it.
   fleetViewService.getAccountsLinkState.mockRejectedValue(
     Object.assign(new Error('Not found'), { status: 404 }),
@@ -234,40 +213,6 @@ describe('Alert Inbox integration', () => {
     expect(acknowledgeSelected).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Mark matching reviewed' }));
     await waitFor(() => expect(acknowledgeSelected).toHaveBeenCalledWith(['fuel']));
-  });
-  it('shows the incident board on the incidents view', async () => {
-    getIncidents.mockResolvedValue({
-      items: [
-        {
-          _id: 'inc-1',
-          incidentNumber: 'INC-42',
-          type: 'BREAKDOWN',
-          status: 'OPEN',
-          truck: { registrationNumber: 'MH12AB1234' },
-          driver: { name: 'Ramesh' },
-          report: {
-            note: 'Engine stopped on the highway.',
-            receivedAt: '2026-11-04T09:30:00.000Z',
-          },
-        },
-      ],
-      pagination: { total: 1, page: 1, limit: 50 },
-    });
-    getIncidentSummary.mockResolvedValue({
-      OPEN: 1,
-      ACKNOWLEDGED: 0,
-      MECHANIC_ASSIGNED: 0,
-      RESOLVED: 0,
-      total: 1,
-      unpaired: 0,
-    });
-    mount();
-    await screen.findByText('Fuel loss', { selector: 'strong' });
-    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
-    expect(await screen.findByText('INC-42')).toBeInTheDocument();
-    expect(screen.getByText('Breakdown')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Acknowledge' }));
-    await waitFor(() => expect(acknowledgeIncident).toHaveBeenCalledWith('inc-1'));
   });
   it('shows no banner when the account endpoint is not deployed', async () => {
     mount();
