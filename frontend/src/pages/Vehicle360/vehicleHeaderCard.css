@@ -145,7 +145,8 @@
   background: #f8f8fb;
   padding: 18px 24px 16px;
 }
-.vhcard-truck > svg {
+.vhcard-truck > svg,
+.vhmodel-fallback > svg {
   display: block;
   width: 100%;
   max-width: 760px;
@@ -159,6 +160,211 @@
   gap: 6px 18px;
   color: #5d5d5e;
   font-size: 12px;
+}
+.vhmodel {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #263443;
+}
+.vhmodel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+}
+.vhmodel-title strong {
+  font-size: 15px;
+}
+.vhmodel-title span,
+.vhmodel-missing,
+.vhmodel-loading,
+.vhmodel-fallback p {
+  color: #536274;
+  font-size: 12px;
+}
+.vhmodel-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #dbe1e9;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 52% 45%, #fcfdff 0, #edf1f6 78%);
+}
+.vhmodel-canvas {
+  height: clamp(190px, 32vw, 350px);
+  cursor: grab;
+}
+.vhmodel-canvas:active {
+  cursor: grabbing;
+}
+.vhmodel-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vhmodel-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.vhmodel-camera {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+.vhmodel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.vhmodel-controls label {
+  font-weight: 600;
+}
+.vhmodel .vhmodel-controls button {
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.vhmodel-controls select {
+  flex: 1 1 150px;
+  min-width: min(100%, 150px);
+  max-width: 100%;
+}
+.vhmodel-variant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #b8c6dd;
+  border-left: 4px solid #315ab0;
+  border-radius: 9px;
+  background: #eaf0fa;
+  color: #172e4b;
+}
+.vhmodel-variant strong,
+.vhmodel-variant span {
+  display: block;
+}
+.vhmodel-variant strong {
+  font-size: 15px;
+}
+.vhmodel-variant span {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.vhmodel-variant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vhmodel button,
+.vhmodel select {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #cdd7e3;
+  border-radius: 7px;
+  background: #fff;
+  color: #263443;
+}
+.vhmodel-variant button {
+  min-height: 42px;
+  padding: 7px 14px;
+  border: 1px solid #284879;
+  border-radius: 7px;
+  background: #fff;
+  color: #1a3865;
+  font-size: 13px;
+  font-weight: 650;
+}
+.vhmodel-variant button:hover,
+.vhmodel-variant button[aria-pressed='true'] {
+  background: #1d448a;
+  color: #fff;
+}
+.vhmodel-fitment-note {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #e7edf6;
+  color: #273f5d;
+}
+.vhmodel-tank-level {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: grid;
+  min-width: 112px;
+  padding: 7px 10px;
+  border: 1px solid #bdcada;
+  border-radius: 8px;
+  background: #f9fbfeed;
+  color: #243c57;
+  font-size: 12px;
+  pointer-events: none;
+}
+.vhmodel-tank-level strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.vhmodel-tank-level meter {
+  width: 100%;
+  height: 7px;
+  margin-top: 3px;
+  accent-color: #315ab0;
+}
+.vhmodel-camera button {
+  display: grid;
+  width: 34px;
+  place-items: center;
+}
+.vhmodel button:hover:not(:disabled),
+.vhmodel button[aria-pressed='true'] {
+  border-color: #7799cb;
+  background: #e8f0ff;
+  color: #234e86;
+}
+.vhmodel button:disabled {
+  opacity: 0.52;
+}
+.vhmodel-detail {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #ebeff5;
+  color: #243b54;
+  font-size: 13px;
+}
+.vhmodel-detail p,
+.vhmodel-fallback p {
+  margin: 0;
+}
+.vhmodel-detail p + p {
+  margin-top: 3px;
+}
+.vhmodel-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-top: 4px;
+  color: #3c5066;
+}
+.vhmodel-reading strong {
+  color: #263443;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.vhmodel-fallback p {
+  margin-bottom: 8px;
+  text-align: center;
 }
 .vhcard-map {
   flex: 1 1 300px;

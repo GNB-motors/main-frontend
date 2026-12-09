@@ -558,6 +558,79 @@ describe('LiveTrackingPage master data', () => {
       seen.positions = null;
     }
   });
+  it('fits the filtered fleet after leaving replay and can refit while browsing the fleet', async () => {
+    vi.stubGlobal('google', {
+      maps: {
+        LatLngBounds: class {
+          points = [];
+          extend(point) {
+            this.points.push(point);
+          }
+        },
+        event: { addListenerOnce: vi.fn() },
+      },
+    });
+    const map = {
+      getBounds: () => null,
+      getZoom: () => 14,
+      addListener: vi.fn(() => ({ remove: vi.fn() })),
+      fitBounds: vi.fn(),
+    };
+    const position = (registrationNumber, latitude, speed) => ({
+      registrationNumber,
+      latitude,
+      longitude: 84,
+      speed,
+      ignition: true,
+      eventDateTime: new Date().toISOString(),
+    });
+    seen.positions = [
+      position('TEST01', 22, 30),
+      position('MOVE02', 25, 35),
+      position('PARK03', 26, 0),
+    ];
+    const view = render(
+      <MemoryRouter
+        initialEntries={[
+          '/live-tracking?status=moving&v=TEST01&from=2026-11-03T00:00:00Z&to=2026-11-04T00:00:00Z',
+        ]}
+      >
+        <LiveTrackingPage />
+      </MemoryRouter>,
+    );
+    try {
+      await screen.findByRole('heading', { name: 'Trip log' });
+      act(() => seen.map.onMapLoad(map));
+      map.fitBounds.mockClear();
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search journey' }), {
+        target: { value: 'Plant' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fit all' }));
+
+      expect(screen.getByRole('heading', { name: 'Fleet' })).toBeInTheDocument();
+      expect(screen.getByRole('searchbox', { name: 'Search vehicles' })).toHaveValue('');
+      expect(seen.map.trackReplay).toBe(false);
+      expect(seen.map.selectedId).toBeNull();
+      expect(map.fitBounds).toHaveBeenCalledOnce();
+      expect(map.fitBounds).toHaveBeenCalledWith(
+        expect.objectContaining({
+          points: [
+            { lat: 22, lng: 84 },
+            { lat: 25, lng: 84 },
+          ],
+        }),
+        48,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fit all' }));
+      expect(map.fitBounds).toHaveBeenCalledTimes(2);
+    } finally {
+      view.unmount();
+      seen.positions = null;
+      vi.unstubAllGlobals();
+    }
+  });
   const reviewSite = {
     _id: 'review-1',
     name: 'Place to confirm',

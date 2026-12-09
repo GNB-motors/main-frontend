@@ -109,7 +109,7 @@ function getEventStyle(kind) {
  *
  * Displays a connected vertical journey timeline with:
  * - Live Journey Progress bar at the top with timestamps
- * - Summary metric cards (Distance, Driving, Stopped)
+ * - A compact summary of distance, driving time, and stopped time
  * - Continuous, full-span connector line between event boxes that smoothly
  *   animates in website blue (#2563eb) from one box to another as the vehicle travels
  * - Active event indicator with glowing pulse ring
@@ -147,6 +147,7 @@ export default function TrackLog({
           .includes(normalizedQuery),
     );
   const activeItemRef = useRef(null);
+  const logRef = useRef(null);
   const listContainerRef = useRef(null);
 
   // Time calculations
@@ -198,21 +199,33 @@ export default function TrackLog({
     return idx >= 0 ? idx : 0;
   }, [rows, currentTimeMs, clickedRow, isPlaying]);
 
-  // Auto-scroll active item into view during playback
+  // Follow playback inside the log without scrolling the map or the page.
   useEffect(() => {
-    if (isPlaying && activeItemRef.current && listContainerRef.current) {
-      activeItemRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
+    const item = activeItemRef.current;
+    const list = listContainerRef.current;
+    if (!isPlaying || !item || !list) return;
+
+    const scroller = list.scrollHeight > list.clientHeight ? list : logRef.current;
+    if (scroller.scrollHeight <= scroller.clientHeight) return;
+
+    const viewport = scroller.getBoundingClientRect();
+    const card = item.getBoundingClientRect();
+    const top = viewport.top + 8;
+    const bottom = viewport.bottom - 8;
+
+    if (card.top < top || card.height > bottom - top) {
+      const offset = card.top - top;
+      if (offset) scroller.scrollBy({ top: offset });
+    } else if (card.bottom > bottom) {
+      scroller.scrollBy({ top: card.bottom - bottom });
     }
-  }, [activeRowIndex, isPlaying]);
+  }, [activeRowIndex, isPlaying, normalizedQuery]);
 
   return (
-    <div className="railview track-log flex flex-col h-full overflow-hidden" aria-live="polite">
+    <div ref={logRef} className="railview track-log" aria-live="polite">
       {/* 1. HEADER & SUMMARY METRICS */}
-      <div className="track-log-header border-b border-slate-200 dark:border-slate-800 p-4 shrink-0">
-        <div className="flex items-center justify-between mb-3">
+      <div className="track-log-header">
+        <div className="flex items-center justify-between">
           <h3 className="track-log-title text-base font-bold text-slate-900 dark:text-white m-0">
             Trip log
           </h3>
@@ -225,8 +238,8 @@ export default function TrackLog({
 
         {/* Journey Progress Bar with Live Timestamps */}
         {firstTime !== null && lastTime !== null && (
-          <div className="mb-3.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-2.5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+          <div className="grid gap-0.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                 <span
                   className={`size-2 rounded-full ${
@@ -241,7 +254,12 @@ export default function TrackLog({
             </div>
 
             {/* Glowing animated progress track */}
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+              role="progressbar"
+              aria-label="Journey progress"
+              aria-valuenow={Math.round(progressPercent)}
+            >
               <div
                 className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500 transition-all duration-150 shadow-[0_0_8px_rgba(37,99,235,0.4)]"
                 style={{ width: `${progressPercent}%` }}
@@ -249,42 +267,29 @@ export default function TrackLog({
             </div>
 
             {/* Progress Timestamps */}
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-[11px] leading-tight text-slate-500 dark:text-slate-400 tabular-nums">
               <span>{formatIst(firstTime, { withDate: false })}</span>
               <span className="font-bold text-slate-800 dark:text-slate-200">
                 {currentTimeMs ? formatIst(currentTimeMs) : ''}
               </span>
-              <span>{formatIst(lastTime, { withDate: false })}</span>
+              <span className="text-right">{formatIst(lastTime, { withDate: false })}</span>
             </div>
           </div>
         )}
 
-        {/* 3 Metric Cards */}
         {summary ? (
-          <dl className="track-log-summary grid grid-cols-3 gap-2 m-0 p-0 list-none">
-            <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-800/80 p-2.5 text-center shadow-xs">
-              <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-                Distance
-              </dt>
-              <dd className="text-sm font-bold text-slate-900 dark:text-white tabular-nums m-0">
-                {summary.km} <span className="text-xs font-normal text-slate-400">km</span>
-              </dd>
+          <dl className="track-log-summary">
+            <div>
+              <dt>Distance</dt>
+              <dd>{summary.km} km</dd>
             </div>
-            <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-800/80 p-2.5 text-center shadow-xs">
-              <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-                Driving
-              </dt>
-              <dd className="text-sm font-bold text-slate-900 dark:text-white tabular-nums m-0">
-                {formatDuration(summary.driveMin)}
-              </dd>
+            <div>
+              <dt>Driving</dt>
+              <dd>{formatDuration(summary.driveMin)}</dd>
             </div>
-            <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-800/80 p-2.5 text-center shadow-xs">
-              <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-                Stopped
-              </dt>
-              <dd className="text-sm font-bold text-slate-900 dark:text-white tabular-nums m-0">
-                {formatDuration(summary.stopMin)}
-              </dd>
+            <div>
+              <dt>Stopped</dt>
+              <dd>{formatDuration(summary.stopMin)}</dd>
             </div>
           </dl>
         ) : null}
@@ -296,10 +301,7 @@ export default function TrackLog({
           {rows.length ? 'No matching journey records.' : 'Nothing was recorded on this drive.'}
         </p>
       ) : (
-        <div
-          ref={listContainerRef}
-          className="track-log-list-wrapper flex-1 overflow-y-auto px-4 py-3 relative"
-        >
+        <div ref={listContainerRef} className="track-log-list-wrapper">
           <ul className="track-log-list m-0 p-0 list-none space-y-3 relative">
             {rows.map((row, index) => {
               if (!matchesSearch(row)) return null;
