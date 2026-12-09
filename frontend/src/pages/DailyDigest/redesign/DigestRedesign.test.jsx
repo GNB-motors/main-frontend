@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import LanguageContext from '../../../contexts/languageContext';
 import { languageOf } from '../../../i18n/languages';
 import DigestRedesign from './DigestRedesign';
+import OwnerValueService from '../../../services/OwnerValueService';
 
 vi.mock('../../../services/OwnerValueService', () => ({
   default: {
@@ -149,8 +151,10 @@ const owner = {
   },
 };
 
-function renderPage(lang = 'en') {
-  return render(
+/** The page holds the truck pick (in its URL); here a small holder stands in for it. */
+function WithPick({ lang }) {
+  const [picked, setPicked] = useState([]);
+  return (
     <LanguageContext.Provider value={{ lang, language: languageOf(lang), setLanguage: vi.fn() }}>
       <MemoryRouter>
         <DigestRedesign
@@ -161,10 +165,16 @@ function renderPage(lang = 'en') {
           fleet={{ vehicles: [{ plate: 'WB11K9162' }, { plate: 'WB11J7362' }], fleetCounts: null }}
           fuelTrend={[]}
           onRefresh={vi.fn()}
+          picked={picked}
+          onPick={setPicked}
         />
       </MemoryRouter>
-    </LanguageContext.Provider>,
+    </LanguageContext.Provider>
   );
+}
+
+function renderPage(lang = 'en') {
+  return render(<WithPick lang={lang} />);
 }
 
 describe('DigestRedesign', () => {
@@ -187,7 +197,7 @@ describe('DigestRedesign', () => {
     expect(within(card).getByText('19.1 L over its normal 53.1 L')).toBeInTheDocument();
   });
 
-  it('narrows the truck lists to the picked trucks', () => {
+  it('narrows the truck lists to the picked trucks', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /All trucks/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'WB 11 J 7362' }));
@@ -198,6 +208,13 @@ describe('DigestRedesign', () => {
       .forEach((b) => fireEvent.click(b));
     expect(within(card).queryByText('WB 11 K 9162')).toBeNull();
     expect(within(card).getByText('WB 11 J 7362')).toBeInTheDocument();
+    // The pick is asked of the server, not only filtered on the page.
+    await waitFor(() =>
+      expect(OwnerValueService.getRefuellingDay).toHaveBeenLastCalledWith(
+        { day: '2026-12-07', trucks: ['WB11J7362'] },
+        expect.anything(),
+      ),
+    );
   });
 
   it('speaks the language picked in Settings', () => {

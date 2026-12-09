@@ -38,6 +38,11 @@ export function togglePick(picked, reg) {
   return picked.includes(key) ? picked.filter((r) => r !== key) : [...picked, key];
 }
 
+/** A pick read from the page URL (`?trucks=A,B`): cleaned, de-duplicated, sorted. */
+export function pickFromParam(raw) {
+  return truckOptions(String(raw || '').split(','));
+}
+
 /** Keep only the picked trucks' rows; no pick keeps every row. */
 export function keepPicked(rows, picked, regOf = (r) => r.reg) {
   if (!picked.length) return rows;

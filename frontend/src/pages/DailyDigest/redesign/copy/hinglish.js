@@ -241,7 +241,7 @@ const hinglish = {
   fShowing: '{total} mein se {n} gaadiyaan dikh rahi:',
   fShowAll: 'Sab gaadiyaan dikhao',
   fRemove: 'Hatao',
-  fNote: 'Total sab gaadiyon ka hai. List mein sirf chuni hui gaadiyaan hain.',
+  fNote: 'Number chuni hui gaadiyon ke hain. Aapka intezaar poori fleet ka hai.',
 };
 
 export default hinglish;

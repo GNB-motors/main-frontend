@@ -89,11 +89,15 @@ export const OwnerValueService = {
    * One IST day's refills and fuel bills, each with its bill-match class
    * (VERIFIED, FLAGGED, UNASSESSED, UNVERIFIED, SLIP_ONLY, SENSOR_GLITCH).
    */
-  getRefuellingDay: async ({ day } = {}, signal) =>
+  getRefuellingDay: async ({ day, trucks } = {}, signal) =>
     parseSafe(
       'RefuellingDaySchema',
       () => import('../schemas/refuellingDay.schema.js'),
-      await get('/api/owner-value/refuelling-day', { day }, signal),
+      await get(
+        '/api/owner-value/refuelling-day',
+        { day, trucks: trucks && trucks.length ? trucks.join(',') : undefined },
+        signal,
+      ),
     ),
 
   /** Per-vehicle trip/service/document events over a date window. */

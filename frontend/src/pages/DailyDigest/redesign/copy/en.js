@@ -241,7 +241,7 @@ const en = {
   fShowing: 'Showing {n} of {total} trucks:',
   fShowAll: 'Show all trucks',
   fRemove: 'Remove',
-  fNote: 'Totals are for all trucks. Lists show only the trucks you picked.',
+  fNote: 'Numbers follow the trucks you picked. Waiting on you is for the whole fleet.',
 };
 
 export default en;

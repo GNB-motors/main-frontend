@@ -17,8 +17,17 @@ export default function PlansSection({ day, isToday, picked, refreshTick }) {
   const { t, locale } = useCopy(DIGEST_COPY);
   const from = useMemo(() => startOfDaysAgoIST(1), []);
   const digest$ = useApi(
-    (signal) => OwnerValueService.getDigest({ from, efficiencyDays: 7, calendarDays: 14 }, signal),
-    [from, refreshTick],
+    (signal) =>
+      OwnerValueService.getDigest(
+        {
+          from,
+          efficiencyDays: 7,
+          calendarDays: 14,
+          trucks: picked.length ? picked.join(',') : undefined,
+        },
+        signal,
+      ),
+    [from, picked.join(','), refreshTick],
   );
   const data = digest$.data;
   const health = data?.healthScore ?? null;

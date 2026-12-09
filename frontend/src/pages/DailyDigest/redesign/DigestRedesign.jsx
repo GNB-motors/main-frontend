@@ -6,7 +6,8 @@ import { buildOverview } from '../fleetOverviewModel';
 import { sectionState } from '../ownerReportModel';
 import DIGEST_COPY from './copy';
 import { attentionRows, fuelCost, kpiValues, waitingRows } from './digestRedesignModel';
-import { truckOptions } from './truckFilterModel';
+import { keepPicked, truckOptions } from './truckFilterModel';
+import { countVehiclesByStatus } from '../../LiveTracking/vehicleStatus';
 import DigestTopBar from './DigestTopBar';
 import KpiTiles from './KpiTiles';
 import FuelCostCard from './FuelCostCard';
@@ -34,9 +35,10 @@ export default function DigestRedesign({
   fleet,
   fuelTrend,
   onRefresh,
+  picked = [],
+  onPick = () => {},
 }) {
   const { t, lang } = useCopy(DIGEST_COPY);
-  const [picked, setPicked] = useState([]);
   const [refreshTick, setRefreshTick] = useState(0);
   const today = istDayString(new Date());
   const isToday = date === today;
@@ -51,9 +53,10 @@ export default function DigestRedesign({
     () => (fleet ? attentionGroups({ vehicles: fleet.vehicles, byId }) : NO_GROUPS),
     [fleet, byId],
   );
+  // Picked trucks stay in the list even before live positions arrive.
   const trucks = useMemo(
-    () => truckOptions((fleet?.vehicles || []).map((v) => v.plate)),
-    [fleet?.vehicles],
+    () => truckOptions([...(fleet?.vehicles || []).map((v) => v.plate), ...picked]),
+    [fleet?.vehicles, picked],
   );
   const untracked = (Array.isArray(sections) ? sections : []).filter(
     (s) => ['moneyIn', 'people'].includes(s.id) && sectionState(s) === 'empty',
@@ -79,7 +82,7 @@ export default function DigestRedesign({
           headline={digest?.headline}
           trucks={trucks}
           picked={picked}
-          onPick={setPicked}
+          onPick={onPick}
         />
 
         {reportError || held ? (
@@ -94,7 +97,15 @@ export default function DigestRedesign({
 
         <KpiTiles
           values={{
-            ...kpiValues({ byId, brief, isToday, liveCounts: fleet?.fleetCounts }),
+            ...kpiValues({
+              byId,
+              brief,
+              isToday,
+              // With a pick, "moving" and "dark" count the picked trucks only.
+              liveCounts: picked.length
+                ? countVehiclesByStatus(keepPicked(fleet?.vehicles || [], picked, (v) => v.plate))
+                : fleet?.fleetCounts,
+            }),
             loadedKm: overview.loadedKm,
             emptyKm: overview.emptyKm,
           }}
@@ -149,7 +160,11 @@ export default function DigestRedesign({
           )}
         />
 
-        <PlansSection day={date} isToday={isToday} picked={picked} refreshTick={refreshTick} />
+        {/* Waits for the day's report: on a server without it (404) the page
+            switches to the release digest, which loads fleet health itself. */}
+        {report.data ? (
+          <PlansSection day={date} isToday={isToday} picked={picked} refreshTick={refreshTick} />
+        ) : null}
       </div>
     </div>
   );

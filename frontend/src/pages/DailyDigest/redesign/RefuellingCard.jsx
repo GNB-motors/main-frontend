@@ -37,8 +37,8 @@ export default function RefuellingCard({ day, picked, refreshTick, lowTank }) {
   const { t } = useCopy(DIGEST_COPY);
   const [open, setOpen] = useState(false);
   const day$ = useApi(
-    (signal) => OwnerValueService.getRefuellingDay({ day }, signal),
-    [day, refreshTick],
+    (signal) => OwnerValueService.getRefuellingDay({ day, trucks: picked }, signal),
+    [day, picked.join(','), refreshTick],
   );
   const data = day$.data;
   const rows = keepPicked(data?.rows || [], picked, (r) => r.vehicleNumber);
