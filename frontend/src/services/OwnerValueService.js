@@ -1,5 +1,6 @@
 import apiClient from '../utils/axiosConfig';
 import ApiError from '../errors/ApiError';
+import { parseSafe } from '../schemas/validate.js';
 
 /**
  * OwnerValueService — the ₹ layer. All six owner-value endpoints are
@@ -83,6 +84,17 @@ export const OwnerValueService = {
 
   /** Today's fuel fills, tank-verification status, and low-tank-before-trip flags. */
   getRefuellingToday: (signal) => get('/api/owner-value/refuelling-today', {}, signal),
+
+  /**
+   * One IST day's refills and fuel bills, each with its bill-match class
+   * (VERIFIED, FLAGGED, UNASSESSED, UNVERIFIED, SLIP_ONLY, SENSOR_GLITCH).
+   */
+  getRefuellingDay: async ({ day } = {}, signal) =>
+    parseSafe(
+      'RefuellingDaySchema',
+      () => import('../schemas/refuellingDay.schema.js'),
+      await get('/api/owner-value/refuelling-day', { day }, signal),
+    ),
 
   /** Per-vehicle trip/service/document events over a date window. */
   getFleetCalendar: (params = {}, signal) => get('/api/owner-value/fleet-calendar', params, signal),

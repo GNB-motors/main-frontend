@@ -5,14 +5,15 @@ import OwnerValueService from '../../../services/OwnerValueService';
 import useCopy from '../../../i18n/useCopy';
 import { startOfDaysAgoIST } from '../dailyDigestLogic';
 import DIGEST_COPY from './copy';
-import { count, inr, shortDay } from './drFormat';
+import { count, shortDay } from './drFormat';
 import { keepPicked, spacedPlate } from './truckFilterModel';
 import FleetHealthCard from './FleetHealthCard';
+import RefuellingCard from './RefuellingCard';
 
 const truckTo = (reg) => `/vehicles/${encodeURIComponent(reg)}`;
 
-/** "Fleet health and plans": health, downtime risk and today's refuelling. */
-export default function PlansSection({ picked, refreshTick }) {
+/** "Fleet health and plans": health, downtime risk and the picked day's refuelling. */
+export default function PlansSection({ day, isToday, picked, refreshTick }) {
   const { t, locale } = useCopy(DIGEST_COPY);
   const from = useMemo(() => startOfDaysAgoIST(1), []);
   const digest$ = useApi(
@@ -25,9 +26,6 @@ export default function PlansSection({ picked, refreshTick }) {
     .slice()
     .sort((a, b) => (a.daysUntilDue ?? 99) - (b.daysUntilDue ?? 99));
   const refuel = data?.refuellingToday ?? null;
-  const fills = keepPicked(refuel?.fills || [], picked, (f) => f.registrationNumber)
-    .slice()
-    .sort((a, b) => (b.litres ?? 0) - (a.litres ?? 0));
 
   const overdueTruck = (v) => v.risk === 'OVERDUE' || (v.kmUntilDue != null && v.kmUntilDue <= 0);
   const when = (v) => {
@@ -91,50 +89,21 @@ export default function PlansSection({ picked, refreshTick }) {
             )}
           </div>
 
-          <div className="dr-card">
-            <h3>{t('refuelTitle')}</h3>
-            {!refuel?.fills?.length ? (
-              <p className="dr-muted">{t('refuelNone')}</p>
-            ) : (
-              <>
-                <p className="dr-big">{inr(refuel.spendInr)}</p>
-                <p style={{ fontSize: 13 }}>
-                  <strong>{count(refuel.totalCount ?? refuel.fills.length)}</strong> {t('fills')} ·{' '}
-                  <strong>{count(refuel.litresFilled)} L</strong>
-                </p>
-                <ul className="dr-list">
-                  {fills.slice(0, 4).map((f, i) => (
-                    <li key={`${f.registrationNumber}-${f.refuelTime || i}`}>
-                      <Link to={truckTo(f.registrationNumber)} className="dr-plate">
-                        {spacedPlate(f.registrationNumber)}
-                      </Link>
-                      <span>
-                        {count(f.litres)} L · {inr(f.amountInr)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {refuel.totalCount != null ? (
-                  <p className="dr-small">
-                    {t('tankChecked', {
-                      v: count(refuel.verifiedCount ?? 0),
-                      n: count(refuel.totalCount),
-                    })}
-                  </p>
-                ) : null}
-                {refuel.lowFuelThresholdL != null ? (
-                  <p className="dr-small">
-                    {refuel.lowTankBeforeTrip?.length
-                      ? t('lowTank', {
-                          n: refuel.lowTankBeforeTrip.length,
-                          l: count(refuel.lowFuelThresholdL),
-                        })
-                      : t('lowTankNone', { l: count(refuel.lowFuelThresholdL) })}
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
+          <RefuellingCard
+            day={day}
+            picked={picked}
+            refreshTick={refreshTick}
+            lowTank={
+              isToday && refuel?.lowFuelThresholdL != null
+                ? refuel.lowTankBeforeTrip?.length
+                  ? t('lowTank', {
+                      n: refuel.lowTankBeforeTrip.length,
+                      l: count(refuel.lowFuelThresholdL),
+                    })
+                  : t('lowTankNone', { l: count(refuel.lowFuelThresholdL) })
+                : null
+            }
+          />
         </div>
       ) : null}
     </section>

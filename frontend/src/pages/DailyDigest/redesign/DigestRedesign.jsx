@@ -149,7 +149,7 @@ export default function DigestRedesign({
           )}
         />
 
-        <PlansSection picked={picked} refreshTick={refreshTick} />
+        <PlansSection day={date} isToday={isToday} picked={picked} refreshTick={refreshTick} />
       </div>
     </div>
   );

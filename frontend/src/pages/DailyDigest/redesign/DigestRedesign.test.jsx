@@ -7,6 +7,74 @@ import DigestRedesign from './DigestRedesign';
 
 vi.mock('../../../services/OwnerValueService', () => ({
   default: {
+    getRefuellingDay: vi.fn().mockResolvedValue({
+      day: '2026-12-07',
+      refuels: 2,
+      litres: 460,
+      spendInr: 45960,
+      billedInr: 26260,
+      estimatedInr: 19700,
+      unpriced: 0,
+      counts: {
+        verified: 1,
+        flagged: 0,
+        unassessed: 0,
+        unverified: 1,
+        slipOnly: 0,
+        sensorGlitch: 1,
+      },
+      truncated: false,
+      rows: [
+        {
+          id: 'log_1',
+          vehicleNumber: 'WB11F6662',
+          at: '2026-12-07T08:00:00.000Z',
+          status: 'VERIFIED',
+          counted: true,
+          litres: 263,
+          billedLitres: 260,
+          sensorLitres: 263,
+          differenceL: 3,
+          amountInr: 26260,
+          amountSource: 'BILL',
+          rate: 101,
+          station: 'Kharagpur HP',
+          confirmation: 'CONFIRMED',
+        },
+        {
+          id: 'fill_2',
+          vehicleNumber: 'WB11J7362',
+          at: '2026-12-07T09:00:00.000Z',
+          status: 'UNVERIFIED',
+          counted: true,
+          litres: 197,
+          billedLitres: null,
+          sensorLitres: 197,
+          differenceL: null,
+          amountInr: 19700,
+          amountSource: 'ESTIMATE',
+          rate: null,
+          station: null,
+          confirmation: null,
+        },
+        {
+          id: 'fill_3',
+          vehicleNumber: 'WB11F7862',
+          at: '2026-12-07T10:00:00.000Z',
+          status: 'SENSOR_GLITCH',
+          counted: false,
+          litres: 40,
+          billedLitres: null,
+          sensorLitres: 40,
+          differenceL: null,
+          amountInr: null,
+          amountSource: null,
+          rate: null,
+          station: null,
+          confirmation: null,
+        },
+      ],
+    }),
     getDigest: vi.fn().mockResolvedValue({
       healthScore: {
         score: 83.26,
@@ -106,7 +174,8 @@ describe('DigestRedesign', () => {
     expect(screen.getAllByText('₹23,884').length).toBeGreaterThan(0);
     expect(screen.getByText('+49% vs last 7 days')).toBeInTheDocument();
     expect(screen.getByText('Not tracked yet: Money in.')).toBeInTheDocument();
-    expect(await screen.findByText('₹2,12,632')).toBeInTheDocument();
+    expect(await screen.findByText('₹45,960')).toBeInTheDocument();
+    expect(screen.getByText('2 refuels · 460 L')).toBeInTheDocument();
   });
 
   it('hides each part’s trucks until Show trucks', () => {
@@ -135,5 +204,18 @@ describe('DigestRedesign', () => {
     renderPage('hi');
     expect(screen.getByRole('heading', { level: 1, name: 'रोज़ की रिपोर्ट' })).toBeInTheDocument();
     expect(screen.getByText('ज़्यादा डीज़ल ख़र्च, जाँचें')).toBeInTheDocument();
+  });
+
+  it('lists the day’s counted refills, and every refill with its class behind Show all', async () => {
+    renderPage();
+    await screen.findByText('₹45,960');
+    expect(
+      screen.queryByText('Gauge glitch, not counted', { selector: '.dr-rf-class' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Show all refills \(3\)/ }));
+    expect(
+      screen.getByText('Gauge glitch, not counted', { selector: '.dr-rf-class' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/≈ ₹19,700/)).toBeInTheDocument();
   });
 });
