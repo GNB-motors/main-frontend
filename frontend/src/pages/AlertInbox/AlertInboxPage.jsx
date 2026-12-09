@@ -43,7 +43,6 @@ import { billCheckView } from '../../utils/billCheck';
 
 import './AlertInbox.css';
 import './AlertTypeTabs.css';
-import AlertPageGuide from '../../components/alerts/AlertPageGuide';
 
 export default function AlertInboxPage() {
   const [data, setData] = React.useState(null);
@@ -211,7 +210,6 @@ export default function AlertInboxPage() {
         </Button>
       }
     >
-      <AlertPageGuide page="inbox" />
       {topic === 'fuel' ? (
         <div className="ai-toolbar-controls">
           <span>Fuel reports · current inbox queue</span>

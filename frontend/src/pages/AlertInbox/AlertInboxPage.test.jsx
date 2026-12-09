@@ -293,21 +293,12 @@ it('opens a fuel-only inbox and can return to all alert topics', async () => {
   expect(await screen.findByText('Support waiting', { selector: 'strong' })).toBeInTheDocument();
 });
 
-it('explains the review flow and how this inbox differs from the other pages', async () => {
+it('shows the inbox without the introductory review guide', async () => {
   mount();
   await screen.findByText('Fuel loss', { selector: 'strong' });
-  expect(screen.getByRole('region', { name: 'How to use this page' })).toBeInTheDocument();
-  expect(screen.getByText('Read the details')).toBeInTheDocument();
-  expect(screen.getByText('Check the reports')).toBeInTheDocument();
-  expect(screen.getByText(/It does not fix the issue or confirm a loss/)).toBeInTheDocument();
-  fireEvent.click(
-    screen.getByText('Alert inbox, Owner alerts and Intelligence: which should I use?'),
-  );
-  expect(screen.getByRole('link', { name: /Intelligence/ })).toHaveAttribute(
-    'href',
-    '/intelligence',
-  );
-  expect(screen.getByText(/Several records may relate to one issue/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'How to use this page' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Start here to review fleet issues')).not.toBeInTheDocument();
+  expect(screen.queryByText('Read the details')).not.toBeInTheDocument();
 });
 
 it('offers a keyboard-accessible subject control without a separate Details button', async () => {
