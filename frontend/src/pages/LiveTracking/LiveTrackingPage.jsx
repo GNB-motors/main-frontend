@@ -337,6 +337,7 @@ const LiveTrackingPage = () => {
     exitReplay,
     handleZoomIn,
     handleZoomOut,
+    requestFleetFit,
     triggerMapResize,
   } = useLiveMap({
     theme,
@@ -1223,6 +1224,29 @@ const LiveTrackingPage = () => {
     showToast('3D follow is not available on this device.');
   }, [showToast]);
 
+  const showTrackLog = isTrackMode && !isPlacesView;
+  const clearVehicle = () => {
+    trackMode.setIsPlaying(false);
+    exitReplay();
+    setSelectedIdState(null);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
+      return next;
+    });
+  };
+  const fitFleet = () => {
+    setIsFollowCameraOn(false);
+    if (contextReg || selectedId) clearVehicle();
+    setSearchQuery('');
+    requestFleetFit();
+  };
+  const clearVehicleButton = (
+    <button type="button" className="btn btn--sm" onClick={clearVehicle}>
+      Clear vehicle
+    </button>
+  );
+
   return (
     <div className={`gnb-lt-page${isPlacesView ? ' gnb-lt-page--places' : ''}`}>
       {/* Main Console Container */}
@@ -1520,6 +1544,7 @@ const LiveTrackingPage = () => {
               triggerMapResize={triggerMapResize}
               handleZoomIn={handleZoomIn}
               handleZoomOut={handleZoomOut}
+              onFitFleet={isPlacesView ? undefined : fitFleet}
               isTrailVisible={isTrailVisible}
               roadTrail={roadTrail}
               mapMode={mapMode}
@@ -1563,7 +1588,7 @@ const LiveTrackingPage = () => {
           </div>
 
           {/* Right Rail: the trip log in Track mode, the fleet and places otherwise */}
-          <aside className="rail">
+          <aside className={showTrackLog ? 'rail rail--track' : 'rail'}>
             {!focusedRoute ? (
               <div className="lt-panel-search">
                 <MapSearchBox
@@ -1583,28 +1608,13 @@ const LiveTrackingPage = () => {
                 />
               </div>
             ) : null}
-            {contextReg ? (
+            {contextReg && !showTrackLog ? (
               <div className="lt-vehicle-context">
                 <div>
                   <strong>{contextReg}</strong>
                   <span>{isTrackMode ? 'Replay' : 'Selected vehicle'}</span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => {
-                    trackMode.setIsPlaying(false);
-                    exitReplay();
-                    setSelectedIdState(null);
-                    setSearchParams((current) => {
-                      const next = new URLSearchParams(current);
-                      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
-                      return next;
-                    });
-                  }}
-                >
-                  Clear vehicle
-                </button>
+                {clearVehicleButton}
                 {isVehiclePlaces ? (
                   <div className="lt-vehicle-period">
                     {isVehicleHistory ? (
@@ -1619,7 +1629,7 @@ const LiveTrackingPage = () => {
                 ) : null}
               </div>
             ) : null}
-            {isTrackMode && !isPlacesView ? (
+            {showTrackLog ? (
               <>
                 <div className="track-rail-header">
                   <button
@@ -1631,10 +1641,13 @@ const LiveTrackingPage = () => {
                   >
                     {renderIconSvg('chevLeft', 16)}
                   </button>
-                  <h2 className="track-rail-title">Track mode</h2>
-                  {trackMode.reg ? (
-                    <span className="track-rail-registration">{trackMode.reg}</span>
-                  ) : null}
+                  <div className="track-rail-context">
+                    <h2 className="track-rail-title">Track mode</h2>
+                    {contextReg ? (
+                      <span className="track-rail-registration">{contextReg}</span>
+                    ) : null}
+                  </div>
+                  {contextReg ? clearVehicleButton : null}
                 </div>
                 <div className="rail-body">
                   {trackMode.notDeployed ? (

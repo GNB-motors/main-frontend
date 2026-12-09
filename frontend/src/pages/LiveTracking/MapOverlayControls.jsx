@@ -8,6 +8,7 @@ export default function MapOverlayControls({
   triggerMapResize,
   handleZoomIn,
   handleZoomOut,
+  onFitFleet,
   isTrailVisible,
   roadTrail,
   mapMode,
@@ -81,7 +82,7 @@ export default function MapOverlayControls({
         )}
       </div>
 
-      {/* Bottom-right: zoom, above Google's attribution line. */}
+      {/* Bottom-right: zoom and fleet overview. */}
       <div className="ov ov--lc">
         <button className="ctrl" title="Zoom in" aria-label="Zoom in" onClick={handleZoomIn}>
           {renderIconSvg('plus', 18)}
@@ -90,6 +91,18 @@ export default function MapOverlayControls({
         <button className="ctrl" title="Zoom out" aria-label="Zoom out" onClick={handleZoomOut}>
           {renderIconSvg('minus', 18)}
         </button>
+
+        {onFitFleet ? (
+          <button
+            type="button"
+            className="ctrl"
+            title="Fit all"
+            aria-label="Fit all"
+            onClick={onFitFleet}
+          >
+            {renderIconSvg('expand', 18)}
+          </button>
+        ) : null}
       </div>
 
       {/* Bottom-left: Map/Satellite. */}
