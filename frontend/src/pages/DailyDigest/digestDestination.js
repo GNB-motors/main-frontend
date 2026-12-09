@@ -18,7 +18,6 @@ export function digestDestination(to, day, days = 1) {
   }
   if (
     !['/mileage', '/auto-trips', '/intelligence', '/khata-ledger'].includes(url.pathname) &&
-    !(url.pathname === '/alert-inbox' && url.searchParams.get('inboxView') === 'INCIDENTS') &&
     !(
       url.pathname === '/vehicles/dashboard' &&
       url.searchParams.get('docFilter') === 'EXPIRING_SOON'

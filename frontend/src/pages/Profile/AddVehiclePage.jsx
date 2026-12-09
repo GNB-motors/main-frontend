@@ -146,6 +146,8 @@ const AddVehiclePage = () => {
           registration_no: regNo,
           chassis_number: editing.chassis_number || editing.chassisNumber || '',
           model: editing.model || '',
+          axleClass: editing.axleClass ?? '',
+          bodyType: editing.bodyType ?? '',
           manufacturer: editing.manufacturer || '',
           // Absent for orgs without Mileage Integrity — the API projects it out.
           expected_mileage: editing.expectedMileage?.kmPerL ?? '',

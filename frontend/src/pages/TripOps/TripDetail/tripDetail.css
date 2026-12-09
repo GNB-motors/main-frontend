@@ -404,15 +404,15 @@
  */
 .atx-facts.tdx-facts {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 12px;
   overflow: visible;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 .tdx-facts > .atx-fact {
-  gap: 12px;
-  padding: 18px 20px;
+  gap: 6px;
+  padding: 12px 14px;
   background: var(--ui-card);
   border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: var(--ui-r-card);
@@ -420,21 +420,21 @@
   font-family: var(--ui-font);
 }
 .tdx-facts > .atx-fact dt {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ui-ink);
 }
 .tdx-facts > .atx-fact dd {
-  font: 500 20px/1.2 var(--ui-font-figure);
+  font: 500 18px/1.25 var(--ui-font-figure);
   color: var(--ui-ink);
 }
 .tdx-facts > .atx-fact dd.is-quiet {
   color: var(--ui-ink-5);
 }
 .tdx-facts > .atx-fact small {
-  margin-top: auto;
+  margin-top: 0;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--ui-ink-3);
 }
 @media (max-width: 1100px) {

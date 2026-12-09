@@ -85,8 +85,8 @@ export function sinceLabel(iso) {
   return new Date(iso).toISOString().slice(0, 10);
 }
 export const SOURCE_LABELS = Object.freeze({
-  ownerAlerts: 'Owner alerts',
-  fleetAlerts: 'Fleet alerts',
+  ownerAlerts: 'Alert',
+  fleetAlerts: 'Vehicle alerts',
   hotspotWatch: 'Fuel hotspots',
   supportTicket: 'Support',
   incidents: 'Driver incident reports',

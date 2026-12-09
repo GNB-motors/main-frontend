@@ -1,20 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import NdHealthCard from './NdHealthCard';
+import NdMileageCard from './NdMileageCard';
 import NdDowntimeCard from './NdDowntimeCard';
 import NdRefuelCard from './NdRefuelCard';
 
 describe('Owner digest missing readings', () => {
-  it('does not infer a score from a known grade', () => {
-    render(<NdHealthCard healthScore={{ grade: 'B', score: null }} />);
-    expect(screen.getByText('Grade B')).toBeTruthy();
-    expect(screen.getByText('Not measured yet')).toBeTruthy();
-    expect(screen.queryByText('0/100')).toBeNull();
-  });
   it('lists every truck’s mileage, a dash for the ones not measured', () => {
     render(
-      <NdHealthCard
-        healthScore={{ grade: 'B', score: 84 }}
+      <NdMileageCard
         efficiency={{
           fleetKmpl: 4.9,
           vehicles: [
@@ -29,11 +22,13 @@ describe('Owner digest missing readings', () => {
     expect(screen.getByText('WB11B2222')).toBeTruthy();
     // the unmeasured truck shows a dash, not a zero
     expect(screen.getByText('—')).toBeTruthy();
-    expect(screen.getByText('1 of 2 trucks measured')).toBeTruthy();
+    expect(screen.queryByText(/trucks measured/)).toBeNull();
+    expect(screen.queryByText('Fleet mileage')).toBeNull();
   });
   it('shows no mileage list when efficiency was not returned', () => {
-    render(<NdHealthCard healthScore={{ grade: 'B', score: 84 }} />);
+    render(<NdMileageCard />);
     expect(screen.queryByText('Fleet mileage')).toBeNull();
+    expect(screen.getByText('Mileage is not available.')).toBeTruthy();
   });
   it('distinguishes unavailable downtime from no trucks needing service', () => {
     render(<NdDowntimeCard downtime={null} />);

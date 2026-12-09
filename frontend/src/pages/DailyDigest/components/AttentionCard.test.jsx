@@ -75,6 +75,13 @@ describe('Needs attention', () => {
     expect(screen.queryByRole('region', { name: /^Review / })).toBeNull();
   });
 
+  it('opens SOS reports in the alert queue', () => {
+    renderCard({ ...SECTION, rows: [kindRow('sos', 1)] });
+    expect(reviewHref('SOS and breakdowns')).toBe(
+      '/alert-inbox?inboxSource=incidents&inboxType=safety&inboxStatus=OPEN',
+    );
+  });
+
   it('opens fuel checks for the flagged truck and selected day', () => {
     renderCard();
     expect(screen.queryByRole('link', { name: 'Review Possible fuel loss' })).toBeNull();

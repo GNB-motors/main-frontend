@@ -57,8 +57,8 @@ export default function RefuelAdvisoryCard() {
             refuel soon
           </span>
         </div>
-        <Link to="/refuel-advisory" className="fi-action-btn">
-          Full advisory
+        <Link to="/live-tracking" className="fi-action-btn">
+          View fleet
         </Link>
       </header>
 

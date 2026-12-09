@@ -114,10 +114,15 @@ export function buildActionItems({
   const unack = alerts?.records?.filter((a) => !a.acknowledged) || [];
   const alertGroups = new Map();
   for (const a of unack) {
-    const meta = ALERT_META[a.type] || {
+    const fallback = ALERT_META[a.type] || {
       sev: 'MEDIUM',
       title: ALERT_TYPE_LABELS[a.type] || a.type,
       icon: Bell,
+    };
+    const meta = {
+      ...fallback,
+      title: a.title || fallback.title,
+      sev: { CRITICAL: 'CRITICAL', WARNING: 'MEDIUM', INFO: 'LOW' }[a.severity] || fallback.sev,
     };
     if (!alertGroups.has(a.type)) alertGroups.set(a.type, { meta, records: [] });
     alertGroups.get(a.type).records.push(a);
@@ -132,18 +137,14 @@ export function buildActionItems({
         icon: meta.icon,
         title: meta.title,
         desc: `${formatNum(records.length)} vehicles affected${sample ? ` — including ${sample}${vehicles.length > 3 ? ' and more' : ''}` : ''}.`,
-        to: '/owner-alerts',
+        to: '/alert-inbox',
         cta: 'Review alerts',
       });
     } else {
       for (const a of records) {
         actions.push({
           id: `alert-${a.id}`,
-          // The underlying OwnerAlerts record id — only individual (non-grouped)
-          // alert-backed items have one, since grouping combines several alerts
-          // into a single row with no single record to acknowledge. Lets the
-          // card offer a real "Resolve" action via PUT /owner-alerts/:id/ack
-          // instead of only a "Review" link away from the page.
+          // The adapter preserves the inbox id so review closes the grouped item.
           ackId: a.id,
           ackType: 'ownerAlert',
           sev: meta.sev,
@@ -151,9 +152,7 @@ export function buildActionItems({
           title: meta.title,
           desc: cleanMsg(a.message) || meta.title,
           meta: a.at ? `Detected ${formatDateIST(a.at)}` : null,
-          to: a.vehicleNumber
-            ? `/vehicles/${encodeURIComponent(a.vehicleNumber)}`
-            : '/owner-alerts',
+          to: a.vehicleNumber ? `/vehicles/${encodeURIComponent(a.vehicleNumber)}` : '/alert-inbox',
           cta: a.vehicleNumber ? 'Review vehicle' : 'Review alert',
         });
       }
@@ -170,7 +169,7 @@ export function buildActionItems({
       icon: Bell,
       title: 'FleetEdge alerts',
       desc: `${formatNum(nativeCount)} native FleetEdge alert${nativeCount === 1 ? '' : 's'} today — including ${worst.count} ${worst.title.toLowerCase()}.`,
-      to: '/fleet-alerts',
+      to: '/alert-inbox',
       cta: 'Review alerts',
     });
   }
@@ -257,7 +256,7 @@ export function buildActivityItems(m) {
       label: 'Idling waste',
       value: formatInrCompact(m.idlingWasteInr),
       sub: 'Burned by idling today',
-      to: '/owner-alerts',
+      to: '/alert-inbox',
     });
   }
   if (m?.detourWasteInr > 0) {

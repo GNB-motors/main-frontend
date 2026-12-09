@@ -13,6 +13,10 @@ import DriftTab from './fleetEdgeAccountsDrift';
 import FleetEdgeAccountLink from './fleetEdgeAccountsLink';
 import WheelseyeAccountsSection from './WheelseyeAccountsSection.jsx';
 import { canViewWheelseyeAccounts } from './wheelseyeAccountsModel.js';
+import { useApi } from '../../hooks/useApi';
+import { canViewIalertAccounts, ialertStatusForAccount } from './ialertAccountsModel.js';
+import { fetchIalertStatus } from './ialertStatusApi.js';
+import IalertAccountLink from './IalertAccountLink.jsx';
 
 export default function FleetEdgeAccountsPage() {
   const navigate = useNavigate();
@@ -26,6 +30,9 @@ export default function FleetEdgeAccountsPage() {
 
   const userRole = getUserRole() || '';
   const isOwner = ['OWNER', 'SUPER_ADMIN'].includes(userRole);
+  const ialertStatus = useApi(fetchIalertStatus, [], {
+    enabled: canViewIalertAccounts(userRole) && accounts.some((a) => a.source === 'IALERT_PORTAL'),
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -139,69 +146,85 @@ export default function FleetEdgeAccountsPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {accounts.map((account) => (
-              <div
-                key={account._id}
-                className={`rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${account.status === 'DISABLED' ? 'opacity-60' : ''}`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-sm font-bold text-slate-800">
-                        {account.friendlyName || account.externalAccountId}
-                      </span>
-                      <StatusBadge status={account.status} />
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
-                        {account.source}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-400 font-mono">
-                      {account.externalAccountId}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
-                      <span>
-                        {account.vehicleCount} vehicle{account.vehicleCount !== 1 ? 's' : ''}
-                      </span>
-                      {account.lastSeenAt && (
-                        <span>Last seen {new Date(account.lastSeenAt).toLocaleString()}</span>
-                      )}
-                      {account.status === 'AUTH_FAILED' && account.lastErrorMessage && (
-                        <span className="text-red-500">
-                          {account.lastErrorMessage.slice(0, 80)}
+            {accounts.map((account) => {
+              const isIalert = account.source === 'IALERT_PORTAL';
+              const ialertRow = isIalert
+                ? ialertStatusForAccount(ialertStatus.data, account)
+                : null;
+              const vehicleCount = ialertRow?.vehicleCount ?? account.vehicleCount;
+              const lastSeenAt = ialertRow?.lastDataAt ?? account.lastSeenAt;
+              return (
+                <div
+                  key={account._id}
+                  className={`rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${account.status === 'DISABLED' ? 'opacity-60' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span className="text-sm font-bold text-slate-800">
+                          {account.friendlyName || account.externalAccountId}
                         </span>
+                        <StatusBadge status={account.status} />
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                          {account.source}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-400 font-mono">
+                        {account.externalAccountId}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
+                        <span>
+                          {vehicleCount} vehicle{vehicleCount !== 1 ? 's' : ''}
+                        </span>
+                        {lastSeenAt && (
+                          <span>Last seen {new Date(lastSeenAt).toLocaleString()}</span>
+                        )}
+                        {account.status === 'AUTH_FAILED' && account.lastErrorMessage && (
+                          <span className="text-red-500">
+                            {account.lastErrorMessage.slice(0, 80)}
+                          </span>
+                        )}
+                      </div>
+                      {isIalert ? (
+                        <IalertAccountLink
+                          account={account}
+                          row={ialertRow}
+                          loading={ialertStatus.loading}
+                        />
+                      ) : (
+                        <FleetEdgeAccountLink accountId={account._id} status={account.status} />
                       )}
                     </div>
-                    <FleetEdgeAccountLink accountId={account._id} status={account.status} />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      onClick={() => setModal({ kind: 'rename', account })}
-                      title="Rename"
-                      className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    {isOwner && (
-                      <>
-                        <button
-                          onClick={() => handleToggleStatus(account)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${account.status === 'ACTIVE' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
-                        >
-                          {account.status === 'ACTIVE' ? 'Disable' : 'Enable'}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(account)}
-                          disabled={deletingId === account._id}
-                          className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        onClick={() => setModal({ kind: 'rename', account })}
+                        title="Rename"
+                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      {isOwner && (
+                        <>
+                          <button
+                            onClick={() => handleToggleStatus(account)}
+                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${account.status === 'ACTIVE' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
+                          >
+                            {account.status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                          </button>
+                          <button
+                            onClick={() => handleDelete(account)}
+                            disabled={deletingId === account._id}
+                            className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ))}
 

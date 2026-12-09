@@ -1,25 +1,25 @@
 /**
  * The owner-value extras the redesign's daily digest had no place for:
- * fleet health, the trucks at risk of going down, the fleet calendar and
+ * mileage, the trucks at risk of going down, the fleet calendar and
  * today's refuelling.
  *
  * The release digest reads the eight owner-value sections in one request
  * (OwnerValueService.getDigest) and draws them in its own layout. The new
  * digest read none of them, so the owner saw a page without the fleet's
- * health and without the trucks that are about to go down. This reads the
+ * mileage and without the trucks that are about to go down. This reads the
  * same single request and draws the four parts that have no place in the new
  * layout.
  *
  * A number that could not be measured reads as an em dash, never as a zero.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import OwnerValueService from '../../services/OwnerValueService';
 import { startOfDaysAgoIST } from './dailyDigestLogic';
 import NdCalendarCard from './sections/NdCalendarCard.jsx';
 import NdRefuelCard from './sections/NdRefuelCard.jsx';
-import NdHealthCard from './sections/NdHealthCard.jsx';
+import NdMileageCard from './sections/NdMileageCard.jsx';
 import NdDowntimeCard from './sections/NdDowntimeCard.jsx';
 import '../../styles/nova/novaDesignSystem.css';
 import './digestOwnerExtras.css';
@@ -35,17 +35,23 @@ import OpsError from '../TripOps/shared/OpsError';
  */
 export default function DigestOwnerExtras({ refreshTick = 0 }) {
   const navigate = useNavigate();
-  // The same window the release digest reads: the last two days (most trips
-  // span about two), with the health score over its own last seven days.
+  const [mileageDays, setMileageDays] = useState(1);
+  // The other digest sections keep the release digest's two-day window;
+  // mileage starts on today and has its own period chips.
   const from = useMemo(() => startOfDaysAgoIST(1), []);
   const digest$ = useApi(
-    (signal) => OwnerValueService.getDigest({ from, efficiencyDays: 7, calendarDays: 14 }, signal),
+    (signal) => OwnerValueService.getDigest({ from, efficiencyDays: 1, calendarDays: 14 }, signal),
     [from, refreshTick],
+  );
+  // Switching the mileage period reads only mileage, leaving the other cards in place.
+  const mileage$ = useApi(
+    (signal) => OwnerValueService.getFuelEfficiency({ days: mileageDays }, signal),
+    [mileageDays, refreshTick],
+    { enabled: mileageDays !== 1, scopeKey: `${mileageDays}:${refreshTick}` },
   );
 
   const data = digest$.data;
-  const healthScore = data?.healthScore ?? null;
-  const efficiency = data?.fuelEfficiency ?? null;
+  const efficiency = mileageDays === 1 ? (data?.fuelEfficiency ?? null) : mileage$.data;
   const downtime = data?.downtimeRisk ?? null;
   const calendar = data?.fleetCalendar ?? null;
   const refuelling = data?.refuellingToday ?? null;
@@ -72,7 +78,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
       <div
         className="nova-digest digest-owner-extras"
         role="status"
-        aria-label="Loading fleet health and plans"
+        aria-label="Loading mileage and fleet plans"
         aria-busy="true"
       >
         <div className="nd-load">
@@ -84,7 +90,7 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
   if (!data && digest$.error)
     return (
       <OpsError
-        title="Fleet health and plans could not load"
+        title="Mileage and fleet plans could not load"
         error={digest$.error}
         onRetry={digest$.refetch}
       />
@@ -96,13 +102,22 @@ export default function DigestOwnerExtras({ refreshTick = 0 }) {
       <div className="nd-page">
         {digest$.error ? (
           <OpsError
-            title="Fleet health and plans could not refresh"
+            title="Mileage and fleet plans could not refresh"
             error={digest$.error}
             onRetry={digest$.refetch}
           />
         ) : null}
         <section className="nd-cols nd-cols--half">
-          <NdHealthCard healthScore={healthScore} efficiency={efficiency} />
+          <NdMileageCard
+            efficiency={efficiency}
+            days={mileageDays}
+            onDaysChange={setMileageDays}
+            loading={mileageDays === 1 ? digest$.loading : mileage$.loading}
+            error={
+              mileageDays === 1 ? Boolean(data?.errors?.fuelEfficiency) : Boolean(mileage$.error)
+            }
+            onRetry={mileageDays === 1 ? digest$.refetch : mileage$.refetch}
+          />
           <NdDowntimeCard downtime={downtime} />
         </section>
         {calendar ? (

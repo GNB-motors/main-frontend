@@ -46,7 +46,8 @@ const MileageIntervalDetailPage = lazy(
 );
 const LocationPage = lazy(() => import('../../pages/Locations/LocationPage.jsx'));
 const AddLocationPage = lazy(() => import('../../pages/Locations/AddLocationPage.jsx'));
-const FuelIntegrityPage = lazy(() => import('../../pages/FuelIntegrity/FuelIntegrityPage.jsx'));
+// Temporarily hidden; retain the page and its route entries for re-enabling.
+// const FuelIntegrityPage = lazy(() => import('../../pages/FuelIntegrity/FuelIntegrityPage.jsx'));
 const RouteHubPage = lazy(() => import('../../pages/RouteHub/RouteHubPage.jsx'));
 const AutoTripsPage = lazy(() => import('../../pages/AutoTrips/AutoTripsPage.jsx'));
 const TripPlansPage = lazy(() => import('../../pages/AutoTrips/TripPlansPage.jsx'));
@@ -68,7 +69,7 @@ const IntelligencePage = lazy(() => import('../../pages/Intelligence/Intelligenc
 // path, and the estimate-vs-driver-bill cross-check. The API is the role gate.
 const TollsPage = lazy(() => import('../../pages/Tolls/TollsPage.jsx'));
 const LiveTrackingPage = lazy(() => import('../../pages/LiveTracking/LiveTrackingPage.jsx'));
-const OwnerAlertsPage = lazy(() => import('../../pages/OwnerAlerts/OwnerAlertsPage.jsx'));
+const AlertsRedirect = lazy(() => import('./AlertsRedirect.jsx'));
 // Item 26 — the one alert inbox and the usage numbers behind the nav cut.
 const AlertInboxPage = lazy(() => import('../../pages/AlertInbox/AlertInboxPage.jsx'));
 const FieldAgentFuelPage = lazy(() => import('../../pages/FieldAgentFuel/FieldAgentFuelPage.jsx'));
@@ -83,12 +84,12 @@ const KhataLedgerVehicleDetailPage = lazy(
   () => import('../../pages/KhataLedger/KhataLedgerVehicleDetailPage.jsx'),
 );
 const DailyDigestPage = lazy(() => import('../../pages/DailyDigest/DailyDigestPage.jsx'));
-const FleetAlertsPage = lazy(() => import('../../pages/FleetAlerts/FleetAlertsPage.jsx'));
-const OptimalSpeedPage = lazy(() => import('../../pages/OptimalSpeed/OptimalSpeedPage.jsx'));
-const RefuelAdvisoryPage = lazy(() => import('../../pages/RefuelAdvisory/RefuelAdvisoryPage.jsx'));
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
+// Idling redesign: overview + spots table, with a full-page spot detail.
+const IdlingPage = lazy(() => import('../../pages/Idling/IdlingPage.jsx'));
+const IdlingSpotPage = lazy(() => import('../../pages/Idling/IdlingSpotPage.jsx'));
 const FleetCoveragePage = lazy(() => import('../../pages/FleetCoverage/FleetCoveragePage.jsx'));
 const Vehicle360Page = lazy(() => import('../../pages/Vehicle360/Vehicle360Page.jsx'));
 const AccessControlPage = lazy(() => import('../../pages/AccessControl/AccessControlPage.jsx'));
@@ -102,7 +103,7 @@ const ChallansPage = lazy(() => import('../../pages/Compliance/ChallansPage.jsx'
 const dashboardRoutes = (
   <>
     <Route path="/digest" element={<DailyDigestPage />} />
-    <Route path="/fleet-alerts" element={<FleetAlertsPage />} />
+    <Route path="/fleet-alerts" element={<AlertsRedirect />} />
     <Route path="/idling-console" element={<RedirectWithState to="/idling" />} />
     <Route path="/daily-brief" element={<RedirectWithState to="/digest" />} />
     <Route path="/def-ledger" element={<DefLedgerPage />} />
@@ -113,15 +114,19 @@ const dashboardRoutes = (
     <Route path="/fleet-coverage" element={<FleetCoveragePage />} />
     <Route path="/route-hub" element={<RouteHubPage />} />
     <Route path="/intelligence" element={<IntelligencePage />} />
-    <Route path="/idling" element={<FuelInsightPage tab="idling" />} />
+    <Route path="/idling" element={<IdlingPage />} />
+    <Route path="/idling/spot/:spotId" element={<IdlingSpotPage />} />
     <Route path="/fuel-checks" element={<FuelInsightPage tab="fuel" />} />
     <Route path="/mileage-def" element={<MileageDefRedirect />} />
     <Route
       path="/route-intelligence"
       element={<RedirectWithState to="/route-hub?tab=intelligence" />}
     />
-    <Route path="/optimal-speed" element={<OptimalSpeedPage />} />
-    <Route path="/refuel-advisory" element={<RefuelAdvisoryPage />} />
+    <Route
+      path="/optimal-speed"
+      element={<RedirectWithState to="/route-hub?tab=optimal-speed" />}
+    />
+    <Route path="/refuel-advisory" element={<RedirectWithState to="/live-tracking" />} />
     <Route path="/driving-dna" element={<RedirectWithState to="/intelligence?tab=drivingDna" />} />
     {/* The Performance page was folded into the Intelligence page's Performance
         section; its old URL lands on that section. */}
@@ -131,7 +136,8 @@ const dashboardRoutes = (
     />
     <Route path="/vehicles/:registrationNumber" element={<Vehicle360Page />} />
     <Route path="/reports" element={<ReportsPage />} />
-    <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
+    {/* <Route path="/fuel-integrity" element={<FuelIntegrityPage />} /> */}
+    <Route path="/fuel-integrity" element={<RedirectWithState to="/mileage" />} />
     <Route
       path="/approvals"
       element={
@@ -179,9 +185,8 @@ const dashboardRoutes = (
     <Route path="/trip-ops/costs" element={<TripCostsPage />} />
     <Route path="/trip-ops/setup" element={<TripOpsSetupPage />} />
     <Route path="/live-tracking" element={<LiveTrackingPage />} />
-    <Route path="/owner-alerts" element={<OwnerAlertsPage />} />
-    {/* Item 26.5: ONE inbox over the scattered alert sources. The pages it reads
-        from are all still mounted below and keep working unchanged. */}
+    <Route path="/owner-alerts" element={<AlertsRedirect />} />
+    {/* Source records are reviewed through the consolidated inbox. */}
     <Route path="/alert-inbox" element={<AlertInboxPage />} />
     {/* App Usage reports the current organization's page opens. The sidebar
         entry and summary API are restricted to owners and managers. */}
@@ -222,7 +227,7 @@ const dashboardRoutes = (
     {/* Fuel Management Routes */}
     <Route path="/mileage" element={<MileagePage />} />
     <Route path="/fuel-ledger" element={<RedirectWithState to="/mileage?tab=live" />} />
-    <Route path="/fuel-integrity" element={<FuelIntegrityPage />} />
+    {/* <Route path="/fuel-integrity" element={<FuelIntegrityPage />} /> */}
     <Route path="/def-ledger" element={<DefLedgerPage />} />
     <Route path="/def-ledger/log" element={<AdBlueLogPage />} />
     {/* Backward-compatibility redirects for unified Mileage */}

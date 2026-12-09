@@ -2,20 +2,15 @@ import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import MapOverlayControls from './MapOverlayControls.jsx';
 import FollowCameraToggle from './FollowCameraToggle.jsx';
-import TrafficToggle from './TrafficToggle.jsx';
 
-it('places the 3D follow toggle beside Traffic and exposes its state', () => {
+it('keeps 3D follow in the map controls without Traffic and exposes its state', () => {
   const onToggle = vi.fn();
   const { rerender } = render(
-    <MapOverlayControls
-      trafficToggle={<TrafficToggle />}
-      followCameraToggle={<FollowCameraToggle onToggle={onToggle} />}
-    />,
+    <MapOverlayControls followCameraToggle={<FollowCameraToggle onToggle={onToggle} />} />,
   );
   const follow = screen.getByRole('button', { name: '3D follow' });
-  expect(follow.closest('.ov-right-row')).toBe(
-    screen.getByRole('button', { name: 'Traffic' }).closest('.ov-right-row'),
-  );
+  expect(follow.closest('.ov-right-row')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Traffic' })).not.toBeInTheDocument();
   expect(follow).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(follow);
   expect(onToggle).toHaveBeenCalledOnce();

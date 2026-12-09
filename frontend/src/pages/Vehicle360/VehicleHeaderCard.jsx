@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import FleetDataService from '../../services/FleetDataService';
@@ -7,6 +7,7 @@ import { viewOf } from '../../utils/liveView';
 import { trackLink } from '../../utils/redesign/links';
 import { serviceState } from './vehicle360Logic';
 import { vehicleAxles } from './vehicleAxles';
+import { vehicleAssemblyOptions } from './models/vehicleAssemblyCatalog';
 import { fluidLevels, numeric } from './panels/overview/referenceOverviewModel';
 import { Skeleton } from '../../components/ui/skeleton';
 import OpenChallanBadge from '../Compliance/OpenChallanBadge';
@@ -15,6 +16,7 @@ import './vehicleHeaderCard.css';
 
 const VehicleMiniMap = lazy(() => import('./VehicleMiniMap'));
 const AddBillPhotoDialog = lazy(() => import('../Mileage/AddBillPhotoDialog'));
+const VehicleAssemblyViewer = lazy(() => import('./models/VehicleAssemblyViewer'));
 
 function TruckIllustration({ reg, axles, fuelPercent }) {
   // One visible wheel per axle in side elevation. Unknown configuration stays illustrative.
@@ -131,6 +133,7 @@ export default function VehicleHeaderCard({
 }) {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [fuelLogOpen, setFuelLogOpen] = useState(false);
+  const [preview, setPreview] = useState(null);
   const { fleetMaster: vehicle, fleetEdge, ialert, livePosition, health, prediction } = profile;
   const overview = useApi((signal) => FleetDataService.getVehicleOverview(reg, signal), [reg], {
     enabled: Boolean(reg) && !sharedOverview,
@@ -140,23 +143,32 @@ export default function VehicleHeaderCard({
   const overviewData = sharedOverview ?? overview.data;
   // With a shared overview the local read is off, so the page's own refetch is
   // what refreshes the header's fuel, DEF and odometer tiles.
-  const refreshHeader = () => {
-    if (sharedOverview) {
-      refreshOverview?.();
-      return;
-    }
-    overview.refetch();
-  };
+  const hasSharedOverview = Boolean(sharedOverview);
+  const refreshLocalOverview = overview.refetch;
+  const refreshHeader = useCallback(() => {
+    if (hasSharedOverview) return refreshOverview?.();
+    return refreshLocalOverview();
+  }, [hasSharedOverview, refreshLocalOverview, refreshOverview]);
   const [fuel, def] = fluidLevels(overviewData, health, vehicle, ialert);
   const view = viewOf(livePosition);
   const axles = vehicleAxles(vehicle);
+  const assemblies = vehicleAssemblyOptions(profile);
+  const needsAxleClass = assemblies.length > 1;
+  const assembly = needsAxleClass
+    ? assemblies.find(({ id }) => preview?.reg === reg && preview.id === id)
+    : assemblies[0];
+  const illustration = (
+    <TruckIllustration
+      reg={reg}
+      axles={axles ?? assembly?.tractorAxles}
+      fuelPercent={fuel.percent}
+    />
+  );
   const svc = serviceState(prediction, health);
-  const model = [
-    vehicle?.manufacturer || fleetEdge?.manufacturer,
-    vehicle?.model || ialert?.vehicleModel || fleetEdge?.vehicleModel,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const make = vehicle?.manufacturer || fleetEdge?.manufacturer;
+  const modelName = vehicle?.model || ialert?.vehicleModel || fleetEdge?.vehicleModel;
+  const includesMake = make && modelName?.toLowerCase().startsWith(`${make.toLowerCase()} `);
+  const model = [includesMake ? null : make, modelName].filter(Boolean).join(' ');
   const descriptor = [
     model,
     vehicle?.vehicleCategory || fleetEdge?.vehicleType,
@@ -295,13 +307,54 @@ export default function VehicleHeaderCard({
       </div>
       <div className="vhcard-visuals">
         <div className="vhcard-truck">
-          <TruckIllustration reg={reg} axles={axles} fuelPercent={fuel.percent} />
+          {needsAxleClass ? (
+            <div className="vhmodel-variant" role="group" aria-label="Preview axle configuration">
+              <div>
+                <strong>Preview this truck in 3D</strong>
+                <span>Axle class unverified. Choose a layout to inspect.</span>
+              </div>
+              <div className="vhmodel-variant-actions">
+                {assemblies.map(({ id, axleLabel }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={assembly?.id === id}
+                    onClick={() => setPreview({ reg, id })}
+                  >
+                    Preview {axleLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {assembly ? (
+            <Suspense fallback={illustration}>
+              <VehicleAssemblyViewer
+                key={`${reg}:${assembly.id}`}
+                definition={assembly}
+                reg={reg}
+                fuel={fuel}
+                def={def}
+                onRefreshLevels={refreshHeader}
+                fallback={illustration}
+              />
+            </Suspense>
+          ) : (
+            illustration
+          )}
           <div className="vhcard-truck-caption">
-            <span>
-              {axles
-                ? `${axles} axles · recorded configuration`
-                : 'Illustration · axle count not recorded'}
-            </span>
+            {assembly ? (
+              assembly.body &&
+              !vehicle?.bodyType?.trim() && (
+                <strong className="vhmodel-fitment-note">Trailer fitment unverified</strong>
+              )
+            ) : (
+              <span>
+                {axles
+                  ? `${axles} axles · recorded configuration`
+                  : 'Illustration · axle count not recorded'}
+              </span>
+            )}
             {vehicle?.bodyType ? <span>Body · {vehicle.bodyType}</span> : null}
             {fuel.capacityL > 0 ? <span>Tank · {formatNum(fuel.capacityL)} L</span> : null}
           </div>

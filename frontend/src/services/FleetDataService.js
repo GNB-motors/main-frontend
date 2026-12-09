@@ -1,5 +1,9 @@
 import apiClient from '../utils/axiosConfig';
 import ApiError from '../errors/ApiError';
+import { parseSafe } from '../schemas/validate.js';
+import { ledgerForSource, withLedgerSources } from '../pages/DefLedger/defLedgerSources.js';
+
+const importDefLedger = () => import('../schemas/defLedger.schema.js');
 
 /**
  * FleetDataService — the Phase-3 read APIs: previously-invisible collections
@@ -38,14 +42,24 @@ export const FleetDataService = {
   getVehicleHealth: (registrationNumber, params = {}, signal) =>
     get(`/api/vehicle-health/${encodeURIComponent(registrationNumber)}`, params, signal),
 
-  /** Native FleetEdge alert timeline (paginated). */
-  getFleetAlerts: (params = {}, signal) => get('/api/fleet-alerts', params, signal),
-
-  /** Alert counts grouped by type for filter chips. */
-  getFleetAlertSummary: (params = {}, signal) => get('/api/fleet-alerts/summary', params, signal),
-
   /** AdBlue/DEF claimed-vs-consumed ledger per vehicle. */
-  getDefLedger: (signal, params = {}) => get('/api/def-ledger', params, signal),
+  getDefLedger: async (signal, params = {}) => {
+    const { source, ...scope } = params;
+    // Older deployments reject the new `source` query and omit source metadata.
+    // The full ledger is already bounded to the authorized registered fleet.
+    let data = await get('/api/def-ledger', scope, signal);
+    if (!Array.isArray(data.sources) || (!data.sources.length && data.vehicles?.length)) {
+      const live = await get('/api/livetracking/positions', {}, signal);
+      const positions = await parseSafe(
+        'livePositionListSchema',
+        () => import('../schemas/livePosition.schema.js'),
+        live.records || [],
+      );
+      data = withLedgerSources(data, positions);
+    }
+    const parsed = await parseSafe('DefLedgerSchema', importDefLedger, data);
+    return ledgerForSource(parsed, source);
+  },
 
   /** FleetEdge directory vs fleet master join (the onboarding gap). */
   getFleetCoverage: (signal) => get('/api/fleet-coverage', {}, signal),

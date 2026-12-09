@@ -30,13 +30,9 @@ const FLEET_ROUTES = [
   '/settings',
   '/settings/fleetedge-accounts',
   '/settings/ialert-accounts',
-  '/owner-alerts',
-  '/fleet-alerts',
   '/alert-inbox',
   '/reports',
   '/performance',
-  '/optimal-speed',
-  '/refuel-advisory',
   '/driving-dna',
   '/fleet-coverage',
   '/approvals',
@@ -61,6 +57,9 @@ export function fleetDestination(to) {
   if (trip) {
     url.pathname = `/auto-trips/${trip[1]}`;
     if (trip[2]) url.searchParams.set('play', '1');
+  } else if (path === '/optimal-speed') {
+    url.pathname = '/route-hub';
+    url.searchParams.set('tab', 'optimal-speed');
   } else if (path === '/trips') url.pathname = '/auto-trips';
   else if (
     ['/fuel-and-mileage', '/fuel-consumption', '/fuel-spend', '/fuel-bills'].includes(path)
@@ -68,7 +67,8 @@ export function fleetDestination(to) {
     url.pathname = '/mileage';
     url.searchParams.set('tab', 'live');
     if (path === '/fuel-consumption') url.searchParams.set('subtab', 'completed');
-  } else if (path === '/vehicle-tracking') url.pathname = '/live-tracking';
+  } else if (['/vehicle-tracking', '/refuel-advisory'].includes(path))
+    url.pathname = '/live-tracking';
   else if (path === '/driver-management') url.pathname = '/drivers';
   else if (path === '/settings/integrations') url.pathname = '/settings/fleetedge-accounts';
   else if (path === '/refuel-logs') {
@@ -87,6 +87,37 @@ export function fleetDestination(to) {
     }
   } else url.pathname = path;
 
+  // Stored digests can still point to the retired incident board. SOS reports
+  // now use the current alert queue, which does not support date filters.
+  if (url.pathname === '/alert-inbox' && url.searchParams.get('inboxView') === 'INCIDENTS') {
+    for (const key of ['inboxView', 'incidentStatus', 'incidentSeverity', 'from', 'to'])
+      url.searchParams.delete(key);
+    url.searchParams.set('inboxSource', 'incidents');
+    url.searchParams.set('inboxType', 'safety');
+    url.searchParams.set('inboxStatus', 'OPEN');
+  }
+  if (['/owner-alerts', '/fleet-alerts'].includes(url.pathname)) {
+    url.pathname = '/alert-inbox';
+    const vehicle = url.searchParams.get('vehicle');
+    if (vehicle) url.searchParams.set('inboxSearch', vehicle.trim());
+    const severity = { critical: 'critical', warning: 'caution', info: 'info' }[
+      url.searchParams.get('severity')?.toLowerCase()
+    ];
+    if (severity) url.searchParams.set('inboxSeverity', severity);
+    const acknowledged = url.searchParams.get('acknowledged');
+    if (acknowledged === 'true') url.searchParams.set('inboxStatus', 'ACKNOWLEDGED');
+    for (const key of [
+      'vehicle',
+      'severity',
+      'acknowledged',
+      'from',
+      'to',
+      'type',
+      'page',
+      'limit',
+    ])
+      url.searchParams.delete(key);
+  }
   if (url.pathname === '/intelligence') {
     const tabAliases = {
       'report-cards': 'vehicles',

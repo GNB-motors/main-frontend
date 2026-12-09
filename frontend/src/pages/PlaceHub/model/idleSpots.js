@@ -27,6 +27,18 @@ export function liveIdleTotals(live = []) {
 const IDLE_CELL_DEG = 0.0025;
 
 /**
+ * The spot id a lat/lng falls in, e.g. `idle:8945:35320`. The same grid math
+ * `clusterIdleEvents` groups on, exported so a detail view can select the
+ * events of one spot without re-deriving (and drifting from) the key.
+ */
+export function idleCellKey(lat, lng, cellDeg = IDLE_CELL_DEG) {
+  const la = toNum(lat);
+  const ln = toNum(lng);
+  if (!isNum(la) || !isNum(ln)) return null;
+  return `idle:${Math.round(la / cellDeg)}:${Math.round(ln / cellDeg)}`;
+}
+
+/**
  * Closed idle events grouped into spots on a ~250 m grid, worst first by the
  * money burned outside any known place. A spot full of excess idling is the
  * one a manager should either fix or declare as a place.
@@ -37,7 +49,7 @@ export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {})
     const lat = toNum(e.lat);
     const lng = toNum(e.lng);
     if (!isNum(lat) || !isNum(lng)) continue;
-    const key = `${Math.round(lat / cellDeg)}:${Math.round(lng / cellDeg)}`;
+    const key = idleCellKey(lat, lng, cellDeg);
     let c = cells.get(key);
     if (!c) {
       c = { key, latSum: 0, lngSum: 0, events: 0, minutes: 0, rupees: 0, excessRupees: 0 };
@@ -60,7 +72,7 @@ export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {})
   }
   return [...cells.values()]
     .map((c) => ({
-      id: `idle:${c.key}`,
+      id: c.key,
       lat: c.latSum / c.events,
       lng: c.lngSum / c.events,
       events: c.events,

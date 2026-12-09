@@ -11,6 +11,35 @@ const summary = {
 };
 
 describe('opsTiles', () => {
+  it('shows a dash for papers when there are no loads, even if the inactive pack read reports loading', () => {
+    const papers = opsTiles(
+      { ...summary, loadCount: 0, papers: { value: null, known: 0, unknown: 0 } },
+      { loadsOn: true, costsOn: false, loadsLoading: false, packsLoading: true },
+    ).find((tile) => tile.id === 'papers');
+    expect(papers).toMatchObject({
+      value: '—',
+      unknown: true,
+      loading: false,
+      note: 'Document pack not checked',
+    });
+  });
+
+  it('shows loading only while loads or their document packs are being fetched', () => {
+    const pending = { ...summary, papers: null };
+    expect(
+      opsTiles({ ...pending, loadCount: null }, { loadsOn: true, loadsLoading: true }).find(
+        (tile) => tile.id === 'papers',
+      ).loading,
+    ).toBe(true);
+    expect(
+      opsTiles(pending, { loadsOn: true, packsLoading: true }).find((tile) => tile.id === 'papers')
+        .loading,
+    ).toBe(true);
+    expect(
+      opsTiles(pending, { loadsOn: true, packsLoading: false }).find((tile) => tile.id === 'papers')
+        .loading,
+    ).toBe(false);
+  });
   it('shows only the tiles whose feature is on', () => {
     expect(opsTiles(summary, { loadsOn: true, costsOn: false }).map((t) => t.id)).toEqual([
       'loads',
