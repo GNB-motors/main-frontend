@@ -32,6 +32,7 @@ function localView(row, nowMs) {
   const isOffline = ageMin == null || ageMin > DEFAULTS.offlineAfterMin;
   const speed = finite(row.speed) ? Math.max(0, row.speed) : null;
   const ignition = ignitionOf(row.ignition);
+  const vendorDriving = speed == null && row.provider === 'WHEELSEYE' && row.status === 'DRIVING';
   const hasPosition =
     finite(Number(row.latitude)) &&
     finite(Number(row.longitude)) &&
@@ -39,7 +40,7 @@ function localView(row, nowMs) {
     row.longitude != null;
   let status;
   if (isOffline) status = 'offline';
-  else if (speed != null && speed > DEFAULTS.movingSpeedKmh) status = 'moving';
+  else if ((speed != null && speed > DEFAULTS.movingSpeedKmh) || vendorDriving) status = 'moving';
   else if (ignition === true) status = 'idling';
   else status = 'stopped';
   return {

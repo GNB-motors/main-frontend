@@ -78,6 +78,7 @@ export default function useFleetVehicles({
           area: typeof p.address === 'string' ? p.address.trim() || null : null,
           // An old fix's speed and ignition are not facts about now (DC-10).
           speed: view.speedKmh,
+          cardActivity: p.cardActivity ?? null,
           fuel: fuel ? fuel.value : null,
           fuelReading: fuel,
           readings: p.readings ?? null,
