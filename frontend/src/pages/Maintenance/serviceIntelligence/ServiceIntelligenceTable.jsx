@@ -1,4 +1,5 @@
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 
 const ServiceIntelligenceTable = ({
   columns,
@@ -14,7 +15,20 @@ const ServiceIntelligenceTable = ({
   isService,
 }) => (
   <div className="si-table-container">
-    <DataTable
+    <OperationalTable
+      pagedChart
+      charts={() => [
+        {
+          title: isService ? 'Recorded service spend by truck' : 'Recorded repair spend by truck',
+          unit: '₹',
+          note: 'Totals use records on the current page with a recorded amount.',
+          points: groupSum(
+            displayedRows,
+            (row) => row.vehicleId?.registrationNumber || row.vehicleReg,
+            (row) => row.amount,
+          ),
+        },
+      ]}
       columns={columns}
       rows={loading && displayedRows.length === 0 ? [] : displayedRows}
       rowKey={(r) => r._id}

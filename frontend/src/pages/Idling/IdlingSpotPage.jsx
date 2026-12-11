@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
-import DataTable from '@/components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { idleTrend } from '@/components/operationalCharts/chartData';
 import { inr, num } from '@/utils/formatMoney';
 import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
@@ -172,7 +173,8 @@ export default function IdlingSpotPage() {
 
           <section className="idle-events">
             <h2 className="idle-section-title">Idle events ({num(events.length)})</h2>
-            <DataTable
+            <OperationalTable
+              charts={() => [idleTrend(events)]}
               columns={columns}
               rows={pageRows}
               rowKey={(e) => e._id}

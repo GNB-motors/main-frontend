@@ -54,6 +54,7 @@ export function measured(m, format = inr) {
   const unknown = basis === 'UNKNOWN' || !isKnown(m?.value);
   const missing = Array.isArray(m?.missing) ? m.missing.filter(Boolean) : [];
   return {
+    value: unknown ? null : Number(m.value),
     text: unknown ? '—' : format(Number(m.value)),
     basis: unknown ? 'UNKNOWN' : basis,
     basisText: BASIS_WORDS[unknown ? 'UNKNOWN' : basis] || words(basis),

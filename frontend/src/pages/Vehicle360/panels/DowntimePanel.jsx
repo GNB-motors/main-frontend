@@ -1,3 +1,4 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
@@ -80,47 +81,67 @@ export default function DowntimePanel({ vehicleId }) {
             </div>
           ) : (
             <>
-              <div className="tops-table-wrap">
-                <table className="tops-table">
-                  <thead>
-                    <tr>
-                      <th>Went down</th>
-                      <th>Back on the road</th>
-                      <th className="is-num">Time down</th>
-                      <th>Cause</th>
-                      <th>Place</th>
-                      <th>Kind</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((episode) => (
-                      <tr key={episode._id}>
-                        <td className="is-secondary">
-                          <Link
-                            className="tops-link"
-                            to={`${BOARD}?episode=${encodeURIComponent(episode._id)}`}
-                          >
-                            {dayTime(episode.startedAt)}
-                          </Link>
-                        </td>
-                        <td className="is-secondary">
-                          {episode.endedAt ? (
-                            dayTime(episode.endedAt)
-                          ) : (
-                            <span className="tops-chip">Still down</span>
-                          )}
-                        </td>
-                        <td className="is-num">{hoursText(hoursDown(episode, now))}</td>
-                        <td>
-                          {causeText(episode) || <span className="tops-chip">Not given</span>}
-                        </td>
-                        <td className="is-secondary">{episode.place?.name || '—'}</td>
-                        <td className="is-secondary">{words(episode.kind) || '—'}</td>
+              <OperationalView
+                charts={() => [
+                  {
+                    title: 'Time off the road by episode',
+                    unit: 'h',
+                    positiveTone: 'watch',
+                    note: 'Episodes on the current page. Open episodes show elapsed time.',
+                    points: items.map((episode) => ({
+                      id: episode._id,
+                      label: `${causeText(episode) || words(episode.kind) || 'Downtime'} · ${dayTime(episode.startedAt)}`,
+                      value: hoursDown(episode, now),
+                      details: [
+                        ['Place', episode.place?.name],
+                        ['Status', episode.endedAt ? 'Closed' : 'Still down'],
+                      ],
+                    })),
+                  },
+                ]}
+              >
+                <div className="tops-table-wrap">
+                  <table className="tops-table">
+                    <thead>
+                      <tr>
+                        <th>Went down</th>
+                        <th>Back on the road</th>
+                        <th className="is-num">Time down</th>
+                        <th>Cause</th>
+                        <th>Place</th>
+                        <th>Kind</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {items.map((episode) => (
+                        <tr key={episode._id}>
+                          <td className="is-secondary">
+                            <Link
+                              className="tops-link"
+                              to={`${BOARD}?episode=${encodeURIComponent(episode._id)}`}
+                            >
+                              {dayTime(episode.startedAt)}
+                            </Link>
+                          </td>
+                          <td className="is-secondary">
+                            {episode.endedAt ? (
+                              dayTime(episode.endedAt)
+                            ) : (
+                              <span className="tops-chip">Still down</span>
+                            )}
+                          </td>
+                          <td className="is-num">{hoursText(hoursDown(episode, now))}</td>
+                          <td>
+                            {causeText(episode) || <span className="tops-chip">Not given</span>}
+                          </td>
+                          <td className="is-secondary">{episode.place?.name || '—'}</td>
+                          <td className="is-secondary">{words(episode.kind) || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </OperationalView>
               <div className="dtx-pager">
                 <span>Page {cursors.length}</span>
                 <span>

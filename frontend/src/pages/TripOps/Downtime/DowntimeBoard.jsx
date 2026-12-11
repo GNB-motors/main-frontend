@@ -1,3 +1,4 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { useEffect, useMemo, useState } from 'react';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import OpsCard from '../shared/OpsCard';
@@ -6,7 +7,7 @@ import OpsError from '../shared/OpsError';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { ago } from '../shared/opsFormat';
 import DowntimeBoardRow from './DowntimeBoardRow';
-import { causeText, sortBoard, stageText, waitingFor } from './downtimeModel';
+import { causeText, hoursDown, sortBoard, stageText, waitingFor } from './downtimeModel';
 
 /**
  * The board (GET /downtime/open): which truck is down, why, where, how long,
@@ -82,7 +83,25 @@ export default function DowntimeBoard({ data, loading, error, refetch, now, sear
           </OpsEmpty>
         </div>
       ) : (
-        <>
+        <OperationalView
+          charts={() => [
+            {
+              title: 'Time off the road by truck',
+              unit: 'h',
+              positiveTone: 'bad',
+              points: items.map((episode) => ({
+                id: episode._id,
+                label: episode.registrationNumber,
+                value: hoursDown(episode, now),
+                details: [
+                  ['Cause', causeText(episode)],
+                  ['Current stage', stageText(episode.currentStage)],
+                ],
+                onSelect: () => onOpen(episode._id),
+              })),
+            },
+          ]}
+        >
           <div className="tops-table-wrap">
             <table className="tops-table">
               <thead>
@@ -112,7 +131,7 @@ export default function DowntimeBoard({ data, loading, error, refetch, now, sear
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
           />
-        </>
+        </OperationalView>
       )}
     </OpsCard>
   );

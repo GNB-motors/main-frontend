@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import PageShell from '../../components/ui/PageShell';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import './TripsWorkspace.css';
-import DataTable from '../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { useApi } from '../../hooks/useApi';
@@ -118,7 +118,26 @@ export default function ExcursionsPage() {
         ))}
       </div>
 
-      <DataTable
+      <OperationalTable
+        pagedChart
+        charts={() => [
+          {
+            title: 'Extra distance by excursion',
+            unit: 'km',
+            positiveTone: 'watch',
+            note: 'Excursions on the current page, including approved movement when selected.',
+            points: items.map((row) => ({
+              id: row._id,
+              label: `${placeOf(row)} · ${fmtDate(row.openedAt)}`,
+              value: row.km?.extra,
+              onSelect: () => navigate(`/auto-trips/excursions/${row._id}`),
+              details: [
+                ['Charged distance', row.km?.excess, 'km'],
+                ['Extra diesel', row.fuel?.excessL, 'L'],
+              ],
+            })),
+          },
+        ]}
         columns={columns}
         rows={items}
         total={total}

@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IndianRupee, MapPin, Timer, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
-import DataTable from '@/components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { idleTrend } from '@/components/operationalCharts/chartData';
+import { idleCellKey } from '../PlaceHub/model/idleSpots';
 import CellHint from '@/components/ui/CellHint';
 import { inr, num } from '@/utils/formatMoney';
 import { formatIst } from '@/utils/redesign/format';
@@ -73,7 +75,11 @@ export default function IdlingPage() {
   const [sortBy, setSortBy] = useState('excessRupees');
   const [sortOrder, setSortOrder] = useState('desc');
 
-  const { spots, totals, loading, error, truncated, reload } = useIdlingData({ from, to, vehicle });
+  const { history, spots, totals, loading, error, truncated, reload } = useIdlingData({
+    from,
+    to,
+    vehicle,
+  });
 
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
@@ -267,16 +273,37 @@ export default function IdlingPage() {
         ) : null
       }
       kpis={kpis}
-      footer={
-        <ReportFooter
-          summary={`${visibleSpots.length} ${visibleSpots.length === 1 ? 'spot' : 'spots'}`}
-          page={page}
-          totalPages={totalPages}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={`${visibleSpots.length} ${visibleSpots.length === 1 ? 'spot' : 'spots'}`}
+            page={page}
+            totalPages={totalPages}
+            onPage={setPage}
+          />
+        }
+        charts={() => {
+          const shownIds = new Set(visibleSpots.map((spot) => spot.id));
+          const events = history.filter((event) => shownIds.has(idleCellKey(event.lat, event.lng)));
+          return [
+            idleTrend(events, truncated ? 'Based on the most recent loaded stops. ' : ''),
+            {
+              title: 'Idle hours by location',
+              unit: 'h',
+              points: visibleSpots.map((spot) => ({
+                id: spot.id,
+                label: `${spotName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
+                value: spot.hours,
+                onSelect: () => openSpot(spot),
+                details: [
+                  ['Occurrences', spot.events],
+                  ['Estimated excess cost', spot.excessRupees > 0 ? spot.excessRupees : null, '₹'],
+                ],
+              })),
+            },
+          ];
+        }}
         columns={columns.map((c) => ({ ...c, sortKey: c.key }))}
         rows={pageRows}
         rowKey={(s) => s.id}
