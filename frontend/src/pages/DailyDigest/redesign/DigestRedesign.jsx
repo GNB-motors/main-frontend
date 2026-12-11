@@ -32,6 +32,7 @@ export default function DigestRedesign({
   onDateChange,
   report,
   owner,
+  live,
   fleet,
   fuelTrend,
   onRefresh,
@@ -62,6 +63,7 @@ export default function DigestRedesign({
     (s) => ['moneyIn', 'people'].includes(s.id) && sectionState(s) === 'empty',
   );
   const reportLoading = owner.report$.loading && !owner.report$.data;
+  const liveLoading = Boolean(live?.isLoading && !fleet?.vehicles?.length);
   const refreshing = report.loading || owner.report$.loading || owner.brief$.loading;
   const held = digest?.held === true;
   const reportError = report.error && report.error.status !== 404;
@@ -113,7 +115,7 @@ export default function DigestRedesign({
           day={date}
         />
 
-        <div className="dr-grid2">
+        <div className="dr-grid2 dr-overview-grid">
           <FuelCostCard
             cost={fuelCost(brief)}
             brief$={owner.brief$}
@@ -122,13 +124,22 @@ export default function DigestRedesign({
             day={date}
           />
           <AttentionGrid rows={attentionRows(byId.exceptions)} loading={reportLoading} day={date} />
-          <WaitingCard rows={waitingRows(digest)} loading={report.loading && !report.data} />
+        </div>
+        <div className="dr-grid2 dr-work-grid">
+          <WaitingCard
+            rows={waitingRows(digest)}
+            loading={report.loading && !report.data}
+            error={Boolean(reportError || held)}
+            onRetry={report.refetch}
+          />
           <TrucksCard
             groups={groups}
             health={byId.dataHealth?.numbers || {}}
             vehicles={fleet?.vehicles}
             picked={picked}
-            loading={reportLoading}
+            loading={reportLoading || liveLoading}
+            liveError={Boolean(live?.error)}
+            onRetryLive={live?.refresh}
           />
         </div>
 
@@ -146,6 +157,7 @@ export default function DigestRedesign({
 
         <RunningSection
           fuelTrend={fuelTrend}
+          driversLoading={Boolean(report.loading && !report.data)}
           selectedDay={date}
           goodDrivers={Array.isArray(digest?.goodDrivers) ? digest.goodDrivers : []}
           needsWord={(Array.isArray(digest?.needsAttention) ? digest.needsAttention : []).map(
