@@ -136,6 +136,9 @@ export function fallbackNow(vehicle, driver = null) {
       rule: null,
     },
     readings: {
+      batteryVoltage: vehicle.readings?.batteryVoltage ?? null,
+      engineHours: vehicle.readings?.engineHours ?? null,
+      service: vehicle.readings?.service ?? null,
       fuel: vehicle.readings?.fuel ?? {
         litres: fuelUnit === 'L' ? fuelReading : null,
         pct: fuelUnit === '%' ? fuelReading : null,
@@ -268,8 +271,10 @@ export function reportedActivity(vehicle) {
     return { title: 'Idling — engine on, not moving', tone: 'watch' };
   }
   if (status === 'stopped') {
+    const engine =
+      vehicle.ignition === 'ON' ? ', engine on' : vehicle.ignition === 'OFF' ? ', engine off' : '';
     return {
-      title: vehicle.ignition === 'ON' ? 'Stopped, engine on' : 'Stopped, engine off',
+      title: `Stopped${engine}`,
       tone: 'info',
     };
   }
