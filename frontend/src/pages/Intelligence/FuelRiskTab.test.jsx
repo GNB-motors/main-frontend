@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import FuelRiskTab from './FuelRiskTab.jsx';
 import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
 import { getInbox } from '../../services/AlertInboxService.js';
@@ -88,10 +88,19 @@ describe('FuelRiskTab', () => {
     });
   });
 
-  it('renders hotspots, KPIs, and opens the hotspot in its own row on select', async () => {
+  it('renders hotspots, KPIs, and navigates to the hotspot OSM map page on select', async () => {
     render(
-      <MemoryRouter>
-        <FuelRiskTab from="2026-10-30T00:00:00Z" to="2026-11-06T00:00:00Z" />
+      <MemoryRouter initialEntries={['/fuel-checks']}>
+        <Routes>
+          <Route
+            path="/fuel-checks"
+            element={<FuelRiskTab from="2026-10-30T00:00:00Z" to="2026-11-06T00:00:00Z" />}
+          />
+          <Route
+            path="/fuel-checks/hotspot/:hotspotId"
+            element={<div data-testid="hotspot-osm-page">Hotspot OSM Page</div>}
+          />
+        </Routes>
       </MemoryRouter>,
     );
 
@@ -109,15 +118,7 @@ describe('FuelRiskTab', () => {
     );
 
     fireEvent.click(screen.getByText('NH16 lay-by'));
-    const row = screen.getByText('NH16 lay-by').closest('button');
-    expect(row).toHaveAttribute('aria-expanded', 'true');
-    // The incidents open inside the list row, not in a panel under the map.
-    expect(
-      await within(row.parentElement).findByRole('region', { name: 'Incidents at this hotspot' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'NH16 lay-by' })).toBeNull();
-    fireEvent.click(row);
-    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByTestId('hotspot-osm-page')).toBeInTheDocument();
   });
 
   it('retries the inbox comparison count without reloading the mapped event data', async () => {
@@ -142,16 +143,20 @@ describe('FuelRiskTab', () => {
     expect(getDrainMap).toHaveBeenCalledTimes(1);
   });
 
-  it('pre-selects hotspot when URL includes hotspot search param', async () => {
+  it('navigates to the hotspot OSM page when URL includes hotspot search param', async () => {
     render(
       <MemoryRouter initialEntries={['/intelligence?tab=fuel&hotspot=h1']}>
-        <FuelRiskTab />
+        <Routes>
+          <Route path="/intelligence" element={<FuelRiskTab />} />
+          <Route
+            path="/fuel-checks/hotspot/:hotspotId"
+            element={<div data-testid="hotspot-osm-page">Hotspot OSM Page</div>}
+          />
+        </Routes>
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByRole('region', { name: 'Incidents at this hotspot' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('hotspot-osm-page')).toBeInTheDocument();
   });
 
   it('switches between hotspots and drain map', async () => {
