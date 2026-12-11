@@ -1,15 +1,27 @@
 import { Link } from 'react-router-dom';
+import { Award, MessageSquareWarning } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
+import { DrEmpty, DrSkeleton } from './DrState';
 import FuelWeekChart from './FuelWeekChart';
 
-function People({ title, items }) {
+function People({ title, items, icon: Icon, emptyReason, loading }) {
   const { t } = useCopy(DIGEST_COPY);
   return (
     <div className="dr-card">
       <h3>{title}</h3>
-      {!items.length ? (
-        <p className="dr-muted">{t('driversNone')}</p>
+      {loading && !items.length ? (
+        <div className="dr-skel-stack" aria-busy="true" aria-label={title}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="dr-driver-skel">
+              <DrSkeleton width="44%" height={14} />
+              <DrSkeleton width="30%" height={12} />
+              <DrSkeleton width={28} height={14} />
+            </div>
+          ))}
+        </div>
+      ) : !items.length ? (
+        <DrEmpty icon={Icon} title={t('driversNone')} reason={emptyReason} />
       ) : (
         <ul className="dr-list">
           {items.slice(0, 5).map((s) => (
@@ -30,20 +42,38 @@ function People({ title, items }) {
 }
 
 /** "Running, fuel and drivers": fuel for 7 days, who drove well, who needs a word. */
-export default function RunningSection({ fuelTrend, selectedDay, goodDrivers, needsWord }) {
+export default function RunningSection({
+  fuelTrend,
+  driversLoading = false,
+  selectedDay,
+  goodDrivers,
+  needsWord,
+}) {
   const { t } = useCopy(DIGEST_COPY);
   const days = Array.isArray(fuelTrend) ? fuelTrend : [];
 
   return (
-    <section className="dr-stack" aria-labelledby="dr-run-h" style={{ gap: 14 }}>
+    <section className="dr-stack dr-running-section" aria-labelledby="dr-run-h" style={{ gap: 14 }}>
       <h2 id="dr-run-h" className="dr-section-title">
         {t('runTitle')}
       </h2>
       <div className="dr-grid-cards">
         <FuelWeekChart days={days} selectedDay={selectedDay} />
 
-        <People title={t('goodHead')} items={goodDrivers} />
-        <People title={t('wordHead')} items={needsWord} />
+        <People
+          title={t('goodHead')}
+          items={goodDrivers}
+          icon={Award}
+          emptyReason={t('goodEmptyPurpose')}
+          loading={driversLoading}
+        />
+        <People
+          title={t('wordHead')}
+          items={needsWord}
+          icon={MessageSquareWarning}
+          emptyReason={t('wordEmptyPurpose')}
+          loading={driversLoading}
+        />
       </div>
     </section>
   );
