@@ -49,12 +49,12 @@ describe('FleetListView vehicles-list flag', () => {
   it('tells the owner a WheelsEye truck is not in the Vehicles list', () => {
     const truck = { ...base, id: 'live-UP64T9380', plate: 'UP64T9380', inVehicleList: false };
     renderRail({ vehicles: [truck], filteredVehicles: [truck] });
-    expect(screen.getByText(/Not in your Vehicles list/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add to Vehicles' })).toBeVisible();
   });
   it('says nothing for a truck that is in the list', () => {
     const truck = { ...base, id: 'live-UP64BT2440', plate: 'UP64BT2440', inVehicleList: true };
     renderRail({ vehicles: [truck], filteredVehicles: [truck] });
-    expect(screen.queryByText(/Not in your Vehicles list/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add to Vehicles' })).toBeNull();
   });
 });
 
@@ -73,7 +73,7 @@ describe('FleetListView error state', () => {
     };
     renderRail({ vehicles: [truck], filteredVehicles: [truck] });
     expect(screen.getByText('WB11E5562')).toBeTruthy();
-    expect(screen.getByText('No telemetry received')).toBeTruthy();
+    expect(screen.getByText('No GPS updates')).toBeTruthy();
     expect(screen.getByText('GPS position unavailable')).toBeTruthy();
     expect(screen.queryByText('0 km/h')).toBeNull();
   });
@@ -107,7 +107,7 @@ describe('FleetListView error state', () => {
   });
 });
 
-it('shows the original vehicle details alongside speed', async () => {
+it('keeps the list focused on the truck, speed and location', async () => {
   const vehicle = {
     id: 'v1',
     plate: 'WB01AB1234',
@@ -123,7 +123,31 @@ it('shows the original vehicle details alongside speed', async () => {
   expect(await screen.findByText('View current location')).toBeInTheDocument();
   expect(screen.getByText('32 km/h')).toBeInTheDocument();
   expect(screen.getByText('Tata')).toBeInTheDocument();
-  expect(screen.getByText('VIN: TEST-VIN')).toBeInTheDocument();
+  expect(screen.queryByText(/TEST-VIN/)).not.toBeInTheDocument();
+});
+
+it('shows WheelsEye speed, time stopped and today’s distance alongside the fuel message', () => {
+  const lastFixAt = Date.now();
+  const today = new Date(lastFixAt).toISOString();
+  const truck = {
+    id: 'we',
+    plate: 'WB11AB1234',
+    provider: 'WHEELSEYE',
+    status: 'stopped',
+    speed: null,
+    ignition: 'OFF',
+    lastFixAt,
+    cardActivity: {
+      speedKmh: 0,
+      sinceAt: lastFixAt - 344 * 60000,
+      today: { dayStart: today, distanceKm: 22 },
+    },
+  };
+  renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+  expect(screen.getByText('≈ 0 km/h')).toHaveAttribute('title', 'GPS estimate');
+  expect(screen.getByText('Stopped since 5 hrs : 44 min')).toBeVisible();
+  expect(screen.getByText('≈ 22 km')).toBeVisible();
+  expect(screen.getByTitle('WheelsEye doesn’t send fuel data')).toHaveTextContent('Fuel—');
 });
 
 it('puts trucks with red alert badges first in All without an extra sort control', () => {
