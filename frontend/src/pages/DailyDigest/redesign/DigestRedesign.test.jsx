@@ -120,7 +120,12 @@ const owner = {
         {
           id: 'exceptions',
           numbers: { attentionVersion: 2 },
-          rows: [{ kind: 'moneyTheft', count: 4, period: 'day', state: 'ok', rows: [] }],
+          rows: [
+            { kind: 'moneyTheft', count: 4, period: 'day', state: 'ok', rows: [] },
+            { kind: 'broadcastNotAcknowledged', count: 346, period: 'live', state: 'ok' },
+            { kind: 'sos', count: 0, period: 'day', state: 'empty' },
+            { kind: 'etaSlipping', count: null, period: 'day', state: 'unmeasured' },
+          ],
         },
       ],
     },
@@ -188,13 +193,43 @@ describe('DigestRedesign', () => {
     expect(screen.getByText('2 refuels · 460 L')).toBeInTheDocument();
   });
 
-  it('hides each part’s trucks until Show trucks', () => {
+  it('opens a truck list below both fuel summaries and keeps the summaries in place', () => {
     renderPage();
-    const card = screen.getByRole('region', { name: 'Extra fuel costs to review' });
+    const card = screen.getByRole('region', { name: 'Extra diesel cost' });
+    const [first, second] = within(card).getAllByRole('button', { name: /^Show trucks/ });
+    const summaries = first.closest('.dr-parts');
+    const truckList = document.getElementById(first.getAttribute('aria-controls'));
+    expect(summaries).toContainElement(second);
+    expect(summaries.nextElementSibling).toBe(truckList);
     expect(within(card).queryByText('WB 11 K 9162')).toBeNull();
-    fireEvent.click(within(card).getAllByRole('button', { name: /^Show trucks/ })[0]);
-    expect(within(card).getByText('WB 11 K 9162')).toBeInTheDocument();
-    expect(within(card).getByText('19.1 L over its normal 53.1 L')).toBeInTheDocument();
+    fireEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(within(truckList).getByText('WB 11 K 9162')).toBeVisible();
+    expect(within(truckList).getByText('19.1 L over its normal 53.1 L')).toBeVisible();
+    expect(summaries).not.toHaveAttribute('data-open');
+    fireEvent.click(second);
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(within(truckList).queryByText('WB 11 K 9162')).toBeNull();
+    expect(within(truckList).getByText('WB 11 J 7362')).toBeVisible();
+  });
+
+  it('shows every check with a clear action wherever there is a destination', () => {
+    renderPage();
+    const card = within(screen.getByRole('region', { name: 'Needs attention' }));
+    expect(card.getByRole('link', { name: /Open.*Alerts to review/ })).toHaveAttribute(
+      'href',
+      '/alert-inbox?inboxStatus=OPEN',
+    );
+    expect(card.getByRole('link', { name: /Open.*Possible fuel loss/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('2026-12-07'),
+    );
+    expect(card.getByText('SOS and breakdowns')).toBeVisible();
+    expect(card.getByText('None on this day.')).toBeVisible();
+    expect(card.getByRole('link', { name: /Open.*SOS and breakdowns/ })).toBeVisible();
+    expect(card.getByText('Not tracked yet.')).toBeVisible();
+    expect(card.queryByRole('link', { name: /Late arrivals/ })).toBeNull();
+    expect(card.getAllByRole('listitem')).toHaveLength(4);
   });
 
   it('narrows the truck lists to the picked trucks', async () => {
@@ -202,7 +237,7 @@ describe('DigestRedesign', () => {
     fireEvent.click(screen.getByRole('button', { name: /All trucks/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'WB 11 J 7362' }));
     expect(screen.getByText('Showing 1 of 2 trucks:')).toBeInTheDocument();
-    const card = screen.getByRole('region', { name: 'Extra fuel costs to review' });
+    const card = screen.getByRole('region', { name: 'Extra diesel cost' });
     within(card)
       .getAllByRole('button', { name: /^Show trucks/ })
       .forEach((b) => fireEvent.click(b));
@@ -220,7 +255,8 @@ describe('DigestRedesign', () => {
   it('speaks the language picked in Settings', () => {
     renderPage('hi');
     expect(screen.getByRole('heading', { level: 1, name: 'रोज़ की रिपोर्ट' })).toBeInTheDocument();
-    expect(screen.getByText('ज़्यादा डीज़ल ख़र्च, जाँचें')).toBeInTheDocument();
+    expect(screen.getByText('अतिरिक्त डीज़ल ख़र्च')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /गाड़ियाँ दिखाएँ/ })).toHaveLength(2);
   });
 
   it('lists the day’s counted refills, and every refill with its class behind Show all', async () => {
@@ -234,5 +270,175 @@ describe('DigestRedesign', () => {
       screen.getByText('Gauge glitch, not counted', { selector: '.dr-rf-class' }),
     ).toBeInTheDocument();
     expect(screen.getByText(/≈ ₹19,700/)).toBeInTheDocument();
+  });
+
+  it('shows What to do next with clear task rows, and empty/skeleton fillers when empty or loading', async () => {
+    const { rerender } = render(
+      <LanguageContext.Provider
+        value={{ lang: 'en', language: languageOf('en'), setLanguage: vi.fn() }}
+      >
+        <MemoryRouter>
+          <DigestRedesign
+            date="2026-12-07"
+            onDateChange={vi.fn()}
+            report={{
+              data: {
+                payload: {
+                  story: [
+                    {
+                      key: 'issues',
+                      status: 'ok',
+                      items: [
+                        { label: 'Critical', value: 4 },
+                        { label: 'Caution', value: 12 },
+                        {
+                          label: 'Subscription expiring or expired',
+                          value: 'critical',
+                          link: '/alert-inbox',
+                        },
+                      ],
+                    },
+                    { key: 'fuel', status: 'ok', text: 'No bills are recorded yet.', items: [] },
+                  ],
+                },
+              },
+              loading: false,
+              refetch: vi.fn(),
+            }}
+            owner={owner}
+            fleet={{
+              vehicles: [
+                { plate: 'WB11K9162', status: 'moving' },
+                { plate: 'WB11J7362', status: 'idling' },
+                { plate: 'WB11F6662', status: 'stopped' },
+                { plate: 'WB11F7862', status: 'offline' },
+              ],
+              fleetCounts: null,
+            }}
+            fuelTrend={[]}
+            onRefresh={vi.fn()}
+          />
+        </MemoryRouter>
+      </LanguageContext.Provider>,
+    );
+
+    const waitCard = within(screen.getByRole('region', { name: 'What to do next' }));
+    expect(waitCard.getByText('Urgent truck problems')).toBeInTheDocument();
+    expect(waitCard.getByText('Start with: Subscription expiring or expired')).toBeInTheDocument();
+    expect(waitCard.getByText('12 warnings to check too')).toBeInTheDocument();
+    expect(waitCard.getByText('Check possible fuel loss')).toBeInTheDocument();
+    expect(waitCard.getByText('No bills yet')).toBeInTheDocument();
+    expect(
+      waitCard.getByText('Start from the top — urgent tasks need your check first.'),
+    ).toBeInTheDocument();
+    expect(waitCard.getByRole('link', { name: /Open alerts/ })).toHaveAttribute(
+      'href',
+      '/alert-inbox',
+    );
+
+    const truckCard = within(screen.getByRole('region', { name: 'Truck status now' }));
+    const movingTile = truckCard.getByText('Moving').closest('li');
+    const idlingTile = truckCard.getByText('Engine on, stopped').closest('li');
+    const stoppedTile = truckCard.getByText('Stopped').closest('li');
+    const offlineTile = truckCard.getByText('No GPS signal').closest('li');
+    expect(movingTile).toHaveStyle({ '--truck-status': '#0C9F41' });
+    expect(idlingTile).toHaveStyle({ '--truck-status': '#F97316' });
+    expect(stoppedTile).toHaveStyle({ '--truck-status': '#9333EA' });
+    expect(offlineTile).toHaveStyle({ '--truck-status': '#9CA3AF' });
+    expect(truckCard.getByText('All GPS trackers and accounts look fine.')).toBeInTheDocument();
+
+    fireEvent.click(truckCard.getByRole('button', { name: /Show trucks · Moving/ }));
+    expect(truckCard.getByText('WB 11 K 9162')).toBeVisible();
+
+    const detailsBtn = screen.getByRole('button', { name: /Show all details/ });
+    expect(detailsBtn).toHaveClass('dr-btn--primary');
+    expect(detailsBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(detailsBtn);
+    expect(detailsBtn).toHaveAttribute('aria-expanded', 'true');
+
+    const runSection = within(screen.getByRole('region', { name: 'Running, fuel and drivers' }));
+    expect(
+      runSection.getByText(
+        'Drivers who saved diesel and drove steadily on this day will appear here once trips are checked.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      runSection.getByText(
+        'Drivers or trucks flagged for extra diesel, long idling, or driving alerts on this day will appear here.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(await screen.findByText('Fleet health')).toBeInTheDocument();
+    expect(screen.queryByText('Marks lost')).toBeNull();
+    expect(screen.getByText('Score')).toBeInTheDocument();
+    expect(screen.getByText('28.6 / 30')).toBeInTheDocument();
+    expect(screen.getByText('16.1 / 20')).toBeInTheDocument();
+    const whyFuel = screen.getByRole('button', { name: /Why this score · Fuel to review/ });
+    expect(whyFuel).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(whyFuel);
+    expect(whyFuel).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/1\.4 points cut \(28\.6 of 30\)/)).toBeInTheDocument();
+
+    rerender(
+      <LanguageContext.Provider
+        value={{ lang: 'en', language: languageOf('en'), setLanguage: vi.fn() }}
+      >
+        <MemoryRouter>
+          <DigestRedesign
+            date="2026-12-07"
+            onDateChange={vi.fn()}
+            report={{ data: null, loading: true, refetch: vi.fn() }}
+            owner={{
+              report$: { loading: true, data: null, refetch: vi.fn() },
+              brief$: { loading: true, data: null, refetch: vi.fn() },
+            }}
+            live={{ isLoading: true }}
+            fleet={{ vehicles: [], fleetCounts: null }}
+            fuel={{ loading: true }}
+            fuelTrend={[]}
+            onRefresh={vi.fn()}
+          />
+        </MemoryRouter>
+      </LanguageContext.Provider>,
+    );
+
+    expect(screen.getByLabelText('Loading tasks…')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByLabelText('Loading truck status…')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByLabelText('Who drove well')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByLabelText('Who needs a word')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('shows Not graded instead of 25 / 25 when no vehicle documents are uploaded', async () => {
+    OwnerValueService.getDigest.mockResolvedValueOnce({
+      healthScore: {
+        score: 90,
+        grade: 'A',
+        components: {
+          compliance: {
+            weight: 25,
+            penalty: 0,
+            unmeasured: true,
+            detail: '0 of 126 vehicle(s) have documents uploaded — component skipped',
+          },
+          mileage: {
+            weight: 20,
+            penalty: 0,
+            detail: 'fleet 4.2 km/L vs target 4 km/L',
+          },
+        },
+      },
+      downtimeRisk: { vehicles: [] },
+      fleetCalendar: { vehicles: [] },
+      refuellingToday: null,
+    });
+    renderPage();
+    expect(await screen.findByText('No documents uploaded')).toBeInTheDocument();
+    expect(screen.getByText('Not graded')).toBeInTheDocument();
+    expect(screen.queryByText('25 / 25')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Why this score · Documents/ }));
+    expect(screen.getByRole('link', { name: 'Upload documents' })).toHaveAttribute(
+      'href',
+      '/vehicles/dashboard',
+    );
   });
 });
