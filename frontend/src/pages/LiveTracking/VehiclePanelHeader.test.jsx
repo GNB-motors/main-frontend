@@ -67,20 +67,25 @@ describe('VehiclePanelHeader', () => {
     expect(screen.queryByText(/In transit/i)).not.toBeInTheDocument();
   });
 
-  it('says the GPS is live and the engine is on', () => {
+  it('shows engine and fresh report information on one line', () => {
     render(<VehiclePanelHeader now={now} />);
     const status = screen.getByRole('group', { name: 'Vehicle status' });
-    expect(within(status).getByText('Moving')).toBeInTheDocument();
-    expect(within(status).getByText('GPS fix')).toBeInTheDocument();
+    expect(within(status).getByText('Live')).toBeInTheDocument();
     expect(within(status).getByText('Engine on')).toBeInTheDocument();
   });
 
-  it('says the make is not known rather than guessing', () => {
+  it('leaves out empty make and model labels', () => {
     render(
-      <VehiclePanelHeader now={{ ...now, identity: { make: null, model: null, vin: null } }} />,
+      <VehiclePanelHeader
+        now={{
+          ...now,
+          identity: { make: null, model: null, vin: null },
+          activity: null,
+          trip: null,
+        }}
+      />,
     );
-    expect(screen.getByText('Make not known')).toBeInTheDocument();
-    expect(screen.getByText('Model not known')).toBeInTheDocument();
+    expect(screen.queryByText(/not known/i)).not.toBeInTheDocument();
   });
 
   it('hides a model that is only digits', () => {
