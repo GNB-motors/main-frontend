@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   canViewWheelseyeAccounts,
   linkedByText,
+  silenceText,
+  wheelseyeActionNote,
   wheelseyeAccountTitle,
   wheelseyeBadge,
   wheelseyeRows,
@@ -42,6 +44,27 @@ describe('wheelseyeAccountsModel', () => {
     expect(wheelseyeBadge({ accountStatus: 'ACTIVE', connection: 'DISCONNECTED' }).label).toBe(
       'Not connected',
     );
+  });
+
+  it('a connected account silent for an hour is not shown as connected', () => {
+    const now = Date.parse('2026-12-08T14:00:00Z');
+    const row = (lastDataAt) => ({ accountStatus: 'ACTIVE', connection: 'CONNECTED', lastDataAt });
+    expect(wheelseyeBadge(row('2026-12-08T13:50:00Z'), now)).toEqual({
+      label: 'Connected',
+      tone: 'ok',
+    });
+    expect(wheelseyeBadge(row('2026-12-08T04:00:00Z'), now)).toEqual({
+      label: 'No data for 10 h',
+      tone: 'crit',
+      silent: true,
+    });
+    expect(wheelseyeActionNote(row('2026-12-08T04:00:00Z'), now)).toMatch(
+      /^WheelsEye stopped sending 10 h ago..*sign in again.$/,
+    );
+    // Never sent anything: unknown, not "silent".
+    expect(wheelseyeBadge(row(null), now).label).toBe('Connected');
+    expect(silenceText(45)).toBe('45 min');
+    expect(silenceText(60 * 24 * 3)).toBe('3 days');
   });
 
   it('says who linked it', () => {
