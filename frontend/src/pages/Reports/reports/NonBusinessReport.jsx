@@ -2,7 +2,8 @@ import ManufacturerFilter from '../../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Route, Waypoints } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 import ExportButton from '../../../components/ui/ExportButton';
 import useApi from '../../../hooks/useApi';
 import { ReportsService } from '../ReportsService.js';
@@ -196,22 +197,35 @@ const NonBusinessReport = () => {
         />
       }
       kpis={response && !error ? kpis : null}
-      footer={
-        <ReportFooter
-          summary={tripReportSummary({
-            page,
-            total: filtered.length,
-            noun: 'excursions',
-            truncated: Boolean(response?.truncated),
-            capNoun: 'excursions',
-          })}
-          page={page}
-          totalPages={pageCount(filtered.length)}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={tripReportSummary({
+              page,
+              total: filtered.length,
+              noun: 'excursions',
+              truncated: Boolean(response?.truncated),
+              capNoun: 'excursions',
+            })}
+            page={page}
+            totalPages={pageCount(filtered.length)}
+            onPage={setPage}
+          />
+        }
+        charts={() => [
+          {
+            title: 'Deviation cost by truck',
+            unit: '₹',
+            positiveTone: 'bad',
+            note: 'Priced, unapproved deviations in the selected period.',
+            points: groupSum(
+              filtered.filter((row) => row.status === 'DEVIATION'),
+              (row) => row.vehicleNumber,
+              (row) => row.totalInr,
+            ),
+          },
+        ]}
         columns={columns}
         rows={pageRows}
         rowKey={(r) => r.excursionId || r.key}

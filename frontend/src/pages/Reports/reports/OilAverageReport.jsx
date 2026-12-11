@@ -1,9 +1,11 @@
+import { toISTDateString } from '@/utils/dateUtils';
 import ManufacturerFilter from '../../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Fuel, Gauge, IndianRupee, Route, Truck } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { dailyGaps, dated, groupSum } from '@/components/operationalCharts/chartData';
 import ExportButton from '../../../components/ui/ExportButton';
 import useApi from '../../../hooks/useApi';
 import AutoTripService from '../../../services/AutoTripService';
@@ -153,9 +155,7 @@ function oilKpis(rows) {
   const mileage = pairedFuel ? pairedKm / pairedFuel : null;
   // A trip whose cost was not computed is not ₹0: the total says how many it
   // leaves out.
-  const notMeasured = notMeasuredNote(
-    rows.filter((r) => numOrNull(r.totalCostInr) == null).length,
-  );
+  const notMeasured = notMeasuredNote(rows.filter((r) => numOrNull(r.totalCostInr) == null).length);
   return [
     { label: 'Trips', value: formatNum(rows.length), icon: Truck },
     {
@@ -283,22 +283,37 @@ export default function OilAverageReport() {
         />
       }
       kpis={data && !error ? kpis : null}
-      footer={
-        <ReportFooter
-          summary={tripReportSummary({
-            page,
-            total: filtered.length,
-            noun: 'trips',
-            truncated: Boolean(data?.truncated),
-            capNoun: 'trips',
-          })}
-          page={page}
-          totalPages={pageCount(filtered.length)}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={tripReportSummary({
+              page,
+              total: filtered.length,
+              noun: 'trips',
+              truncated: Boolean(data?.truncated),
+              capNoun: 'trips',
+            })}
+            page={page}
+            totalPages={pageCount(filtered.length)}
+            onPage={setPage}
+          />
+        }
+        charts={() => [
+          {
+            type: 'area',
+            title: 'Daily fuel used on completed trips',
+            unit: 'L',
+            note: 'Based on the fuel entries in the Oil & Average report, grouped by report date.',
+            points: dailyGaps(
+              dated(
+                groupSum(filtered, (row) => toISTDateString(row.date), fuelUsedOf),
+                (row) => row.label,
+                (row) => row.value,
+              ),
+            ),
+          },
+        ]}
         columns={TABLE_COLUMNS}
         rows={pageRows}
         rowKey={(r) => r.autoTripId}
