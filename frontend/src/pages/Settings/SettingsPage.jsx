@@ -14,6 +14,7 @@ import { IdleThresholdSetting } from './settingsIdling';
 import { NetFuelSetting } from './settingsNetFuel';
 import { OptimalSpeedBandsSetting } from './settingsOptimalSpeed';
 import { EmailReportSettings } from './settingsEmailReports';
+import { LanguageSetting } from './settingsLanguage';
 import './Settings.css';
 
 /**
@@ -92,6 +93,7 @@ export default function SettingsPage() {
           </nav>
 
           <section className="stx-body" aria-labelledby={`stx-sec-${active.key}`}>
+            {active.key === 'language' ? <LanguageSetting /> : null}
             {active.key === 'locations' ? (
               <LocationsManager canManage={access.manageLocations} />
             ) : null}

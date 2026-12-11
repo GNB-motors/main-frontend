@@ -9,7 +9,8 @@ import { istDayString } from '../../utils/dateUtils';
 import useFleetVehicles from '../LiveTracking/useFleetVehicles';
 import FleetOperationsOverview from './FleetOperationsOverview';
 import ReleaseDigest from './ReleaseDigest';
-import DigestOwnerExtras from './DigestOwnerExtras';
+import DigestRedesign from './redesign/DigestRedesign';
+import { pickFromParam } from './redesign/truckFilterModel';
 import useOwnerReport from './useOwnerReport';
 import { buildFuelTrend } from './fleetOverviewModel';
 import digestRouteMemory from './digestRouteMemory';
@@ -42,6 +43,17 @@ export default function DailyDigestPage() {
   const setDate = (nextDate) => {
     const next = new URLSearchParams(params);
     next.set('date', nextDate);
+    setParams(next);
+  };
+  // The truck pick lives in the URL (?trucks=A,B) like the date: a reload or a
+  // shared link keeps it, and every read below asks the server for those trucks.
+  const trucksParam = params.get('trucks') || '';
+  const trucks = useMemo(() => pickFromParam(trucksParam), [trucksParam]);
+  const pick = trucks.join(',');
+  const setTrucks = (list) => {
+    const next = new URLSearchParams(params);
+    if (list.length) next.set('trucks', list.join(','));
+    else next.delete('trucks');
     setParams(next);
   };
 
@@ -111,7 +123,7 @@ export default function DailyDigestPage() {
       ? fullReport
       : { ...fullReport, data: quickReport.data };
 
-  const owner = useOwnerReport(date, fresh, cacheMs);
+  const owner = useOwnerReport(date, fresh, cacheMs, trucks.length ? trucks : null);
   const live = useLivePositions();
   const accounts = useFleetLink();
   const fuel = useApi(
@@ -120,9 +132,14 @@ export default function DailyDigestPage() {
         day: date,
         fresh: fresh(),
         signal,
+        trucks: trucks.length ? trucks : null,
       }),
-    [date],
-    { scopeKey: date, cacheKey: `fuelTrend:${date}`, cacheMs },
+    [date, pick],
+    {
+      scopeKey: pick ? `${date}|${pick}` : date,
+      cacheKey: pick ? `fuelTrend:${date}|${pick}` : `fuelTrend:${date}`,
+      cacheMs,
+    },
   );
   const fuelTrend = useMemo(() => buildFuelTrend(fuel.data, date), [fuel.data, date]);
   const fleet = useFleetVehicles({
@@ -175,13 +192,9 @@ export default function DailyDigestPage() {
       />
     );
   }
-  // The owner-value extras used to render only in the release digest. They wait
-  // for the report: a 404 switches to ReleaseDigest, which reads them itself.
+  // The redesigned page (GNB web look, app language). It reads the same answers
+  // the previous layout read, and loads fleet health and plans itself.
   return (
-    <FleetOperationsOverview
-      {...props}
-      onRefresh={() => refresh()}
-      extras={report.data ? <DigestOwnerExtras /> : null}
-    />
+    <DigestRedesign {...props} picked={trucks} onPick={setTrucks} onRefresh={() => refresh()} />
   );
 }
