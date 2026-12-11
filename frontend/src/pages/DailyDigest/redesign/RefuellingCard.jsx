@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, Fuel } from 'lucide-react';
 import useApi from '../../../hooks/useApi';
 import OwnerValueService from '../../../services/OwnerValueService';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
+import { DrEmpty, DrSkeleton } from './DrState';
 import { count, decimal, inr } from './drFormat';
 import { keepPicked, spacedPlate } from './truckFilterModel';
 
@@ -45,32 +46,55 @@ export default function RefuellingCard({ day, picked, refreshTick, lowTank }) {
   const shown = open ? rows : rows.filter((r) => r.counted).slice(0, SHOWN);
 
   return (
-    <div className="dr-card">
-      <h3>{t('refuelTitle')}</h3>
-      {!data && day$.loading ? <p className="dr-muted">…</p> : null}
-      {!data && day$.error ? (
-        <p className="dr-muted">
-          {t('refuelFail')}{' '}
-          <button type="button" className="dr-link" onClick={day$.refetch}>
-            {t('retry')}
-          </button>
-        </p>
+    <div className="dr-card dr-rf-card">
+      <div className="dr-plan-head">
+        <span className="dr-health-icon" aria-hidden="true">
+          <Fuel size={16} strokeWidth={2} />
+        </span>
+        <div>
+          <h3>{t('refuelTitle')}</h3>
+          <p className="dr-small">{t('refuelSub')}</p>
+        </div>
+      </div>
+      {!data && day$.loading ? (
+        <div className="dr-skel-stack" aria-busy="true">
+          <DrSkeleton width={110} height={26} />
+          <DrSkeleton width="55%" height={14} />
+          <DrSkeleton width="100%" height={44} />
+          <DrSkeleton width="100%" height={44} />
+        </div>
       ) : null}
-      {data && !data.rows.length ? <p className="dr-muted">{t('refuelNoneDay')}</p> : null}
+      {!data && day$.error ? (
+        <DrEmpty
+          icon={AlertCircle}
+          title={t('refuelFail')}
+          tone="bad"
+          action={
+            <button type="button" className="dr-work-action" onClick={day$.refetch}>
+              {t('retry')}
+            </button>
+          }
+        />
+      ) : null}
+      {data && !data.rows.length ? (
+        <DrEmpty icon={Fuel} title={t('refuelNoneDay')} reason={t('refuelNoneDaySub')} />
+      ) : null}
       {data && data.rows.length ? (
         <>
-          <div>
-            <p className="dr-big">{inr(data.spendInr)}</p>
-            <p style={{ fontSize: 13 }}>
+          <div className="dr-plan-summary">
+            <strong className="dr-big">{inr(data.spendInr)}</strong>
+            <span className="dr-muted">
               {t('refuelLine', { n: count(data.refuels), l: count(data.litres) })}
-            </p>
+            </span>
             {data.estimatedInr > 0 ? (
-              <p className="dr-small">
+              <p className="dr-small" style={{ flexBasis: '100%' }}>
                 {t('refuelMoney', { b: count(data.billedInr), e: count(data.estimatedInr) })}
               </p>
             ) : null}
             {data.unpriced > 0 ? (
-              <p className="dr-small">{t('refuelUnpriced', { n: data.unpriced })}</p>
+              <p className="dr-small" style={{ flexBasis: '100%' }}>
+                {t('refuelUnpriced', { n: data.unpriced })}
+              </p>
             ) : null}
           </div>
           <ul className="dr-rf-classes">
@@ -83,38 +107,39 @@ export default function RefuellingCard({ day, picked, refreshTick, lowTank }) {
           <ul className="dr-rf-list">
             {shown.map((r) => (
               <li key={r.id} data-counted={r.counted || undefined}>
-                <span className="dr-rf-main">
-                  <Link
-                    to={`/vehicles/${encodeURIComponent(r.vehicleNumber || '')}`}
-                    className="dr-plate"
-                  >
-                    {spacedPlate(r.vehicleNumber)}
-                  </Link>
-                  <span className="dr-small">
-                    {timeOf(r.at)}
-                    {r.station ? ` · ${r.station}` : ''}
-                  </span>
-                </span>
-                <span className="dr-rf-amount">
-                  <strong>{r.litres == null ? '—' : `${decimal(r.litres)} L`}</strong>
-                  <span className="dr-small">
-                    {r.amountInr == null
-                      ? '—'
-                      : r.amountSource === 'ESTIMATE'
-                        ? `≈ ${inr(r.amountInr)} ${t('estimateMark')}`
-                        : inr(r.amountInr)}
-                  </span>
-                </span>
-                <span className="dr-rf-class" data-status={r.status}>
-                  {t(`rf_${r.status}`)}
-                  {r.differenceL != null && r.status !== 'VERIFIED' ? (
-                    <span className="dr-small">
-                      {t('refuelDiff', {
-                        d: `${r.differenceL > 0 ? '+' : ''}${decimal(r.differenceL)}`,
-                      })}
+                <Link
+                  to={`/vehicles/${encodeURIComponent(r.vehicleNumber || '')}`}
+                  className="dr-rf-row"
+                >
+                  <span className="dr-rf-main">
+                    <span className="dr-rf-head">
+                      <span className="dr-plate">{spacedPlate(r.vehicleNumber)}</span>
+                      <span className="dr-rf-class" data-status={r.status}>
+                        {t(`rf_${r.status}`)}
+                      </span>
                     </span>
-                  ) : null}
-                </span>
+                    <span className="dr-small">
+                      {timeOf(r.at)}
+                      {r.station ? ` · ${r.station}` : ''}
+                      {r.differenceL != null && r.status !== 'VERIFIED'
+                        ? ` · ${t('refuelDiff', {
+                            d: `${r.differenceL > 0 ? '+' : ''}${decimal(r.differenceL)}`,
+                          })}`
+                        : ''}
+                    </span>
+                  </span>
+                  <span className="dr-rf-amount">
+                    <strong>{r.litres == null ? '—' : `${decimal(r.litres)} L`}</strong>
+                    <span className="dr-small">
+                      {r.amountInr == null
+                        ? '—'
+                        : r.amountSource === 'ESTIMATE'
+                          ? `≈ ${inr(r.amountInr)} ${t('estimateMark')}`
+                          : inr(r.amountInr)}
+                    </span>
+                  </span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </Link>
               </li>
             ))}
           </ul>
@@ -131,7 +156,12 @@ export default function RefuellingCard({ day, picked, refreshTick, lowTank }) {
           ) : null}
         </>
       ) : null}
-      {lowTank ? <p className="dr-small">{lowTank}</p> : null}
+      {lowTank ? (
+        <p className="dr-rf-lowtank">
+          <Fuel size={14} aria-hidden="true" />
+          <span>{lowTank}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
