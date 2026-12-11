@@ -1,4 +1,4 @@
-import { Gauge, MapPin, Mail, Radio, Timer } from 'lucide-react';
+import { Gauge, Languages, MapPin, Mail, Radio, Timer } from 'lucide-react';
 
 export const SETTINGS_SECTIONS = [
   {
@@ -29,6 +29,13 @@ export const SETTINGS_SECTIONS = [
     label: 'Email reports',
     hint: 'Daily and weekly fuel report',
     icon: Mail,
+  },
+  {
+    key: 'language',
+    group: 'App',
+    label: 'Language',
+    hint: 'English, Hinglish, हिन्दी, বাংলা',
+    icon: Languages,
   },
 ];
 

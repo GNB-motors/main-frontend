@@ -43,12 +43,12 @@ const keys = (access) => visibleSections(access).map((s) => s.key);
 describe('settings sections', () => {
   it('an owner of a fleet org sees every section', () => {
     const access = settingsAccess({ role: 'OWNER', fleetAccess: true, coverageFlag: true });
-    expect(keys(access)).toEqual(['locations', 'fleet-data', 'idling', 'email-reports']);
+    expect(keys(access)).toEqual(['locations', 'fleet-data', 'idling', 'email-reports', 'language']);
   });
 
   it('a driver sees locations and idling, read-only', () => {
     const access = settingsAccess({ role: 'DRIVER', fleetAccess: true, coverageFlag: true });
-    expect(keys(access)).toEqual(['locations', 'idling']);
+    expect(keys(access)).toEqual(['locations', 'idling', 'language']);
     expect(access.editIdling).toBe(false);
     expect(access.manageLocations).toBe(false);
     expect(access.emailReports).toBe(false);
@@ -56,7 +56,7 @@ describe('settings sections', () => {
 
   it('an ERP-only org sees only locations and the e-mail reports', () => {
     const access = settingsAccess({ role: 'OWNER', fleetAccess: false, coverageFlag: false });
-    expect(keys(access)).toEqual(['locations', 'email-reports']);
+    expect(keys(access)).toEqual(['locations', 'email-reports', 'language']);
   });
 
   it('a manager may read the e-mail reports but not change them', () => {
@@ -65,12 +65,13 @@ describe('settings sections', () => {
     expect(access.editEmailReports).toBe(false);
   });
 
-  it('groups the nav under Fleet, Rules and Reports', () => {
+  it('groups the nav under Fleet, Rules, Reports and App', () => {
     const access = settingsAccess({ role: 'OWNER', fleetAccess: true, coverageFlag: true });
     expect(groupSections(visibleSections(access)).map((g) => [g.label, g.items.length])).toEqual([
       ['Fleet', 2],
       ['Rules', 1],
       ['Reports', 1],
+      ['App', 1],
     ]);
   });
 

@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import useCopy from '../../../i18n/useCopy';
+import DIGEST_COPY from './copy';
+import { count, decimal, pct } from './drFormat';
+
+function Figure({ value, label, tone }) {
+  return (
+    <div>
+      <p className={`dr-big${tone ? ` dr-${tone}` : ''}`}>{value}</p>
+      <p className="dr-small">{label}</p>
+    </div>
+  );
+}
+
+/** "The day in numbers": work and trend; one button opens both cards' details. */
+export default function DayNumbers({ byId, loading }) {
+  const { t } = useCopy(DIGEST_COPY);
+  const [open, setOpen] = useState(false);
+  const work = byId.yesterdaysWork?.numbers || null;
+  const trend = byId.trend?.numbers || null;
+  const tone = (v) => (v == null ? null : v >= 0 ? 'up' : 'down');
+
+  const cards = [
+    {
+      key: 'work',
+      title: t('workTitle'),
+      ready: work,
+      figures: work && (
+        <>
+          <Figure value={count(work.trips)} label={t('tripsStarted')} />
+          <Figure value={count(work.vehicles)} label={t('trucksWorked')} />
+          <Figure value={count(work.loadedKm ?? work.km)} label={t('loadedKm')} />
+        </>
+      ),
+      details: work && [
+        [
+          t('onRoad', { n: count(work.openTrips) }),
+          t('needCheck', { n: count(work.reviewTrips) }),
+          t('finished', { n: count(work.completedTrips) }),
+        ].join(' · '),
+        work.emptyKm != null ? t('emptyKm', { km: count(work.emptyKm) }) : null,
+        work.avgTurnaroundHours != null
+          ? t('plantTime', { h: `${decimal(work.avgTurnaroundHours)} h` })
+          : null,
+        work.kmPartial ? t('kmPartial') : null,
+      ],
+    },
+    {
+      key: 'trend',
+      title: t('trendTitle'),
+      ready: trend,
+      figures: trend && (
+        <>
+          <Figure
+            value={pct(trend.tripsVsPrev7Pct)}
+            label={t('tripsVs')}
+            tone={tone(trend.tripsVsPrev7Pct)}
+          />
+          <Figure
+            value={pct(trend.kmVsPrev7Pct)}
+            label={t('kmVs')}
+            tone={tone(trend.kmVsPrev7Pct)}
+          />
+        </>
+      ),
+      details: trend && [
+        t('tTrips', { v: count(trend.trips), avg: decimal(trend.tripsPrev7Avg) }),
+        t('tKm', { v: count(trend.km), avg: count(trend.kmPrev7Avg) }),
+        trend.tripsSameWeekdayAvg != null
+          ? t('tWeekday', {
+              t: decimal(trend.tripsSameWeekdayAvg),
+              k: count(trend.kmSameWeekdayAvg),
+            })
+          : null,
+        trend.kmAveragesPartial ? t('kmPartial') : null,
+      ],
+    },
+  ];
+
+  return (
+    <section className="dr-stack" aria-labelledby="dr-num-h" style={{ gap: 12 }}>
+      <div className="dr-section-head">
+        <h2 id="dr-num-h" className="dr-section-title">
+          {t('numTitle')}
+        </h2>
+        <button
+          type="button"
+          className="dr-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? t('hideAll') : t('showAll')}
+          <ChevronDown size={15} aria-hidden="true" data-open={open || undefined} />
+        </button>
+      </div>
+      <div className="dr-grid-cards">
+        {cards.map((card) => (
+          <div key={card.key} className="dr-card">
+            <h3>{card.title}</h3>
+            {loading && !card.ready ? <p className="dr-muted">…</p> : null}
+            {!loading && !card.ready ? <p className="dr-muted">{t('notAvailable')}</p> : null}
+            {card.ready ? <div className="dr-figures">{card.figures}</div> : null}
+            {card.ready && open ? (
+              <ul className="dr-list dr-list--details">
+                {card.details.filter(Boolean).map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
