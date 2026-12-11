@@ -60,7 +60,7 @@ describe('VehicleReadingTiles', () => {
       },
     };
     render(<VehicleReadingTiles now={without} />);
-    expect(screen.getByText(/Odometer: no reading yet/)).toBeInTheDocument();
+    expect(screen.getByText('Odometer').parentElement).toHaveTextContent('—No reading yet');
     expect(screen.queryByText('0 L')).not.toBeInTheDocument();
   });
 
@@ -78,7 +78,7 @@ describe('VehicleReadingTiles', () => {
       },
     };
     render(<VehicleReadingTiles now={stale} />);
-    expect(screen.getByText('last known 9 Sep, 9:10 am')).toBeInTheDocument();
+    expect(screen.getByText('Last reading 9 Sep, 9:10 am')).toBeInTheDocument();
   });
 
   it('says when the DEF litres are learned rather than reported', () => {

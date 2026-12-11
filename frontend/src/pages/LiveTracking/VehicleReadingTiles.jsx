@@ -1,138 +1,112 @@
-import { formatIst } from '../../utils/redesign/format';
-import { formatKm, formatKmh, formatL, formatNumber, formatPct } from '../../utils/redesign/format';
+import { Droplet, Fuel, Gauge, Route } from 'lucide-react';
+import {
+  DASH,
+  formatIst,
+  formatKm,
+  formatL,
+  formatNumber,
+  formatPct,
+} from '../../utils/redesign/format';
 import { defTileValues, fuelTileValues } from './vehiclePanelModel';
 import { effectiveFreshness } from '../../utils/redesign/freshness';
+import { cardSpeed, isWheelsEye } from './vehicleCardReadings';
 
-/**
- * VehicleReadingTiles — fuel, DEF, odometer and speed.
- *
- * The whole point of this component is honesty about age. A DEF reading
- * from September is shown in grey with "last known 9 Sep", never as a live
- * number. A missing reading says so; it never shows a zero.
- */
-export default function VehicleReadingTiles({ now }) {
+export default function VehicleReadingTiles({ now, vehicle }) {
   const readings = now?.readings ?? {};
   const view = now?.view ?? {};
+  const wheelsEye = isWheelsEye(vehicle);
   const fuel = fuelTileValues(readings);
   const def = defTileValues(readings);
-  const odo = readings.odometerKm ?? null;
-  const service = now?.identity?.service ?? null;
-
+  const speed = cardSpeed(vehicle ?? { speed: view.speedKmh, status: view.status });
+  const tank = readings.fuel?.tankL;
+  const percent = readings.fuel?.pct?.value;
+  const fuelValue =
+    fuel.main?.kind === 'litres'
+      ? formatL(fuel.main.value)
+      : fuel.main?.kind === 'pct'
+        ? formatPct(fuel.main.value)
+        : fuel.main
+          ? formatNumber(fuel.main.value, { digits: 1 })
+          : DASH;
+  const percentAgrees =
+    Number.isFinite(percent) &&
+    percent >= 0 &&
+    percent <= 100 &&
+    Math.abs(percent - (100 * fuel.main?.value) / tank) <= 5;
+  const fuelDetail =
+    fuel.main?.kind === 'litres' && tank > 0 && fuel.main.value <= tank
+      ? `of ${formatL(tank)}${percentAgrees ? ` · ${formatPct(percent)}` : ''}`
+      : fuel.main?.kind === 'unitless'
+        ? 'Fuel unit unknown'
+        : null;
+  const defValue = def.main?.value;
+  const hasDef = Number.isFinite(defValue) && defValue >= 0 && defValue <= 100;
 
   return (
-    <><div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-      {/* Fuel */}
-      {fuel.main !== null ? <Tile
-        label="Fuel"
-        value={
-          fuel.main === null
-            ? 'Not received'
-            : fuel.main.kind === 'litres'
-              ? formatL(fuel.main.value)
-              : fuel.main.kind === 'unitless'
-                ? formatNumber(fuel.main.value, { digits: 1 })
-                : formatPct(fuel.main.value)
-        }
-        secondary={
-          fuel.main === null
-            ? null
-            : fuel.main.kind === 'unitless'
-              ? fuel.secondary
-              : fuel.main.kind === 'litres'
-              ? readings.fuel.tankL != null && readings.fuel.pct?.value != null && readings.fuel.pct.value >= 0 && readings.fuel.pct.value <= 100 && Math.abs(readings.fuel.pct.value - (100 * fuel.main.value / readings.fuel.tankL)) <= 5
-                ? `of ${readings.fuel.tankL} L · ${formatPct(readings.fuel.pct.value)}`
-                : null
-              : readings.fuel.tankL != null
-                ? `of ${readings.fuel.tankL} L`
-                : null
-        }
-        reading={fuel.reading}
-      /> : null}
-
-      {/* DEF */}
-      {def.main !== null ? <Tile
-        label="DEF"
-        value={def.main === null ? 'Not received' : formatPct(def.main.value)}
-        secondary={def.secondary}
-        reading={def.reading}
-        info={
-          def.learned
-            ? {
-                text: 'The DEF litres are worked out from your top-ups, not read off the truck. After the first top-up they are exact.',
-                basis: null,
-              }
-            : null
-        }
-      /> : null}
-
-      {/* Odometer */}
-      {odo?.value != null ? <Tile
-        label="Odometer"
-        value={odo?.value == null ? 'Not received' : formatKm(odo.value)}
-        secondary={
-          service?.dueInKm != null ? `Service due in ${formatKm(service.dueInKm)}` : null
-        }
-        reading={odo}
-      /> : null}
-
-      {/* Speed */}
-      <Tile
-        label="Speed"
-        value={view.speedKmh == null ? 'Not received' : formatKmh(view.speedKmh)}
-        reading={view.lastFixAt ? { freshness: view.freshness ?? 'never' } : null}
-      />
-    </div>{odo?.value == null ? <p className="m-0 text-[12px] text-[var(--rd-ink-3)]">Odometer: no reading yet</p> : null}</>
+    <section className="vehicle-readings" aria-label="Live vehicle information">
+      <h3>Live readings</h3>
+      <dl className="vehicle-reading-grid">
+        <Tile
+          icon={<Gauge size={16} aria-hidden="true" />}
+          label="Speed"
+          value={speed.text}
+          detail={speed.estimated ? 'GPS estimate' : null}
+        />
+        <Tile
+          icon={<Route size={16} aria-hidden="true" />}
+          label="Odometer"
+          value={formatKm(readings.odometerKm?.value)}
+          reading={readings.odometerKm}
+        />
+        <Tile
+          icon={<Fuel size={16} aria-hidden="true" />}
+          label="Fuel level"
+          tone="fuel"
+          value={wheelsEye ? DASH : fuelValue}
+          detail={wheelsEye ? null : fuelDetail}
+          reading={wheelsEye ? null : fuel.reading}
+        />
+        <Tile
+          icon={<Droplet size={16} aria-hidden="true" />}
+          label="AdBlue (DEF)"
+          tone="def"
+          value={hasDef ? formatPct(defValue) : DASH}
+          detail={hasDef ? def.secondary : null}
+          note={hasDef && def.learned ? 'Litres estimated from AdBlue refills' : null}
+          reading={def.reading}
+        />
+      </dl>
+      {wheelsEye ? <p className="vehicle-reading-note">WheelsEye doesn’t send fuel data</p> : null}
+    </section>
   );
 }
 
-/**
- * One tile: the value, its second line, and how old the value is.
- * The age is the point — a stale value is greyed and dated.
- */
-function Tile({ label, value, secondary = null, reading = null, info = null }) {
-  // A value we never received is one quiet line, not the biggest text on
-  // the panel.
-  if (value === 'Not received') {
-    return (
-      <div className="flex min-w-0 flex-col rounded-[var(--rd-radius)] border border-dashed border-[var(--rd-line)] px-2.5 py-2">
-        <span className="text-[12px] text-[var(--rd-ink-2)]">{label}</span>
-        <span className="mt-0.5 text-[12px] text-[var(--rd-ink-3)]">Not received</span>
-      </div>
-    );
-  }
-  const freshness = effectiveFreshness(reading?.freshness ?? 'never', reading?.ageMin);
-  const at = reading?.at ?? null;
-  const isMuted = freshness === 'stale' || freshness === 'never';
-  const isQuiet = freshness === 'recent';
+function Tile({ icon, label, value, detail, note, reading, tone }) {
+  const age = effectiveFreshness(reading?.freshness, reading?.ageMin);
+  const old = age === 'stale' || age === 'never' || age === 'not_learned';
+  const measured = value !== DASH && reading?.at && (old || label === 'Odometer');
 
   return (
-    <div className="flex min-w-0 flex-col rounded-[var(--rd-radius)] border border-[var(--rd-line)] bg-[var(--rd-card)] p-2.5 shadow-[var(--rd-shadow)]">
-      <span className="flex items-center gap-1 text-[12px] text-[var(--rd-ink-2)]">
+    <div className="vehicle-reading" data-tone={tone} data-empty={value === DASH || undefined}>
+      <dt>
+        {icon}
         {label}
-        {info ? <span title={info.text}>ⓘ</span> : null}
-      </span>
-      <span
-        className={`mt-0.5 truncate text-[22px] leading-tight font-[650] tabular-nums ${
-          isMuted ? 'text-[var(--rd-ink-3)]' : isQuiet ? 'text-[var(--rd-ink-2)]' : 'text-[var(--rd-ink)]'
-        }`}
-        title={at ? `Measured ${formatIst(at, { withDate: true })}` : undefined}
-      >
-        {value}
-      </span>
-      {secondary ? (
-        <span className="mt-0.5 text-[11px] text-[var(--rd-ink-3)]">{secondary}</span>
-      ) : null}
-      {label === 'Odometer' && at ? (
-        <span className="mt-0.5 text-[11px] text-[var(--rd-ink-3)]">as of {formatIst(at, { withDate: true })}</span>
-      ) : null}
-      {label !== 'Odometer' && isMuted && at ? (
-        <span className="mt-0.5 text-[11px] text-[var(--rd-ink-3)]">last known {formatIst(at)}</span>
-      ) : null}
-      {isQuiet && reading?.ageMin != null ? (
-        <span className="mt-0.5 text-[11px] text-[var(--rd-ink-3)]">
-          {Math.round(reading.ageMin)} min ago
-        </span>
-      ) : null}
+      </dt>
+      <dd>
+        <strong>
+          {value === DASH ? (
+            <>
+              <span aria-hidden="true">{DASH}</span>
+              <span className="sr-only">No reading yet</span>
+            </>
+          ) : (
+            value
+          )}
+        </strong>
+        {detail ? <small>{detail}</small> : null}
+        {note ? <small>{note}</small> : null}
+        {measured ? <small>Last reading {formatIst(reading.at, { withDate: true })}</small> : null}
+      </dd>
     </div>
   );
 }
