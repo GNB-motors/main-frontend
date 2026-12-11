@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, MapPin } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 import SegmentedChips from './SegmentedChips';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
@@ -278,7 +279,20 @@ export default function LiveRefuelTab({
           {nameNotice}
         </p>
       )}
-      <DataTable
+      <OperationalTable
+        pagedChart
+        charts={() => [
+          {
+            title: 'Billed fill spend by truck',
+            unit: '₹',
+            note: 'Bill amounts on the current page of matching fills.',
+            points: groupSum(
+              rows,
+              (row) => row.vehicleNo,
+              (row) => row.totalAmount,
+            ),
+          },
+        ]}
         columns={visibleColumns}
         rows={rows}
         rowKey={(r) => r.id}

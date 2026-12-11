@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
 import { useApi } from '../../../hooks/useApi';
@@ -150,7 +151,18 @@ export default function FuelCyclesList({ range, searchQuery = '' }) {
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <DataTable
+    <OperationalTable
+      charts={() => [
+        {
+          title: 'Billed diesel by truck across full-tank rounds',
+          unit: 'L',
+          points: groupSum(
+            filtered,
+            (row) => row.vehicleNo,
+            (row) => row.fuelBills,
+          ),
+        },
+      ]}
       columns={COLUMNS}
       rows={pageRows}
       rowKey={(r) => r.id}

@@ -1,6 +1,7 @@
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
-import React, { useState } from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import React, { useMemo, useState } from 'react';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { dated, dailyGaps } from '@/components/operationalCharts/chartData';
 import FilterBar from '../../../components/ui/FilterBar';
 import StatusChip from '../../../components/ui/StatusChip';
 import { useApi } from '../../../hooks/useApi';
@@ -70,6 +71,7 @@ export default function ExpectedFuelView({ range }) {
     [vehicleId, range.from, range.to],
     {
       enabled: Boolean(vehicleId),
+      scopeKey: JSON.stringify([vehicleId, range.from, range.to]),
     },
   );
   const list = (Array.isArray(vehicles.data) ? vehicles.data : [])
@@ -80,7 +82,10 @@ export default function ExpectedFuelView({ range }) {
         (!range.manufacturer || (v.manufacturer || 'UNKNOWN') === range.manufacturer),
     )
     .sort((a, b) => a.registrationNumber.localeCompare(b.registrationNumber));
-  const days = vehicleId ? dailyRollup(result.data?.windows || []) : [];
+  const days = useMemo(
+    () => (vehicleId ? dailyRollup(result.data?.windows || []) : []),
+    [vehicleId, result.data],
+  );
   return (
     <div className="mhub">
       <FilterBar
@@ -104,7 +109,35 @@ export default function ExpectedFuelView({ range }) {
           </div>
         }
       />
-      <DataTable
+      <OperationalTable
+        charts={() => [
+          {
+            type: 'area',
+            title: 'Diesel used vs expected',
+            unit: 'L',
+            note: 'The expected-use model accounts for distance, speed and engine-on time. The difference uses only hours the model could score.',
+            positive: 'Used more than expected',
+            negative: 'Used less than expected',
+            positiveTone: 'bad',
+            points: dailyGaps(
+              dated(
+                days,
+                (day) => day.day,
+                (day) => day.deviationL,
+                (day) => [
+                  [
+                    'Actual diesel, scored hours',
+                    day.expectedL == null ? null : day.expectedL + day.deviationL,
+                    'L',
+                  ],
+                  ['Expected diesel, scored hours', day.expectedL, 'L'],
+                  ['Hours scored', `${day.scored} of ${day.windows}`],
+                  ['Estimate source', day.source],
+                ],
+              ),
+            ),
+          },
+        ]}
         columns={COLUMNS}
         rows={days}
         rowKey={(d) => d.day}
