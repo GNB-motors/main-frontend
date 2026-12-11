@@ -3,7 +3,17 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './intelFuelReference.css';
 import Link from '@/components/redesign/FleetLink';
-import { ChevronLeft, ChevronRight, Route, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Droplets,
+  IndianRupee,
+  Route,
+  Search,
+} from 'lucide-react';
+import { ReportKpis } from '../Reports/reports/ReportFrame';
 import { useApi } from '@/hooks/useApi';
 import PlaceName from '@/components/redesign/PlaceName';
 import DataTable from '@/components/ui/DataTable';
@@ -15,13 +25,7 @@ import IntelligenceDataState from './IntelligenceDataState';
 import IntelligenceService from './IntelligenceService';
 import { INSTANCE_EMPTY_COPY, humanizeDates, isTemplatedText, whenText } from './intelligenceModel';
 import { truncatedNote } from './truncatedLists';
-import {
-  eventCountLabel,
-  formatLitres,
-  formatMinutes,
-  rowMinutes,
-  withRoundedMinutes,
-} from './intelligenceFormat';
+import { formatMinutes, rowMinutes, withRoundedMinutes } from './intelligenceFormat';
 
 const PAGE_SIZE = 25;
 
@@ -29,16 +33,6 @@ const SUB_TABS = [
   { id: 'cruise', label: 'Cruise' },
   { id: 'gear', label: 'Gears' },
 ];
-
-/** What one row of each kind is called, for the count. */
-const NOUNS = {
-  idle: ['idle', 'idles'],
-  overspeed: ['stretch', 'stretches'],
-  detour: ['detour', 'detours'],
-  fuel_unexplained: ['window', 'windows'],
-  cruise: ['reading', 'readings'],
-  gear: ['reading', 'readings'],
-};
 
 /** What the number of each kind is. */
 const VALUE_LABELS = {
@@ -153,11 +147,6 @@ export default function InstancesTab({
   // The server says which lists it had to cut; the page says that too.
   const truncatedText = truncatedNote(data?.truncated);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const [one, many] = NOUNS[activeKind] ?? ['moment', 'moments'];
-  const count =
-    summary?.count == null
-      ? { value: '—', label: 'count unavailable' }
-      : eventCountLabel(summary.count, total);
 
   const anyDriver = items.some((row) => row?.driverName);
   const anyPlace = items.some((row) => row?.place && (row.place.name || row.place.lat));
@@ -280,9 +269,7 @@ export default function InstancesTab({
   const caveat = CAVEATS[activeKind] ?? null;
 
   return (
-    <div
-      className={activeKind === 'fuel_unexplained' ? 'flex flex-col gap-4' : 'intel-driving-tab'}
-    >
+    <div className="intel-driving-tab">
       {kind === 'cruise' ? (
         <IntelligenceViewSwitcher role="group" label="Cruise and gears">
           {SUB_TABS.map((tab) => (
@@ -315,52 +302,66 @@ export default function InstancesTab({
             {truncatedText}
           </p>
         ) : null}
-        {activeKind !== 'fuel_unexplained' ? (
-          <DrivingPeriodRead kind={activeKind} summary={summary} total={total} />
-        ) : (
-          <div className="intel-summary" aria-label="What the system saw">
-            <div className="intel-summary-stat">
-              <b>{count.value}</b>
-              <span>
-                {count.label === 'in this period'
-                  ? `${summary?.count === 1 ? one : many} in this period`
-                  : count.label}
-              </span>
+        {activeKind === 'fuel_unexplained' ? (
+          <>
+            <div
+              className="rpt"
+              style={{ minHeight: 'auto', padding: 0, background: 'transparent' }}
+            >
+              <ReportKpis
+                items={[
+                  {
+                    key: 'events',
+                    label: 'Recorded events',
+                    value: summary?.count != null ? formatNumber(summary.count) : '—',
+                    icon: AlertTriangle,
+                    tone: 'blue',
+                    hint: 'Selected period',
+                  },
+                  {
+                    key: 'duration',
+                    label: 'Duration',
+                    value: summary?.totalMin != null ? formatDuration(summary.totalMin) : '—',
+                    icon: Clock,
+                    tone: 'violet',
+                    hint: 'In total',
+                  },
+                  {
+                    key: 'fuel',
+                    label: 'Fuel used',
+                    value: '—',
+                    icon: Droplets,
+                    tone: 'teal',
+                    hint: 'Rolling windows overlap; read each row individually',
+                  },
+                  {
+                    key: 'cost',
+                    label: 'Estimated cost',
+                    value: summary?.totalInr != null ? formatInr(summary.totalInr) : '—',
+                    icon: IndianRupee,
+                    tone: 'red',
+                    hint:
+                      total == null
+                        ? 'Recorded events'
+                        : `${formatNumber(total)} ${total === 1 ? 'event record' : 'event records'}`,
+                  },
+                ]}
+              />
             </div>
-            {summary?.totalMin !== null && summary?.totalMin !== undefined ? (
-              <div className="intel-summary-stat">
-                <b>{formatDuration(summary.totalMin)}</b>
-                <span>in total</span>
-              </div>
-            ) : null}
-            {/* Fuel windows overlap (each loss sits in ~8 rolling windows), so their sum is
-              not a loss total: show no total rather than a number ~8x too big. */}
-            {activeKind !== 'fuel_unexplained' &&
-            summary?.totalL !== null &&
-            summary?.totalL !== undefined ? (
-              <div className="intel-summary-stat">
-                <b>{formatLitres(summary.totalL)}</b>
-                <span>across all rows</span>
-              </div>
-            ) : null}
-            {summary?.totalInr !== null && summary?.totalInr !== undefined ? (
-              <div className="intel-summary-stat">
-                <b>{formatInr(summary.totalInr)}</b>
-                <span>estimated cost</span>
-              </div>
-            ) : null}
             {summary?.why?.text || caveat ? (
-              <p className="intel-summary-note">
+              <div className="intel-fuel-scope-note">
                 {humanizeDates(summary?.why?.text)}
                 {caveat ? ` ${caveat}` : ''}
-                {summary?.why?.basis ? <small>{humanizeDates(summary.why.basis)}</small> : null}
-              </p>
+                {summary?.why?.basis ? ` (${humanizeDates(summary.why.basis)})` : ''}
+              </div>
             ) : null}
-          </div>
+          </>
+        ) : (
+          <DrivingPeriodRead kind={activeKind} summary={summary} total={total} />
         )}
 
         <DataTable
-          className={activeKind === 'fuel_unexplained' ? 'mt-4' : 'intel-assessments-table'}
+          className="intel-assessments-table"
           columns={columns}
           rows={displayedItems}
           rowKey={(row, i) =>
