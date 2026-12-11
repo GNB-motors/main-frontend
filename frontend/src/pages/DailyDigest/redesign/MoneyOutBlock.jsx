@@ -25,17 +25,20 @@ export default function MoneyOutBlock({ money }) {
       key: 'tolls',
       label: t('tolls'),
       value: inr(money.tollInr),
+      missing: money.tollCount === 0 ? t('noTollCrossings') : null,
       lines: [
-        money.tollCount != null
+        money.tollCount > 0
           ? t('tollCount', { n: count(money.tollCount), u: count(money.tollUnknownCount ?? 0) })
-          : null,
+          : money.tollCount === 0 && money.tollInr != null
+            ? t('noTollCrossings')
+            : null,
       ],
     },
     {
       key: 'expenses',
       label: t('expensesPending'),
-      value: count(money.expensePendingCount ?? 0),
-      lines: [t('advances', { n: count(money.advanceCount ?? 0) })],
+      value: count(money.expensePendingCount),
+      lines: [money.advanceCount > 0 ? t('advances', { n: count(money.advanceCount) }) : null],
     },
   ];
 
@@ -46,7 +49,11 @@ export default function MoneyOutBlock({ money }) {
         {tiles.map((tile) => (
           <div key={tile.key} className="dr-tile">
             <span className="dr-tile-label">{tile.label}</span>
-            <strong className="dr-tile-value">{tile.value}</strong>
+            {tile.value === '—' ? (
+              <span className="dr-tile-missing">{tile.missing || t('notCounted')}</span>
+            ) : (
+              <strong className="dr-tile-value">{tile.value}</strong>
+            )}
             {tile.lines.filter(Boolean).map((line) => (
               <span key={line} className="dr-small">
                 {line}
