@@ -90,3 +90,38 @@ describe('costsModel', () => {
     expect(costRow({ _id: 'c2', amount: null }).amount).toBe('—');
   });
 });
+
+describe('costsModel with unpriced costs (UCF)', () => {
+  it('UCF-4 shows an unpriced summary row as a dash with the reason, never ₹0', () => {
+    const row = summaryRow(
+      {
+        key: 'v1',
+        label: 'WB1',
+        total: { value: null, basis: 'UNKNOWN', missing: ['2 costs have no amount'] },
+        count: 2,
+      },
+      'vehicle',
+    );
+    expect(row.total.text).toBe('—');
+    expect(row.total.text).not.toBe('₹0');
+    expect(row.total.unknown).toBe(true);
+    expect(row.total.why).toBe('Missing: 2 costs have no amount');
+  });
+
+  it('UCF-5 says on the total card how many costs have no amount', () => {
+    const view = statsView({
+      total: { value: 25000, basis: 'ACTUAL' },
+      rows: [{ key: 'a', count: 3 }],
+      unpriced: { count: 2 },
+    });
+    expect(view.total.note).toBe('2 costs have no amount, not in this total');
+    expect(view.total.partial).toBe(true);
+    // Without an unpriced count the card keeps the basis it has.
+    const plain = statsView({
+      total: { value: 25000, basis: 'ACTUAL' },
+      rows: [{ key: 'a', count: 3 }],
+    });
+    expect(plain.total.note).toBe('Actual');
+    expect(plain.total.partial).toBe(false);
+  });
+});
