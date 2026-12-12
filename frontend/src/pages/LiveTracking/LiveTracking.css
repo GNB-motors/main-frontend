@@ -5978,15 +5978,16 @@ html.dark .wx-icon .wx-star,
 }
 
 .rail--vehicles,
+.rail--places,
 .railview--fleet,
 .railview--detail {
-  --vehicle-paper: #edf0f3;
-  --vehicle-surface: #f8f9fa;
-  --vehicle-wash: #edf0f3;
-  --vehicle-edge: #cfd7e0;
-  --vehicle-ink: #343e49;
-  --vehicle-muted: #56616e;
-  --vehicle-accent: #1f3fbf;
+  --vehicle-paper: #ebeff4;
+  --vehicle-surface: #f9fafc;
+  --vehicle-wash: #e6ecf2;
+  --vehicle-edge: #a7b6c7;
+  --vehicle-ink: #1e293b;
+  --vehicle-muted: #384657;
+  --vehicle-accent: #1b38b5;
   --vehicle-accent-wash: #eaf0ff;
   --vehicle-warning: #a13d33;
   --rd-card: var(--vehicle-surface);
@@ -5999,7 +6000,17 @@ html.dark .wx-icon .wx-star,
   background: var(--vehicle-paper);
 }
 
-:is(html.dark, [data-theme='dark']) :is(.rail--vehicles, .railview--fleet, .railview--detail) {
+.rail--places {
+  --bg-surface: var(--vehicle-paper);
+  --bg-subtle: var(--vehicle-surface);
+  --border-default: var(--vehicle-edge);
+  --border-subtle: var(--vehicle-edge);
+  --fg-primary: var(--vehicle-ink);
+  --fg-secondary: var(--vehicle-muted);
+}
+
+:is(html.dark, [data-theme='dark'])
+  :is(.rail--vehicles, .rail--places, .railview--fleet, .railview--detail) {
   --vehicle-paper: #212832;
   --vehicle-surface: #282f38;
   --vehicle-wash: #212832;
@@ -6011,16 +6022,76 @@ html.dark .wx-icon .wx-star,
   --vehicle-warning: #f19a88;
 }
 
-.gnb-lt-page .rail--vehicles .lt-panel-search {
+.gnb-lt-page :is(.rail--vehicles, .rail--places) .lt-panel-search {
   background: var(--vehicle-paper);
   border-color: var(--vehicle-edge);
 }
-.gnb-lt-page .rail--vehicles .lt-panel-search-field {
+.gnb-lt-page :is(.rail--vehicles, .rail--places) .lt-panel-search-field {
   background: var(--vehicle-surface);
   border-color: var(--vehicle-edge);
   color: var(--vehicle-ink);
 }
-.rail--vehicles .lt-panel-search input::placeholder {
+:is(.rail--vehicles, .rail--places) .lt-panel-search input::placeholder {
+  color: var(--vehicle-muted);
+}
+.rail--places .rail-tabs,
+.rail--places .lt-vehicle-context {
+  background: var(--vehicle-paper);
+  border-color: var(--vehicle-edge);
+}
+.rail--places .rail-tab {
+  color: var(--vehicle-muted);
+  font-size: 13.5px;
+}
+.rail--places .rail-tab[aria-selected='true'],
+.rail--places .rail-tab[aria-pressed='true'] {
+  color: var(--vehicle-ink);
+  border-bottom-color: var(--vehicle-accent);
+}
+.rail--places .railview {
+  background: var(--vehicle-paper);
+}
+.rail--places .pcard,
+.rail--places .fempty,
+.rail--places .pl-list,
+.rail--places .pl-vehicle,
+.rail--places .lt-journey-row,
+.rail--places .lt-route-run-cards > li,
+.rail--places .lt-places-name-action,
+.rail--places .fhead .btn {
+  background: var(--vehicle-surface);
+  border-color: var(--vehicle-edge);
+  color: var(--vehicle-ink);
+}
+.rail--places .pcard {
+  box-shadow: 0 1px 2px rgb(35 47 38 / 6%);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.rail--places .pcard:is(:hover, :focus-within, [aria-pressed='true']) {
+  background: var(--vehicle-surface);
+  border-color: color-mix(in srgb, var(--vehicle-accent) 44%, var(--vehicle-edge));
+  box-shadow: 0 3px 10px rgb(35 47 38 / 8%);
+}
+.rail--places .lt-route-detail {
+  background: var(--vehicle-paper);
+}
+.rail--places .railview.lt-place-detail {
+  background: var(--vehicle-surface);
+}
+.rail--places .lt-places-list .fsub,
+.rail--places .lt-route-list-note,
+.rail--places .pcard__main span {
+  color: var(--vehicle-muted);
+  font-size: 12.5px;
+}
+.rail--places .pcard__main b {
+  font-size: 14px;
+}
+.rail--places .pcard__here {
+  font-size: 12px;
   color: var(--vehicle-muted);
 }
 .railview--fleet .fhead .fsub {
@@ -6052,23 +6123,24 @@ html.dark .wx-icon .wx-star,
 }
 .vcard .vc-plate {
   color: var(--vehicle-ink);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 720;
   letter-spacing: 0.012em;
 }
 .vcard .vc-make {
   margin-top: 3px;
   color: var(--vehicle-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .rail--vehicles .vc-state,
 .railview--fleet .vc-state,
 .railview--detail .vc-state {
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 15px;
   color: var(--vehicle-ink);
   background: color-mix(in srgb, var(--c) 11%, var(--vehicle-wash));
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .vc-state i {
   background: color-mix(in srgb, var(--c) 72%, var(--vehicle-muted, currentColor));
@@ -6076,7 +6148,7 @@ html.dark .wx-icon .wx-star,
 .vc-loc {
   color: var(--vehicle-muted);
   margin-top: 9px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .vc-loc .place-label-main,
 .vehicle-current .place-label-main {
@@ -6115,12 +6187,13 @@ html.dark .wx-icon .wx-star,
   align-items: center;
   gap: 4px;
   color: var(--vehicle-muted);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 550;
   line-height: 1.3;
 }
 .vc-metric b {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 15.5px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .vc-metric svg {
@@ -6180,8 +6253,8 @@ html.dark .wx-icon .wx-star,
   container-type: inline-size;
 }
 .railview--detail .dbody {
-  gap: 17px;
-  padding: 18px 14px 20px;
+  gap: 11px;
+  padding: 13px 14px 18px;
 }
 .vehicle-panel-header {
   display: grid;
@@ -6212,8 +6285,8 @@ html.dark .wx-icon .wx-star,
 .vehicle-panel-meta {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--vehicle-muted, #56616e);
-  font-size: 12px;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
 }
 .vehicle-panel-meta {
   display: flex;
@@ -6233,7 +6306,7 @@ html.dark .wx-icon .wx-star,
   gap: 8px;
 }
 .vehicle-panel-header .vehicle-panel-actions {
-  margin-top: 7px;
+  margin-top: 3px;
 }
 .vehicle-panel-action {
   display: inline-flex;
@@ -6271,7 +6344,7 @@ html.dark .wx-icon .wx-star,
   opacity: 0.6;
 }
 .vehicle-current {
-  padding: 12px 10px;
+  padding: 6px 10px;
   border-inline-start: 2px solid var(--vehicle-edge, #cfd7e0);
   color: var(--vehicle-muted, #56616e);
 }
@@ -6284,19 +6357,20 @@ html.dark .wx-icon .wx-star,
 }
 .vehicle-current h3 {
   margin: 0;
-  color: var(--vehicle-ink, #343e49);
-  font-size: 13px;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
   font-weight: 650;
 }
 .vehicle-current-location {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .vehicle-readings h3,
 .vehicle-stat-section h3 {
   margin: 0 0 5px;
-  color: var(--vehicle-ink, #343e49);
-  font-size: 13px;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
   font-weight: 700;
 }
 .vehicle-reading-grid {
@@ -6310,7 +6384,7 @@ html.dark .wx-icon .wx-star,
   background: var(--vehicle-edge, #cfd7e0);
 }
 .vehicle-reading {
-  padding: 14px 10px;
+  padding: 11px 10px;
   border: 0;
   border-radius: 0;
   background: var(--vehicle-surface, #f8f9fa);
@@ -6319,9 +6393,9 @@ html.dark .wx-icon .wx-star,
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--vehicle-muted, #56616e);
-  font-size: 12px;
-  font-weight: 550;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
+  font-weight: 600;
 }
 .vehicle-reading dt svg {
   flex: none;
@@ -6340,18 +6414,18 @@ html.dark .wx-icon .wx-star,
 }
 .vehicle-reading dd strong {
   line-height: 1.25;
-  color: var(--vehicle-ink, #343e49);
-  font-size: 18px;
-  font-weight: 650;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 19px;
+  font-weight: 700;
 }
 .vehicle-reading[data-empty='true'] dd strong {
-  color: var(--vehicle-muted, #56616e);
+  color: var(--vehicle-muted, #384657);
   font-weight: 500;
 }
 .vehicle-reading-note {
   margin: 5px 0 0;
-  color: var(--vehicle-muted, #56616e);
-  font-size: 11px;
+  color: var(--vehicle-muted, #384657);
+  font-size: 12px;
 }
 .vehicle-statistics {
   display: grid;
@@ -6365,10 +6439,10 @@ html.dark .wx-icon .wx-star,
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 36px;
-  padding: 4px 0;
-  color: var(--vehicle-ink, #343e49);
-  font-size: 13px;
+  min-height: 38px;
+  padding: 5px 0;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
   font-weight: 650;
   list-style: none;
   cursor: pointer;
@@ -6378,12 +6452,12 @@ html.dark .wx-icon .wx-star,
 }
 .vehicle-stat-section > summary small {
   margin-inline-start: auto;
-  color: var(--vehicle-muted, #56616e);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--vehicle-muted, #384657);
+  font-size: 12px;
+  font-weight: 550;
 }
 .vehicle-stat-section > summary svg {
-  color: var(--vehicle-muted, #56616e);
+  color: var(--vehicle-muted, #384657);
   transition: transform 160ms ease;
 }
 .vehicle-stat-section[open] > summary svg {
@@ -6394,8 +6468,8 @@ html.dark .wx-icon .wx-star,
 }
 .vehicle-data-rows {
   margin: 0;
-  color: var(--vehicle-muted, #56616e);
-  font-size: 12px;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
 }
 .vehicle-data-rows > div {
   display: grid;
@@ -6416,7 +6490,7 @@ html.dark .wx-icon .wx-star,
 }
 .vehicle-data-rows small,
 .vehicle-reading small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .vehicle-data-rows strong {
   color: var(--vehicle-ink, #343e49);
