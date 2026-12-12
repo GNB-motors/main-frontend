@@ -44,9 +44,10 @@ describe('VehicleReadingTiles', () => {
     expect(screen.getByText('43,478 km')).toBeInTheDocument();
   });
 
-  it('shows the speed', () => {
+  it('shows the speed without a redundant Live readings heading', () => {
     render(<VehicleReadingTiles now={now} />);
     expect(screen.getByText('26 km/h')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Live readings' })).not.toBeInTheDocument();
   });
 
   it('says a value it never received was not received', () => {

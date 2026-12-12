@@ -44,7 +44,6 @@ export default function VehicleReadingTiles({ now, vehicle }) {
 
   return (
     <section className="vehicle-readings" aria-label="Live vehicle information">
-      <h3>Live readings</h3>
       <dl className="vehicle-reading-grid">
         <Tile
           icon={<Gauge size={16} aria-hidden="true" />}
