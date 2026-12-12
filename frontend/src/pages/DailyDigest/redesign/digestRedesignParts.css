@@ -686,12 +686,13 @@
 .dr-day-numbers,
 .dr-running-section,
 .dr-plans-section {
-  --dr-surface: #f8f9fa;
-  --dr-overview-wash: #edf0f3;
-  --dr-ink: #343e49;
-  --dr-muted: #56616e;
-  --dr-line: #b9c4d0;
-  --dr-input: #9daebf;
+  --dr-surface: #f9fafc;
+  --dr-overview-wash: #e9eef4;
+  --dr-ink: #1e293b;
+  --dr-muted: #384657;
+  --dr-faint: #475569;
+  --dr-line: #a4b3c5;
+  --dr-input: #8596aa;
   --dr-bad: #a13d33;
 }
 .dr-grid2.dr-overview-grid,
