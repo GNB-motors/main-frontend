@@ -53,10 +53,17 @@ export function OperationalView({
   );
 }
 
-export default function OperationalTable({ charts, tableFooter, pagedChart = false, ...props }) {
+export default function OperationalTable({
+  charts,
+  tableFooter,
+  pagedChart = false,
+  viewToolbar,
+  ...props
+}) {
   return (
     <OperationalView
       charts={charts}
+      toolbar={viewToolbar}
       chartToolbar={props.toolbarExtra}
       chartFooter={pagedChart ? props.pagination : null}
       loading={props.loading}

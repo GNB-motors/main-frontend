@@ -37,13 +37,13 @@ describe('Mileage KPI bar', () => {
     MileageApi.unifiedFeed.mockResolvedValue({ data: [], meta: meta({ unverified: 3 }) });
     render(<MileageKpiBar range={range} />);
 
-    const diesel = await screen.findByRole('region', { name: 'Diesel bought' });
+    const diesel = await screen.findByRole('region', { name: 'Diesel spend' });
     await waitFor(() => expect(within(diesel).getByText('—')).toBeInTheDocument());
     expect(within(diesel).getByText('No bills uploaded in these dates')).toBeInTheDocument();
 
     const check = tile('Bills to check');
     expect(within(check).getByText('—')).toBeInTheDocument();
-    expect(within(check).getByText('No bills to check yet')).toBeInTheDocument();
+    expect(within(check).getByText('No matched bills to check yet')).toBeInTheDocument();
   });
 
   it('counts the bills when there are some', async () => {
@@ -53,16 +53,17 @@ describe('Mileage KPI bar', () => {
     });
     render(<MileageKpiBar range={range} />);
 
-    const diesel = await screen.findByRole('region', { name: 'Diesel bought' });
-    await waitFor(() => expect(within(diesel).getByText('6 bills')).toBeInTheDocument());
+    const diesel = await screen.findByRole('region', { name: 'Diesel spend' });
+    await waitFor(() => expect(within(diesel).getByText('6 diesel bills')).toBeInTheDocument());
   });
 
-  it('uses one wording for the missing fill-to-fill figure on every tab', async () => {
-    const first = render(<MileageKpiBar range={range} showFleetKmLHint />);
-    expect(await screen.findByText('No full-tank rounds in these dates')).toBeInTheDocument();
-    first.unmount();
+  it('keeps four cards and does not request mileage without access', async () => {
+    const { rerender } = render(<MileageKpiBar range={range} />);
+    expect(screen.getAllByRole('region')).toHaveLength(4);
+    expect(tile('Fill-to-fill mileage')).toHaveTextContent('Mileage access required');
+    expect(MileageApi.modelComparison).not.toHaveBeenCalled();
 
-    render(<MileageKpiBar range={range} showFleetKmL />);
-    expect(await screen.findByText('No full-tank rounds in these dates')).toBeInTheDocument();
+    rerender(<MileageKpiBar range={range} showFleetKmL />);
+    expect(await screen.findByText('No full-tank cycles in these dates')).toBeInTheDocument();
   });
 });

@@ -138,6 +138,34 @@ export function mapUnifiedRow(row) {
   };
 }
 
+const fillKey = (registration, at) =>
+  registration && at && Number.isFinite(Date.parse(at))
+    ? `${registration.trim().toUpperCase()}|${Date.parse(at)}`
+    : null;
+
+export function addRefuelEstimates(rows, fills) {
+  const byEvent = new Map();
+  for (const fill of fills || []) {
+    const key = fillKey(fill.registrationNumber, fill.refuelTime);
+    if (!key) continue;
+    // The Digest has no fill ID. Skip ambiguous matches and anything linked to a bill.
+    const amount = num(fill.amountInr);
+    const litres = num(fill.litres);
+    const rate = amount > 0 && litres > 0 ? Math.round((amount / litres) * 100) / 100 : null;
+    byEvent.set(key, byEvent.has(key) || fill.tankVerified !== null ? null : rate);
+  }
+
+  return rows.map((row) => {
+    if (row.result !== 'BILL_MISSING' || row.fuelType !== 'DIESEL' || !(row.sensorLitres > 0)) {
+      return row;
+    }
+    const rate = byEvent.get(fillKey(row.vehicleNo, row.at));
+    return rate > 0
+      ? { ...row, estimate: { rate, amount: Math.round(row.sensorLitres * rate * 100) / 100 } }
+      : row;
+  });
+}
+
 /** Same fill as the drawer sees it, from either tab's row. */
 export function drawerFromLiveRow(row) {
   const { raw } = row;
@@ -181,6 +209,7 @@ export function drawerFromLiveRow(row) {
           confirmationStatus: sensor.confirmationStatus || null,
         }
       : null,
+    estimate: row.estimate || null,
     // As sent: corrected sensor litres − billed (+ ⇒ the tank rose more).
     varianceL: num(sensor?.billVarianceL),
     variancePct: null,
