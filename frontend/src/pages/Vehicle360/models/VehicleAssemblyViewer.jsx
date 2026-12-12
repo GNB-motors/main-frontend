@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { Maximize, Minimize, Minus, Plus, RotateCcw } from 'lucide-react';
 import { formatLitres, formatNum, timeAgo } from '../../../utils/formatters';
 import { buildSignaTipAssembly } from './signaTipAssembly';
 import { createAssemblyScene } from './vehicleAssemblyScene';
@@ -58,6 +58,7 @@ export default function VehicleAssemblyViewer({
   onRefreshLevels,
 }) {
   const host = useRef(null);
+  const viewer = useRef(null);
   const scene = useRef(null);
   const pendingFocus = useRef(null);
   const partSelect = useId();
@@ -69,10 +70,17 @@ export default function VehicleAssemblyViewer({
   const [tipped, setTipped] = useState(false);
   const [axleRaised, setAxleRaised] = useState(false);
   const [airTrailer, setAirTrailer] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const offersAirPreview = definition.body?.alternateFrontLift;
   const hasLiftAxle = definition.body?.frontLift || airTrailer;
   const inspectingTank = selected === 'fuel' || selected === 'def';
   const tankLevel = inspectingTank ? levelPercent(selected === 'fuel' ? fuel : def) : null;
+
+  useEffect(() => {
+    const onFullscreen = () => setExpanded(document.fullscreenElement === viewer.current);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    return () => document.removeEventListener('fullscreenchange', onFullscreen);
+  }, []);
 
   useEffect(() => {
     if (!inspectingTank || !onRefreshLevels) return undefined;
@@ -99,10 +107,10 @@ export default function VehicleAssemblyViewer({
         () => builders[definition.family](configuration, { decals: true }),
         {
           onPick: (id) => {
-            if (scene.current?.parts.some((part) => part.id === id && part.airAxleKey)) {
-              setChassis(true);
-              scene.current.focus(id);
-            }
+            const part = scene.current?.parts.find((candidate) => candidate.id === id);
+            if (!part) return;
+            if (part.chassis) setChassis(true);
+            scene.current.focus(id);
             setSelected(id);
           },
           onUnavailable: unavailable,
@@ -151,7 +159,7 @@ export default function VehicleAssemblyViewer({
   }
 
   return (
-    <div className="vhmodel">
+    <div className="vhmodel" ref={viewer}>
       <div className="vhmodel-title">
         <strong>{definition.name}</strong>
         <span>{definition.trailerName ?? 'Tractor only'} · Reference assembly</span>
@@ -195,6 +203,23 @@ export default function VehicleAssemblyViewer({
             >
               <RotateCcw size={15} />
             </button>
+            {document.fullscreenEnabled ? (
+              <button
+                type="button"
+                aria-label={
+                  expanded ? 'Exit full-screen model view' : 'Expand model to full screen'
+                }
+                title={expanded ? 'Exit full screen' : 'Full screen'}
+                onClick={() => {
+                  const operation = expanded
+                    ? document.exitFullscreen()
+                    : viewer.current?.requestFullscreen();
+                  operation?.catch(() => {});
+                }}
+              >
+                {expanded ? <Minimize size={15} /> : <Maximize size={15} />}
+              </button>
+            ) : null}
           </div>
         ) : null}
         {inspectingTank && status === 'ready' ? (

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { tataEmblemPaths } from './tataEmblem';
+import { addSignaRoadWear, applySignaSurfaceFinishes } from './signaSurfaceFinishes';
+import { createTyreSidewall, treadBlock } from './signaTyreDetail';
+import { buildSignaDoorSkin, buildSignaFascia } from './signaCabShell';
 import { buildCumminsEngine } from './cumminsEngine';
 import { buildTrailerAirSuspension } from './trailerAirSuspension';
 
@@ -39,25 +42,27 @@ export function buildSignaTipAssembly(definition, { decals = false } = {}) {
   }
 
   const palette = {
-    cab: ['#e7e9e8', 0.39, 0.16],
-    glass: ['#203345', 0.17, 0.38],
-    trim: ['#1e252d', 0.76, 0.15],
-    rubber: ['#24262a', 0.94, 0],
+    cab: ['#e1e0da', 0.31, 0.08],
+    glass: ['#1c2832', 0.22, 0.49],
+    trim: ['#25282b', 0.75, 0.08],
+    charcoal: ['#181a1c', 0.83, 0.05],
+    rubber: ['#252525', 0.89, 0],
     bellowRubber: ['#26292c', 0.61, 0.04],
     bellowBand: ['#42454a', 0.53, 0.23],
     airBrass: ['#99834f', 0.43, 0.46],
     airLine: ['#a34c38', 0.64, 0.05],
-    steel: ['#8b98a3', 0.46, 0.52],
-    frame: ['#3e4853', 0.68, 0.32],
-    bed: ['#173959', 0.38, 0.28],
-    bedTrim: ['#132f4b', 0.35, 0.31],
+    steel: ['#85898c', 0.42, 0.63],
+    frame: ['#333638', 0.67, 0.25],
+    bed: ['#173655', 0.44, 0.15],
+    bedTrim: ['#102944', 0.42, 0.21],
     bedFloor: ['#293b4b', 0.66, 0.33],
     stripe: ['#e5b439', 0.48, 0.12],
     lamp: ['#e6e8dc', 0.15, 0.34],
     red: ['#b32c27', 0.38, 0.16],
     amber: ['#f39d31', 0.41, 0.1],
     diesel: ['#41474b', 0.68, 0.06],
-    def: ['#24669f', 0.49, 0.06],
+    def: ['#343c42', 0.62, 0.03],
+    defCap: ['#1964ab', 0.48, 0.03],
     engine: ['#973329', 0.51, 0.28],
     engineDark: ['#562923', 0.47, 0.3],
     exhaust: ['#685b52', 0.69, 0.31],
@@ -73,23 +78,30 @@ export function buildSignaTipAssembly(definition, { decals = false } = {}) {
     ]),
   );
   if (decals) {
-    const texture = castSurfaceTexture();
-    for (const finish of ['engine', 'engineDark', 'oilPan', 'exhaust', 'rubber', 'frame']) {
-      material[finish].bumpMap = texture;
-      material[finish].bumpScale = 0.0045;
-    }
-    for (const finish of ['cab', 'bed', 'bedTrim']) {
+    for (const finish of ['cab', 'bed', 'bedTrim', 'glass']) {
       const { color, roughness, metalness } = material[finish];
       material[finish].dispose();
       material[finish] = new THREE.MeshPhysicalMaterial({
         color,
         roughness,
         metalness,
-        clearcoat: 0.37,
-        clearcoatRoughness: 0.25,
+        clearcoat: finish === 'glass' ? 0.78 : 0.42,
+        clearcoatRoughness: finish === 'glass' ? 0.12 : 0.27,
       });
     }
   }
+
+  if (decals) applySignaSurfaceFinishes(material);
+  material.windshield = new THREE.MeshPhysicalMaterial({
+    color: '#465661',
+    roughness: 0.17,
+    metalness: 0.31,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+  });
 
   const add = (parent, geometry, finish, position) => {
     const object = new THREE.Mesh(geometry, material[finish]);
@@ -123,12 +135,21 @@ export function buildSignaTipAssembly(definition, { decals = false } = {}) {
     });
     return add(parent, geometry, finish, position);
   };
-  const paint = { part, box, rounded, cylinder, panel, add };
+  const paint = {
+    part,
+    box,
+    rounded,
+    cylinder,
+    panel,
+    add,
+    tyreSidewall: decals ? createTyreSidewall() : null,
+    treads: { steer: treadBlock(true), drive: treadBlock(false) },
+  };
 
   const cab = buildCab(tractor, paint, decals);
   const interior = buildCabInterior(tractor, paint);
   buildTractorChassis(tractor, driveAxles, definition.wheelbase, paint);
-  buildCumminsEngine(tractor, paint);
+  buildCumminsEngine(tractor, paint, decals);
   const tanks = buildTanks(tractor, paint);
   const tipping = definition.body ? buildTrailer(trailer, definition.body, paint) : null;
   const rearTrailerAxle = definition.body ? 1.63 - definition.body.length + 1.15 : 0;
@@ -163,6 +184,7 @@ export function buildSignaTipAssembly(definition, { decals = false } = {}) {
     })),
   ];
   const wheelEnds = runningGear.flatMap((axle) => buildAxle(axle, paint, liftSuspension));
+  if (decals) addSignaRoadWear(root);
   return {
     root,
     parts,
@@ -181,97 +203,21 @@ export function buildSignaTipAssembly(definition, { decals = false } = {}) {
   };
 }
 
-function castSurfaceTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  const pattern = context.createImageData(128, 128);
-  let state = 7321;
-  for (let pixel = 0; pixel < pattern.data.length; pixel += 4) {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    const grain = 105 + (state >>> 26);
-    pattern.data.set([grain, grain, grain, 255], pixel);
-  }
-  context.putImageData(pattern, 0, 0);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 3);
-  return texture;
-}
-
-function buildCab(tractor, { part, box, rounded, cylinder, panel, add }, decals) {
+function buildCab(tractor, paint, decals) {
+  const { part, box, rounded, cylinder, panel, add } = paint;
   const cab = part(
     tractor,
     'cab',
     'Signa sleeper cab',
     'Cab-over sleeper with step wells, mirrors and a raised roof.',
   );
-  panel(
-    cab,
-    'cab',
-    [
-      [3.13, 1.1],
-      [5.55, 1.12],
-      [5.59, 2.36],
-      [5.38, 3.2],
-      [5.13, 3.37],
-      [3.36, 3.37],
-      [3.13, 3.15],
-    ],
-    2.25,
-    [0, 0, -1.125],
-  );
-  rounded(cab, 'cab', [1.87, 0.23, 2.19], [4.23, 3.35, 0], 0.1);
-
   const front = part(
     cab,
     'frontLights',
     'Front fascia and lights',
     'Headlamp clusters, indicators, grille and front bumper.',
   );
-  const windshield = rounded(cab, 'trim', [0.105, 0.93, 2.12], [5.475, 2.765, 0], 0.065);
-  windshield.rotation.z = 0.235;
-  const glazing = rounded(cab, 'glass', [0.11, 0.82, 1.98], [5.515, 2.77, 0], 0.054);
-  glazing.rotation.z = 0.235;
-  rounded(cab, 'trim', [0.08, 0.025, 0.7], [5.624, 2.42, 0.39]).rotation.x = 0.13;
-  rounded(cab, 'trim', [0.08, 0.025, 0.7], [5.624, 2.42, -0.42]).rotation.x = -0.13;
-  rounded(front, 'cab', [0.18, 0.65, 2.11], [5.64, 1.9, 0], 0.082);
-  const grille = panel(
-    front,
-    'trim',
-    [
-      [-0.9, 1.94],
-      [-0.83, 1.75],
-      [-0.59, 1.63],
-      [0.56, 1.63],
-      [0.83, 1.75],
-      [0.9, 1.94],
-      [0.44, 1.94],
-      [0, 1.83],
-      [-0.44, 1.94],
-    ],
-    0.04,
-    [5.73, 0, 0],
-  );
-  grille.rotation.y = Math.PI / 2;
-  for (const [y, span] of [
-    [1.68, 1.2],
-    [1.73, 1.4],
-    [1.78, 1.52],
-    [1.83, 1.58],
-  ]) {
-    box(front, 'frame', [0.012, 0.012, span], [5.798, y, 0]);
-  }
-  rounded(front, 'steel', [0.068, 0.072, 1.93], [5.748, 2.018, 0], 0.028);
-  if (decals) {
-    cabBadge(front, [5.811, 1.897, 0], 0.26, 0.173);
-    cabBadge(front, [5.807, 1.366, 0], 0.28, 0.087, 'SIGNA');
-  }
-  rounded(front, 'trim', [0.3, 0.42, 2.39], [5.56, 1.31, 0], 0.08);
-  rounded(front, 'frame', [0.11, 0.18, 1.26], [5.735, 1.34, 0], 0.035);
-  box(front, 'trim', [0.018, 0.12, 0.34], [5.798, 1.37, 0]);
-  box(front, 'frame', [0.12, 0.11, 2.12], [5.77, 0.91, 0]);
+  buildSignaFascia(cab, front, paint, decals, cabBadge);
   rounded(cab, 'glass', [0.04, 0.33, 0.98], [3.092, 2.73, 0], 0.044);
   for (const height of [1.76, 1.92, 2.08]) box(cab, 'cab', [0.07, 0.052, 1.92], [3.102, height, 0]);
   const intake = part(
@@ -294,6 +240,23 @@ function buildCab(tractor, { part, box, rounded, cylinder, panel, add }, decals)
       [steerAxle, tyreRadius, side * 0.99],
     );
     arch.rotation.x = Math.PI / 2;
+    // The moulded arch wraps around the tyre and climbs into the lower cab.
+    const archFace = [
+      [4.0, 1.05],
+      [4.15, 1.2],
+      [4.42, 1.32],
+      [4.82, 1.327],
+      [5.1, 1.24],
+      [5.31, 1.1],
+      [5.369, 0.96],
+      [5.34, 0.895],
+    ];
+    for (let step = 3; step <= 14; step++) {
+      const angle = (step * Math.PI) / 17;
+      archFace.push([steerAxle + 0.59 * Math.cos(angle), tyreRadius + 0.59 * Math.sin(angle)]);
+    }
+    archFace.push([4.18, 0.9], [4.0, 0.92]);
+    panel(cab, 'trim', archFace, 0.027, [0, 0, side * 1.18 - 0.013]);
     rounded(cab, 'trim', [0.16, 0.32, 0.35], [steerAxle - 0.56, 0.6, side * 1.08], 0.05);
     const door = part(
       cab,
@@ -301,24 +264,34 @@ function buildCab(tractor, { part, box, rounded, cylinder, panel, add }, decals)
       side > 0 ? 'Right cab door' : 'Left cab door',
       'Door, side glazing, grab handle and access steps.',
     );
-    rounded(door, 'cab', [1.45, 1.51, 0.08], [4.68, 2.11, side * 1.148], 0.085);
-    box(door, 'stripe', [1.36, 0.045, 0.018], [4.64, 2.19, side * 1.194]);
-    panel(
-      door,
-      'glass',
-      [
-        [4.06, 2.36],
-        [5.31, 2.41],
-        [5.19, 3.09],
-        [4.12, 3.09],
-      ],
-      0.024,
-      [0, 0, side * 1.19 - 0.012],
-    );
-    rounded(door, 'trim', [0.23, 0.07, 0.07], [4.26, 2.19, side * 1.21], 0.022);
-    rounded(cab, 'glass', [0.39, 0.42, 0.03], [3.56, 2.72, side * 1.158], 0.07);
-    rounded(door, 'trim', [0.53, 0.45, 0.31], [5.27, 0.93, side * 1.01], 0.065);
-    for (const y of [0.78, 1.03]) box(door, 'steel', [0.49, 0.027, 0.33], [5.26, y, side * 1.07]);
+    buildSignaDoorSkin(door, cab, side, paint);
+    box(door, 'stripe', [1.36, 0.034, 0.014], [4.64, 2.19, side * 1.204]);
+    rounded(door, 'charcoal', [0.13, 0.24, 0.047], [3.99, 2.16, side * 1.19], 0.021);
+    rounded(door, 'trim', [0.072, 0.15, 0.028], [3.99, 2.17, side * 1.22], 0.014);
+    for (const y of [1.72, 1.83]) {
+      rounded(door, 'cab', [0.94, 0.047, 0.036], [4.64, y, side * 1.191], 0.012);
+    }
+    if (decals)
+      cabBadge(
+        door,
+        [5.058, 2.04, side * 1.207],
+        0.31,
+        0.075,
+        '5530.S',
+        side === 1 ? 0 : Math.PI,
+        '#585d60',
+      );
+    rounded(door, 'trim', [0.47, 0.54, 0.39], [5.364, 0.94, side * 0.95], 0.055);
+    for (const [x, y] of [
+      [5.38, 0.717],
+      [5.38, 0.987],
+    ]) {
+      rounded(door, 'steel', [0.42, 0.042, 0.29], [x, y, side * 1.06], 0.016);
+      for (const offset of [-0.079, 0, 0.079]) {
+        box(door, 'charcoal', [0.34, 0.005, 0.022], [x, y + 0.023, side * 1.06 + offset]);
+      }
+    }
+    rounded(cab, 'amber', [0.123, 0.036, 0.018], [4.35, 1.37, side * 1.19], 0.007);
     const mirror = part(
       cab,
       side > 0 ? 'rightMirror' : 'leftMirror',
@@ -329,30 +302,39 @@ function buildCab(tractor, { part, box, rounded, cylinder, panel, add }, decals)
     rounded(mirror, 'trim', [0.13, 0.38, 0.21], [5.28, 2.75, side * 1.53], 0.045);
     rounded(mirror, 'glass', [0.025, 0.31, 0.16], [5.202, 2.77, side * 1.53], 0.02);
     rounded(mirror, 'trim', [0.123, 0.16, 0.2], [5.28, 2.46, side * 1.53], 0.042);
-    rounded(front, 'steel', [0.11, 0.18, 0.43], [5.713, 1.39, side * 0.91], 0.034);
+    rounded(mirror, 'glass', [0.022, 0.113, 0.151], [5.199, 2.459, side * 1.529], 0.025);
+    cylinder(mirror, 'frame', 0.026, 0.355, [5.338, 2.63, side * 1.411], 'z');
+    for (const h of [2.49, 2.816]) {
+      rounded(mirror, 'trim', [0.097, 0.093, 0.038], [5.235, h, side * 1.205], 0.014);
+    }
+    rounded(front, 'charcoal', [0.139, 0.208, 0.464], [5.708, 1.34, side * 0.91], 0.026);
+    rounded(front, 'steel', [0.11, 0.16, 0.411], [5.745, 1.355, side * 0.91], 0.026);
     for (const offset of [-0.105, 0.105]) {
       const reflector = cylinder(
         front,
         'lamp',
         0.064,
         0.031,
-        [5.778, 1.4, side * 0.91 + offset],
+        [5.818, 1.365, side * 0.91 + offset],
         'x',
       );
       reflector.scale.z = 0.9;
     }
-    box(front, 'amber', [0.024, 0.039, 0.32], [5.778, 1.299, side * 0.9]);
+    for (const bar of [-0.049, 0, 0.049]) {
+      box(front, 'lamp', [0.012, 0.042, 0.007], [5.83, 1.36, side * 0.91 + bar]);
+    }
+    rounded(front, 'amber', [0.022, 0.029, 0.324], [5.806, 1.277, side * 0.9], 0.008);
   }
   return cab;
 }
 
-function cabBadge(parent, position, width, height, text) {
+function cabBadge(parent, position, width, height, text, yaw = Math.PI / 2, ink = '#e5e8ed') {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = text ? 72 : 170;
   const context = canvas.getContext('2d');
   if (!context) return;
-  context.fillStyle = '#e5e8ed';
+  context.fillStyle = ink;
   if (text) {
     context.font = 'bold 54px Arial';
     context.textAlign = 'center';
@@ -368,7 +350,7 @@ function cabBadge(parent, position, width, height, text) {
     new THREE.PlaneGeometry(width, height),
     new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
   );
-  badge.rotation.y = Math.PI / 2;
+  badge.rotation.y = yaw;
   badge.position.set(...position);
   parent.add(badge);
 }
@@ -386,19 +368,30 @@ function buildCabInterior(tractor, { part, box, rounded, cylinder, add }) {
     'Right-hand-drive layout with a steering column, instrument cluster and pedals.',
     { interior: true },
   );
-  rounded(controls, 'trim', [0.39, 0.28, 2.03], [5.23, 2.18, 0], 0.09);
-  rounded(controls, 'glass', [0.07, 0.1, 0.25], [5.016, 2.24, 0.58], 0.027);
+  rounded(controls, 'trim', [0.39, 0.28, 2.03], [5.23, 2.245, 0], 0.09);
+  rounded(controls, 'trim', [0.24, 0.12, 0.46], [5.168, 2.412, 0.57], 0.047);
+  rounded(controls, 'glass', [0.07, 0.105, 0.37], [5.035, 2.385, 0.58], 0.017);
+  rounded(controls, 'frame', [0.24, 0.21, 0.36], [5.097, 2.14, 0.003], 0.025);
+  rounded(controls, 'glass', [0.032, 0.138, 0.28], [4.966, 2.168, 0.003], 0.012);
+  for (const offset of [-0.34, 0.32, 0.91]) {
+    rounded(controls, 'charcoal', [0.027, 0.084, 0.17], [5.041, 2.272, offset], 0.008);
+    for (let vane = 0; vane < 3; vane++) {
+      box(controls, 'frame', [0.013, 0.008, 0.14], [5.021, 2.25 + vane * 0.022, offset]);
+    }
+  }
   const column = cylinder(controls, 'steel', 0.039, 0.33, [4.96, 2.03, 0.6]);
   column.rotation.z = -0.65;
   const steeringWheel = add(
     controls,
     new THREE.TorusGeometry(0.192, 0.023, 8, 30),
     'trim',
-    [4.82, 2.19, 0.6],
+    [4.82, 2.31, 0.6],
   );
   steeringWheel.rotation.y = Math.PI / 2;
   steeringWheel.rotation.x = -0.4;
-  box(controls, 'frame', [0.04, 0.08, 0.31], [4.82, 2.19, 0.6]);
+  rounded(controls, 'frame', [0.043, 0.102, 0.307], [4.82, 2.31, 0.6], 0.017);
+  rounded(controls, 'charcoal', [0.065, 0.102, 0.146], [4.797, 2.309, 0.6], 0.026);
+  cylinder(controls, 'trim', 0.017, 0.21, [4.945, 2.22, 0.52], 'z');
   for (const z of [0.48, 0.62, 0.76]) box(controls, 'steel', [0.1, 0.035, 0.07], [5.12, 1.55, z]);
 
   const seats = part(
@@ -411,13 +404,20 @@ function buildCabInterior(tractor, { part, box, rounded, cylinder, add }) {
   for (const z of [-0.6, 0.6]) {
     rounded(seats, 'trim', [0.55, 0.14, 0.52], [4.45, 1.78, z], 0.06);
     rounded(seats, 'frame', [0.14, 0.57, 0.5], [4.18, 2.02, z], 0.06).rotation.z = 0.14;
-    rounded(seats, 'trim', [0.16, 0.16, 0.27], [4.13, 2.36, z], 0.055);
+    rounded(seats, 'trim', [0.16, 0.19, 0.283], [4.137, 2.424, z], 0.055);
+    for (const side of [-1, 1]) {
+      rounded(seats, 'trim', [0.094, 0.438, 0.082], [4.268, 2.06, z + side * 0.172], 0.027);
+      cylinder(seats, 'steel', 0.012, 0.095, [4.13, 2.31, z + side * 0.086]);
+      rounded(seats, 'frame', [0.433, 0.065, 0.075], [4.441, 1.869, z + side * 0.205], 0.029);
+    }
   }
   const bunk = part(interior, 'sleeperBunk', 'Sleeper bunk', 'Rest berth behind the cab seats.', {
     interior: true,
   });
   rounded(bunk, 'frame', [0.7, 0.15, 1.96], [3.65, 1.75, 0], 0.065);
   rounded(bunk, 'steel', [0.47, 0.11, 0.36], [3.64, 1.86, -0.75], 0.05);
+  rounded(bunk, 'trim', [0.071, 1.55, 1.98], [3.235, 2.321, 0], 0.022);
+  rounded(bunk, 'trim', [1.73, 0.055, 1.9], [4.24, 3.202, 0], 0.025);
   return interior;
 }
 
@@ -451,7 +451,10 @@ function buildTractorChassis(
   for (const x of [rearFrame + 0.1, firstDrive + 0.28, 2.2, 3.7, 5.21]) {
     box(frame, 'steel', [0.13, 0.15, 0.93], [x, 0.93, 0]);
   }
-  box(frame, 'steel', [1.62, 0.05, 1.11], [1.66, 1.11, 0]);
+  box(frame, 'frame', [1.62, 0.05, 1.11], [1.66, 1.11, 0]);
+  for (let bar = 0; bar < 14; bar++) {
+    box(frame, 'steel', [0.035, 0.018, 0.92], [0.956 + bar * 0.107, 1.143, 0]);
+  }
   for (const z of [-0.99, 0.99]) rounded(frame, 'trim', [0.15, 0.47, 0.5], [rearFrame, 0.74, z]);
 
   const steering = part(
@@ -582,7 +585,7 @@ function buildTanks(tractor, { part, add, rounded, cylinder }) {
     const [width, height, depth] = tank.size;
     const shell = rounded(group, tank.finish, tank.size, [0, 0, 0], 0.105);
     group.position.set(...tank.position);
-    cylinder(group, tank.finish === 'def' ? 'def' : 'trim', 0.078, 0.07, [
+    cylinder(group, tank.finish === 'def' ? 'defCap' : 'trim', 0.078, 0.07, [
       width * 0.22,
       height / 2,
       depth * 0.26,
@@ -621,6 +624,9 @@ function buildTanks(tractor, { part, add, rounded, cylinder }) {
     const opaque = shell.material;
     const transparent = opaque.clone();
     transparent.color.set('#c1d4dc');
+    transparent.map = null;
+    transparent.bumpMap = null;
+    transparent.vertexColors = false;
     transparent.roughness = 0.2;
     transparent.metalness = 0.05;
     transparent.transparent = true;
@@ -640,7 +646,7 @@ function buildTanks(tractor, { part, add, rounded, cylinder }) {
   return tanks;
 }
 
-function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel }) {
+function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel, add }) {
   const { length, width, height } = body;
   const front = 1.63;
   const rear = front - length;
@@ -721,14 +727,41 @@ function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel }) {
     const bays = 6;
     const pitch = (length - 0.97) / bays;
     const outer = Math.sign(z);
+    for (let index = 0; index < 12; index++) {
+      const x = 0.11 + ((length - 0.87) * index) / 11;
+      box(bed, index % 2 ? 'lamp' : 'red', [0.24, 0.044, 0.01], [x, 0.148, z + outer * 0.069]);
+    }
     for (let index = 0; index <= bays; index += 1) {
       const x = -0.1 + index * pitch;
+      // The upright has a tapered face and flat mounting flanges against the sheet.
+      const hat = new THREE.Shape(
+        [
+          [-0.132, 0.23],
+          [-0.118, height - 0.075],
+          [0.111, height - 0.075],
+          [0.13, 0.21],
+          [0.085, 0.175],
+          [-0.075, 0.175],
+        ].map(([u, v]) => new THREE.Vector2(u, v)),
+      );
+      add(
+        bed,
+        new THREE.ExtrudeGeometry(hat, {
+          depth: 0.041,
+          bevelEnabled: true,
+          bevelSize: 0.008,
+          bevelThickness: 0.008,
+          bevelSegments: 1,
+        }),
+        'bedTrim',
+        [x, 0, z + outer * 0.039 - 0.0205],
+      );
       rounded(
         bed,
-        'bedTrim',
-        [0.14, height - 0.17, 0.145],
-        [x, height / 2 + 0.053, z + outer * 0.065],
-        0.016,
+        'bed',
+        [0.097, height - 0.165, 0.089],
+        [x + 0.014, height / 2 + 0.051, z + outer * 0.089],
+        0.015,
       );
       box(bed, 'bed', [0.2, 0.095, 0.18], [x, 0.23, z + outer * 0.045]);
       if (index < bays) {
@@ -739,6 +772,9 @@ function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel }) {
           [x + pitch / 2, height * 0.42, z + outer * 0.042],
           0.024,
         );
+      }
+      for (const y of [0.23, height - 0.11]) {
+        box(bed, 'bedTrim', [0.22, 0.061, 0.097], [x, y, z + outer * 0.085]);
       }
       if (index % 2 === 0) box(bed, 'amber', [0.17, 0.038, 0.024], [x, 0.18, z + outer * 0.144]);
     }
@@ -759,6 +795,13 @@ function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel }) {
   for (const y of [0.16, height - 0.045])
     box(tailgate, 'bedTrim', [0.15, 0.09, width + 0.1], [-0.35, y, 0]);
   for (const z of [-0.94, 0.94]) box(tailgate, 'steel', [0.14, 0.18, 0.13], [-0.43, 0.19, z]);
+  for (const z of [-width * 0.41, width * 0.41]) {
+    cylinder(tailgate, 'steel', 0.067, 0.233, [-0.388, height - 0.105, z], 'z');
+    cylinder(tailgate, 'frame', 0.041, 0.268, [-0.388, height - 0.105, z], 'z');
+    rounded(tailgate, 'frame', [0.064, 0.23, 0.11], [-0.443, 0.236, z], 0.017);
+    cylinder(tailgate, 'steel', 0.021, 0.314, [-0.471, 0.259, z]);
+    box(tailgate, 'steel', [0.052, 0.053, 0.16], [-0.491, 0.109, z]);
+  }
 
   const rearBar = part(
     trailer,
@@ -784,6 +827,20 @@ function buildTrailer(trailer, body, { part, box, rounded, cylinder, panel }) {
   const base = new THREE.Vector3(front - 0.48, 1.1, 0);
   const mount = new THREE.Vector3(length - 0.61, height * 0.67, 0);
   const up = new THREE.Vector3(0, 1, 0);
+  cylinder(hydraulic, 'steel', 0.051, 0.35, [base.x, base.y, base.z], 'z');
+  for (const z of [-0.151, 0.151]) {
+    rounded(hydraulic, 'frame', [0.24, 0.21, 0.063], [base.x, base.y + 0.023, z], 0.031);
+    cylinder(hydraulic, 'bolt', 0.032, 0.04, [base.x, base.y, z * 1.15], 'z');
+  }
+  const feed = new THREE.CatmullRomCurve3(
+    [
+      [base.x - 0.45, base.y + 0.1, 0.24],
+      [base.x - 0.29, base.y - 0.075, 0.195],
+      [base.x - 0.091, base.y - 0.095, 0.184],
+      [base.x + 0.06, base.y + 0.052, 0.082],
+    ].map((point) => new THREE.Vector3(...point)),
+  );
+  add(hydraulic, new THREE.TubeGeometry(feed, 15, 0.019, 8), 'rubber', [0, 0, 0]);
 
   function setTipAngle(angle) {
     pivot.rotation.z = angle;
@@ -900,11 +957,38 @@ function buildSuspension(axle, paint, liftSuspension) {
 }
 
 function buildAxle(axle, paint, liftSuspension) {
-  const { part, rounded, cylinder, add } = paint;
+  const { part, cylinder, add, tyreSidewall, treads } = paint;
   const { parent, wheelMount = parent, x, key, label, dual, axleSpec, isTrailer } = axle;
   const beam = part(wheelMount, `${key}-beam`, label, axleSpec, { chassis: !isTrailer });
-  cylinder(beam, 'frame', 0.085, 2.16, [x, tyreRadius, 0], 'z');
-  if (dual && !isTrailer) rounded(beam, 'frame', [0.43, 0.42, 0.41], [x, tyreRadius, 0], 0.13);
+  if (!dual && !isTrailer) {
+    const path = new THREE.CatmullRomCurve3(
+      [
+        [0, 0.025, -1.06],
+        [0, -0.098, -0.65],
+        [0, -0.11, 0],
+        [0, -0.098, 0.65],
+        [0, 0.025, 1.06],
+      ].map((point) => new THREE.Vector3(...point)),
+    );
+    for (const [height, radius] of [
+      [-0.039, 0.046],
+      [0.039, 0.046],
+      [0, 0.036],
+    ]) {
+      add(beam, new THREE.TubeGeometry(path, 24, radius, 8), 'frame', [x, tyreRadius + height, 0]);
+    }
+  } else {
+    cylinder(beam, 'frame', 0.085, 2.16, [x, tyreRadius, 0], 'z');
+  }
+  if (dual && !isTrailer) {
+    const carrier = add(beam, new THREE.SphereGeometry(0.22, 28, 16), 'frame', [x, tyreRadius, 0]);
+    carrier.scale.set(1.13, 0.96, 1);
+    cylinder(beam, 'frame', 0.154, 0.23, [x + 0.187, tyreRadius, 0], 'x');
+    cylinder(beam, 'steel', 0.09, 0.055, [x + 0.321, tyreRadius, 0], 'x');
+    for (const z of [-0.236, 0.236]) {
+      cylinder(beam, 'steel', 0.119, 0.047, [x, tyreRadius, z], 'z');
+    }
+  }
 
   buildSuspension(axle, paint, liftSuspension);
 
@@ -924,7 +1008,21 @@ function buildAxle(axle, paint, liftSuspension) {
       const shoe = add(brake, segment, 'lining', [x, tyreRadius, hubZ + sign * 0.081]);
       shoe.rotation.x = Math.PI / 2;
     }
-    cylinder(brake, 'steel', 0.127, 0.22, [x + 0.19, 0.63, sign * 0.58], 'x');
+    const chamberX = x + 0.21;
+    const chamberZ = sign * 0.59;
+    cylinder(brake, 'steel', 0.111, 0.194, [chamberX, 0.64, chamberZ], 'x');
+    cylinder(brake, 'frame', 0.119, 0.032, [chamberX + 0.03, 0.64, chamberZ], 'x');
+    cylinder(brake, 'trim', 0.086, 0.071, [chamberX + 0.11, 0.64, chamberZ], 'x');
+    cylinder(brake, 'steel', 0.017, 0.19, [chamberX - 0.16, 0.64, chamberZ], 'x');
+    cylinder(brake, 'frame', 0.031, 0.24, [x + 0.052, 0.607, sign * 0.716], 'z');
+    const airHose = new THREE.CatmullRomCurve3(
+      [
+        [chamberX + 0.1, 0.715, chamberZ],
+        [chamberX + 0.21, 0.755, chamberZ],
+        [chamberX + 0.19, 0.85, sign * 0.43],
+      ].map((point) => new THREE.Vector3(...point)),
+    );
+    add(brake, new THREE.TubeGeometry(airHose, 12, 0.012, 7), 'rubber', [0, 0, 0]);
     const tyres = (dual ? ['inner', 'outer'] : ['single']).map((fitment) => {
       const z = sign * (fitment === 'inner' ? 0.773 : fitment === 'outer' ? 1.085 : 1.02);
       const description = `${label} ${side}${fitment === 'single' ? '' : ` ${fitment}`}`;
@@ -939,12 +1037,14 @@ function buildAxle(axle, paint, liftSuspension) {
       );
       const crossSection = [
         [0.276, -0.13],
-        [0.424, -0.148],
-        [0.478, -0.145],
+        [0.337, -0.146],
+        [0.425, -0.151],
+        [0.474, -0.145],
         [tyreRadius, -0.107],
         [tyreRadius, 0.107],
-        [0.478, 0.145],
-        [0.424, 0.148],
+        [0.474, 0.145],
+        [0.425, 0.151],
+        [0.337, 0.146],
         [0.276, 0.13],
         [0.276, -0.13],
       ];
@@ -952,48 +1052,92 @@ function buildAxle(axle, paint, liftSuspension) {
         wheel,
         new THREE.LatheGeometry(
           crossSection.map(([r, y]) => new THREE.Vector2(r, y)),
-          40,
+          56,
         ),
         'rubber',
         [x, tyreRadius, z],
       );
       tyre.rotation.x = Math.PI / 2;
+      const steering = axle.suspensionType === 'parabolic';
       const tread = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.058, 0.008, 0.075),
+        steering ? treads.steer : treads.drive,
         tyre.material,
-        96,
+        steering ? 160 : 120,
       );
+      const rows = steering ? 4 : 3;
       const lug = new THREE.Object3D();
       for (let index = 0; index < tread.count; index += 1) {
-        const band = index % 3;
-        const angle = ((Math.floor(index / 3) + (band % 2) / 2) * Math.PI) / 16;
-        const radial = tyreRadius + 0.002;
+        const band = index % rows;
+        const angle = ((Math.floor(index / rows) + (band % 2) / 2) * Math.PI) / 20;
+        const radial = tyreRadius - 0.001;
+        const lateral = band - (rows - 1) / 2;
         lug.position.set(
           x - Math.sin(angle) * radial,
           tyreRadius + Math.cos(angle) * radial,
-          z + (band - 1) * 0.072,
+          z + lateral * (steering ? 0.052 : 0.072),
         );
-        lug.rotation.z = angle + (band - 1) * 0.12;
+        lug.rotation.z = angle;
+        lug.rotation.y = steering ? 0 : lateral * 0.24;
         lug.updateMatrix();
         tread.setMatrixAt(index, lug.matrix);
       }
       wheel.add(tread);
-      cylinder(wheel, 'steel', 0.277, 0.22, [x, tyreRadius, z], 'z');
-      cylinder(wheel, 'frame', 0.155, 0.251, [x, tyreRadius, z], 'z');
-      cylinder(wheel, 'steel', 0.107, 0.277, [x, tyreRadius, z], 'z');
-      for (let bolt = 0; bolt < 8; bolt += 1) {
-        const angle = (bolt * Math.PI) / 4;
-        cylinder(
-          wheel,
-          'steel',
-          0.019,
-          0.025,
-          [x + 0.177 * Math.cos(angle), tyreRadius + 0.177 * Math.sin(angle), z + sign * 0.121],
-          'z',
-        );
+      buildWheelFace(wheel, [x, tyreRadius, z], sign, paint);
+      if (tyreSidewall && !isTrailer && fitment !== 'inner') {
+        const lettering = new THREE.Mesh(new THREE.PlaneGeometry(1.01, 1.01), tyreSidewall);
+        lettering.position.set(x, tyreRadius, z + sign * 0.153);
+        if (sign < 0) lettering.rotation.y = Math.PI;
+        lettering.userData.omitFromPicking = true;
+        lettering.userData.followPartVisibility = true;
+        wheel.add(lettering);
       }
       return wheel;
     });
     return { axleKey: key, brake, tyres };
   });
+}
+
+function buildWheelFace(wheel, [x, y, z], side, { add, cylinder }) {
+  const dish = new THREE.Shape();
+  dish.absarc(0, 0, 0.266, 0, Math.PI * 2, false);
+  for (let index = 0; index < 10; index++) {
+    const angle = (index * Math.PI) / 5;
+    const vent = new THREE.Path();
+    vent.absellipse(
+      0.212 * Math.cos(angle),
+      0.212 * Math.sin(angle),
+      0.03,
+      0.023,
+      0,
+      2 * Math.PI,
+      true,
+      angle,
+    );
+    dish.holes.push(vent);
+    const hubNut = add(wheel, new THREE.CylinderGeometry(0.016, 0.016, 0.021, 6), 'bolt', [
+      x + 0.134 * Math.cos(angle),
+      y + 0.134 * Math.sin(angle),
+      z + side * 0.115,
+    ]);
+    hubNut.rotation.x = Math.PI / 2;
+  }
+  cylinder(wheel, 'charcoal', 0.275, 0.117, [x, y, z], 'z');
+  add(
+    wheel,
+    new THREE.ExtrudeGeometry(dish, {
+      depth: 0.03,
+      bevelEnabled: true,
+      bevelThickness: 0.003,
+      bevelSize: 0.003,
+      bevelSegments: 1,
+      curveSegments: 6,
+    }),
+    'steel',
+    [x, y, z + side * 0.083 - 0.015],
+  );
+  add(wheel, new THREE.TorusGeometry(0.263, 0.015, 10, 48), 'steel', [x, y, z + side * 0.112]);
+  cylinder(wheel, 'frame', 0.104, 0.105, [x, y, z + side * 0.086], 'z');
+  cylinder(wheel, 'steel', 0.061, 0.029, [x, y, z + side * 0.153], 'z');
+  add(wheel, new THREE.TorusGeometry(0.341, 0.005, 6, 48), 'rubber', [x, y, z + side * 0.141]);
+  add(wheel, new THREE.TorusGeometry(0.405, 0.004, 6, 48), 'rubber', [x, y, z + side * 0.15]);
 }

@@ -44,9 +44,10 @@ describe('VehicleReadingTiles', () => {
     expect(screen.getByText('43,478 km')).toBeInTheDocument();
   });
 
-  it('shows the speed', () => {
+  it('shows the speed without a redundant Live readings heading', () => {
     render(<VehicleReadingTiles now={now} />);
     expect(screen.getByText('26 km/h')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Live readings' })).not.toBeInTheDocument();
   });
 
   it('says a value it never received was not received', () => {
@@ -60,7 +61,7 @@ describe('VehicleReadingTiles', () => {
       },
     };
     render(<VehicleReadingTiles now={without} />);
-    expect(screen.getByText(/Odometer: no reading yet/)).toBeInTheDocument();
+    expect(screen.getByText('Odometer').parentElement).toHaveTextContent('—No reading yet');
     expect(screen.queryByText('0 L')).not.toBeInTheDocument();
   });
 
@@ -78,7 +79,7 @@ describe('VehicleReadingTiles', () => {
       },
     };
     render(<VehicleReadingTiles now={stale} />);
-    expect(screen.getByText('last known 9 Sep, 9:10 am')).toBeInTheDocument();
+    expect(screen.getByText('Last reading 9 Sep, 9:10 am')).toBeInTheDocument();
   });
 
   it('says when the DEF litres are learned rather than reported', () => {

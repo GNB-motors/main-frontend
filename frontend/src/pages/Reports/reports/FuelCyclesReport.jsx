@@ -2,7 +2,8 @@ import ManufacturerFilter from '../../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Receipt, RefreshCcw, Route } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 import ExportButton from '../../../components/ui/ExportButton';
 import useApi from '../../../hooks/useApi';
 import { ReportsService } from '../ReportsService.js';
@@ -231,22 +232,34 @@ const FuelCyclesReport = () => {
         />
       }
       kpis={response && !error ? kpis : null}
-      footer={
-        <ReportFooter
-          summary={tripReportSummary({
-            page,
-            total: filtered.length,
-            noun: 'cycles',
-            truncated: Boolean(response?.truncated),
-            capNoun: 'cycles',
-          })}
-          page={page}
-          totalPages={pageCount(filtered.length)}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={tripReportSummary({
+              page,
+              total: filtered.length,
+              noun: 'cycles',
+              truncated: Boolean(response?.truncated),
+              capNoun: 'cycles',
+            })}
+            page={page}
+            totalPages={pageCount(filtered.length)}
+            onPage={setPage}
+          />
+        }
+        charts={() => [
+          {
+            title: 'Fuel billed by truck across fill-to-fill cycles',
+            unit: 'L',
+            note: 'Sums billed fuel in cycles matching the selected filters.',
+            points: groupSum(
+              filtered,
+              (row) => row.registrationNumber,
+              (row) => row.fuel?.bills,
+            ),
+          },
+        ]}
         columns={columns}
         rows={pageRows}
         rowKey={(r) => r._id}

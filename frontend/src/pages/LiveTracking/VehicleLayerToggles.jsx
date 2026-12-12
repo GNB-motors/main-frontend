@@ -1,10 +1,12 @@
-import renderIconSvg from './renderIconSvg.jsx';
+import { useId } from 'react';
+import { MapPin, Route } from 'lucide-react';
 
-/* Map layers about the selected vehicle, under its Trail / Replay / Share
-   actions: per-trip trail colours and its habitual halts. */
 export default function VehicleLayerToggles({
   selectedVehicle,
   isTrailVisible,
+  onToggleTrail,
+  trailLoading = false,
+  tripColourNote = null,
   segmentByTrip,
   setSegmentByTrip,
   isHabitualHaltsVisible,
@@ -12,34 +14,63 @@ export default function VehicleLayerToggles({
   toggleHabitualHalts,
   habitualHalts = [],
 }) {
+  const hintId = useId();
+  const canColourTrips = isTrailVisible && !trailLoading && !tripColourNote;
+  const tripHint = trailLoading
+    ? 'Loading trail…'
+    : !isTrailVisible
+      ? 'Show the trail first'
+      : tripColourNote || 'See each trip in a different colour';
+  const stopCount =
+    isHabitualHaltsVisible && habitualHalts.length > 0 ? habitualHalts.length : null;
+
   return (
-    <div className="lp-layer-toggles" role="group" aria-label="Vehicle map layers">
-      <button
-        type="button"
-        className="lp-layer-toggles__btn"
-        aria-pressed={segmentByTrip}
-        disabled={!isTrailVisible}
-        title={isTrailVisible ? 'Color the trail by trip' : 'Load a trail first'}
-        onClick={() => setSegmentByTrip(!segmentByTrip)}
-      >
-        {renderIconSvg('trip', 14)} Trip segments
-      </button>
-      <button
-        type="button"
-        className="lp-layer-toggles__btn"
-        aria-pressed={isHabitualHaltsVisible}
-        title={
-          isHabitualHaltsVisible ? 'Hide habitual halts' : 'Show where this vehicle regularly halts'
-        }
-        onClick={() => toggleHabitualHalts(selectedVehicle)}
-      >
-        {renderIconSvg('pin', 14)}{' '}
-        {habitualHaltsLoading
-          ? 'Loading halts…'
-          : isHabitualHaltsVisible && habitualHalts.length > 0
-            ? `Habitual halts · ${habitualHalts.length}`
-            : 'Habitual halts'}
-      </button>
-    </div>
+    <section className="vehicle-map-options" aria-label="Vehicle map options">
+      <div className="vehicle-map-options-heading">
+        <h3>Map options</h3>
+        {onToggleTrail ? (
+          <button
+            type="button"
+            className="vehicle-trail-toggle"
+            onClick={() => onToggleTrail(selectedVehicle)}
+          >
+            {isTrailVisible ? 'Hide trail' : 'Show trail'}
+          </button>
+        ) : null}
+      </div>
+      <div className="vehicle-map-options-grid">
+        <div>
+          <button
+            type="button"
+            className="vehicle-map-option"
+            aria-pressed={canColourTrips && segmentByTrip}
+            aria-describedby={`${hintId}-trips`}
+            disabled={!canColourTrips}
+            onClick={() => setSegmentByTrip(!segmentByTrip)}
+          >
+            <Route size={15} aria-hidden="true" />
+            Group by trip
+          </button>
+          <p id={`${hintId}-trips`}>{tripHint}</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="vehicle-map-option"
+            aria-pressed={isHabitualHaltsVisible}
+            aria-describedby={`${hintId}-stops`}
+            aria-busy={habitualHaltsLoading || undefined}
+            onClick={() => toggleHabitualHalts(selectedVehicle)}
+          >
+            <MapPin size={15} aria-hidden="true" />
+            Regular stops
+            {stopCount ? <span className="vehicle-map-option-count">{stopCount}</span> : null}
+          </button>
+          <p id={`${hintId}-stops`}>
+            {habitualHaltsLoading ? 'Loading stops…' : 'Where this truck often stops'}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }

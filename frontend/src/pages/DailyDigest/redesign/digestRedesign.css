@@ -46,8 +46,8 @@
     -apple-system,
     'Segoe UI',
     sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  line-height: 1.5;
 }
 .dr[data-script='native'] {
   line-height: 1.6;
@@ -123,16 +123,16 @@
   line-height: 24px;
 }
 .dr-muted {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--dr-muted);
 }
 .dr-small {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--dr-muted);
 }
 .dr-warn {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dr-watch);
 }
 .dr-headline {

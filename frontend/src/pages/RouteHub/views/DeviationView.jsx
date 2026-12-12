@@ -1,3 +1,4 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { useDeferredValue, useReducer, useState } from 'react';
 import RouteHubService from '../../../services/RouteHubService';
 import { useApi } from '../../../hooks/useApi';
@@ -259,23 +260,48 @@ export default function DeviationView({ params, toast, setBadge, go }) {
       />
 
       <div className="split">
-        <DeviationFeed
-          selectedChecked={Boolean(detail.data)}
-          selectedNotJudged={Boolean(
-            detail.data &&
-            !(
-              detail.data.roadEngine?.usualRoute?.length > 1 ||
-              detail.data.usualRoute?.length > 1 ||
-              detail.data.corridor?.line?.length > 1
-            ),
-          )}
-          groups={groups}
-          selId={selectedId}
-          onSelect={setSelId}
-          first={first}
-          error={list.error ? list.error?.message || 'Could not load deviation events.' : null}
-          pager={pager}
-        />
+        <OperationalView
+          loading={first}
+          error={list.error}
+          onRetry={list.refetch}
+          chartFooter={pager}
+          charts={() => [
+            {
+              title: 'Estimated extra distance by detour',
+              unit: 'km',
+              positiveTone: 'watch',
+              note: 'Detours on the current page. Select one to see its route and review details.',
+              points: rows.map((row) => ({
+                id: row._id,
+                label: `${row.registrationNumber || 'Truck'} · ${tripLabel(row.trip) || row.corridorLabel || legLabel(row.trip)}`,
+                value: row.extraKmEstimate,
+                details: [
+                  ['Estimated fuel and wear', row.estimatedExtraCostInr, '₹'],
+                  ['Time away', row.durationMin, 'min'],
+                ],
+                onSelect: () => setSelId(row._id),
+              })),
+            },
+          ]}
+        >
+          <DeviationFeed
+            selectedChecked={Boolean(detail.data)}
+            selectedNotJudged={Boolean(
+              detail.data &&
+              !(
+                detail.data.roadEngine?.usualRoute?.length > 1 ||
+                detail.data.usualRoute?.length > 1 ||
+                detail.data.corridor?.line?.length > 1
+              ),
+            )}
+            groups={groups}
+            selId={selectedId}
+            onSelect={setSelId}
+            first={first}
+            error={list.error ? list.error?.message || 'Could not load deviation events.' : null}
+            pager={pager}
+          />
+        </OperationalView>
         <DeviationDetail
           row={
             selected ||

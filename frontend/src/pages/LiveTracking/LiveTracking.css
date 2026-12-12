@@ -1746,7 +1746,7 @@ html.dark,
   padding: 0 var(--space-3) var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* ---------- vehicle card ---------- */
@@ -1755,10 +1755,10 @@ html.dark,
   width: 100%;
   flex: none;
   text-align: left;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--border-default);
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--fg-primary) 25%, var(--bg-surface));
   border-radius: var(--radius-l);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   transition:
     border-color var(--duration-micro) var(--ease-standard),
     background var(--duration-micro) var(--ease-standard);
@@ -1798,8 +1798,9 @@ html.dark,
   flex: 1;
 }
 .vc-plate {
-  font-size: var(--type-xs);
-  font-weight: 600;
+  color: var(--fg-primary);
+  font-size: 16px;
+  font-weight: 750;
   letter-spacing: var(--tracking-concise);
   display: flex;
   align-items: center;
@@ -1816,14 +1817,10 @@ html.dark,
   padding: 1px 6px;
   letter-spacing: 0;
 }
-.vc-vin {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-tertiary);
-  margin-top: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.vc-make {
+  color: var(--fg-secondary);
+  font-size: 13px;
+  line-height: 1.35;
 }
 .vc-unlisted {
   margin: 5px 0 0;
@@ -1854,18 +1851,18 @@ html.dark,
   gap: 5px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c);
+  color: var(--fg-primary);
+  background: color-mix(in srgb, var(--c) 12%, var(--bg-surface));
   white-space: nowrap;
   flex: none;
-  padding-top: 2px;
+  padding: 3px 7px;
+  border-radius: 6px;
 }
 .vc-state i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--c);
 }
 
 .vc-route {
@@ -1981,7 +1978,7 @@ html.dark,
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 5px;
   color: var(--fg-secondary);
   font-size: 12px;
   min-width: 0;
@@ -1999,39 +1996,6 @@ html.dark,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.vc-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--fg-secondary);
-  font-size: 11px;
-  flex-wrap: wrap;
-}
-.vc-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-.vc-meta b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.vc-meta b {
-  color: var(--fg-primary);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.vc-meta svg {
-  color: var(--fg-tertiary);
-}
-.vc-meta .sp {
-  flex: 1;
 }
 .vc-meta .vc-refuel {
   position: relative;
@@ -2186,7 +2150,6 @@ html.dark,
   min-width: 0;
   flex: none;
 }
-
 .dhead {
   display: flex;
   align-items: flex-start;
@@ -3905,12 +3868,6 @@ html.dark .wx-icon .wx-star,
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-}
-
-/* Vehicle layer toggles inside the vehicle panel, under Trail / Replay / Share. */
-.dbody > .lp-layer-toggles {
-  padding: 0 var(--space-4) var(--space-2);
-  margin-top: 0;
 }
 
 /* Places tab. */
@@ -6018,4 +5975,627 @@ html.dark .wx-icon .wx-star,
     0 0 2px #fff,
     0 0 3px #fff;
   white-space: nowrap;
+}
+
+.rail--vehicles,
+.rail--places,
+.railview--fleet,
+.railview--detail {
+  --vehicle-paper: #ebeff4;
+  --vehicle-surface: #f9fafc;
+  --vehicle-wash: #e6ecf2;
+  --vehicle-edge: #a7b6c7;
+  --vehicle-ink: #1e293b;
+  --vehicle-muted: #384657;
+  --vehicle-accent: #1b38b5;
+  --vehicle-accent-wash: #eaf0ff;
+  --vehicle-warning: #a13d33;
+  --rd-card: var(--vehicle-surface);
+  --rd-card-2: var(--vehicle-wash);
+  --rd-line: var(--vehicle-edge);
+  --rd-ink: var(--vehicle-ink);
+  --rd-ink-2: var(--vehicle-muted);
+  --rd-ink-3: var(--vehicle-muted);
+  color: var(--vehicle-ink);
+  background: var(--vehicle-paper);
+}
+
+.rail--places {
+  --bg-surface: var(--vehicle-paper);
+  --bg-subtle: var(--vehicle-surface);
+  --border-default: var(--vehicle-edge);
+  --border-subtle: var(--vehicle-edge);
+  --fg-primary: var(--vehicle-ink);
+  --fg-secondary: var(--vehicle-muted);
+}
+
+:is(html.dark, [data-theme='dark'])
+  :is(.rail--vehicles, .rail--places, .railview--fleet, .railview--detail) {
+  --vehicle-paper: #212832;
+  --vehicle-surface: #282f38;
+  --vehicle-wash: #212832;
+  --vehicle-edge: #5b6878;
+  --vehicle-ink: #e1e6ee;
+  --vehicle-muted: #b7c1cf;
+  --vehicle-accent: #b5c5ff;
+  --vehicle-accent-wash: #263654;
+  --vehicle-warning: #f19a88;
+}
+
+.gnb-lt-page :is(.rail--vehicles, .rail--places) .lt-panel-search {
+  background: var(--vehicle-paper);
+  border-color: var(--vehicle-edge);
+}
+.gnb-lt-page :is(.rail--vehicles, .rail--places) .lt-panel-search-field {
+  background: var(--vehicle-surface);
+  border-color: var(--vehicle-edge);
+  color: var(--vehicle-ink);
+}
+:is(.rail--vehicles, .rail--places) .lt-panel-search input::placeholder {
+  color: var(--vehicle-muted);
+}
+.rail--places .rail-tabs,
+.rail--places .lt-vehicle-context {
+  background: var(--vehicle-paper);
+  border-color: var(--vehicle-edge);
+}
+.rail--places .rail-tab {
+  color: var(--vehicle-muted);
+  font-size: 13.5px;
+}
+.rail--places .rail-tab[aria-selected='true'],
+.rail--places .rail-tab[aria-pressed='true'] {
+  color: var(--vehicle-ink);
+  border-bottom-color: var(--vehicle-accent);
+}
+.rail--places .railview {
+  background: var(--vehicle-paper);
+}
+.rail--places .pcard,
+.rail--places .fempty,
+.rail--places .pl-list,
+.rail--places .pl-vehicle,
+.rail--places .lt-journey-row,
+.rail--places .lt-route-run-cards > li,
+.rail--places .lt-places-name-action,
+.rail--places .fhead .btn {
+  background: var(--vehicle-surface);
+  border-color: var(--vehicle-edge);
+  color: var(--vehicle-ink);
+}
+.rail--places .pcard {
+  box-shadow: 0 1px 2px rgb(35 47 38 / 6%);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.rail--places .pcard:is(:hover, :focus-within, [aria-pressed='true']) {
+  background: var(--vehicle-surface);
+  border-color: color-mix(in srgb, var(--vehicle-accent) 44%, var(--vehicle-edge));
+  box-shadow: 0 3px 10px rgb(35 47 38 / 8%);
+}
+.rail--places .lt-route-detail {
+  background: var(--vehicle-paper);
+}
+.rail--places .railview.lt-place-detail {
+  background: var(--vehicle-surface);
+}
+.rail--places .lt-places-list .fsub,
+.rail--places .lt-route-list-note,
+.rail--places .pcard__main span {
+  color: var(--vehicle-muted);
+  font-size: 12.5px;
+}
+.rail--places .pcard__main b {
+  font-size: 14px;
+}
+.rail--places .pcard__here {
+  font-size: 12px;
+  color: var(--vehicle-muted);
+}
+.railview--fleet .fhead .fsub {
+  color: var(--vehicle-muted);
+}
+.railview--fleet .fhead .btn {
+  background: var(--vehicle-surface);
+  color: var(--vehicle-muted);
+  border-color: var(--vehicle-edge);
+}
+.railview--fleet .flist {
+  gap: 12px;
+}
+.railview--fleet .vcard {
+  padding: 19px 12px 16px;
+  border-color: var(--vehicle-edge);
+  border-radius: 13px;
+  background: var(--vehicle-surface);
+  box-shadow: 0 1px 2px rgb(35 47 38 / 5%);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.railview--fleet .vcard:is(:hover, :focus-within, .is-sel) {
+  background: var(--vehicle-surface);
+  border-color: color-mix(in srgb, var(--vehicle-accent) 44%, var(--vehicle-edge));
+  box-shadow: 0 3px 10px rgb(35 47 38 / 8%);
+}
+.vcard .vc-plate {
+  color: var(--vehicle-ink);
+  font-size: 16.5px;
+  font-weight: 720;
+  letter-spacing: 0.012em;
+}
+.vcard .vc-make {
+  margin-top: 3px;
+  color: var(--vehicle-muted);
+  font-size: 13px;
+}
+.rail--vehicles .vc-state,
+.railview--fleet .vc-state,
+.railview--detail .vc-state {
+  padding: 3px 9px;
+  border-radius: 15px;
+  color: var(--vehicle-ink);
+  background: color-mix(in srgb, var(--c) 11%, var(--vehicle-wash));
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vc-state i {
+  background: color-mix(in srgb, var(--c) 72%, var(--vehicle-muted, currentColor));
+}
+.vc-loc {
+  color: var(--vehicle-muted);
+  margin-top: 9px;
+  font-size: 13px;
+}
+.vc-loc .place-label-main,
+.vehicle-current .place-label-main {
+  color: var(--vehicle-muted);
+  font-weight: 550;
+}
+.vc-loc svg,
+.vehicle-current-location svg {
+  color: var(--vehicle-accent);
+}
+.vc-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0;
+  margin-top: 12px;
+  padding: 11px 2px;
+  border-radius: 8px;
+  background: var(--vehicle-wash);
+}
+.vc-meta:has(.vc-refuel) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+.vc-metric {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--vehicle-ink);
+}
+.vc-metric + .vc-metric {
+  border-inline-start: 1px solid var(--vehicle-edge);
+}
+.vc-metric > span:not(.sr-only) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vehicle-muted);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.vc-metric b {
+  font-size: 15.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vc-metric svg {
+  color: var(--vehicle-accent);
+  flex: none;
+}
+.vc-fuel svg {
+  color: var(--vehicle-warning);
+}
+.vc-meta .vc-refuel {
+  margin-inline-end: 4px;
+  color: var(--vehicle-muted);
+}
+.vc-activity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  color: var(--vehicle-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.vc-activity-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 7px;
+}
+.vc-activity .vc-engine {
+  display: inline-flex;
+  gap: 3px;
+}
+.vc-engine[data-engine='ON'] svg {
+  color: var(--vehicle-accent);
+}
+.vc-engine[data-engine='OFF'] svg {
+  color: var(--vehicle-muted);
+}
+.vc-engine + .vc-last-update::before {
+  content: '·';
+  padding-inline-end: 7px;
+}
+.vc-activity .vc-add-btn {
+  padding: 1px 0;
+  color: var(--vehicle-accent);
+  font-size: 12px;
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
+.railview--detail {
+  container-type: inline-size;
+}
+.railview--detail .dbody {
+  gap: 11px;
+  padding: 13px 14px 18px;
+}
+.vehicle-panel-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 10px;
+}
+.vehicle-panel-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.vehicle-panel-identity > button {
+  flex: none;
+  color: var(--vehicle-accent);
+  background: var(--vehicle-surface);
+  border-color: var(--vehicle-edge);
+}
+.vehicle-panel-plate {
+  color: var(--vehicle-ink, #343e49);
+  font-size: clamp(16px, 6.2cqi, 22px);
+  font-weight: 720;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.vehicle-panel-model,
+.vehicle-panel-meta {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
+}
+.vehicle-panel-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 9px;
+}
+.vehicle-panel-meta > span + span::before {
+  content: '·';
+  margin-inline-end: 7px;
+}
+.vehicle-panel-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vehicle-panel-header .vehicle-panel-actions {
+  margin-top: 3px;
+}
+.vehicle-panel-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid var(--rd-brand-2);
+  border-radius: 7px;
+  background: var(--rd-brand-tint);
+  color: var(--rd-brand-2);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+.vehicle-panel-action--primary {
+  background: var(--rd-brand-2);
+  color: #f7f9ff;
+}
+.vehicle-panel-action:hover {
+  background: color-mix(in srgb, var(--rd-brand-2) 12%, var(--rd-brand-tint));
+}
+.vehicle-panel-action--primary:hover {
+  background: var(--rd-brand);
+}
+.vehicle-panel-action:focus-visible {
+  outline: 2px solid var(--rd-brand-2);
+  outline-offset: 2px;
+}
+:is(html.dark, [data-theme='dark']) .vehicle-panel-action:not(.vehicle-panel-action--primary) {
+  color: #a9bbff;
+}
+.vehicle-panel-action:disabled {
+  opacity: 0.6;
+}
+.vehicle-current {
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--vehicle-edge, #cfd7e0);
+  color: var(--vehicle-muted, #56616e);
+}
+.vehicle-current-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.vehicle-current h3 {
+  margin: 0;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
+  font-weight: 650;
+}
+.vehicle-current-location {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.vehicle-readings h3,
+.vehicle-stat-section h3 {
+  margin: 0 0 5px;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
+  font-weight: 700;
+}
+.vehicle-reading-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--vehicle-edge, #cfd7e0);
+  border-radius: 10px;
+  background: var(--vehicle-edge, #cfd7e0);
+}
+.vehicle-reading {
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--vehicle-surface, #f8f9fa);
+}
+.vehicle-reading dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
+  font-weight: 600;
+}
+.vehicle-reading dt svg {
+  flex: none;
+  color: var(--vehicle-accent, #1f3fbf);
+}
+.vehicle-reading[data-tone='fuel'] dt svg {
+  color: var(--vehicle-warning, #a13d33);
+}
+.vehicle-reading dd,
+.vehicle-data-rows dd {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vehicle-reading dd strong {
+  line-height: 1.25;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 19px;
+  font-weight: 700;
+}
+.vehicle-reading[data-empty='true'] dd strong {
+  color: var(--vehicle-muted, #384657);
+  font-weight: 500;
+}
+.vehicle-reading-note {
+  margin: 5px 0 0;
+  color: var(--vehicle-muted, #384657);
+  font-size: 12px;
+}
+.vehicle-statistics {
+  display: grid;
+  gap: 0;
+}
+.vehicle-statistics .vehicle-stat-section {
+  margin: 0;
+  border-top: 1px solid var(--vehicle-edge, #cfd7e0);
+}
+.vehicle-stat-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 5px 0;
+  color: var(--vehicle-ink, #1e293b);
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.vehicle-stat-section > summary::-webkit-details-marker {
+  display: none;
+}
+.vehicle-stat-section > summary small {
+  margin-inline-start: auto;
+  color: var(--vehicle-muted, #384657);
+  font-size: 12px;
+  font-weight: 550;
+}
+.vehicle-stat-section > summary svg {
+  color: var(--vehicle-muted, #384657);
+  transition: transform 160ms ease;
+}
+.vehicle-stat-section[open] > summary svg {
+  transform: rotate(180deg);
+}
+.vehicle-stat-section h3 {
+  margin: 7px 0 4px;
+}
+.vehicle-data-rows {
+  margin: 0;
+  color: var(--vehicle-muted, #384657);
+  font-size: 13px;
+}
+.vehicle-data-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.vehicle-data-rows dd {
+  text-align: right;
+}
+.vehicle-data-rows > div:last-child {
+  padding-bottom: 7px;
+}
+.vehicle-data-rows :is(dd, small),
+.vehicle-reading small {
+  color: var(--vehicle-muted, #56616e);
+}
+.vehicle-data-rows small,
+.vehicle-reading small {
+  font-size: 12px;
+}
+.vehicle-data-rows strong {
+  color: var(--vehicle-ink, #343e49);
+  font-weight: 600;
+}
+.vehicle-data-rows .vehicle-service-overdue {
+  color: var(--vehicle-warning, #a13d33);
+}
+
+.vehicle-map-options {
+  padding: 11px 12px 12px;
+  border: 1px solid var(--vehicle-edge);
+  border-radius: 10px;
+  background: var(--vehicle-surface);
+}
+.vehicle-map-options-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.vehicle-map-options-heading h3 {
+  margin: 0;
+  color: var(--vehicle-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.vehicle-trail-toggle {
+  min-height: 26px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--vehicle-accent);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.vehicle-map-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vehicle-map-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 7px;
+  border: 1px solid var(--vehicle-edge);
+  border-radius: 7px;
+  background: var(--vehicle-surface);
+  color: var(--vehicle-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+.vehicle-map-option svg {
+  flex: none;
+  color: var(--vehicle-accent);
+}
+.vehicle-map-option[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--vehicle-accent) 34%, var(--vehicle-edge));
+  background: var(--vehicle-accent-wash);
+}
+.vehicle-map-option:disabled {
+  background: var(--vehicle-wash);
+  color: var(--vehicle-muted);
+  cursor: default;
+}
+.vehicle-map-option:disabled svg {
+  color: inherit;
+}
+.vehicle-trail-toggle:hover,
+.vehicle-map-option:not(:disabled):hover {
+  background: var(--vehicle-wash);
+}
+.vehicle-map-options button:focus-visible {
+  outline: 2px solid var(--vehicle-accent);
+  outline-offset: 2px;
+}
+.vehicle-map-options-grid p {
+  margin: 3px 0 0;
+  color: var(--vehicle-muted);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+.vehicle-map-option-count {
+  color: var(--vehicle-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 300px) {
+  .vehicle-map-option {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railview--fleet .vcard,
+  .vehicle-panel-action,
+  .vehicle-stat-section > summary svg {
+    transition: none;
+  }
 }

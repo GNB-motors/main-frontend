@@ -1,3 +1,4 @@
+import ViewToggle from '@/components/operationalCharts/ViewToggle';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import ManufacturerFilter from '../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../hooks/useManufacturerFilter';
@@ -49,6 +50,7 @@ const MIN_CYCLE_SELECT_OPTIONS = MIN_CYCLE_OPTIONS.map((n) => ({
 const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
   const { manufacturer: urlManufacturer, setManufacturer } = useManufacturerFilter();
   const manufacturer = hubRange?.manufacturer ?? urlManufacturer;
+  const [viewMode, setViewMode] = useState('table');
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState(null);
   const [selectedModel, setSelectedModel] = useState(null);
@@ -174,33 +176,38 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
   );
   const renderCharts = ({ showExport }) => (
     <>
-      <ModelAverageBarChart
-        data={models}
-        selectedModel={activeModel}
-        onSelectModel={setSelectedModel}
-      />
+      <ViewToggle mode={viewMode} onChange={setViewMode} />
+      {viewMode === 'chart' ? (
+        <>
+          <ModelAverageBarChart
+            data={models}
+            selectedModel={activeModel}
+            onSelectModel={setSelectedModel}
+          />
 
-      <VehiclePerformanceChart
-        selectedModel={activeModel}
-        selectedModelData={selectedModelData}
-        allVehicleChartData={allVehicleChartData}
-        vehicleChartData={vehicleChartData}
-        vehicleOptions={vehicleOptions}
-        selectedVehicles={selectedVehicles}
-        atRiskCount={atRiskCount}
-        onToggleVehicle={handleVehicleToggle}
-        onRemoveVehicle={(vehicleNumber) =>
-          setSelectedVehicles(selectedVehicles.filter((v) => v !== vehicleNumber))
-        }
-      />
-
-      <ModelSummaryTable
-        data={models}
-        selectedModel={activeModel}
-        maxAvg={maxAvg}
-        onSelectModel={setSelectedModel}
-        showExport={showExport}
-      />
+          <VehiclePerformanceChart
+            selectedModel={activeModel}
+            selectedModelData={selectedModelData}
+            allVehicleChartData={allVehicleChartData}
+            vehicleChartData={vehicleChartData}
+            vehicleOptions={vehicleOptions}
+            selectedVehicles={selectedVehicles}
+            atRiskCount={atRiskCount}
+            onToggleVehicle={handleVehicleToggle}
+            onRemoveVehicle={(vehicleNumber) =>
+              setSelectedVehicles(selectedVehicles.filter((v) => v !== vehicleNumber))
+            }
+          />
+        </>
+      ) : (
+        <ModelSummaryTable
+          data={models}
+          selectedModel={activeModel}
+          maxAvg={maxAvg}
+          onSelectModel={setSelectedModel}
+          showExport={showExport}
+        />
+      )}
     </>
   );
   const dataNotice = meta ? (

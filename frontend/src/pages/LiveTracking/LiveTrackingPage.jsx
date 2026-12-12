@@ -300,6 +300,7 @@ const LiveTrackingPage = () => {
     trailSelection,
     trailNotice,
     loadTrail,
+    toggleTrail,
     isTrailVisible,
     roadTrail,
     replayState,
@@ -1576,7 +1577,9 @@ const LiveTrackingPage = () => {
           </div>
 
           {/* Right Rail: the trip log in Track mode, the fleet and places otherwise */}
-          <aside className={showTrackLog ? 'rail rail--track' : 'rail'}>
+          <aside
+            className={`rail ${showTrackLog ? 'rail--track' : isPlacesView ? 'rail--places' : !isTrackMode ? 'rail--vehicles' : ''}`}
+          >
             {!focusedRoute ? (
               <div className="lt-panel-search">
                 <MapSearchBox
@@ -1752,7 +1755,18 @@ const LiveTrackingPage = () => {
                         selectedVehicle={activeVehicle}
                         setSelectedId={setSelectedId}
                         exitReplay={exitReplay}
-                        isTrailVisible={isTrailVisible}
+                        isTrailVisible={isTrailVisible && !replayState.on}
+                        onToggleTrail={toggleTrail}
+                        trailLoading={trailLoading}
+                        tripColourNote={
+                          roadTrail?.mode === 'MATCHED'
+                            ? 'Unavailable on road-matched trails'
+                            : !trailSegments?.some(
+                                  (segment) => segment.tripId != null && segment.coords.length > 1,
+                                )
+                              ? 'No trips found on this trail'
+                              : null
+                        }
                         shareCreating={shareCreating}
                         handleShareVehicle={handleShareVehicle}
                         selectedDriver={selectedDriver}

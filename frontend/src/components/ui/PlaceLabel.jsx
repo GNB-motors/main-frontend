@@ -29,6 +29,7 @@ export default function PlaceLabel({
   className = '',
   fallbackLinkLabel = null,
   fallbackText = null,
+  showDetails = true,
 }) {
   const key = lat == null || lng == null ? null : `${lat},${lng}`;
   // { key, place } of the last lookup; `place: null` = the lookup failed or found nothing.
@@ -55,7 +56,9 @@ export default function PlaceLabel({
 
   if (!resolved || ((fallbackLinkLabel || fallbackText) && resolved.source === 'UNMAPPED')) {
     // undefined = still looking up; null = no name (PlaceService negative-caches failures).
-    const text = fallbackText || (resolved === undefined ? 'Finding location…' : fallbackLinkLabel || 'View on map');
+    const text =
+      fallbackText ||
+      (resolved === undefined ? 'Finding location…' : fallbackLinkLabel || 'View on map');
     return showMap || fallbackLinkLabel ? (
       <a
         href={mapUrl}
@@ -82,7 +85,9 @@ export default function PlaceLabel({
       <Icon size={12} className="place-label-icon" />
       <span className="place-label-text">
         <span className="place-label-main">{resolved.label}</span>
-        {resolved.sub ? <span className="place-label-sub">{resolved.sub}</span> : null}
+        {showDetails && resolved.sub ? (
+          <span className="place-label-sub">{resolved.sub}</span>
+        ) : null}
       </span>
       {showMap ? (
         <a

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { disposeGroup } from '../vehicleModel';
 import { tankLiquidGeometry } from './tankLiquid';
 
@@ -23,18 +24,17 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 120);
   const controls = new OrbitControls(camera, canvas);
-  const lights = [new THREE.HemisphereLight('#f1f7ff', '#a19a90', 1.25)];
+  const lights = [new THREE.HemisphereLight('#edf0f4', '#81776c', 0.67)];
   for (const [color, strength, position] of [
-    ['#fff4e7', 3.1, [5, 9, 6]],
-    ['#e0edff', 1.55, [-5, 5, -6]],
+    ['#fff6eb', 2.35, [5, 12, 6]],
+    ['#e6efff', 0.63, [-4, 4, -6]],
   ]) {
     const light = new THREE.DirectionalLight(color, strength);
     light.position.set(...position);
     lights.push(light);
   }
   scene.add(...lights);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -46,10 +46,12 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
   controls.maxDistance = 90;
 
   let model;
+  let environment;
   let observer;
   let contactShadow;
   let highlighted = [];
   let faded = [];
+  let hidden = [];
   let selected = '';
   let tipped = false;
   let framedPart = '';
@@ -85,8 +87,8 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
     const target = bounds.getCenter(new THREE.Vector3());
     const side = object && target.z < -0.2 ? -1 : 1;
     const direction = new THREE.Vector3(
-      id === 'engine' || id === 'engineBelt' ? 0.84 : object ? 0.34 : 0.72,
-      part?.airSpring ? 0.43 : part?.chassis ? 0.68 : object ? 0.44 : 0.33,
+      id === 'engine' || id === 'engineBelt' ? 0.84 : object ? 0.34 : 0.97,
+      part?.airSpring ? 0.43 : part?.chassis ? 0.68 : object ? 0.44 : 0.25,
       side,
     ).normalize();
     camera.position.copy(target).addScaledVector(direction, 22);
@@ -96,21 +98,40 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
 
     const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.91;
     const horizontal = vertical * camera.aspect;
+    const fittingBounds = object
+      ? [bounds]
+      : Array.from(model.parts.values(), ({ group }) =>
+          visible(group) ? new THREE.Box3().setFromObject(group) : null,
+        ).filter((box) => box && !box.isEmpty());
+    const corners = [];
     let distance = part?.airSpring
       ? Math.max(0.245 / vertical, 0.285 / horizontal, controls.minDistance)
       : Math.max(0.78 / vertical, 1.02 / horizontal);
-    for (const x of [bounds.min.x, bounds.max.x]) {
-      for (const y of [bounds.min.y, bounds.max.y]) {
-        for (const z of [bounds.min.z, bounds.max.z]) {
-          const viewPoint = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-          const depth = viewPoint.z + 22;
-          distance = Math.max(
-            distance,
-            depth + Math.abs(viewPoint.x) / horizontal,
-            depth + Math.abs(viewPoint.y) / vertical,
-          );
+    for (const { min, max } of fittingBounds) {
+      for (const x of [min.x, max.x]) {
+        for (const y of [min.y, max.y]) {
+          for (const z of [min.z, max.z]) {
+            const viewPoint = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+            const depth = viewPoint.z + 22;
+            corners.push(viewPoint);
+            distance = Math.max(
+              distance,
+              depth + Math.abs(viewPoint.x) / horizontal,
+              depth + Math.abs(viewPoint.y) / vertical,
+            );
+          }
         }
       }
+    }
+    if (!object && corners.length) {
+      const horizontalFrame = corners.map((point) => point.x / (distance - point.z - 22));
+      const verticalFrame = corners.map((point) => point.y / (distance - point.z - 22));
+      const frameCenter = (axis) => ((Math.min(...axis) + Math.max(...axis)) * distance) / 2;
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      target.addScaledVector(right, frameCenter(horizontalFrame));
+      target.addScaledVector(up, frameCenter(verticalFrame));
+      controls.target.copy(target);
     }
     camera.position
       .copy(target)
@@ -137,16 +158,18 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
       mesh.material = original;
       mesh.castShadow = !original.transparent;
     }
+    for (const mesh of hidden) mesh.visible = true;
     highlighted = [];
     faded = [];
+    hidden = [];
     const part = model.parts.get(id);
     if (id === 'fuel' || id === 'def') return;
     for (const mesh of part?.powertrain || part?.airAxleKey ? [] : (meshByPart.get(id) ?? [])) {
       const original = mesh.material;
-      if (!original.emissive) continue;
+      if (mesh.userData.omitFromPicking || !original.emissive) continue;
       mesh.material = original.clone();
-      mesh.material.emissive.set('#246ab0');
-      mesh.material.emissiveIntensity = 0.6;
+      mesh.material.emissive.set('#a3b7c1');
+      mesh.material.emissiveIntensity = 0.12;
       highlighted.push([mesh, original]);
     }
     if (
@@ -161,12 +184,30 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
         if (otherId === id) continue;
         if (id === 'engine' && model.parts.get(otherId)?.powertrain) continue;
         if (
+          part?.powertrain &&
+          !['tractorFrame', 'transmission', 'steeringLinkage'].includes(otherId)
+        ) {
+          for (const mesh of meshes) {
+            if (!mesh.visible) continue;
+            hidden.push(mesh);
+            mesh.visible = false;
+          }
+          continue;
+        }
+        if (
           part?.airAxleKey &&
           id === `${part.airAxleKey}-suspension` &&
           model.parts.get(otherId)?.airAxleKey === part.airAxleKey
         )
           continue;
         for (const mesh of meshes) {
+          if (mesh.userData.omitFromPicking) {
+            if (mesh.visible) {
+              hidden.push(mesh);
+              mesh.visible = false;
+            }
+            continue;
+          }
           faded.push([mesh, mesh.material]);
           mesh.material = surroundingParts;
           mesh.castShadow = false;
@@ -206,7 +247,7 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
     const selectedPart = model.parts.get(selected);
     const showInterior = Boolean(selectedPart?.interior);
     model.cab.visible = !options.chassis && !showInterior;
-    model.interior.visible = showInterior;
+    model.interior.visible = showInterior || !options.chassis;
     if (model.tipping) {
       model.tipping.pivot.visible = !options.chassis;
       model.tipping.hydraulic.visible = !options.chassis;
@@ -305,21 +346,34 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
       }
     }
     disposeGroup(scene);
+    environment?.dispose();
     surroundingParts.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }
 
   try {
+    const room = new RoomEnvironment();
+    const environmentGenerator = new THREE.PMREMGenerator(renderer);
+    try {
+      environment = environmentGenerator.fromScene(room, 0.035);
+      scene.environment = environment.texture;
+      scene.environmentIntensity = 0.73;
+    } finally {
+      room.dispose();
+      environmentGenerator.dispose();
+    }
     model = build();
     model.root.traverse((node) => {
-      if (!node.isMesh || node.userData.omitFromPicking) return;
+      if (!node.isMesh || (node.userData.omitFromPicking && !node.userData.followPartVisibility))
+        return;
       const id = partId(node);
       if (!id) return;
-      node.castShadow = !node.material.transparent;
-      node.receiveShadow = true;
       if (!meshByPart.has(id)) meshByPart.set(id, []);
       meshByPart.get(id).push(node);
+      if (node.userData.omitFromPicking) return;
+      node.castShadow = !node.material.transparent;
+      node.receiveShadow = true;
       pickable.push(node);
     });
     scene.add(model.root);
@@ -338,7 +392,7 @@ export function createAssemblyScene(host, build, { onPick, onUnavailable }) {
     });
     keyLight.shadow.camera.updateProjectionMatrix();
     keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.radius = 3;
+    keyLight.shadow.radius = 5;
     keyLight.shadow.bias = -0.00025;
     keyLight.shadow.normalBias = 0.012;
     renderer.shadowMap.needsUpdate = true;

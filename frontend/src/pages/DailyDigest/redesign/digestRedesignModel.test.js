@@ -153,6 +153,28 @@ describe('healthParts', () => {
       { kmpl: 3.21, target: 4 },
     ]);
   });
+
+  it('marks components with no uploaded docs or skipped telemetry as unmeasured', () => {
+    const parts = healthParts({
+      components: {
+        compliance: {
+          weight: 25,
+          penalty: 0,
+          unmeasured: true,
+          detail: '0 of 126 vehicle(s) have documents uploaded — component skipped',
+        },
+        mileage: {
+          weight: 20,
+          penalty: 0,
+          detail: 'no fuel telemetry in window — component skipped',
+        },
+      },
+    });
+    expect(parts).toMatchObject([
+      { key: 'compliance', unmeasured: true, earned: null, left: 0 },
+      { key: 'mileage', unmeasured: true, earned: null, left: 0 },
+    ]);
+  });
 });
 
 describe('truckMatrix', () => {

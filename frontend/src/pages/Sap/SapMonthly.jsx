@@ -1,6 +1,7 @@
 import { useApi } from '../../hooks/useApi';
 import SapService from '../../services/SapService';
-import DataTable from '../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { dated, difference } from '@/components/operationalCharts/chartData';
 import './Sap.css';
 
 /** A section the API may not serve for this org (403/404): it disappears quietly. */
@@ -114,12 +115,33 @@ export default function SapMonthly() {
           <div>
             <h3>By month</h3>
             <p>
-              Every trip judged against its route&apos;s SAP, grouped by the month it ran — the extra
-              kilometres and what they cost.
+              Every trip judged against its route&apos;s SAP, grouped by the month it ran — the
+              extra kilometres and what they cost.
             </p>
           </div>
         </div>
-        <DataTable
+        <OperationalTable
+          charts={() => [
+            {
+              type: 'area',
+              title: 'Monthly distance vs SAP',
+              unit: 'km',
+              positive: 'Net extra distance',
+              negative: 'Net distance saved',
+              positiveTone: 'bad',
+              note: 'Monthly extra kilometres minus kilometres saved on trips assessed against SAP.',
+              points: dated(
+                rows,
+                (row) => row.group,
+                (row) => difference(row.extraKm, row.savedKm),
+                (row) => [
+                  ['Extra distance', row.extraKm, 'km'],
+                  ['Distance saved', row.savedKm, 'km'],
+                  ['Priced extra cost', row.extraInr, '₹'],
+                ],
+              ),
+            },
+          ]}
           columns={columns()}
           rows={q.error ? [] : rows}
           rowKey={(r, i) => r.group || i}

@@ -28,6 +28,7 @@ export default function VehiclePanelHeader({
   account = null,
   onOpenAccount = null,
   onBackToFleet = null,
+  actions = null,
 }) {
   const identity = now?.identity ?? {};
   const view = now?.view ?? {};
@@ -38,6 +39,7 @@ export default function VehiclePanelHeader({
   const make = makeLabel(identity.make);
   const model = modelLabel(identity.model);
   const modelLine = identity.modelLine ?? null;
+  const vehicleName = [make, model].filter(Boolean).join(' ');
   const leg = legLabel(activity?.kind, trip?.leg);
 
   const gps = now?.readings?.gps ?? null;
@@ -46,8 +48,8 @@ export default function VehiclePanelHeader({
   const needsRelink = account?.state === 'NEEDS_RELINK' || account?.state === 'RECOVERING';
 
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <header className="vehicle-panel-header">
+      <div className="vehicle-panel-identity">
         {onBackToFleet ? (
           <Button
             variant="outline"
@@ -59,53 +61,26 @@ export default function VehiclePanelHeader({
             <ChevronLeft size={18} aria-hidden="true" />
           </Button>
         ) : null}
-        <div className="text-[22px] leading-7 font-bold text-[var(--rd-ink)]">{plate}</div>
+        <div className="vehicle-panel-plate">{plate}</div>
       </div>
-      <div
-        role="group"
-        aria-label="Vehicle status"
-        className="row-span-3 flex max-w-[144px] flex-col items-stretch gap-1.5"
-      >
-        <span className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--rd-card-2)] px-2.5 py-1 text-center text-[12px] font-semibold text-[var(--rd-ink)]">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full"
-            style={{ backgroundColor: statusDotColor(view.status, view.isOffline) }}
-          />
-          {statusLabel(view.status)}
-          {leg ? <span className="font-normal text-[var(--rd-ink-2)]">· {leg}</span> : null}
-        </span>
-        <span className="rounded-full border border-[var(--rd-line)] px-2 py-0.5 text-center text-[11px] text-[var(--rd-ink-2)]">
-          {view.hasGpsFix
-            ? 'GPS fix'
-            : view.hasPosition
-              ? `Last known position${view.ageMin != null ? ` · ${Math.round(view.ageMin)} min ago` : ''}`
-              : 'No GPS position'}
-        </span>
-        {view.ignition === 'ON' || view.ignition === 'OFF' ? (
-          <span className="rounded-full border border-[var(--rd-line)] px-2 py-0.5 text-center text-[11px] text-[var(--rd-ink-2)]">
-            {view.ignition === 'ON' ? 'Engine on' : 'Engine off'}
-          </span>
+      <span className="vc-state" style={{ '--c': statusDotColor(view.status, view.isOffline) }}>
+        <i aria-hidden="true" />
+        {statusLabel(view.status)}
+      </span>
+      {vehicleName || modelLine || leg ? (
+        <p className="vehicle-panel-model">
+          {[vehicleName, modelLine, leg].filter(Boolean).join(' · ')}
+        </p>
+      ) : null}
+      <div className="vehicle-panel-meta" role="group" aria-label="Vehicle status">
+        <FreshnessBadge reading={gps} size="sm" prefix="Last report" />
+        {isLive && view.lastFixAt ? <span>{formatIst(view.lastFixAt)}</span> : null}
+        {!view.hasGpsFix ? (
+          <span>{view.hasPosition ? 'Last known location' : 'No GPS position'}</span>
         ) : null}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--rd-ink-2)]">
-        <span>
-          {make ? `${make} ${model ?? ''}`.trim() : 'Make not known'}
-          {modelLine ? ` (${modelLine})` : ''}
-        </span>
-        {model ? null : <span className="text-[var(--rd-ink-3)]">Model not known</span>}
-      </div>
-
-      {/* Freshness and the last report */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-        <FreshnessBadge reading={now?.readings?.gps ?? null} size="sm" prefix="Last report" />
-        <span className="text-[var(--rd-ink-3)]">
-          {view.lastFixAt
-            ? isLive
-              ? `last report ${formatIst(view.lastFixAt)}`
-              : `at ${formatIst(view.lastFixAt)}`
-            : 'no report yet'}
-        </span>
+        {view.ignition === 'ON' || view.ignition === 'OFF' ? (
+          <span>{view.ignition === 'ON' ? 'Engine on' : 'Engine off'}</span>
+        ) : null}
         {needsRelink ? (
           <button
             type="button"
@@ -116,6 +91,7 @@ export default function VehiclePanelHeader({
           </button>
         ) : null}
       </div>
+      {actions}
     </header>
   );
 }

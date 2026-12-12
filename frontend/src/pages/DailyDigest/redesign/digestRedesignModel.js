@@ -66,18 +66,25 @@ export function fuelCost(brief) {
   };
 }
 
-/** The "Waiting on you" rows: the digest's actions, most urgent first. */
+/** The digest's next actions, most urgent first. */
 export function waitingRows(digest) {
+  if (!digest) return [];
   const model = buildOverview(digest, null, null);
   const issues = model.cards.issues;
   const firstCritical =
     issues?.items?.find((item) => item.link && item.value === 'critical')?.label || null;
   const places = (model.cards.questions?.items || [])
     .filter((i) => i.link)
-    .map((i) => i.label)
+    .map((i) =>
+      String(i.label || '')
+        .replace(/^A place we do not know yet,\s*/i, '')
+        .trim(),
+    )
+    .filter(Boolean)
     .slice(0, 2);
   return model.attention
     .filter((item) => item.id !== 'accounts' || item.count > 0)
+    .filter((item) => item.count !== 0 || (item.id === 'issues' && model.caution > 0))
     .map((item) => ({
       id: item.id,
       count: item.count ?? null,
@@ -152,11 +159,24 @@ export function healthParts(healthScore) {
     .map((key) => {
       const { weight, penalty, detail } = parts[key];
       const lost = num(penalty);
-      const left = Math.max(0, Math.min(1, (Number(weight) - (lost ?? 0)) / Number(weight)));
+      const unmeasured =
+        Boolean(parts[key].unmeasured) ||
+        penalty == null ||
+        /component skipped|documents uploaded|empty-km not measured|no fuel telemetry/i.test(
+          String(detail || ''),
+        );
+      const left = unmeasured
+        ? 0
+        : Math.max(0, Math.min(1, (Number(weight) - (lost ?? 0)) / Number(weight)));
+      const earned = unmeasured
+        ? null
+        : Math.max(0, Math.round((Number(weight) - (lost ?? 0)) * 10) / 10);
       return {
         key,
         weight: Number(weight),
         lost,
+        earned,
+        unmeasured,
         left,
         detail: detail || null,
         value: healthValue(key, detail),

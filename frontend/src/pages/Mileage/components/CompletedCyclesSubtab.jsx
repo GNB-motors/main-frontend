@@ -1,6 +1,7 @@
+import { formatIstDate } from '../../../utils/redesign/format';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
 import { useApi } from '../../../hooks/useApi';
@@ -122,7 +123,25 @@ function IntervalCycles({ searchQuery = '', range }) {
         Rounds completed in the selected dates (IST). A round may start earlier; its full distance
         and diesel are included.
       </p>
-      <DataTable
+      <OperationalTable
+        pagedChart
+        charts={() => [
+          {
+            title: 'Mileage by completed fill-to-fill cycle',
+            unit: 'km/L',
+            note: 'Cycles on the current page, with closing dates.',
+            points: rows.map((row) => ({
+              id: row.id,
+              label: `${row.vehicleNo || 'Truck'} · ${formatIstDate(row.endDate)}`,
+              value: row.kmPerL,
+              details: [
+                ['Distance', row.distanceKm, 'km'],
+                ['Diesel used', row.fuelL, 'L'],
+              ],
+              onSelect: () => navigate(`/mileage-tracking/${row.id}`),
+            })),
+          },
+        ]}
         columns={COLUMNS}
         rows={rows}
         rowKey={(r) => r.id}

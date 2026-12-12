@@ -1,5 +1,5 @@
 import React from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { useApi } from '../../../hooks/useApi';
 import { MileageApi } from '../mileageApi';
 import {
@@ -273,7 +273,27 @@ export default function FleetRollupView({ range }) {
         ))}
       </div>
 
-      <DataTable
+      <OperationalTable
+        charts={() => [
+          {
+            title: 'Truck mileage vs expected',
+            unit: '%',
+            signed: true,
+            positiveTone: 'good',
+            negativeTone: 'bad',
+            positive: 'Higher mileage',
+            negative: 'Lower mileage',
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.variancePct,
+              details: [
+                ['Duty', row.duty],
+                ['Mileage', row.kmPerL, 'km/L'],
+                ['Expected', row.expectedKmPerL, 'km/L'],
+              ],
+            })),
+          },
+        ]}
         columns={RANKING_COLUMNS}
         rows={rows}
         rowKey={(r) => r.registrationNumber}

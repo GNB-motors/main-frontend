@@ -79,14 +79,14 @@ export default function DayNumbers({ byId, loading }) {
   ];
 
   return (
-    <section className="dr-stack" aria-labelledby="dr-num-h" style={{ gap: 12 }}>
+    <section className="dr-stack dr-day-numbers" aria-labelledby="dr-num-h" style={{ gap: 12 }}>
       <div className="dr-section-head">
         <h2 id="dr-num-h" className="dr-section-title">
           {t('numTitle')}
         </h2>
         <button
           type="button"
-          className="dr-toggle"
+          className="dr-btn dr-btn--primary dr-btn--small dr-details-btn"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -101,12 +101,16 @@ export default function DayNumbers({ byId, loading }) {
             {loading && !card.ready ? <p className="dr-muted">…</p> : null}
             {!loading && !card.ready ? <p className="dr-muted">{t('notAvailable')}</p> : null}
             {card.ready ? <div className="dr-figures">{card.figures}</div> : null}
-            {card.ready && open ? (
-              <ul className="dr-list dr-list--details">
-                {card.details.filter(Boolean).map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-              </ul>
+            {card.ready ? (
+              <div className="dr-collapse" data-open={open || undefined} aria-hidden={!open}>
+                <div className="dr-collapse-inner">
+                  <ul className="dr-list dr-list--details">
+                    {card.details.filter(Boolean).map((text) => (
+                      <li key={text}>{text}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             ) : null}
           </div>
         ))}

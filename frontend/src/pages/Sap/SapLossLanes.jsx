@@ -1,6 +1,6 @@
 import { useApi } from '../../hooks/useApi';
 import SapService from '../../services/SapService';
-import DataTable from '../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import './Sap.css';
 
 /**
@@ -114,7 +114,23 @@ export default function SapLossLanes() {
             </p>
           </div>
         </div>
-        <DataTable
+        <OperationalTable
+          charts={() => [
+            {
+              title: 'Priced SAP shortfall by lane',
+              unit: '₹',
+              positiveTone: 'bad',
+              note: 'Based on the lanes returned by the loss-lane report.',
+              points: rows.map((row) => ({
+                label: row.lane,
+                value: row.shortfallInrTotal,
+                details: [
+                  ['Total shortfall', row.shortfallKmTotal, 'km'],
+                  ['Unpriced trips', row.unpricedTrips],
+                ],
+              })),
+            },
+          ]}
           columns={columns()}
           rows={q.error ? [] : rows}
           rowKey={(r, i) => r.routeKey || r.lane || i}
