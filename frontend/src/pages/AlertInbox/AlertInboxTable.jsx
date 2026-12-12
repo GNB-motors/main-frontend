@@ -1,8 +1,32 @@
-import { Check } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  FileText,
+  Fuel,
+  RadioTower,
+  Route,
+  ShieldAlert,
+  Timer,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import DataTable from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/button';
 import { formatDateTimeIST } from '../../utils/dateUtils';
+import { alertTypeMeta } from './alertTypes';
 import { SOURCE_LABELS, sinceLabel, subjectTitle } from './inboxModel';
+
+const TYPE_ICON = {
+  fuel: Fuel,
+  idling: Timer,
+  safety: ShieldAlert,
+  trips: Route,
+  papers: FileText,
+  upkeep: Wrench,
+  data: RadioTower,
+  team: Users,
+  other: Bell,
+};
 
 export default function AlertInboxTable({ items, total, pending, onSelect, onReview }) {
   const columns = [
@@ -27,21 +51,28 @@ export default function AlertInboxTable({ items, total, pending, onSelect, onRev
     {
       key: 'issue',
       label: 'Issue and next step',
-      render: (item) => (
-        <div className="ai-table-issue">
-          <strong>{item.label}</strong>
-          <p>{item.wants || 'Check the reports below and confirm with your team.'}</p>
-          <span>
-            {[
-              ...new Set(
-                (item.sources || []).map(
-                  (source) => SOURCE_LABELS[source.source] || 'Other source',
-                ),
-              ),
-            ].join(' · ')}
-          </span>
-        </div>
-      ),
+      render: (item) => {
+        const meta = alertTypeMeta(item);
+        const TopicIcon = TYPE_ICON[meta.key] || Bell;
+        const sourceText = [
+          ...new Set(
+            (item.sources || []).map((source) => SOURCE_LABELS[source.source] || 'Other source'),
+          ),
+        ].join(' · ');
+        return (
+          <div className="ai-table-issue">
+            <strong>{item.label}</strong>
+            <p>{item.wants || 'Check the reports below and confirm with your team.'}</p>
+            <div className="ai-table-meta-line">
+              <span className={`ai-topic-pill ai-topic-pill--${meta.key}`}>
+                <TopicIcon size={11} aria-hidden="true" />
+                {meta.label}
+              </span>
+              {sourceText ? <span className="ai-table-sources">{sourceText}</span> : null}
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'priority',
