@@ -76,6 +76,18 @@ export function alertType(item) {
   return TYPE_BY_CONDITION.get(item?.condition) || 'other';
 }
 
+const TYPE_BY_KEY = new Map(ALERT_TYPES.map((type) => [type.key, type]));
+
+export function alertTypeMeta(item) {
+  return TYPE_BY_KEY.get(alertType(item)) || TYPE_BY_KEY.get('other');
+}
+
+export function sortAlertsByPriority(items = []) {
+  return [...items].sort(
+    (a, b) => (SEVERITY_RANK[a?.severity] ?? 9) - (SEVERITY_RANK[b?.severity] ?? 9),
+  );
+}
+
 /** How many items each priority and each type has, for the chip counts. */
 export function quickCounts(items = []) {
   const priority = {};

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { alertType, groupByType, quickCounts } from './alertTypes';
+import {
+  alertType,
+  alertTypeMeta,
+  groupByType,
+  quickCounts,
+  sortAlertsByPriority,
+} from './alertTypes';
 
 const item = (id, condition, severity = 'caution', label = condition) => ({
   id,
@@ -38,5 +44,15 @@ describe('alertTypes', () => {
     expect(groups.map((g) => g.key)).toEqual(['fuel', 'safety', 'idling']);
     expect(groups[0].items.map((i) => i.id)).toEqual(['f2', 'f1']);
     expect(groups[0].critical).toBe(1);
+  });
+
+  it('sorts flat alerts by priority and resolves topic metadata', () => {
+    const sorted = sortAlertsByPriority([
+      item('i1', 'IDLING', 'info'),
+      item('s1', 'SOS', 'critical'),
+      item('c1', 'TYRE', 'caution'),
+    ]);
+    expect(sorted.map((i) => i.id)).toEqual(['s1', 'c1', 'i1']);
+    expect(alertTypeMeta(sorted[0]).label).toBe('Safety and driving');
   });
 });
