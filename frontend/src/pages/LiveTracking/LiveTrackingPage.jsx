@@ -1578,7 +1578,7 @@ const LiveTrackingPage = () => {
 
           {/* Right Rail: the trip log in Track mode, the fleet and places otherwise */}
           <aside
-            className={`rail ${showTrackLog ? 'rail--track' : !isPlacesView && !isTrackMode ? 'rail--vehicles' : ''}`}
+            className={`rail ${showTrackLog ? 'rail--track' : isPlacesView ? 'rail--places' : !isTrackMode ? 'rail--vehicles' : ''}`}
           >
             {!focusedRoute ? (
               <div className="lt-panel-search">
