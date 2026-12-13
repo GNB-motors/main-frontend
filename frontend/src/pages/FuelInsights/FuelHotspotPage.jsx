@@ -113,9 +113,28 @@ export default function FuelHotspotPage() {
         {
           key: 'last',
           label: 'Last incident',
-          value: validDate(hotspot.lastIncidentAt)
-            ? formatDateTimeIST(hotspot.lastIncidentAt)
-            : '—',
+          value: (() => {
+            if (!validDate(hotspot.lastIncidentAt)) return '—';
+            const [datePart, timePart] = formatDateTimeIST(hotspot.lastIncidentAt).split(', ');
+            return (
+              <>
+                <time style={{ display: 'block', fontSize: 16, lineHeight: 1.25 }}>{datePart}</time>
+                {timePart ? (
+                  <time
+                    style={{
+                      display: 'block',
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: '#64748b',
+                      marginTop: 2,
+                    }}
+                  >
+                    {timePart}
+                  </time>
+                ) : null}
+              </>
+            );
+          })(),
           icon: Clock,
           tone: 'teal',
         },

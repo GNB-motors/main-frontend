@@ -1,0 +1,12 @@
+.fuel-hotspot-kpis .rpt-kpi {
+  height: auto;
+}
+
+.fuel-hotspot-kpis .rpt-kpi strong {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-size: clamp(14px, 1.2vw, 17px) !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere;
+}
