@@ -84,6 +84,8 @@ const KhataLedgerVehicleDetailPage = lazy(
   () => import('../../pages/KhataLedger/KhataLedgerVehicleDetailPage.jsx'),
 );
 const DailyDigestPage = lazy(() => import('../../pages/DailyDigest/DailyDigestPage.jsx'));
+const PapersPage = lazy(() => import('../../pages/Papers/PapersPage.jsx'));
+const GstPositionPage = lazy(() => import('../../pages/GstPosition/GstPositionPage.jsx'));
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
@@ -103,6 +105,9 @@ const ChallansPage = lazy(() => import('../../pages/Compliance/ChallansPage.jsx'
 const dashboardRoutes = (
   <>
     <Route path="/digest" element={<DailyDigestPage />} />
+    {/* The paperwork layer: every paper on the road, and the GST position. */}
+    <Route path="/papers" element={<PapersPage />} />
+    <Route path="/gst" element={<GstPositionPage />} />
     <Route path="/fleet-alerts" element={<AlertsRedirect />} />
     <Route path="/idling-console" element={<RedirectWithState to="/idling" />} />
     <Route path="/daily-brief" element={<RedirectWithState to="/digest" />} />
