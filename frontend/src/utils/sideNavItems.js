@@ -20,7 +20,6 @@ import {
   Route,
   Bell,
   Sparkles,
-  Gauge,
   MapPinned,
   Receipt,
   FileUp,
@@ -315,22 +314,6 @@ export const SIDE_NAV_ITEMS = [
     hint: 'Everything we worked out about your trucks and drivers, good and bad, with the reasons.',
     badgeKey: 'intelligenceActIssues',
   },
-  // Built and routed but missing from the nav until now. Every built feature is
-  // visible to every org (plan P7.1); a page with thin data says why.
-  {
-    type: 'group',
-    groupId: 'drivingIntelligence',
-    access: 'fleet',
-    label: 'Driving & Routes',
-    icon: Gauge,
-    hint: 'How each driver drives, the best speed on each road and when to refuel.',
-    children: [
-      { to: '/driving-dna', label: 'Driving DNA', hint: 'Each driver, fairly compared on the same roads.' },
-      { to: '/optimal-speed', label: 'Optimal Speed', hint: 'The speed that burns the least fuel on each road.' },
-      { to: '/refuel-advisory', label: 'Refuel Advisory', hint: 'Where and when each truck should refuel.' },
-    ],
-    matchRoutes: ['/driving-dna', '/optimal-speed', '/refuel-advisory'],
-  },
   {
     type: 'group',
     groupId: 'fuelManagement',
@@ -347,12 +330,14 @@ export const SIDE_NAV_ITEMS = [
         anyKey: ['fuelIntegrity', 'vehicleActivity', 'fuelComparison'],
         hint: 'km/L and DEF for every truck and every fill-to-fill cycle.',
       },
+      /* Temporarily hidden; keep the entry to restore Fuel Integrity later.
       {
         to: '/fuel-integrity',
         label: 'Fuel Integrity',
         key: 'fuelIntegrity',
         hint: 'Checks that every litre is explained by driving.',
       },
+      */
       {
         to: '/def-ledger',
         label: 'DEF Ledger',
@@ -368,7 +353,7 @@ export const SIDE_NAV_ITEMS = [
       '/refuel-logs',
       '/mileage-tracking',
       '/fuel-comparison',
-      '/fuel-integrity',
+      // '/fuel-integrity', // Temporarily hidden.
       '/def-ledger',
       '/idling',
       '/fuel-checks',
@@ -450,7 +435,6 @@ export const SIDE_NAV_ITEMS = [
       // toggled on per org independently of the rest of this group.
       { to: '/idling-console', label: 'Idling Console', key: 'idlingConsole' },
       { to: '/optimal-speed', label: 'Optimal Speed', key: 'optimalSpeed' },
-      { to: '/refuel-advisory', label: 'Refuel Advisory', key: 'refuelAdvisory' },
       { to: '/driving-dna', label: 'Driving DNA', key: 'drivingDna' },
       // Route Intelligence, Deviation, Replay, Profitability and Overspeed
       // used to be five separate entries — now one card-based hub page.
@@ -459,7 +443,6 @@ export const SIDE_NAV_ITEMS = [
     matchRoutes: [
       '/idling-console',
       '/optimal-speed',
-      '/refuel-advisory',
       '/driving-dna',
       '/route-hub',
       '/route-intelligence',

@@ -24,14 +24,11 @@ export function trackAlertView(alert) {
   };
 }
 
-/** Track counts the owner-alert feed, so its review link must open that same feed. */
-export function truckOwnerAlertsLink(plate, now = Date.now()) {
+/** Keep the truck context when opening the unified alert queue. */
+export function truckOwnerAlertsLink(plate) {
   const params = new URLSearchParams({
-    severity: 'all',
-    from: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
-    to: new Date(now).toISOString(),
+    inboxSearch: String(plate || '').trim(),
+    inboxStatus: 'OPEN',
   });
-  const vehicle = String(plate || '').trim();
-  if (vehicle) params.set('vehicle', vehicle);
-  return `/owner-alerts?${params}`;
+  return `/alert-inbox?${params}`;
 }

@@ -1,5 +1,11 @@
+import { useState } from 'react';
+import { Fuel } from 'lucide-react';
+import VehicleRefuelDialog from './VehicleRefuelDialog.jsx';
+import useRefuelAdvisories from './useRefuelAdvisories.js';
+import { refuelState } from './refuelState.js';
 import Skel from './Skel.jsx';
 import VehicleCardSkeleton from './VehicleCardSkeleton.jsx';
+import AddWheelseyeVehicleDialog from './AddWheelseyeVehicleDialog.jsx';
 import renderIconSvg from './renderIconSvg.jsx';
 import { NOVA_STATUS } from './statusPalettes.js';
 import { formatAgoText } from './minutesAgoFormat.js';
@@ -29,9 +35,17 @@ export default function FleetListView({
   alertCounts = new Map(),
   alerts = [],
   filter = 'all',
+  onVehicleAdded = null,
+  showToast = null,
+  canViewRefuel = true,
 }) {
   // A failed load is not an empty fleet. Say so instead of showing "0 vehicles".
   const loadFailed = Boolean(error) && vehicles.length === 0;
+  const [dialog, setDialog] = useState(null);
+  const refuel = useRefuelAdvisories(canViewRefuel && !isLiveLoading && vehicles.length > 0);
+  const advisoriesByPlate = new Map(
+    (refuel.data?.advisories || []).map((row) => [plateKey(row.registrationNumber), row]),
+  );
 
   return (
     <div className="railview">
@@ -85,6 +99,7 @@ export default function FleetListView({
             const s = NOVA_STATUS[v.status] || NOVA_STATUS.offline;
             const isSel = v.id === selectedId;
             const vehicleAlerts = alertsForVehicle(alerts, v.plate);
+            const fuelState = refuelState(advisoriesByPlate.get(plateKey(v.plate)), refuel);
 
             return (
               <article
@@ -113,6 +128,18 @@ export default function FleetListView({
                       {modelLabel(v.model) ? ` · ${modelLabel(v.model)}` : ''}
                     </div>
                     <div className="vc-vin">VIN: {v.vin || '—'}</div>
+                    {v.inVehicleList === false ? (
+                      <p className="vc-unlisted">
+                        Not in your Vehicles list.{' '}
+                        <button
+                          type="button"
+                          className="vc-add-btn"
+                          onClick={() => setDialog({ kind: 'add', plate: v.plate })}
+                        >
+                          Add to Vehicles
+                        </button>
+                      </p>
+                    ) : null}
                     {vehicleAlerts.length ? (
                       <p className="vc-alert-reason">{trackAlertView(vehicleAlerts[0]).title}</p>
                     ) : null}
@@ -149,11 +176,18 @@ export default function FleetListView({
                       {v.ignition}
                     </span>
                   ) : null}
-                  {v.gps && v.gps !== '—' ? (
-                    <span>
-                      {renderIconSvg('nav', 13)}
-                      {v.gps}
-                    </span>
+                  {canViewRefuel ? (
+                    <button
+                      type="button"
+                      className="vc-refuel"
+                      data-refuel-state={fuelState.tone}
+                      aria-label={`Refuel advice for ${v.plate}: ${fuelState.label}`}
+                      title={fuelState.label}
+                      aria-haspopup="dialog"
+                      onClick={() => setDialog({ kind: 'refuel', plate: v.plate })}
+                    >
+                      <Fuel size={14} aria-hidden="true" />
+                    </button>
                   ) : null}
                   <span className="sp" />
                   <span>
@@ -169,6 +203,26 @@ export default function FleetListView({
           })
         )}
       </div>
+
+      {dialog?.kind === 'add' ? (
+        <AddWheelseyeVehicleDialog
+          plate={dialog.plate}
+          showToast={showToast}
+          onClose={() => setDialog(null)}
+          onAdded={onVehicleAdded}
+        />
+      ) : null}
+      {dialog?.kind === 'refuel' ? (
+        <VehicleRefuelDialog
+          plate={dialog.plate}
+          advisory={advisoriesByPlate.get(plateKey(dialog.plate))}
+          loading={refuel.loading}
+          error={refuel.error}
+          errorInfo={refuel.errorInfo}
+          onRetry={refuel.refetch}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
     </div>
   );
 }

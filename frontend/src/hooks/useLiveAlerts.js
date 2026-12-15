@@ -1,25 +1,6 @@
+import { useEffect } from 'react';
 import { useLiveData } from './useLiveData';
 import { ownerAlertsFeed } from '../pages/OwnerAlerts/ownerAlertsStore';
-
-const keyOf = (row) => row?.id ?? row?._id ?? null;
-
-/** Merge a pushed alert into the list we already hold. */
-function mergeAlerts(current, pushed) {
-  const rows = Array.isArray(pushed) ? pushed : pushed?.items;
-  if (!Array.isArray(rows)) return current;
-  const next = current.slice();
-  const index = new Map(next.map((row, i) => [keyOf(row), i]));
-  for (const row of rows) {
-    const key = keyOf(row);
-    if (key == null) continue;
-    if (index.has(key)) next[index.get(key)] = row;
-    else {
-      index.set(key, next.length);
-      next.push(row);
-    }
-  }
-  return next;
-}
 
 /**
  * The unacknowledged alerts of the last day (the feed's page cap is 100).
@@ -50,8 +31,15 @@ export function useLiveAlerts({ enabled = true } = {}) {
     // the last day are read once on load; a user the feed refuses (role or
     // flag) simply starts with none, and the stream still adds new ones.
     initialFetch: (signal) => loadOpenAlerts(signal),
-    applyDiff: (current, payload) => mergeAlerts(current ?? [], payload),
+    // Stream rows identify source records; reread the grouped items instead of mixing IDs.
+    refreshOnEvent: true,
   });
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    window.addEventListener('alert-inbox:updated', refresh);
+    return () => window.removeEventListener('alert-inbox:updated', refresh);
+  }, [enabled, refresh]);
 
   return {
     alerts: data ?? [],

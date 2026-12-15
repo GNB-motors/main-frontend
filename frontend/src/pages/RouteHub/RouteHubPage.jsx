@@ -13,6 +13,7 @@ const ReplayView = lazy(() => import('./views/ReplayView.jsx'));
 const ProfitabilityView = lazy(() => import('./views/ProfitabilityView.jsx'));
 const OverspeedView = lazy(() => import('./views/OverspeedView.jsx'));
 const IntelligenceView = lazy(() => import('./views/IntelligenceView.jsx'));
+const OptimalSpeedPage = lazy(() => import('../OptimalSpeed/OptimalSpeedPage.jsx'));
 
 const VIEWS = [
   { key: 'overview', label: 'Overview', Component: OverviewView },
@@ -21,6 +22,7 @@ const VIEWS = [
   { key: 'profitability', label: 'Profitability', Component: ProfitabilityView },
   { key: 'overspeed', label: 'Overspeed audit', badge: 'overspeed', Component: OverspeedView },
   { key: 'intelligence', label: 'Intelligence', Component: IntelligenceView },
+  { key: 'optimal-speed', label: 'Optimal Speed', Component: OptimalSpeedPage },
 ];
 
 export default function RouteHubPage() {
@@ -310,7 +312,13 @@ export default function RouteHubPage() {
 
       <main className="page">
         <Suspense fallback={<ViewSkeleton />}>
-          <ActiveComponent go={go} toast={toast} params={searchParams} setBadge={setBadge} />
+          <ActiveComponent
+            embedded={activeKey === 'optimal-speed'}
+            go={go}
+            toast={toast}
+            params={searchParams}
+            setBadge={setBadge}
+          />
         </Suspense>
       </main>
 

@@ -209,9 +209,12 @@ export const getDigestConditional = async ({ date, quick, fresh, signal, etag } 
  * GET /api/owner-value/morning-brief — the day's ₹ leaks ranked by vehicle,
  * with a suggested action. `date` is any instant inside the IST day.
  */
-export const getMorningBrief = ({ date, fresh, signal } = {}) =>
+/** The `trucks` query value of a truck pick (the Daily report's filter), or nothing. */
+const trucksParam = (trucks) => (trucks && trucks.length ? trucks.join(',') : undefined);
+
+export const getMorningBrief = ({ date, fresh, signal, trucks } = {}) =>
   get('/api/owner-value/morning-brief', {
-    params: { date, fresh: fresh ? 1 : undefined },
+    params: { date, fresh: fresh ? 1 : undefined, trucks: trucksParam(trucks) },
     signal,
     schema: 'morningBriefSchema',
     importer: () => import('../schemas/morningBrief.schema.js'),
@@ -221,13 +224,16 @@ export const getMorningBrief = ({ date, fresh, signal } = {}) =>
  * GET /api/owner-report?day=YYYY-MM-DD — the owner's daily business report.
  * Always eight sections, in the same order; each one is ok | empty | error.
  */
-export const getOwnerReport = ({ day, fresh, signal } = {}) =>
-  get('/api/owner-report', { params: { day, fresh: fresh ? 1 : undefined }, signal });
+export const getOwnerReport = ({ day, fresh, signal, trucks } = {}) =>
+  get('/api/owner-report', {
+    params: { day, fresh: fresh ? 1 : undefined, trucks: trucksParam(trucks) },
+    signal,
+  });
 
 /** Seven IST days of recorded engine consumption, independent of refuel cycles. */
-export const getDailyFuel = ({ day, fresh, signal } = {}) =>
+export const getDailyFuel = ({ day, fresh, signal, trucks } = {}) =>
   get('/api/owner-report/fuel-trend', {
-    params: { day, fresh: fresh ? 1 : undefined },
+    params: { day, fresh: fresh ? 1 : undefined, trucks: trucksParam(trucks) },
     signal,
     schema: 'DailyFuelTrendSchema',
     importer: () => import('../schemas/digestV2.schema.js'),

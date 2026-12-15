@@ -157,7 +157,8 @@ describe('Track map actions', () => {
     );
     expect(result.current.mapOptions).not.toHaveProperty('restriction');
     expect(result.current.mapOptions).not.toHaveProperty('minZoom');
-    expect(result.current.mapOptions.mapTypeId).toBe('osm');
+    expect(result.current.mapOptions.mapTypeId).toBe('roadmap');
+    expect(result.current.mapOptions.clickableIcons).toBe(true);
     rerender({ theme: 'dark', mapMode: 'sat' });
     expect(result.current.mapOptions.mapTypeId).toBe('hybrid');
     expect(result.current.mapOptions).not.toHaveProperty('restriction');
@@ -183,8 +184,13 @@ describe('Track map actions', () => {
         onMapClick,
       }),
     );
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     act(() => result.current.onMapLoad(map));
-    expect(handlers.click).toBeUndefined();
+    // A left click on plain map (no Google place pill) does nothing.
+    act(() => handlers.click({ latLng: { lat: () => 22, lng: () => 88 } }));
+    expect(onMapClick).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
     act(() =>
       handlers.contextmenu({
         latLng: { lat: () => 22, lng: () => 88 },
@@ -194,6 +200,37 @@ describe('Track map actions', () => {
     expect(onMapClick).toHaveBeenCalledWith({ lat: 22, lng: 88, placeId: null, x: 10, y: 20 });
     unmount();
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+describe('Google place pills', () => {
+  it('opens a clicked pill in Google Maps instead of the Google info window', () => {
+    const handlers = {};
+    const map = {
+      getZoom: () => 8,
+      addListener: vi.fn((event, handler) => {
+        handlers[event] = handler;
+        return { remove: vi.fn() };
+      }),
+    };
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const onMapClick = vi.fn();
+    const { result } = renderHook(() =>
+      useLiveMap({ theme: 'light', mapMode: 'map', vehicles: [], onMapClick }),
+    );
+    act(() => result.current.onMapLoad(map));
+    const stop = vi.fn();
+    act(() =>
+      handlers.click({ placeId: 'ChIJabc', latLng: { lat: () => 22.5, lng: () => 88.3 }, stop }),
+    );
+    expect(stop).toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      'https://www.google.com/maps/search/?api=1&query=22.5%2C88.3&query_place_id=ChIJabc',
+      '_blank',
+      'noopener,noreferrer',
+    );
+    expect(onMapClick).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });
 

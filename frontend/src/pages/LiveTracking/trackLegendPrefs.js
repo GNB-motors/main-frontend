@@ -8,7 +8,8 @@ import { defaultLayerSelection } from './trackLegendModel';
  * app allowed to touch localStorage.
  */
 
-const LAYERS_KEY = 'track.layers';
+// v2 (8 Dec 2026): the truck layers now start on; old saved choices had them off.
+const LAYERS_KEY = 'track.layers.v2';
 const TRAFFIC_KEY = 'track.traffic';
 
 /**

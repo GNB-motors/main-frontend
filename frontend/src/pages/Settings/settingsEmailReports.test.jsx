@@ -18,11 +18,13 @@ vi.mock('react-toastify', () => ({
 const settings = {
   daily: false,
   weekly: true,
+  mileageDaily: false,
   recipients: ['owner@gnb.com'],
   defaultRecipients: ['owner@gnb.com'],
   serverEnabled: true,
   emailConfigured: true,
   sendTimeIst: '08:00',
+  mileageSendTimeIst: '09:00',
   weeklyDay: 'Monday',
 };
 
@@ -45,6 +47,19 @@ describe('Settings — email reports', () => {
     fireEvent.click(await screen.findByLabelText(/Daily fuel report/));
     await waitFor(() =>
       expect(SettingsService.updateEmailReportSettings).toHaveBeenCalledWith({ daily: true }),
+    );
+  });
+
+  it('shows the daily mileage report toggle and saves only its flag', async () => {
+    render(<EmailReportSettings canEdit />);
+    const toggle = await screen.findByLabelText(/Daily mileage report/);
+    expect(toggle).toBeEnabled();
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(SettingsService.updateEmailReportSettings).toHaveBeenCalledWith({
+        mileageDaily: true,
+      }),
     );
   });
 

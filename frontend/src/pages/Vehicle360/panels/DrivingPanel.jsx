@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { lazy, Suspense, useState } from 'react';
 import FairDnaPanel from '../../DrivingDna/FairDnaPanel';
+import VehicleDnaScore from '../../DrivingDna/VehicleDnaScore';
 import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import AttributionPanel from './AttributionPanel';
 import DriverAttributionPanel from './DriverAttributionPanel';
@@ -17,6 +18,9 @@ export default function DrivingPanel({ vehicleId, driverId, reg }) {
 
   return (
     <div className="v360-driving">
+      <PanelErrorBoundary name="vehicle-dna-score">
+        <VehicleDnaScore vehicleId={vehicleId} />
+      </PanelErrorBoundary>
       <PanelErrorBoundary name="vehicle-fair-dna">
         <FairDnaPanel kind="vehicle" subjectId={vehicleId} label={reg} />
       </PanelErrorBoundary>
@@ -25,7 +29,9 @@ export default function DrivingPanel({ vehicleId, driverId, reg }) {
         <div className="ir-stack">
           <Link
             className="ir-link"
-            to={`/driving-dna?kind=driver&subject=${encodeURIComponent(driverId)}`}
+            to={`/intelligence?tab=drivingDna&view=fair&kind=driver&subject=${encodeURIComponent(
+              driverId,
+            )}`}
           >
             Compare the assigned driver on the same roads →
           </Link>

@@ -41,7 +41,7 @@ export default function ReportFrame({
 }) {
   const heading = (
     <div className="rpt-head-text">
-      <h2>{title}</h2>
+      {title ? <h2>{title}</h2> : null}
       {subtitle ? <p>{subtitle}</p> : null}
     </div>
   );

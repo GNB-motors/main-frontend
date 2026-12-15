@@ -2,20 +2,10 @@ import { Link } from 'react-router-dom';
 import { trackAlertView, truckOwnerAlertsLink } from './trackAlertPresentation';
 import './VehicleAlertSummary.css';
 
-export default function VehicleAlertSummary({
-  alerts = [],
-  registrationNumber,
-  showHeading = true,
-}) {
+export default function VehicleAlertSummary({ alerts = [], registrationNumber }) {
   if (!alerts.length) return null;
   return (
-    <section className="lt-truck-alerts" aria-label="Truck alerts to review">
-      {showHeading ? (
-        <div>
-          <h3>Alerts to review · {alerts.length}</h3>
-          <p className="lt-truck-alert-window">Unacknowledged · last 24 hours</p>
-        </div>
-      ) : null}
+    <section className="lt-truck-alert-content" aria-label="Truck alerts to review">
       <ul className="lt-truck-alert-list">
         {alerts.map((alert) => {
           const view = trackAlertView(alert);

@@ -118,18 +118,11 @@ describe('data imports nav entry', () => {
   });
 });
 
-describe('built intelligence pages in the nav', () => {
-  const group = SIDE_NAV_ITEMS.find((item) => item.groupId === 'drivingIntelligence');
-
-  it('lists Driving DNA, Optimal Speed and Refuel Advisory', () => {
-    expect(group.children.map((c) => c.to)).toEqual([
-      '/driving-dna',
-      '/optimal-speed',
-      '/refuel-advisory',
-    ]);
-  });
-
-  it('gates none of them behind a flag, so every org sees them', () => {
-    expect(group.children.filter((c) => c.key || c.anyKey)).toEqual([]);
+describe('Optimal Speed navigation', () => {
+  it('keeps Route Hub without a separate Driving & Routes group or Optimal Speed link', () => {
+    expect(SIDE_NAV_ITEMS.some((item) => item.groupId === 'drivingIntelligence')).toBe(false);
+    const links = SIDE_NAV_ITEMS.flatMap((item) => [item, ...(item.children || [])]);
+    expect(links.some((item) => item.to === '/optimal-speed')).toBe(false);
+    expect(SIDE_NAV_ITEMS.find((item) => item.to === '/route-hub')).toBeDefined();
   });
 });

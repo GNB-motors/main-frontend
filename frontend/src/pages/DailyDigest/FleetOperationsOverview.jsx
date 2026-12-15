@@ -229,8 +229,8 @@ export default function FleetOperationsOverview({
         {extras ? (
           <section className="db-section" aria-labelledby="db-extras-title">
             <header className="db-section-head">
-              <h2 id="db-extras-title">Fleet health and plans</h2>
-              <p>Health, downtime risk, calendar and refuelling.</p>
+              <h2 id="db-extras-title">Mileage and fleet plans</h2>
+              <p>Mileage, downtime risk, calendar and refuelling.</p>
             </header>
             {extras}
           </section>

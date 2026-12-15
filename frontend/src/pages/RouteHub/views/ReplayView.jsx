@@ -315,7 +315,11 @@ export default function ReplayView({ params, toast }) {
       runRef.current.setLatLngs(driven.length ? driven : [frame.ll]);
     }
     const el = truckRef.current.getElement()?.querySelector('.rh-truck');
-    if (el) el.classList.toggle('fast', (frame.speed || 0) > limitKmh);
+    if (el) {
+      const speed = frame.speed;
+      const overLimit = typeof speed === 'number' && Number.isFinite(speed) && speed > limitKmh;
+      el.classList.toggle('fast', overLimit);
+    }
     if (persp === 'follow' && mapRef.current)
       mapRef.current.setView(frame.ll, 12, { animate: false });
   }, [trip, frame, persp, mapRef, limitKmh]);

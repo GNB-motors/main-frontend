@@ -145,7 +145,7 @@ describe('TrackLegend', () => {
     if (expand) fireEvent.click(expand);
     expect(screen.queryByText('Zoom in to see nearby places.')).not.toBeInTheDocument();
     expect(screen.getByText('6 in this view')).toBeInTheDocument();
-    expect(screen.getByText('None in this view')).toBeInTheDocument();
+    expect(screen.getAllByText('None in this view').length).toBeGreaterThan(0);
   });
 
   it('does not ask for a zoom when the map is close enough', () => {

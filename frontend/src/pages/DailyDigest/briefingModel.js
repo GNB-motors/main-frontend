@@ -339,5 +339,5 @@ export function attentionGroups({ vehicles, byId, now = Date.now() }) {
   };
 }
 
-/** Report sections shown in "The day in numbers". */
-export const NUMBER_SECTIONS = ['yesterdaysWork', 'moneyOut', 'trend', 'fleetNow', 'dataHealth'];
+/** The order of the cards in "The day in numbers"; other sections follow. */
+export const NUMBER_SECTIONS = ['yesterdaysWork', 'moneyOut', 'trend'];

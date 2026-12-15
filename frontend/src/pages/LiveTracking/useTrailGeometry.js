@@ -147,7 +147,8 @@ export default function useTrailGeometry({
     replayRunPaths: frame?.paths || [],
     replayRoadLayers,
     replayBaseLayers: roadLayers,
-    replaySpeed: frame?.speed || 0,
+    // No speed reading stays unknown — it never becomes 0 km/h.
+    replaySpeed: frame?.speed ?? null,
     replayCurrentTs,
   };
 }

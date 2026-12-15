@@ -27,11 +27,13 @@ export const emailReportSettingsSchema = z
   .object({
     daily: z.boolean().nullish(),
     weekly: z.boolean().nullish(),
+    mileageDaily: z.boolean().nullish(),
     recipients: z.array(z.string()).nullish(),
     defaultRecipients: z.array(z.string()).nullish(),
     serverEnabled: z.boolean().nullish(),
     emailConfigured: z.boolean().nullish(),
     sendTimeIst: str,
+    mileageSendTimeIst: str,
     weeklyDay: str,
     updatedAt: str,
   })

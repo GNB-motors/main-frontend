@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MarkerF, useLoadScript } from '@react-google-maps/api';
 import VectorGoogleMap from '../../LiveTracking/VectorGoogleMap.jsx';
-import { OSM_MAP_TYPE_ID } from '../../LiveTracking/osmGoogleMapType.js';
-import OsmAttribution from '../../../components/map/OsmAttribution.jsx';
 import { googleMapsLoaderOptions } from '../../../utils/googleMapsLoader.js';
 import { boundsOf } from '../intelligence/model/mapBounds.js';
 import './PlacePreviewMap.css';
@@ -21,7 +19,7 @@ export default function PlacePreviewMap({ points, className = '', label }) {
       disableDefaultUI: true,
       zoomControl: true,
       isFractionalZoomEnabled: false,
-      mapTypeId: satellite ? 'hybrid' : OSM_MAP_TYPE_ID,
+      mapTypeId: satellite ? 'hybrid' : 'roadmap',
       clickableIcons: false,
       gestureHandling: 'cooperative',
       maxZoom: 17,
@@ -66,7 +64,6 @@ export default function PlacePreviewMap({ points, className = '', label }) {
       ) : (
         <>
           <VectorGoogleMap
-            osmBasemap
             mapContainerStyle={MAP_STYLE}
             options={options}
             center={center}
@@ -109,7 +106,6 @@ export default function PlacePreviewMap({ points, className = '', label }) {
               Satellite
             </button>
           </div>
-          {!satellite && <OsmAttribution />}
         </>
       )}
     </div>

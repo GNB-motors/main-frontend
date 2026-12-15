@@ -12,6 +12,7 @@ vi.mock('../../../services/AutoTripService', () => ({
     track: vi.fn(),
     tolls: vi.fn(),
     fuelSummary: vi.fn(),
+    idling: vi.fn(),
     confirm: vi.fn(),
     drop: vi.fn(),
     dismiss: vi.fn(),
@@ -125,6 +126,7 @@ beforeEach(() => {
   AutoTripService.track.mockResolvedValue({ points: [] });
   AutoTripService.tolls.mockResolvedValue(null);
   AutoTripService.fuelSummary.mockResolvedValue(null);
+  AutoTripService.idling.mockResolvedValue(null);
   TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: [load] });
   TripOpsService.tripPnl.mockResolvedValue({
     revenue: { value: null, basis: 'UNKNOWN', missing: ['rate'] },
@@ -177,6 +179,17 @@ it('puts the trip’s operations figures in the header strip, unknown margin as 
   expect(within(header).getByText('2 papers missing from the document pack.')).toBeInTheDocument();
   // Every /trips route is called with the trip key, not its id.
   expect(TripOpsService.tripLoads).toHaveBeenCalledWith(trip.key, expect.anything());
+});
+
+it('shows a dash for unavailable papers instead of an endless skeleton when a trip has no loads', async () => {
+  TripOpsService.tripLoads.mockResolvedValue({ trip: { key: trip.key }, loads: [] });
+  open();
+  const header = (await screen.findByRole('heading', { name: 'WB11F4262' })).closest('.tdx-head');
+  await waitFor(() =>
+    expect(within(header).getByRole('button', { name: /^Loads: 0\./ })).toBeInTheDocument(),
+  );
+  expect(within(header).getByRole('button', { name: /^Papers missing: —\./ })).toBeInTheDocument();
+  expect(TripOpsService.packStatus).not.toHaveBeenCalled();
 });
 
 it('says the papers are partial when the trip has more loads than the page checks', async () => {

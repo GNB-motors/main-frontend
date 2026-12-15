@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import ErrorBoundary from './errors/ErrorBoundary.jsx';
+import LanguageProvider from './contexts/LanguageProvider.jsx';
 import { initSentry, installGlobalHandlers } from './utils/sentry.js';
 import './index.css';
 import './styles/redesign/tokens.css';
@@ -19,12 +20,14 @@ const ToastHost = lazy(() => import('./components/ToastHost.jsx'));
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <BrowserRouter>
-      <App />
-      <Suspense fallback={null}>
-        <ToastHost />
-      </Suspense>
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <App />
+        <Suspense fallback={null}>
+          <ToastHost />
+        </Suspense>
+      </BrowserRouter>
+    </LanguageProvider>
   </ErrorBoundary>,
 );
 

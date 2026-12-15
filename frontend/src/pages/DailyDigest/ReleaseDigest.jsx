@@ -88,7 +88,6 @@ export default function ReleaseDigest({ renderOverview = null }) {
   const fleetDashboard$ = useApi((signal) => VehicleService.getFleetDashboard({ signal }), []);
   const alerts$ = useApi((s) => OwnerAlertsService.getAlerts({ from, limit: 10 }, s), [from]);
   const fuel$ = useApi((s) => FuelIntegrityService.getSummary({ from }, s), [from]);
-  const fleetAlerts$ = useApi((s) => FleetDataService.getFleetAlertSummary({ from }, s), [from]);
   // The Performance page's leaderboards (vs expected, within duty) — the retired
   // /driver-leaderboard read empty collections and ranked raw km/L (audit DD-05).
   const driverLeaderboard$ = useApi((s) => PerformanceApi.leaderboards({}, s), []);
@@ -115,7 +114,6 @@ export default function ReleaseDigest({ renderOverview = null }) {
   const { data: downtime } = downtime$;
   const { data: alerts } = alerts$;
   const { data: fuelSummary } = fuel$;
-  const { data: fleetAlertSummary } = fleetAlerts$;
   const { data: fuelEfficiency } = fuelEfficiency$;
   const { data: refuelling } = refuelling$;
   const { data: calendar } = calendar$;
@@ -136,7 +134,7 @@ export default function ReleaseDigest({ renderOverview = null }) {
   // Per-section gates so each card shows its own skeleton only until its
   // own source data has loaded once — mirrors useApi's "no flash on
   // refetch" behaviour instead of hiding the whole page behind one flag.
-  const attnLoading = (loading || fleetAlerts$.loading) && !money;
+  const attnLoading = loading && !money;
   const impactLoading =
     (money$.loading && !money) ||
     (utilization$.loading && !utilization) ||
@@ -162,15 +160,9 @@ export default function ReleaseDigest({ renderOverview = null }) {
   }, []);
 
   const handleRefresh = () => {
-    [
-      digest$,
-      fleetDashboard$,
-      alerts$,
-      fuel$,
-      fleetAlerts$,
-      driverLeaderboard$,
-      tripsToday$,
-    ].forEach((h) => h.refetch());
+    [digest$, fleetDashboard$, alerts$, fuel$, driverLeaderboard$, tripsToday$].forEach((h) =>
+      h.refetch(),
+    );
   };
 
   const m = money?.money;
@@ -181,7 +173,6 @@ export default function ReleaseDigest({ renderOverview = null }) {
     totals: fuelSummary?.totals,
     m,
     alerts,
-    fleetAlertSummary,
     documents,
     serviceVehicles,
   });
@@ -496,7 +487,6 @@ export default function ReleaseDigest({ renderOverview = null }) {
           digest$.error ||
           alerts$.error ||
           fuel$.error ||
-          fleetAlerts$.error ||
           fleetDashboard$.error ||
           Object.keys(digest$.data?.errors || {}).length > 0,
         refresh: handleRefresh,

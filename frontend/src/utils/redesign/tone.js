@@ -90,6 +90,10 @@ const PLACE_LAYER = {
   schools: 'var(--rd-pl-school)',
   atms: 'var(--rd-pl-atm)',
   liquor: 'var(--rd-pl-liquor)',
+  food: 'var(--rd-pl-food)',
+  lodging: 'var(--rd-pl-lodging)',
+  warehouses: 'var(--rd-pl-warehouse)',
+  industry: 'var(--rd-pl-industry)',
 };
 
 /** The CSS colour for a place layer, or the site grey as a fallback. */

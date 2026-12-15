@@ -79,7 +79,7 @@ export function EmailReportSettings({ canEdit }) {
       <SectionHead
         id="stx-sec-email-reports"
         title="Email reports"
-        desc="The fuel report as an Excel file, emailed at 08:00 IST."
+        desc="The fuel report (Excel, 08:00 IST) and the daily mileage report (09:00 IST)."
       />
       {!settings && error ? (
         <Card title="Scheduled emails">
@@ -110,7 +110,9 @@ export function EmailReportSettings({ canEdit }) {
               />
               <span>
                 <strong>Daily fuel report</strong>
-                <small>Every day at {settings.sendTimeIst || '08:00'} IST — yesterday&apos;s fills.</small>
+                <small>
+                  Every day at {settings.sendTimeIst || '08:00'} IST — yesterday&apos;s fills.
+                </small>
               </span>
             </label>
             <label className="stx-toggle">
@@ -124,8 +126,27 @@ export function EmailReportSettings({ canEdit }) {
               <span>
                 <strong>Weekly fuel report</strong>
                 <small>
-                  Every {settings.weeklyDay || 'Monday'} at {settings.sendTimeIst || '08:00'} IST — the
-                  last 7 days.
+                  Every {settings.weeklyDay || 'Monday'} at {settings.sendTimeIst || '08:00'} IST —
+                  the last 7 days.
+                </small>
+              </span>
+            </label>
+          </Card>
+
+          <Card title="Mileage report">
+            <label className="stx-toggle">
+              <input
+                type="checkbox"
+                aria-label="Daily mileage report"
+                checked={Boolean(settings.mileageDaily)}
+                disabled={!canEdit || saving}
+                onChange={(e) => save({ mileageDaily: e.target.checked })}
+              />
+              <span>
+                <strong>Daily mileage report</strong>
+                <small>
+                  Every day at {settings.mileageSendTimeIst || '09:00'} IST — per-vehicle mileage,
+                  distance and fuel cost.
                 </small>
               </span>
             </label>
@@ -152,8 +173,8 @@ export function EmailReportSettings({ canEdit }) {
               </form>
             ) : (
               <p className="stx-readonly">
-                {recipients.length ? recipients.join(', ') : 'The company owner(s).'} Ask an owner to
-                change it.
+                {recipients.length ? recipients.join(', ') : 'The company owner(s).'} Ask an owner
+                to change it.
               </p>
             )}
             {!recipients.length ? (

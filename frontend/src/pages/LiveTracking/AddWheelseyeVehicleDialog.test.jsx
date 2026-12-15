@@ -1,0 +1,53 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import React from 'react';
+import AddWheelseyeVehicleDialog from './AddWheelseyeVehicleDialog.jsx';
+
+const quickRegister = vi.fn(async () => ({ id: 'v1', registrationNumber: 'UP64AT2159' }));
+vi.mock('./LiveTrackingService.jsx', () => ({
+  LiveTrackingService: { quickRegisterWheelseye: (...a) => quickRegister(...a) },
+}));
+vi.mock('../../services/manufacturerService', () => ({
+  getManufacturerCatalog: vi.fn(async () => [
+    { value: 'TATA', label: 'Tata' },
+    { value: 'ASHOK LEYLAND', label: 'Ashok Leyland' },
+  ]),
+}));
+
+describe('AddWheelseyeVehicleDialog', () => {
+  beforeEach(() => quickRegister.mockClear());
+
+  it('adds the plate with the picked manufacturer, then refreshes and closes', async () => {
+    const onAdded = vi.fn();
+    const onClose = vi.fn();
+    const showToast = vi.fn();
+    render(
+      <AddWheelseyeVehicleDialog
+        plate="UP64AT2159"
+        onClose={onClose}
+        onAdded={onAdded}
+        showToast={showToast}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Tata' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add vehicle' }));
+
+    await waitFor(() =>
+      expect(quickRegister).toHaveBeenCalledWith({
+        registrationNumber: 'UP64AT2159',
+        manufacturer: 'TATA',
+        model: undefined,
+      }),
+    );
+    expect(onAdded).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('UP64AT2159'));
+  });
+
+  it('keeps Add disabled until a manufacturer is picked', async () => {
+    render(<AddWheelseyeVehicleDialog plate="UP64AT2159" onClose={() => {}} />);
+    await screen.findByRole('button', { name: 'Tata' });
+    expect(screen.getByRole('button', { name: 'Add vehicle' })).toBeDisabled();
+  });
+});

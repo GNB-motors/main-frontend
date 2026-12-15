@@ -16,6 +16,7 @@ describe('the Intelligence tabs', () => {
       'coverage',
       'vehicles',
       'drivers',
+      'drivingDna',
       'runs',
       'idling',
       'cruise',

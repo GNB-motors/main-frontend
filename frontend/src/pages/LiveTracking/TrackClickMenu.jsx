@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MapPin, MapPinPlus, BellRing, ExternalLink } from 'lucide-react';
+import { MapPin, MapPinPlus, BellRing, Bookmark, ExternalLink } from 'lucide-react';
 import { clickMenuItems } from './trackClickModel';
+import SaveToListButton from './placeLists/SaveToListButton.jsx';
 
 const ACTION_STYLE = {
   makePlace: { Icon: MapPinPlus, description: 'Add a named place to your map' },
+  saveSpot: { Icon: Bookmark, description: 'Add it to one of your lists' },
   alertZone: { Icon: BellRing, description: 'Set alerts for trucks entering or leaving' },
   openInGoogleMaps: { Icon: ExternalLink, description: 'Explore this location in a new tab' },
 };
@@ -16,6 +18,9 @@ export default function TrackClickMenu({
   canCreateZone = canEdit,
   onChoose,
   onClose,
+  placeLists = null,
+  savingSpot = null,
+  onSaveSpotDone,
 }) {
   const ref = useRef(null);
   const [position, setPosition] = useState({ left: 8, top: 8 });
@@ -114,6 +119,17 @@ export default function TrackClickMenu({
           </button>
         );
       })}
+      {savingSpot && placeLists ? (
+        <div className="lt-location-menu-save">
+          <SaveToListButton
+            key={`${savingSpot.lat},${savingSpot.lng}`}
+            place={savingSpot}
+            placeLists={placeLists}
+            defaultOpen
+            onClose={onSaveSpotDone}
+          />
+        </div>
+      ) : null}
     </div>,
     document.body,
   );

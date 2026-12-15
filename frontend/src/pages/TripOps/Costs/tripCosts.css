@@ -27,6 +27,10 @@
   text-decoration: underline dashed var(--ui-brand);
   text-underline-offset: 4px;
 }
+.tcx-measure.is-partial > span:first-child {
+  text-decoration: underline dashed var(--ui-warn);
+  text-underline-offset: 4px;
+}
 .tcx-measure.is-unknown > span:first-child {
   color: var(--ui-ink-5);
 }

@@ -27,6 +27,9 @@ export const LAYER_GLYPHS = {
   parking: ['M9 3h4a4 4 0 0 1 0 8H9z', 'M9 11v10'],
   tolls: ['M3 21h18', 'M5 21V10h5v11', 'M5 6h16v4H5z', 'M9 6l3 4', 'M15 6l3 4', 'M18 10v11'],
   weighbridges: ['M4 9h16l2 12H2z', 'M9 9V6a3 3 0 0 1 6 0v3', 'M9 15h6'],
+  food: ['M6 3v6a2 2 0 0 0 4 0V3', 'M8 11v10', 'M16 3v18', 'M16 3c2 2 2 6 0 8'],
+  lodging: ['M3 20V6', 'M3 14h18v6', 'M21 14v-3a3 3 0 0 0-3-3h-7v6', 'M7 11a1.5 1.5 0 1 0 0-.01'],
+  industry: ['M3 21h18V10l-6 4V10l-6 4V6H3z'],
 };
 
 /** Marker diameters in pixels. Trip replay uses larger tolls for visibility. */
@@ -45,6 +48,8 @@ export const PLACE_TYPE_LAYERS = {
   LOADING: 'loading',
   UNLOADING: 'unloading',
   WAREHOUSE: 'warehouses',
+  RESTAURANT: 'food',
+  LODGING: 'lodging',
   YARD: 'warehouses',
   PLANT: 'plants',
   CEMENT_PLANT: 'plants',

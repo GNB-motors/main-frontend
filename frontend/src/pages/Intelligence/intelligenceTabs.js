@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Droplets,
+  Fingerprint,
   Fuel,
   Gauge,
   MapPin,
@@ -46,6 +47,12 @@ export const INTELLIGENCE_TABS = [
     label: 'Driver scores',
     hint: 'Which drivers are doing well or slipping, and why.',
     icon: Users,
+  },
+  {
+    id: 'drivingDna',
+    label: 'Driving DNA',
+    hint: 'Like-for-like driving on the same roads, plus each truck’s coarse score.',
+    icon: Fingerprint,
   },
   {
     id: 'runs',
@@ -128,7 +135,7 @@ export const INTELLIGENCE_TABS = [
 export const INTELLIGENCE_SECTIONS = [
   { id: 'issues', label: 'Issues', tabs: ['issues'] },
   { id: 'coverage', label: 'What we know', tabs: ['coverage'] },
-  { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers'] },
+  { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers', 'drivingDna'] },
   { id: 'driving', label: 'Driving', tabs: ['overspeed', 'cruise', 'detours'] },
   { id: 'fuel', label: 'Fuel & DEF', tabs: ['mileage'] },
   { id: 'runs', label: 'Runs & places', tabs: ['runs', 'places'] },

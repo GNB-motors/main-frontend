@@ -1,0 +1,60 @@
+import useCopy from '../../../i18n/useCopy';
+import DIGEST_COPY from './copy';
+import { count, inr } from './drFormat';
+
+/**
+ * The day's money out inside the extra fuel cost card, in the same tiles as
+ * its parts: label, amount, then the lines that explain the amount.
+ */
+export default function MoneyOutBlock({ money }) {
+  const { t } = useCopy(DIGEST_COPY);
+  if (!money) return null;
+  const tiles = [
+    {
+      key: 'diesel',
+      label: t('dieselBills'),
+      value: inr(money.dieselBillInr),
+      lines: [
+        money.dieselBillLitres != null ? t('dieselL', { l: count(money.dieselBillLitres) }) : null,
+        money.dieselSensorLitres != null
+          ? t('sensorL', { l: count(money.dieselSensorLitres) })
+          : null,
+      ],
+    },
+    {
+      key: 'tolls',
+      label: t('tolls'),
+      value: inr(money.tollInr),
+      lines: [
+        money.tollCount != null
+          ? t('tollCount', { n: count(money.tollCount), u: count(money.tollUnknownCount ?? 0) })
+          : null,
+      ],
+    },
+    {
+      key: 'expenses',
+      label: t('expensesPending'),
+      value: count(money.expensePendingCount ?? 0),
+      lines: [t('advances', { n: count(money.advanceCount ?? 0) })],
+    },
+  ];
+
+  return (
+    <div className="dr-money">
+      <h3>{t('spentTitle')}</h3>
+      <div className="dr-money-grid">
+        {tiles.map((tile) => (
+          <div key={tile.key} className="dr-tile">
+            <span className="dr-tile-label">{tile.label}</span>
+            <strong className="dr-tile-value">{tile.value}</strong>
+            {tile.lines.filter(Boolean).map((line) => (
+              <span key={line} className="dr-small">
+                {line}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

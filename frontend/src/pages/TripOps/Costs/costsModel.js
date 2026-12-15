@@ -93,6 +93,11 @@ const NOT_REPORTED = 'The cost summary does not report this yet';
 export function statsView(summary) {
   const rows = Array.isArray(summary?.rows) ? summary.rows : [];
   const total = measured(asMeasured(summary?.total));
+  // Costs with no amount are not in the total: the card says so instead of
+  // reading "Actual" for a figure that leaves them out.
+  const unpriced = isKnown(summary?.unpriced?.count) ? Number(summary.unpriced.count) : 0;
+  const unpricedNote =
+    unpriced > 0 ? `${formatNum(unpriced)} costs have no amount, not in this total` : null;
   const counts = rows.map((r) => r.count).filter(isKnown);
   const lines = counts.length ? counts.reduce((a, b) => a + Number(b), 0) : null;
   // A group whose count is unknown makes the line total partial, never complete.
@@ -100,7 +105,11 @@ export function statsView(summary) {
   const refunds = summary?.refunds;
   const noTrip = summary?.withoutTrip;
   return {
-    total,
+    total: {
+      ...total,
+      partial: total.partial || unpriced > 0,
+      note: unpricedNote || (total.unknown ? total.why : total.basisText),
+    },
     lines:
       lines == null
         ? {

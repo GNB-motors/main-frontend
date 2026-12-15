@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import VehiclePanelHeader from './VehiclePanelHeader';
 
@@ -21,6 +21,17 @@ const now = {
 };
 
 describe('VehiclePanelHeader', () => {
+  it('places the back arrow before the vehicle name and calls the return action', () => {
+    const onBackToFleet = vi.fn();
+    render(<VehiclePanelHeader now={now} onBackToFleet={onBackToFleet} />);
+    const plate = screen.getByText('WB11L8862');
+    const button = screen.getByRole('button', { name: 'Back to fleet' });
+    expect(button.parentElement).toBe(plate.parentElement);
+    expect(button.textContent).toBe('');
+    expect(button.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(button);
+    expect(onBackToFleet).toHaveBeenCalledTimes(1);
+  });
   it('shows the plate, the make and the model', () => {
     render(<VehiclePanelHeader now={now} />);
     expect(screen.getByText('WB11L8862')).toBeInTheDocument();
@@ -58,18 +69,24 @@ describe('VehiclePanelHeader', () => {
 
   it('says the GPS is live and the engine is on', () => {
     render(<VehiclePanelHeader now={now} />);
-    expect(screen.getByText('GPS fix')).toBeInTheDocument();
-    expect(screen.getByText('Engine on')).toBeInTheDocument();
+    const status = screen.getByRole('group', { name: 'Vehicle status' });
+    expect(within(status).getByText('Moving')).toBeInTheDocument();
+    expect(within(status).getByText('GPS fix')).toBeInTheDocument();
+    expect(within(status).getByText('Engine on')).toBeInTheDocument();
   });
 
   it('says the make is not known rather than guessing', () => {
-    render(<VehiclePanelHeader now={{ ...now, identity: { make: null, model: null, vin: null } }} />);
+    render(
+      <VehiclePanelHeader now={{ ...now, identity: { make: null, model: null, vin: null } }} />,
+    );
     expect(screen.getByText('Make not known')).toBeInTheDocument();
     expect(screen.getByText('Model not known')).toBeInTheDocument();
   });
 
   it('hides a model that is only digits', () => {
-    render(<VehiclePanelHeader now={{ ...now, identity: { make: 'TATA', model: '5555', vin: null } }} />);
+    render(
+      <VehiclePanelHeader now={{ ...now, identity: { make: 'TATA', model: '5555', vin: null } }} />,
+    );
     expect(screen.queryByText('5555')).not.toBeInTheDocument();
   });
 

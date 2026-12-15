@@ -1,8 +1,8 @@
 /** Catalogue API routes describe data sources. Only known frontend destinations become links. */
 const DESTINATIONS = [
   ['/api/driving-dna', '/driving-dna'],
-  ['/api/refuel-advisory', '/refuel-advisory'],
-  ['/api/optimal-speed', '/optimal-speed'],
+  ['/api/refuel-advisory', '/live-tracking'],
+  ['/api/optimal-speed', '/route-hub?tab=optimal-speed'],
   ['/api/hotspots', '/fuel-checks'],
   ['/api/fuel-integrity', '/fuel-integrity'],
   ['/api/fleet-view/bills', '/mileage'],
@@ -29,7 +29,7 @@ const DESTINATIONS = [
   ['/api/route-deviation', '/route-hub?tab=deviation'],
   ['/api/place-intelligence/routes', '/route-hub'],
   ['/api/alert-inbox', '/alert-inbox'],
-  ['/api/fleet-alerts', '/fleet-alerts'],
+  ['/api/alert-inbox', '/alert-inbox'],
 ];
 export function featureDestination(feature) {
   for (const route of feature.routes || []) {

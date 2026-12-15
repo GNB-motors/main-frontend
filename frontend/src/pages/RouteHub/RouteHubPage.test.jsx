@@ -11,6 +11,11 @@ vi.mock('./views/ReplayView.jsx', () => ({
   default: ({ params }) => <div>Hub replay: {params.get('v')}</div>,
 }));
 vi.mock('./views/DeviationView.jsx', () => ({ default: () => <div>Hub deviations</div> }));
+vi.mock('../OptimalSpeed/OptimalSpeedPage.jsx', () => ({
+  default: ({ embedded }) => (
+    <div>Optimal speed content {embedded ? 'embedded' : 'standalone'}</div>
+  ),
+}));
 function Location() {
   const loc = useLocation();
   return (
@@ -49,4 +54,21 @@ describe('Route Hub search', () => {
     expect(await screen.findByText('Hub replay: WB11T0662')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/route-hub?tab=replay&v=WB11T0662');
   });
+});
+
+it('opens Optimal Speed as the last Route Hub tab', async () => {
+  page();
+  const tabs = screen.getAllByRole('link');
+  expect(tabs.at(-1)).toHaveTextContent('Optimal Speed');
+  fireEvent.click(screen.getByRole('link', { name: 'Optimal Speed' }));
+  expect(await screen.findByText('Optimal speed content embedded')).toBeInTheDocument();
+  expect(screen.getByTestId('location')).toHaveTextContent('/route-hub?tab=optimal-speed');
+  expect(screen.getByRole('link', { name: 'Optimal Speed' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+it('supports directly opening the Optimal Speed tab', async () => {
+  page('/route-hub?tab=optimal-speed');
+  expect(await screen.findByText('Optimal speed content embedded')).toBeInTheDocument();
 });

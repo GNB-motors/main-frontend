@@ -1,13 +1,6 @@
 import apiClient from '../utils/axiosConfig';
 
-/**
- * AlertInboxService — the one feed (00_PLAN.md item 26.5).
- *
- * This does not replace owner-alerts, fleet-alerts, hotspots or support
- * tickets. Each of those keeps its own screen; this is the same rows folded so
- * that one condition is one thing to do. Acknowledging here closes the item —
- * it never deletes the underlying alert.
- */
+/** One review API over the retained source records. */
 export async function getInbox({ status = 'OPEN', signal } = {}) {
   const response = await apiClient.get('/api/alert-inbox', { params: { status }, signal });
   const data = response.data?.data;
@@ -19,11 +12,13 @@ export async function getInbox({ status = 'OPEN', signal } = {}) {
 
 export async function acknowledgeItem(id) {
   const response = await apiClient.put(`/api/alert-inbox/${id}/ack`);
+  window.dispatchEvent(new Event('alert-inbox:updated'));
   return response.data?.data ?? null;
 }
 
 export async function acknowledgeAll() {
   const response = await apiClient.put('/api/alert-inbox/ack-all');
+  window.dispatchEvent(new Event('alert-inbox:updated'));
   return response.data?.data ?? null;
 }
 
@@ -77,5 +72,6 @@ export async function resolveIncident(id, body) {
 
 export async function acknowledgeSelected(ids, { signal } = {}) {
   const response = await apiClient.put('/api/alert-inbox/ack', { ids }, { signal });
+  window.dispatchEvent(new Event('alert-inbox:updated'));
   return response.data?.data;
 }

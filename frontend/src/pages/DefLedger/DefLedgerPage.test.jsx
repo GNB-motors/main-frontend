@@ -3,8 +3,10 @@ import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DefLedgerPage from './DefLedgerPage';
 import useApi from '../../hooks/useApi';
+import FleetDataService from '../../services/FleetDataService';
 
 vi.mock('../../hooks/useApi', () => ({ default: vi.fn(), useApi: vi.fn() }));
+vi.mock('../../services/FleetDataService', () => ({ default: { getDefLedger: vi.fn() } }));
 vi.mock('../../services/manufacturerService', () => ({
   getManufacturerCatalog: vi.fn().mockResolvedValue([]),
 }));
@@ -16,6 +18,10 @@ vi.mock('../../services/manufacturerService', () => ({
  */
 
 const DATA = {
+  sources: [
+    { value: 'FLEETEDGE', label: 'Tata FleetEdge' },
+    { value: 'IALERT', label: 'Ashok Leyland iALERT' },
+  ],
   claimsTracked: false,
   defPriceInrPerL: 82,
   totals: {
@@ -59,19 +65,16 @@ const renderPage = async () => {
       <DefLedgerPage />
     </MemoryRouter>,
   );
-  // Let the manufacturer catalogue settle before the assertions.
+  // Let the shared table and dropdowns settle before assertions.
   await act(async () => {});
   return utils;
 };
 
 const rowFor = (plate) => screen.getByText(plate).closest('tr');
 
-/** The KPI tile whose label says this — the label is the only uppercased span up there. */
+/** KPI cards expose the label as their accessible name. */
 const tileFor = (label) => {
-  const node = Array.from(document.querySelectorAll('span')).find(
-    (n) => n.textContent === label && n.className.includes('uppercase'),
-  );
-  return node.closest('div');
+  return screen.getByRole('group', { name: label });
 };
 
 describe('DEF ledger page', () => {
@@ -85,12 +88,35 @@ describe('DEF ledger page', () => {
     expect(screen.getByText('DEF & AdBlue')).toBeInTheDocument();
   });
 
-  it('shows a dash, and the reason, when no AdBlue was ever logged', async () => {
+  it('shows simple KPI values without the telemetry banner, notes or legend', async () => {
     await renderPage();
-    const tile = tileFor('AdBlue logged (manual)');
+    const tile = tileFor('AdBlue logged');
     expect(within(tile).getByText('—')).toBeInTheDocument();
-    expect(within(tile).getByText(/No AdBlue bills logged/)).toBeInTheDocument();
-    expect(within(tile).getByText(/sensors saw .* go in/)).toBeInTheDocument();
+    expect(screen.queryByText('Telemetry window')).not.toBeInTheDocument();
+    expect(screen.queryByText(/each truck covers its own span/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Telemetry older than/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No AdBlue bills logged/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Logged.*AdBlue bills you enter/)).not.toBeInTheDocument();
+  });
+
+  it('offers only the current fleet’s sources instead of the global manufacturer catalogue', async () => {
+    await renderPage();
+    const select = screen.getByRole('combobox', { name: 'Source' });
+    expect(select).toHaveTextContent('All sources');
+    expect(screen.queryByRole('combobox', { name: 'Manufacturer' })).not.toBeInTheDocument();
+    fireEvent.click(select);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'All sources',
+      'Tata FleetEdge',
+      'Ashok Leyland iALERT',
+    ]);
+    expect(screen.queryByRole('option', { name: 'WheelsEye' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Volvo' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Ashok Leyland iALERT' }));
+    const fetcher = useApi.mock.calls.at(-1)[0];
+    const signal = new AbortController().signal;
+    fetcher(signal);
+    expect(FleetDataService.getDefLedger).toHaveBeenCalledWith(signal, { source: 'IALERT' });
   });
 
   it('counts the vehicles that need a look, with the unit beside the figure', async () => {
@@ -269,15 +295,14 @@ describe('DEF ledger page', () => {
     const view = await renderPage();
     const row = rowFor(old.registrationNumber);
     expect(within(row).getByText('Stale')).toBeInTheDocument();
-    expect(within(row).getByText(/Data as of/)).toHaveTextContent('Data as of 22 Oct 2026');
+    expect(row.querySelector('time')).toHaveTextContent(/\d+ days ago/);
+    expect(within(row).queryByText(/Data as of/)).not.toBeInTheDocument();
     expect(row.querySelector('time')).toHaveAttribute('dateTime', '2026-10-22T00:00:00.000Z');
-    expect(
-      screen.getByText(/1 truck is stale and left out of the DEF-burned total/),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/truck is stale and left out/)).not.toBeInTheDocument();
     fireEvent.click(row);
     const drawer = screen.getByRole('dialog', { name: `DEF & AdBlue — ${old.registrationNumber}` });
     expect(within(drawer).getByText('Stale')).toBeInTheDocument();
-    expect(within(drawer).getByText(/Data as of/)).toHaveTextContent('22 Oct 2026');
+    expect(drawer.querySelector('time')).toHaveTextContent(/\d+ days ago/);
     expect(within(drawer).getByText(/Calculated on/)).toHaveTextContent('09 Nov 2026');
 
     const current = {
@@ -296,8 +321,8 @@ describe('DEF ledger page', () => {
       </MemoryRouter>,
     );
     expect(within(drawer).queryByText('Stale')).not.toBeInTheDocument();
-    expect(within(drawer).getByText('Recent')).toBeInTheDocument();
-    expect(within(drawer).getByText(/Data as of/)).toHaveTextContent('9 Nov 2026');
+    expect(within(drawer).queryByText('Recent')).not.toBeInTheDocument();
+    expect(drawer.querySelector('time')).toHaveTextContent(/\d+ days ago/);
   });
 
   it('does not treat calculation time as a telemetry timestamp when freshness is unknown', async () => {
@@ -336,7 +361,6 @@ describe('DEF ledger page', () => {
     // The count nobody loaded is unknown, not zero.
     const tile = tileFor('Needs review');
     expect(within(tile).getByText('—')).toBeInTheDocument();
-    expect(within(tile).getByText(/not loaded/i)).toBeInTheDocument();
     // A failed request must not read as a fleet with no AdBlue bills.
     expect(screen.queryByText(/No AdBlue bills logged/)).not.toBeInTheDocument();
     expect(screen.getByText(/vehicle list could not be loaded/i)).toBeInTheDocument();

@@ -12,6 +12,13 @@ vi.mock('../../services/FleetDataService', () => ({
   },
 }));
 vi.mock('./VehicleMiniMap', () => ({ default: () => <div>Vehicle map</div> }));
+vi.mock('./models/VehicleAssemblyViewer', () => ({
+  default: ({ definition, fuel, def }) => (
+    <p>
+      {definition.name} · {fuel.percent}% diesel · {def.percent}% DEF
+    </p>
+  ),
+}));
 vi.mock('../Compliance/OpenChallanBadge', () => ({ default: () => null }));
 vi.mock('../Mileage/AddBillPhotoDialog', () => ({
   default: ({ onConfirmed }) => (
@@ -64,5 +71,44 @@ describe('the header card with a shared overview', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm fuel log' }));
 
     await waitFor(() => expect(FleetDataService.getVehicleOverview).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the assembly and passes the vehicle readings only for a matching configuration', async () => {
+    const fleetMaster = { manufacturer: 'TATA', model: 'Tata Signa 5530.S 6×4' };
+    const renderCard = (vehicle) => (
+      <MemoryRouter>
+        <VehicleHeaderCard
+          reg="WB11T0662"
+          profile={{ fleetMaster: vehicle }}
+          onGoTab={vi.fn()}
+          overview={{ ...shared, def: { percent: 21 } }}
+        />
+      </MemoryRouter>
+    );
+    const view = render(renderCard(fleetMaster));
+    expect(
+      await screen.findByText('Tata Signa 5530.S 6×4 · 50% diesel · 21% DEF'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Trailer fitment unverified')).toBeInTheDocument();
+    view.rerender(renderCard({ ...fleetMaster, model: 'Tata Signa 5530.S 4x2', axleClass: '6x2' }));
+    expect(screen.getByRole('img', { name: '3-axle truck, WB11T0662' })).toBeInTheDocument();
+  });
+
+  it('offers explicit previews when the axle class is unverified', async () => {
+    render(
+      <MemoryRouter>
+        <VehicleHeaderCard
+          reg="WB11T0662"
+          profile={{ fleetMaster: { manufacturer: 'TATA', model: '5530.s' } }}
+          onGoTab={vi.fn()}
+          overview={shared}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('img', { name: /Illustrative truck/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview 4×2' }));
+    expect(await screen.findByText(/Tata Signa 5530.S 4×2 · 50% diesel/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview 6×4' }));
+    expect(await screen.findByText(/Tata Signa 5530.S 6×4 · 50% diesel/)).toBeInTheDocument();
   });
 });

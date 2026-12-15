@@ -1,33 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-
-const { getAlerts, branch, subscribe } = vi.hoisted(() => ({
-  getAlerts: vi.fn(),
+const { getInbox, acknowledgeAll, branch, subscribe } = vi.hoisted(() => ({
+  getInbox: vi.fn(),
+  acknowledgeAll: vi.fn(),
   branch: { id: null },
   subscribe: vi.fn(() => () => {}),
 }));
 vi.mock('../contexts/BranchContext', () => ({ useActiveBranch: () => ({ branchId: branch.id }) }));
-
 vi.mock('../contexts/FeatureFlagsContext', () => ({
   useFeatureFlags: () => ({ canAccess: () => true }),
 }));
-vi.mock('../lib/liveStream', () => ({
-  getLiveStream: () => ({ subscribe }),
-}));
-vi.mock('../pages/OwnerAlerts/OwnerAlertsService.js', async (importOriginal) => {
-  const actual = await importOriginal();
-  actual.OwnerAlertsService.getAlerts = getAlerts;
-  return actual;
-});
-
-import NotificationBell from './NotificationBell';
-import { toast } from 'react-toastify';
+vi.mock('../lib/liveStream', () => ({ getLiveStream: () => ({ subscribe }) }));
+vi.mock('../services/AlertInboxService', () => ({ getInbox, acknowledgeAll }));
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn() } }));
+import { toast } from 'react-toastify';
+import NotificationBell from './NotificationBell';
 function Location() {
   return <output aria-label="Current location">{useLocation().pathname}</output>;
 }
-
 function renderBell() {
   return render(
     <MemoryRouter>
@@ -36,105 +27,97 @@ function renderBell() {
     </MemoryRouter>,
   );
 }
-
-describe('NotificationBell (F13)', () => {
-  beforeEach(() => {
-    getAlerts.mockReset();
-    branch.id = null;
-    subscribe.mockClear();
-    toast.info.mockClear();
-  });
-
-  it('counts open critical alerts only, from the server count, with no "99+"', async () => {
-    getAlerts.mockResolvedValue({
-      records: [],
-      total: 0,
-      unacknowledgedCount: 451,
-      meta: { counts: { critical: 124, warning: 327 } },
-    });
-    renderBell();
-    expect(await screen.findByText('124')).toBeInTheDocument();
-    expect(screen.queryByText('99+')).not.toBeInTheDocument();
-    expect(getAlerts.mock.calls[0][0]).toMatchObject({ severity: 'critical', acknowledged: false });
-  });
-
-  it('shows no number while the server cannot tell critical apart', async () => {
-    getAlerts.mockImplementation(async () => {
-      throw Object.assign(new Error('Bad request'), { status: 400 });
-    });
-    renderBell();
-    await waitFor(() => expect(getAlerts).toHaveBeenCalled());
-    expect(screen.queryByText('451')).not.toBeInTheDocument();
-    expect(screen.queryByText('99+')).not.toBeInTheDocument();
-  });
-
-  it('resubscribes on location change and ignores a late enterprise unread response', async () => {
-    let finishEnterprise;
-    getAlerts.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishEnterprise = resolve;
-        }),
-    );
-    getAlerts.mockResolvedValue({ records: [], total: 0, meta: { counts: { critical: 0 } } });
-    const view = renderBell();
-    await waitFor(() => expect(subscribe).toHaveBeenCalledTimes(1));
-    branch.id = 'chennai';
-    view.rerender(
-      <MemoryRouter>
-        <NotificationBell />
-      </MemoryRouter>,
-    );
-    await waitFor(() => expect(subscribe).toHaveBeenCalledTimes(2));
-    finishEnterprise({ records: [], total: 0, meta: { counts: { critical: 124 } } });
-    await waitFor(() => expect(getAlerts).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('124')).not.toBeInTheDocument();
-  });
+const feed = (criticalCount = 0, openCount = criticalCount) => ({
+  items: [],
+  criticalCount,
+  openCount,
 });
-
-it('opens the grouped inbox and removes the misleading refuel-to-mileage shortcut', async () => {
-  getAlerts.mockResolvedValue({ records: [], meta: { counts: { critical: 0 } } });
+beforeEach(() => {
+  vi.clearAllMocks();
+  branch.id = null;
+  getInbox.mockResolvedValue(feed());
+  acknowledgeAll.mockResolvedValue({ acknowledged: 2 });
+});
+it('uses the inbox count and offers only Alert', async () => {
+  getInbox.mockResolvedValue(feed(124));
   renderBell();
+  expect(await screen.findByText('124')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
-  expect(await screen.findByRole('button', { name: /Alert inbox/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Refuel Alerts/ })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Alert inbox/ }));
+  const nav = await screen.findByRole('navigation', { name: 'Notifications' });
+  expect(nav.querySelectorAll('button')).toHaveLength(1);
+  expect(screen.queryByText(/Owner alert|Vehicle event history/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Alert Fleet issues to review' }));
   expect(screen.getByLabelText('Current location')).toHaveTextContent('/alert-inbox');
 });
-
-it('only notifies about new unreviewed critical alerts, never informational or historical replays', async () => {
-  getAlerts.mockResolvedValue({ records: [], meta: { counts: { critical: 0 } } });
+it('marks inbox items reviewed and refreshes the count', async () => {
+  getInbox.mockResolvedValue(feed(2));
+  renderBell();
+  await screen.findByText('2');
+  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  getInbox.mockResolvedValue(feed());
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark all alerts reviewed' }));
+  await waitFor(() => expect(acknowledgeAll).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.queryByText('2')).not.toBeInTheDocument());
+});
+it('keeps the count and shows review failures', async () => {
+  getInbox.mockResolvedValue(feed(2));
+  acknowledgeAll.mockRejectedValueOnce(new Error('failed'));
+  renderBell();
+  await screen.findByText('2');
+  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark all alerts reviewed' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not mark alerts reviewed');
+  expect(screen.getByText('2')).toBeInTheDocument();
+});
+it('rereads grouped counts when a source event arrives', async () => {
   renderBell();
   await waitFor(() => expect(subscribe).toHaveBeenCalled());
-  const receive = subscribe.mock.calls.at(-1)[1];
-  const old = new Date(Date.now() - 86400000).toISOString();
-  const fresh = new Date(Date.now() + 1000).toISOString();
-  act(() =>
-    receive([
-      { id: 'refuel', type: 'FLEETEDGE_ALERT_REFUEL', severity: 'INFO', at: fresh },
-      { id: 'replay', type: 'THEFT_CORROBORATED', severity: 'CRITICAL', at: old },
-      {
-        id: 'seen',
-        type: 'THEFT_CORROBORATED',
-        severity: 'CRITICAL',
-        acknowledged: true,
-        at: fresh,
-      },
-    ]),
+  getInbox.mockResolvedValue(feed(1));
+  await act(async () =>
+    subscribe.mock.calls.at(-1)[1]([{ id: 'raw-source', severity: 'CRITICAL' }]),
   );
-  expect(toast.info).not.toHaveBeenCalled();
-  const alert = {
-    id: 'new',
-    type: 'THEFT_CORROBORATED',
-    severity: 'CRITICAL',
-    acknowledged: false,
-    vehicleNumber: 'WB11G1262',
-    at: fresh,
-  };
-  act(() => receive([alert]));
-  expect(toast.info).toHaveBeenCalledTimes(1);
-  expect(toast.info.mock.calls[0][0]).toContain('WB11G1262');
-  expect(screen.getByText('1')).toBeInTheDocument();
-  act(() => receive([alert]));
-  expect(toast.info).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText('1')).toBeInTheDocument();
+});
+it('ignores a late response after switching branches', async () => {
+  let finish;
+  getInbox.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const view = renderBell();
+  await waitFor(() => expect(getInbox).toHaveBeenCalledOnce());
+  branch.id = 'other';
+  view.rerender(
+    <MemoryRouter>
+      <NotificationBell />
+      <Location />
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(getInbox).toHaveBeenCalledTimes(2));
+  await act(async () => finish(feed(124)));
+  expect(screen.queryByText('124')).not.toBeInTheDocument();
+});
+
+it('notifies once for a new critical grouped item and ignores repeated source events', async () => {
+  renderBell();
+  await waitFor(() => expect(subscribe).toHaveBeenCalled());
+  await waitFor(() => expect(getInbox).toHaveBeenCalled());
+  getInbox.mockResolvedValue({
+    ...feed(1),
+    items: [
+      {
+        id: 'group',
+        label: 'Check fuel',
+        subjectLabel: 'WB11F8162',
+        status: 'OPEN',
+        severity: 'critical',
+      },
+    ],
+  });
+  await act(async () => subscribe.mock.calls.at(-1)[1]([{ id: 'source-1' }]));
+  await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Check fuel — WB11F8162'));
+  await act(async () => subscribe.mock.calls.at(-1)[1]([{ id: 'source-2' }]));
+  expect(toast.info).toHaveBeenCalledOnce();
 });

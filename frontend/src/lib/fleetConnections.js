@@ -5,6 +5,7 @@
  */
 import { needsAction } from './fleetLink';
 import { connectionBadge } from '../pages/Settings/ialertAccountsModel.js';
+import { wheelseyeBadge } from '../pages/Settings/wheelseyeAccountsModel.js';
 
 const FLEETEDGE_DEFAULT_NAME = /^\s*fleet\s*edge\s*[—–-]\s*/i;
 
@@ -36,19 +37,30 @@ const vehiclesOf = (a) => a?.vehicleCount ?? (a?.vehicles || []).length;
  * The three tiles at the top of the panel.
  * @param {object|null} feData link-health payload (null while loading)
  * @param {object[]|null} ialertRows iALERT status rows (null when not loaded or not allowed)
+ * @param {object[]|null} [wheelseyeRows] WheelsEye org accounts (null when not loaded or not allowed)
  */
-export function overviewTiles(feData, ialertRows) {
+export function overviewTiles(feData, ialertRows, wheelseyeRows = null) {
   const fe = feData?.accounts || [];
   const ia = ialertRows || [];
+  const we = wheelseyeRows || [];
   const feAttention = fe.filter(needsAction).length;
   const iaAttention = ia.filter((r) => connectionBadge(r).tone === 'crit').length;
-  const attention = feAttention + iaAttention;
+  const weAttention = we.filter((r) => wheelseyeBadge(r).tone === 'crit').length;
+  const attention = feAttention + iaAttention + weAttention;
   return [
-    { key: 'accounts', label: 'Accounts', value: fe.length + ia.length, tone: 'neutral' },
+    {
+      key: 'accounts',
+      label: 'Accounts',
+      value: fe.length + ia.length + we.length,
+      tone: 'neutral',
+    },
     {
       key: 'vehicles',
       label: 'Vehicles',
-      value: fe.reduce((n, a) => n + vehiclesOf(a), 0) + ia.reduce((n, r) => n + (r.vehicleCount || 0), 0),
+      value:
+        fe.reduce((n, a) => n + vehiclesOf(a), 0) +
+        ia.reduce((n, r) => n + (r.vehicleCount || 0), 0) +
+        we.reduce((n, r) => n + (r.vehicleCount || 0), 0),
       tone: 'neutral',
     },
     {
@@ -71,7 +83,11 @@ export function ialertVehiclesByAccount(rows, vehicles) {
   for (const v of vehicles || []) {
     const reg = v?.registrationNumber || v?.registration;
     if (!reg) continue;
-    const id = v.ialertAccountId ? String(v.ialertAccountId) : list.length === 1 ? String(list[0].accountId) : null;
+    const id = v.ialertAccountId
+      ? String(v.ialertAccountId)
+      : list.length === 1
+        ? String(list[0].accountId)
+        : null;
     if (!id) continue;
     if (!out.has(id)) out.set(id, []);
     out.get(id).push(reg);

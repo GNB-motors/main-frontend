@@ -93,7 +93,6 @@ describe('Fuel Management standalone navigation', () => {
     const fuel = items.find((item) => item.groupId === 'fuelManagement');
     expect(fuel.children.map((child) => child.to)).toEqual([
       '/mileage',
-      '/fuel-integrity',
       '/def-ledger',
       '/idling',
       '/fuel-checks',

@@ -105,7 +105,7 @@ export function buildOverview(digest, legacy = null, work = null) {
         description: a.desc,
         count: null,
         tone: a.sev === 'CRITICAL' ? 'act' : a.sev === 'LOW' ? 'info' : 'watch',
-        to: a.to || '/owner-alerts',
+        to: a.to || '/alert-inbox',
         label: a.cta || 'Review',
       }))
     : [

@@ -2,6 +2,7 @@ import { MapPinned, Radio } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import DataTooltip from '../../components/ui/DataTooltip.jsx';
 import Skel from './Skel.jsx';
+import { sourceMark } from './manufacturerFilters.js';
 
 export default function LiveTopbar({
   view = 'live',
@@ -100,37 +101,60 @@ export default function LiveTopbar({
               </div>
             </div>
             <div className="lt-filter-group lt-filter-group--make">
-              <div className="lt-make-options-bar" role="group" aria-label="Manufacturer filters">
+              <div className="lt-make-options-bar" role="group" aria-label="Source filters">
                 <button
                   type="button"
                   className="lt-make-option"
                   aria-pressed={!selectedManufacturers.length}
                   onClick={() => setSelectedManufacturers([])}
                 >
-                  <span>All manufacturers</span>
+                  <span>All sources</span>
                   <span className="lt-make-count">
                     {Object.values(manufacturerCounts).reduce((sum, n) => sum + (n || 0), 0)}
                   </span>
                 </button>
                 {[...manufacturers, ...(unclassifiedCount > 0 ? ['Unclassified'] : [])].map(
-                  (name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className="lt-make-option"
-                      aria-pressed={selectedManufacturers.includes(name)}
-                      onClick={() =>
-                        setSelectedManufacturers(
-                          selectedManufacturers.includes(name)
-                            ? selectedManufacturers.filter((item) => item !== name)
-                            : [...selectedManufacturers, name],
-                        )
-                      }
-                    >
-                      <span>{name}</span>
-                      <span className="lt-make-count">{manufacturerCounts[name] ?? 0}</span>
-                    </button>
-                  ),
+                  (name) => {
+                    const mark = sourceMark(name);
+                    return (
+                      <Tooltip key={name} delay={200}>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="lt-make-option lt-make-option--icon"
+                              aria-label={name}
+                              aria-pressed={selectedManufacturers.includes(name)}
+                              onClick={() =>
+                                setSelectedManufacturers(
+                                  selectedManufacturers.includes(name)
+                                    ? selectedManufacturers.filter((item) => item !== name)
+                                    : [...selectedManufacturers, name],
+                                )
+                              }
+                            >
+                              <span
+                                className={`lt-make-mark lt-make-mark--${mark.kind}`}
+                                aria-hidden="true"
+                              >
+                                {mark.short}
+                              </span>
+                              <span className="lt-make-count">{manufacturerCounts[name] ?? 0}</span>
+                            </button>
+                          }
+                        />
+                        <TooltipContent
+                          side="bottom"
+                          align="start"
+                          sideOffset={6}
+                          collisionPadding={8}
+                          className="w-max max-w-none border-0 bg-transparent p-0 shadow-none"
+                        >
+                          <DataTooltip label={name} />
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  },
                 )}
               </div>
             </div>

@@ -117,43 +117,39 @@
   color: #93939a;
   line-height: 1.5;
 }
-.vtelemetry-cells {
-  display: flex;
-  gap: 1px;
-  height: 14px;
-}
-.vtelemetry-cells > button {
+.vtelemetry-spark {
   position: relative;
-  flex: 1;
+  display: block;
+  width: 100%;
   min-width: 0;
-  padding: 0;
-  border: 1px solid #dfdfe2;
+}
+.vtelemetry-spark .recharts-wrapper {
+  cursor: default;
+}
+.vtelemetry-spark .recharts-surface {
+  overflow: visible;
+}
+.vtelemetry-spark--empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+}
+.vtelemetry-spark-flat {
+  flex: 1;
+  height: 2px;
   border-radius: 1px;
-  background: #f3f3f6;
-  cursor: pointer;
+  background: #ececee;
 }
-.vtelemetry-cells > .vtelemetry-cell--received {
-  background: #187a32;
-  border-color: #187a32;
+.vtelemetry-spark--empty small {
+  display: block;
+  font-size: 11px;
+  color: #93939a;
+  white-space: nowrap;
 }
-.data-tooltip.vtelemetry-tooltip {
-  display: none;
-  position: absolute;
-  bottom: 22px;
-  left: 0;
-  z-index: 20;
-}
-.data-tooltip.vtelemetry-tooltip--end {
-  left: auto;
-  right: 0;
-}
-.vtelemetry-cells > button:hover,
-.vtelemetry-cells > button:focus-visible {
-  z-index: 21;
-}
-.vtelemetry-cells > button:hover > .data-tooltip,
-.vtelemetry-cells > button:focus-visible > .data-tooltip {
-  display: grid;
+.data-tooltip.vtelemetry-spark-tip {
+  padding: 12px 14px;
+  gap: 8px 16px;
 }
 .vtelemetry-last {
   text-align: right;
@@ -181,6 +177,16 @@
 .vtelemetry-legend > span + span i {
   background: #f3f3f6;
   border: 1px solid #dfdfe2;
+}
+.vtelemetry-legend--spark i {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid #4469f0;
+  border-radius: 0;
+  background: none;
+}
+.vtelemetry-legend--spark > span + span {
+  color: #93939a;
 }
 .vtelemetry .vtelemetry-diagnosis {
   border: 1px solid transparent;
@@ -273,7 +279,7 @@
   }
   .vtelemetry-channel-heading,
   .vtelemetry-channel-row {
-    grid-template-columns: 90px minmax(0, 1fr) 68px;
+    grid-template-columns: 84px minmax(0, 1fr) 76px;
     gap: 6px;
   }
   .vtelemetry-last {

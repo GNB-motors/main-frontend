@@ -1,5 +1,6 @@
 import { REPOSITION_INFO } from './tripLegModel';
 import { formatEtaClock, matchKnownEta } from '../../lib/knownEta';
+import WhereNextDestination from './WhereNextDestination';
 import {
   destinationOf,
   loadedMin,
@@ -55,14 +56,14 @@ export function DriverCell({ trip, onRetry }) {
 
 /** "Ambuja Dhulagor → Nimpura" on one line; the destination's state is muted. */
 export function RouteCell({ trip, knownEtas }) {
-  const from = trip.pickup?.name;
+  // A place the backend cannot name still comes with a label; show it as it is.
+  const from = trip.pickup?.name || trip.pickup?.label;
   const dest = destinationOf(trip);
   const eta = dest.state === 'moving' ? matchKnownEta(knownEtas, trip.registrationNumber) : null;
   const etaClock = eta?.destination?.label ? formatEtaClock(eta.p50) : null;
-  const destText =
-    eta?.destination?.label
-      ? `to ${titleCasePlace(eta.destination.label)}${etaClock ? ` · ETA ${etaClock}` : ''}`
-      : dest.text;
+  const destText = eta?.destination?.label
+    ? `to ${titleCasePlace(eta.destination.label)}${etaClock ? ` · ETA ${etaClock}` : ''}`
+    : dest.text;
   const title = `${from || 'Pickup not recorded'} → ${dest.title || destText}`;
   return (
     <span className="atx-route" title={title}>
@@ -73,7 +74,16 @@ export function RouteCell({ trip, knownEtas }) {
         →
       </span>
       <span className="atx-sr">to</span>
-      <span className={`atx-route-to atx-route-to--${dest.state}`}>{destText}</span>
+      {dest.state === 'moving' && !eta?.destination?.label ? (
+        // No assigned destination: show where the truck is likely heading.
+        <WhereNextDestination
+          registrationNumber={trip.registrationNumber}
+          fallback={destText}
+          className="atx-route-to atx-route-to--moving"
+        />
+      ) : (
+        <span className={`atx-route-to atx-route-to--${dest.state}`}>{destText}</span>
+      )}
       {/* A plant-to-plant run is normal: plants work like warehouses. Badged, never flagged. */}
       {trip.leg === 'REPOSITION' ? (
         <span className="atx-route-tag" title={REPOSITION_INFO}>
@@ -97,4 +107,3 @@ export function TimeCell({ trip, now }) {
     );
   return <span className="atx-cell-quiet">—</span>;
 }
-

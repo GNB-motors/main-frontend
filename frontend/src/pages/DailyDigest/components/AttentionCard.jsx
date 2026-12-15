@@ -37,7 +37,7 @@ const ICONS = {
  * earlier days too, so a date would hide some of its items.
  */
 const DESTINATION = {
-  sos: '/alert-inbox?inboxView=INCIDENTS',
+  sos: '/alert-inbox?inboxSource=incidents&inboxType=safety&inboxStatus=OPEN',
   // No page lists the daily fuel check's flagged trucks: possible fuel loss
   // names them as chips, each opening that truck's Fuel tab (TruckList).
   fuelOrRoute: '/intelligence?tab=fuel',

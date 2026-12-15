@@ -1,4 +1,17 @@
 import { formatNum } from '../../utils/formatters';
+import { istDayString } from '../../utils/dateUtils';
+
+/** Calendar-day age in IST, independent of elapsed hours or the browser's zone. */
+export function telemetryDayLabel(asOf, now = new Date()) {
+  const days = Math.round(
+    (Date.parse(istDayString(now)) - Date.parse(istDayString(asOf))) / 86400000,
+  );
+  if (!Number.isFinite(days)) return 'Date unavailable';
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days > 1) return `${days} days ago`;
+  return days === -1 ? 'Tomorrow' : `In ${-days} days`;
+}
 
 export const FRESHNESS_LABEL = {
   RECENT: 'Recent',

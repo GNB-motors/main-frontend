@@ -1,8 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown, Columns3 } from 'lucide-react';
 import EmptyState from '../cluster/EmptyState';
-import { nextSort, readDensity, visibleColumns, footerSummary } from '../../lib/tableState';
-import { getPref } from '../../utils/session.js';
+import {
+  nextSort,
+  readDensity,
+  visibleColumns,
+  footerSummary,
+  readHiddenColumns,
+  writeHiddenColumns,
+} from '../../lib/tableState';
+import { getPref, setPref } from '../../utils/session.js';
 
 /**
  * DataTable — the one table every fleet list uses (master plan C.2).
@@ -74,8 +81,19 @@ export default function DataTable({
   // Composed <tbody> sections for cursor streams. They own loading, empty
   // and load-more rows; columns stay fixed and no total is invented.
   body = null,
+  // Optional columns hidden by default, and a key to remember the viewer's own
+  // show/hide choice in this browser.
+  defaultHidden = [],
+  columnPrefsKey = null,
 }) {
-  const [hidden, setHidden] = useState(() => new Set());
+  // Column visibility. `defaultHidden` are the keys a page hides by default
+  // (optional columns); `columnPrefsKey` persists the viewer's own choice in
+  // this browser, so turning a column on keeps it on.
+  const [hidden, setHidden] = useState(() =>
+    columnPrefsKey
+      ? readHiddenColumns({ getItem: getPref }, columnPrefsKey, defaultHidden)
+      : new Set(defaultHidden),
+  );
   const density = readDensity({ getItem: getPref });
   const [menuOpen, setMenuOpen] = useState(false);
   const colsRef = useRef(null);
@@ -107,6 +125,7 @@ export default function DataTable({
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
+      if (columnPrefsKey) writeHiddenColumns({ setItem: setPref }, columnPrefsKey, next);
       return next;
     });
   };

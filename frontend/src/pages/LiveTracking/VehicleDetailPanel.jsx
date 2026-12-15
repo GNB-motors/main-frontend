@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import FleetDataService from '../../services/FleetDataService.js';
 import { newestOdometer } from './vehicleMetricReadings.js';
-import renderIconSvg from './renderIconSvg.jsx';
 import VehiclePanelHeader from './VehiclePanelHeader.jsx';
 import VehicleReadingTiles from './VehicleReadingTiles.jsx';
 import VehicleNowCard from './VehicleNowCard.jsx';
@@ -20,7 +19,6 @@ import DestinationIntentSection from './DestinationIntentSection.jsx';
 import KnownDestinationSection from './KnownDestinationSection.jsx';
 import { formatKnownEtaLine, matchKnownEta } from '../../lib/knownEta';
 import { fallbackNow } from './vehiclePanelModel';
-import VehicleAlertSummary from './VehicleAlertSummary';
 
 /**
  * VehicleDetailPanel — what the owner needs to know about one truck.
@@ -36,6 +34,7 @@ export default function VehicleDetailPanel({
   selectedVehicle,
   setSelectedId,
   exitReplay,
+  onBackToFleet,
   isTrailVisible,
   shareCreating,
   handleShareVehicle,
@@ -99,25 +98,18 @@ export default function VehicleDetailPanel({
     >
       {selectedVehicle && (
         <>
-          <div className="dtop">
-            <button
-              className="backbtn"
-              onClick={() => {
-                setSelectedId(null);
-                exitReplay();
-              }}
-            >
-              {renderIconSvg('chevLeft', 16)}
-              Fleet
-            </button>
-          </div>
-
           <div className="dbody">
             <VehicleAccountBanner account={now?.account ?? null} />
 
-            <VehiclePanelHeader now={now} account={now?.account ?? null} />
-
-            <VehicleAlertSummary alerts={vehicleAlerts} registrationNumber={reg} />
+            <VehiclePanelHeader
+              now={now}
+              account={now?.account ?? null}
+              onBackToFleet={() => {
+                if (onBackToFleet) return onBackToFleet();
+                setSelectedId(null);
+                exitReplay();
+              }}
+            />
 
             {idlingMinutes ? (
               <div className="mb-2">
@@ -129,6 +121,7 @@ export default function VehicleDetailPanel({
 
             <VehiclePanelActions
               registrationNumber={reg}
+              alerts={vehicleAlerts}
               onShare={() => handleShareVehicle(selectedVehicle)}
               shareCreating={shareCreating}
             />

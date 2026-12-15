@@ -6,7 +6,7 @@ import { LIGHT_MAP_STYLE, DARK_MAP_STYLE } from './mapStyles.js';
 import useTrailGeometry from './useTrailGeometry.js';
 import useTrackReplay from './useTrackReplay.js';
 import useTrailHistory from './useTrailHistory.js';
-import { OSM_MAP_TYPE_ID } from './osmGoogleMapType.js';
+import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 
 /* Map viewport, trail layers and replay share the same map instance. */
 export default function useLiveMap({
@@ -99,6 +99,8 @@ export default function useLiveMap({
   }
 
   const [mapZoom, setMapZoom] = useState(12);
+  const [loadedMap, setLoadedMap] = useState(null);
+  const [fleetFitRequested, setFleetFitRequested] = useState(false);
 
   // Map & interaction refs
   const mapRef = useRef(null);
@@ -113,6 +115,7 @@ export default function useLiveMap({
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
   const mapClickListenerRef = useRef(null);
+  const mapPoiListenerRef = useRef(null);
   const mapZoomListenerRef = useRef(null);
   const trailHistory = useTrailHistory({
     selectedId,
@@ -151,11 +154,11 @@ export default function useLiveMap({
       streetViewControl: false,
       fullscreenControl: false,
       styles: theme === 'dark' ? DARK_MAP_STYLE : LIGHT_MAP_STYLE,
-      mapTypeId: mapMode === 'sat' ? 'hybrid' : OSM_MAP_TYPE_ID,
+      mapTypeId: mapMode === 'sat' ? 'hybrid' : 'roadmap',
       gestureHandling: 'greedy',
-      // Google's own POIs are clickable: a click opens them in Google Maps
-      // instead of Google's info window (handled by the map click listener).
-      clickableIcons: false,
+      // Google's own place pills are clickable: a click opens the place in
+      // Google Maps (free link) instead of Google's info window.
+      clickableIcons: true,
     }),
     [theme, mapMode],
   );
@@ -164,7 +167,7 @@ export default function useLiveMap({
 
   // Fit the visible fleet, including last-known positions in the Offline filter.
   const fitToFleetVehicles = useCallback(
-    (map) => {
+    (map, padding = { top: 80, right: 360, bottom: 80, left: 80 }) => {
       if (!map || !window.google) return false;
       const located = vehicles.filter(
         (v) => v.hasFix && Number.isFinite(v.lat) && Number.isFinite(v.lng),
@@ -172,10 +175,9 @@ export default function useLiveMap({
       if (!located.length) return false;
       const bounds = new window.google.maps.LatLngBounds();
       located.forEach((v) => bounds.extend({ lat: v.lat, lng: v.lng }));
-      map.fitBounds(bounds, { top: 80, right: 360, bottom: 80, left: 80 });
+      map.fitBounds(bounds, padding);
       window.google.maps.event.addListenerOnce(map, 'idle', () => {
-        // Land a little closer than a bare fit — one notch in, capped so a tight
-        // cluster doesn't rocket to street level and a spread fleet still nudges in.
+        // Keep a tightly grouped fleet from zooming all the way to street level.
         const z = map.getZoom() || 6;
         map.setZoom(Math.min(z, 13));
       });
@@ -189,6 +191,7 @@ export default function useLiveMap({
       const firstMap = !hasLoadedMapRef.current;
       hasLoadedMapRef.current = true;
       mapRef.current = map;
+      setLoadedMap(map);
       const initialZ = map.getZoom();
       if (typeof initialZ === 'number') {
         setMapZoom(Math.floor(initialZ));
@@ -206,6 +209,13 @@ export default function useLiveMap({
           x: dom?.clientX ?? null,
           y: dom?.clientY ?? null,
         });
+      });
+      // A left click on a Google place pill opens that place in Google Maps.
+      mapPoiListenerRef.current?.remove();
+      mapPoiListenerRef.current = map.addListener('click', (e) => {
+        if (!e.placeId) return;
+        e.stop();
+        openInGoogleMaps({ lat: e.latLng?.lat(), lng: e.latLng?.lng(), placeId: e.placeId });
       });
       mapZoomListenerRef.current?.remove();
       mapZoomListenerRef.current = map.addListener('zoom_changed', () => {
@@ -233,6 +243,7 @@ export default function useLiveMap({
   useEffect(
     () => () => {
       mapClickListenerRef.current?.remove();
+      mapPoiListenerRef.current?.remove();
       mapZoomListenerRef.current?.remove();
     },
     [],
@@ -256,11 +267,17 @@ export default function useLiveMap({
     overviewScopeRef.current = fleetScope;
     overviewSelectionRef.current = selectedId;
     if (scopeChanged || selectionCleared) didAutoFitRef.current = false;
-    if (didAutoFitRef.current || !mapRef.current || selectedId || suspendFollow) return;
-    if (fitToFleetVehicles(mapRef.current)) {
+    const map = mapRef.current;
+    if (!map || map !== loadedMap || selectedId || suspendFollow) return;
+    if (fleetFitRequested) {
+      // The fleet rail is docked beside the map. Use even padding for manual fits.
+      didAutoFitRef.current = fitToFleetVehicles(map, 48);
+      if (!didAutoFitRef.current) map.setZoom(Math.min(map.getZoom() ?? 5, 5));
+      setFleetFitRequested(false);
+    } else if (!didAutoFitRef.current && fitToFleetVehicles(map)) {
       didAutoFitRef.current = true;
     }
-  }, [fitToFleetVehicles, selectedId, fleetScope, suspendFollow]);
+  }, [fitToFleetVehicles, selectedId, fleetScope, suspendFollow, fleetFitRequested, loadedMap]);
 
   // Pan / focus when selected vehicle changes
   useEffect(() => {
@@ -427,6 +444,7 @@ export default function useLiveMap({
     exitReplay,
     handleZoomIn,
     handleZoomOut,
+    requestFleetFit: () => setFleetFitRequested(true),
     triggerMapResize,
     habitualHalts,
     habitualHaltsLoading,

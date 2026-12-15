@@ -73,6 +73,60 @@ async function fillForm() {
   changeField(screen.getByLabelText('Model'), { target: { value: 'Signa' } });
 }
 describe('Add Vehicle save flow', () => {
+  it('passes the selected optional axle class and body type on creation', async () => {
+    render(
+      <MemoryRouter>
+        <AddVehiclePage />
+      </MemoryRouter>,
+    );
+    await fillForm();
+    changeField(screen.getByLabelText(/Axle class/), { target: { value: '4x2' } });
+    changeField(screen.getByLabelText(/Body type/), { target: { value: 'Tip trailer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add vehicle' }));
+    await waitFor(() =>
+      expect(VehicleService.addVehicle).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ axleClass: '4x2', bodyType: 'Tip trailer' }),
+      ),
+    );
+  });
+
+  it('prefills existing fields on edit and can clear one without dropping the other', async () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/vehicles/add',
+            state: {
+              editingVehicle: {
+                id: 'vehicle1',
+                registration_no: 'WB11F1234',
+                chassis_number: 'MAT12345678912345',
+                manufacturer: 'TATA',
+                model: '5530.s',
+                axleClass: '6x4',
+                bodyType: 'Tip trailer',
+              },
+            },
+          },
+        ]}
+      >
+        <AddVehiclePage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByLabelText(/Axle class/)).toHaveValue('6x4');
+    const body = screen.getByLabelText(/Body type/);
+    expect(body).toHaveValue('Tip trailer');
+    changeField(body, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Update vehicle' }));
+    await waitFor(() =>
+      expect(VehicleService.updateVehicle).toHaveBeenCalledWith(
+        null,
+        'vehicle1',
+        expect.objectContaining({ axleClass: '6x4', bodyType: null }),
+      ),
+    );
+  });
   it('retains a saved vehicle after account failure and retries assignment without duplicate create', async () => {
     reassignVehicleAccount
       .mockRejectedValueOnce(new Error('Account unavailable'))

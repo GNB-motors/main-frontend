@@ -249,3 +249,15 @@ describe('useLiveData', () => {
     await waitFor(() => expect(initialFetch).toHaveBeenCalledTimes(2));
   });
 });
+
+it('rereads the grouped feed on a source notification instead of appending source ids', async () => {
+  const initialFetch = vi.fn().mockResolvedValue([{ id: 'group', count: 1 }]);
+  const { result } = renderHook(() =>
+    useLiveData('alerts', { initialFetch, refreshOnEvent: true }),
+  );
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  await waitFor(() => expect(h.handlers.get('alerts')?.size).toBe(1));
+  initialFetch.mockResolvedValue([{ id: 'group', count: 2 }]);
+  emitEvent('alerts', [{ id: 'raw-source' }]);
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'group', count: 2 }]));
+});

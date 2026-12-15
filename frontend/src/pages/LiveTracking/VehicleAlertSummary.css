@@ -1,19 +1,7 @@
-.lt-truck-alerts {
+.lt-truck-alert-content {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.lt-truck-alerts h3 {
-  margin: 0;
-  color: var(--rd-ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-.lt-truck-alert-window {
-  margin: 3px 0 0;
-  color: var(--rd-ink-2);
-  font-size: 12px;
-  line-height: 1.5;
 }
 .lt-truck-alert-list {
   display: flex;
@@ -57,14 +45,14 @@
   color: var(--rd-ink-3);
   font-size: 12px;
 }
-.lt-truck-alerts > a {
+.lt-truck-alert-content > a {
   align-self: flex-start;
   color: var(--rd-brand);
   font-size: 12px;
   font-weight: 500;
   text-decoration: none;
 }
-.lt-truck-alerts > a:hover {
+.lt-truck-alert-content > a:hover {
   text-decoration: underline;
 }
 .vcard .vc-select {

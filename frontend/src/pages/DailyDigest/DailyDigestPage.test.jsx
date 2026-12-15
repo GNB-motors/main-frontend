@@ -122,7 +122,7 @@ describe('ReleaseDigest (the fallback)', () => {
     await waitFor(() => expect(OwnerValueService.getDigest).toHaveBeenCalledTimes(2));
     fireEvent.change(screen.getByLabelText('Digest date'), { target: { value: '2026-10-30' } });
     expect(
-      await screen.findByText(/Historical digest reports are unavailable/),
+      await screen.findByText(/Reports for earlier days are not available on this server/),
     ).toBeInTheDocument();
   });
 });

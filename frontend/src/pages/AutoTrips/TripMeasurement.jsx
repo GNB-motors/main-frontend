@@ -58,10 +58,16 @@ export default function TripMeasurement({ measurement: m, tripId }) {
           </small>
         </div>
         <div>
-          <dt>{m.efficiencyBasis === 'LOADED_LEG' ? 'Loaded-leg average' : 'Trip average'}</dt>
+          <dt>Mileage</dt>
           <dd>{m.kmPerL == null ? '—' : `${m.kmPerL} km/L`}</dd>
-          {report('TRIP_EFFICIENCY_KMPL', 'Trip fuel average', m.kmPerL, 'km/L')}
-          {m.kmPerL == null ? <small>Matching measurement unavailable</small> : null}
+          {report('TRIP_EFFICIENCY_KMPL', 'Mileage', m.kmPerL, 'km/L')}
+          <small>
+            {m.kmPerL == null
+              ? 'Awaiting measurement'
+              : m.efficiencyBasis === 'LOADED_LEG'
+                ? 'Loaded leg'
+                : 'Whole trip'}
+          </small>
         </div>
       </dl>
       <p className="atx-measurement-note">{m.note}</p>

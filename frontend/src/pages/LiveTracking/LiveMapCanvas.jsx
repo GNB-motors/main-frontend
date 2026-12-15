@@ -31,8 +31,7 @@ import { playheadAt } from './trackLayersModel';
 import { isNearEdge, trackFitPadding } from './trackMapCamera';
 import useFollowCamera from './useFollowCamera.js';
 import { bearingDegrees } from './geoMath.js';
-import { OSM_MAP_TYPE_ID } from './osmGoogleMapType.js';
-import OsmAttribution from '../../components/map/OsmAttribution.jsx';
+import SavedPlacesLayer from './placeLists/SavedPlacesLayer.jsx';
 
 const INDIA_CENTER = { lat: 22.5937, lng: 78.9629 };
 
@@ -70,8 +69,10 @@ export default function LiveMapCanvas({
   tollPlazas = [],
   places = [],
   extraPlaces = [],
+  savedPins = [],
   selectedPlaceId = null,
   onSelectPlace,
+  onSelectSavedPin,
   placesDark = false,
   isTrafficOn = false,
   map = null,
@@ -274,7 +275,6 @@ export default function LiveMapCanvas({
         </div>
       ) : (
         <VectorGoogleMap
-          osmBasemap
           mapContainerStyle={{ width: '100%', height: '100%' }}
           renderingType={renderingType}
           center={INDIA_CENTER}
@@ -378,6 +378,9 @@ export default function LiveMapCanvas({
               fleet too, so a truck is never hidden by a pin. */}
           <TollLayer plazas={tollPlazas} interactive markerIcon={tollMarkerIcon} />
           <MapPlacesLayer places={extraPlaces} selectedId={selectedPlaceId} zoom={mapZoom} />
+
+          {/* The places saved in the org's lists — in the colour of their list. */}
+          <SavedPlacesLayer pins={savedPins} onPick={onSelectSavedPin} />
 
           {/* The live control room's own layers: the places nobody has
               answered for, the routes the fleet runs, and the trucks idling
@@ -567,12 +570,6 @@ export default function LiveMapCanvas({
           )}
         </VectorGoogleMap>
       )}
-      {isLoaded &&
-      !loadError &&
-      !followCameraEnabled &&
-      mapOptions?.mapTypeId === OSM_MAP_TYPE_ID ? (
-        <OsmAttribution />
-      ) : null}
     </div>
   );
 }

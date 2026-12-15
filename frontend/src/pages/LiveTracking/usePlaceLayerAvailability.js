@@ -9,8 +9,9 @@ import { getOrgId, getToken } from '../../utils/session.js';
 
 // The endpoint takes a comma list of layers, so every legend layer is asked
 // in ONE call: seven calls per Places-tab open become one.
+// Zoom-gated layers (restaurants, hotels...) are too dense for an all-India count.
 const AVAILABILITY_LAYERS = PLACE_LAYERS.filter(
-  (layer) => !['ourPlaces', 'tolls'].includes(layer.id),
+  (layer) => !['ourPlaces', 'tolls'].includes(layer.id) && !layer.zoomGated,
 );
 const AVAILABILITY_API_LAYERS = apiLayerNames(AVAILABILITY_LAYERS.map((layer) => layer.id));
 const AVAILABILITY_BBOX = '68,6,98,38'; // all of India

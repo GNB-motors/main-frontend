@@ -1,0 +1,195 @@
+import { useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Truck } from 'lucide-react';
+import { useFullPageLayout } from '@/hooks/usePageLayout';
+import DataTable from '@/components/ui/DataTable';
+import { inr, num } from '@/utils/formatMoney';
+import { formatDuration, formatIst } from '@/utils/redesign/format';
+import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
+import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
+import { presetRange, rangeLabel } from '../Mileage/mileageDates';
+import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
+import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
+import useIdlingData from './useIdlingData.js';
+import './Idling.css';
+
+const PAGE_SIZE = 25;
+
+const CLASS_LABEL = { excess: 'Excess', refuel: 'Refuel', legit: 'At a place' };
+
+function spotName(spot) {
+  return spot?.zoneNames?.[0] || 'Unnamed area';
+}
+
+export default function IdlingSpotPage() {
+  useFullPageLayout();
+  const { spotId } = useParams();
+  const [searchParams] = useSearchParams();
+
+  const fallback = presetRange('7DAYS');
+  const dates = searchParams.get('dates') || '';
+  const paramFrom = searchParams.get('from') || '';
+  const paramTo = searchParams.get('to') || '';
+  const hasRange = Boolean(dates || paramFrom || paramTo);
+  const from = hasRange ? paramFrom : fallback.from;
+  const to = hasRange ? paramTo : fallback.to;
+  const vehicle = searchParams.get('vehicle') || '';
+
+  const [page, setPage] = useState(1);
+
+  const { spots, history, loading, error, reload } = useIdlingData({ from, to, vehicle });
+
+  const spot = useMemo(() => spots.find((s) => s.id === spotId) || null, [spots, spotId]);
+  const events = useMemo(
+    () =>
+      history
+        .filter((e) => idleCellKey(e.lat, e.lng) === spotId)
+        .sort((a, b) => new Date(b.startAt || 0) - new Date(a.startAt || 0)),
+    [history, spotId],
+  );
+
+  const backTo = `/idling${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+
+  const mapPoints = useMemo(() => {
+    if (!spot) return [];
+    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: spotName(spot) }];
+    events.forEach((e) => {
+      if (Number.isFinite(e.lat) && Number.isFinite(e.lng)) {
+        base.push({ id: e._id, lat: e.lat, lng: e.lng });
+      }
+    });
+    return base;
+  }, [spot, events]);
+
+  const stats = spot
+    ? [
+        { key: 'time', label: 'Idle time', value: hoursLabel(spot.hours), tone: 'blue' },
+        { key: 'occ', label: 'Occurrences', value: num(spot.events), tone: 'violet' },
+        { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
+        {
+          key: 'waste',
+          label: 'Excess waste',
+          value: spot.excessRupees ? inr(spot.excessRupees) : '—',
+          tone: 'red',
+        },
+      ]
+    : [];
+
+  const columns = [
+    { key: 'vehicle', label: 'Vehicle', render: (e) => e.registrationNumber || '—' },
+    { key: 'start', label: 'Start', render: (e) => (e.startAt ? formatIst(e.startAt) : '—') },
+    { key: 'end', label: 'End', render: (e) => (e.endAt ? formatIst(e.endAt) : '—') },
+    {
+      key: 'duration',
+      label: 'Duration',
+      align: 'right',
+      render: (e) => (e.durationMin != null ? formatDuration(e.durationMin) : '—'),
+    },
+    {
+      key: 'class',
+      label: 'Type',
+      render: (e) => (
+        <span className={`idle-badge idle-badge--${e.legitimacy || 'legit'}`}>
+          {CLASS_LABEL[e.legitimacy] || CLASS_LABEL.legit}
+        </span>
+      ),
+    },
+    { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+  ];
+
+  const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
+  const pageRows = events.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  return (
+    <div className="rpt idle-report idle-detail min-w-0 w-full">
+      <header className="idle-detail-head">
+        <Link to={backTo} className="idle-back">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to idling
+        </Link>
+        <h1>{spot ? spotName(spot) : 'Idle spot'}</h1>
+        <p>
+          {spot ? `${coordsLabel(spot.lat, spot.lng)} · ` : ''}
+          {rangeLabel({ from, to })}
+        </p>
+      </header>
+
+      {loading ? (
+        <p className="idle-detail-status" role="status">
+          Loading idle spot…
+        </p>
+      ) : error ? (
+        <div className="idle-detail-status" role="alert">
+          <p>Could not load idling data.</p>
+          <button type="button" onClick={reload}>
+            Retry
+          </button>
+        </div>
+      ) : !spot ? (
+        <div className="idle-detail-status">
+          <p>This idle spot is not in the selected period any more.</p>
+          <Link to={backTo}>Back to idling</Link>
+        </div>
+      ) : (
+        <>
+          <div className="idle-detail-top">
+            <div className="idle-detail-map">
+              {mapPoints.length ? (
+                <PlacePreviewMap points={mapPoints} label={`Map of ${spotName(spot)}`} />
+              ) : null}
+            </div>
+            <div className="idle-detail-side">
+              <ReportKpis items={stats} />
+              <div className="idle-card">
+                <h2>Excess vs legit</h2>
+                <div className="idle-split" aria-label="Legit versus excess share">
+                  <span
+                    style={{ width: `${(1 - (spot.excessShare || 0)) * 100}%` }}
+                    className="idle-split--legit"
+                  />
+                  <span
+                    style={{ width: `${(spot.excessShare || 0) * 100}%` }}
+                    className="idle-split--excess"
+                  />
+                </div>
+                <p className="idle-split-legend">
+                  {Math.round((spot.excessShare || 0) * 100)}% of the money burned here is excess
+                  idling.
+                </p>
+              </div>
+              <div className="idle-card">
+                <h2>Vehicles ({num(spot.trucks.length)})</h2>
+                <div className="idle-truck-chips">
+                  {spot.trucks.slice(0, 40).map((reg) => (
+                    <span key={reg} className="idle-truck-chip">
+                      <Truck size={11} aria-hidden="true" /> {reg}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <section className="idle-events">
+            <h2 className="idle-section-title">Idle events ({num(events.length)})</h2>
+            <DataTable
+              columns={columns}
+              rows={pageRows}
+              rowKey={(e) => e._id}
+              showing={pageRows.length}
+              total={events.length}
+              emptyTitle="No individual events"
+              emptyHint="The stops that make up this spot are not available for this period."
+            />
+            <ReportFooter
+              summary={`${events.length} ${events.length === 1 ? 'event' : 'events'}`}
+              page={page}
+              totalPages={totalPages}
+              onPage={setPage}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

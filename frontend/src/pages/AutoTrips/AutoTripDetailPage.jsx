@@ -21,6 +21,7 @@ import { fmtDayTime, notReachedYet } from './autoTripFormat';
 import OpsTabs from '../TripOps/shared/OpsTabs';
 import useUrlTab from '../TripOps/shared/useUrlTab';
 import TripHeaderCard from '../TripOps/TripDetail/TripHeaderCard';
+import TripDetailSkeleton from '../TripOps/TripDetail/TripDetailSkeleton';
 import TripOverviewPanel from '../TripOps/TripDetail/TripOverviewPanel';
 import LoadsPanel from '../TripOps/TripDetail/LoadsPanel';
 import PapersPanel from '../TripOps/TripDetail/PapersPanel';
@@ -145,6 +146,13 @@ export default function AutoTripDetailPage() {
   } = useApi((signal) => AutoTripService.fuelSummary(id, { signal }), [id], {
     scopeKey: `fuel:${id}`,
   });
+  const {
+    data: idling,
+    loading: idlingLoading,
+    error: idlingError,
+  } = useApi((signal) => AutoTripService.idling(id, { signal }), [id], {
+    scopeKey: `idling:${id}`,
+  });
 
   // Loads, P&L and document packs: by the trip KEY, each only when its feature is on.
   const tripKey = trip?.key || null;
@@ -205,7 +213,7 @@ export default function AutoTripDetailPage() {
   if (loading && !trip) {
     return (
       <Shell>
-        <div className="atx-state">Loading the trip…</div>
+        <TripDetailSkeleton canEdit={canEdit} />
       </Shell>
     );
   }
@@ -351,6 +359,11 @@ export default function AutoTripDetailPage() {
               canReview: canEdit,
               onReview: reviewFuelDrop,
               focusKey: focusIncident,
+            }}
+            idling={{
+              data: idling,
+              loading: idlingLoading,
+              error: idlingError,
             }}
             deviations={{
               show: canEdit,

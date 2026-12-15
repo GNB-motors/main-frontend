@@ -248,11 +248,15 @@ describe('Track mode', () => {
           rule.stylers?.some((styler) => styler.visibility === 'off'),
       ),
     ).toBe(false);
-    expect(styles).toContainEqual({
-      featureType: 'road',
-      elementType: 'labels',
-      stylers: [{ visibility: 'on' }],
-    });
+    // Google's own map shows road names unless a rule hides them.
+    expect(
+      styles.some(
+        (rule) =>
+          rule.featureType?.startsWith('road') &&
+          rule.elementType?.startsWith('labels') &&
+          rule.stylers?.some((styler) => styler.visibility === 'off'),
+      ),
+    ).toBe(false);
   });
   it('follows the replay truck in 3D without fitting or edge-panning the whole route', () => {
     map.getZoom = () => 12;

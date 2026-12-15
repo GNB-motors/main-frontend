@@ -17,6 +17,7 @@ import useDocumentTheme from './useDocumentTheme.js';
 import useToastAndRefresh from './useToastAndRefresh.js';
 import useFleetMasterData from './useFleetMasterData.js';
 import useFleetVehicles from './useFleetVehicles.js';
+import { vehicleBucket } from './manufacturerFilters.js';
 import useLiveMap from './useLiveMap.js';
 import useVehicleWeather from './useVehicleWeather.js';
 import useFleetWeather from './useFleetWeather.js';
@@ -35,6 +36,9 @@ import useTrackPlaces from './useTrackPlaces.js';
 import RoutesListView from './RoutesListView.jsx';
 import PlacesListView from './PlacesListView.jsx';
 import PlaceDetailPanel from './PlaceDetailPanel.jsx';
+import usePlaceLists from './placeLists/usePlaceLists.js';
+import SavedListsView from './placeLists/SavedListsView.jsx';
+import { savedPins as savedPinsOf } from './placeLists/placeListsModel.js';
 import EditPlaceDialog from './EditPlaceDialog.jsx';
 import IdentifyJourneyPlaceDialog from './IdentifyJourneyPlaceDialog.jsx';
 import {
@@ -47,9 +51,9 @@ import { fromSite } from '../PlaceHub/model/mergePlaces.js';
 import TrackLegend from './TrackLegend.jsx';
 import TrackMapKey from './TrackMapKey.jsx';
 import MapSearchBox from './MapSearchBox.jsx';
-import TrafficToggle from './TrafficToggle.jsx';
 import FollowCameraToggle from './FollowCameraToggle.jsx';
 import useMapPlaces from './useMapPlaces.js';
+import mapPillsShown from './mapPillsShown.js';
 import useTrackMode from './useTrackMode.js';
 import { toIso } from './trackUrlModel.js';
 import { formatIst } from '../../utils/redesign/format';
@@ -90,15 +94,14 @@ import { ErpSiteService } from '../../services/erpSiteService.js';
 import { getUserRole } from '../../utils/session.js';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 import '../PlaceHub/PlaceHub.css';
-import {
-  readLayerSelection,
-  readTrafficOn,
-  writeLayerSelection,
-  writeTrafficOn,
-} from './trackLegendPrefs.js';
+import { readLayerSelection, writeLayerSelection } from './trackLegendPrefs.js';
 import './LiveTracking.css';
 
 /* ---------------- Main LiveTrackingPage Component ---------------- */
+
+/** Nothing is drawn on the map for the saved lists when the view is closed. */
+const NO_SAVED_PINS = [];
+
 const LiveTrackingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -158,11 +161,11 @@ const LiveTrackingPage = () => {
     });
   const [selectedManufacturers, setSelectedManufacturers] = useState([]);
   const [layerSelection, setLayerSelection] = useState(() => readLayerSelection());
-  const [isTrafficOn, setIsTrafficOn] = useState(() => readTrafficOn());
 
   // The control room: what a click on the map can start, and the live layers
   // the owner has switched on.
   const [mapClick, setMapClick] = useState(null);
+  const [savingSpot, setSavingSpot] = useState(null);
   const [placeDraft, setPlaceDraft] = useState(null);
   const [zoneDraft, setZoneDraft] = useState(null);
   const [draftError, setDraftError] = useState(null);
@@ -280,11 +283,6 @@ const LiveTrackingPage = () => {
       return next;
     });
   };
-  const handleToggleTraffic = () =>
-    setIsTrafficOn((prev) => {
-      writeTrafficOn(!prev);
-      return !prev;
-    });
 
   const passiveTrail = usePassiveTrail(
     selectedId,
@@ -328,6 +326,7 @@ const LiveTrackingPage = () => {
     exitReplay,
     handleZoomIn,
     handleZoomOut,
+    requestFleetFit,
     triggerMapResize,
   } = useLiveMap({
     theme,
@@ -340,6 +339,18 @@ const LiveTrackingPage = () => {
     showToast,
     onMapClick: handleMapClick,
   });
+
+  const returnToFleet = () => {
+    trackMode.setIsPlaying(false);
+    exitReplay();
+    setSelectedIdState(null);
+    setWhereNext(null);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
+      return next;
+    });
+  };
 
   // Search, make filters and live status changes can also remove the selected
   // truck. Release that focus rather than leave a stale vehicle in the sidebar.
@@ -398,7 +409,17 @@ const LiveTrackingPage = () => {
 
   // Places layer (Place Hub's confirmed places) — off until the user turns it on.
   const trackPlaces = useTrackPlaces();
-  const placesTab = searchParams.get('placesTab') === 'routes' ? 'routes' : 'places';
+  const placesTabParam = searchParams.get('placesTab');
+  const placesTab =
+    placesTabParam === 'routes' ? 'routes' : placesTabParam === 'saved' ? 'saved' : 'places';
+  // The org's saved place lists — fetched once. Editors can save from the
+  // journey panel and the click menu too, so for them it loads outside Places.
+  const placeLists = usePlaceLists({ enabled: isPlacesView || canEditPlacesHere });
+  const savedPins = useMemo(() => savedPinsOf(placeLists.lists), [placeLists.lists]);
+  const visibleSavedPins = useMemo(
+    () => (isPlacesView && !isVehiclePlaces ? savedPins : NO_SAVED_PINS),
+    [isPlacesView, isVehiclePlaces, savedPins],
+  );
   const setPlacesTab = useCallback(
     (tab) =>
       setSearchParams(
@@ -474,6 +495,7 @@ const LiveTrackingPage = () => {
     [isPlacesView, placesTab, selectedRoute, routes.sites, routeDetail],
   );
   const showPlaceLayers = isPlacesView && !isVehiclePlaces && placesTab === 'places';
+  const showMapPills = mapPillsShown({ isPlacesView, isVehiclePlaces, placesTab });
 
   // The plates that have a destination on the way — only those trucks get the
   // destination section in their panel.
@@ -498,7 +520,7 @@ const LiveTrackingPage = () => {
     zoom: mapZoom,
     layers: layerSelection,
     scopes: placeScopes,
-    enabled: isPlacesView && !isVehiclePlaces,
+    enabled: showMapPills,
   });
   // Picking a vehicle anywhere (map, list, a place's "vehicles here") shows its details.
   useEffect(() => {
@@ -590,6 +612,21 @@ const LiveTrackingPage = () => {
     focusPlace(place);
   };
 
+  /** A saved place picked from the Saved tab — put the map on it. */
+  const pickSavedPlace = (placeLike) => {
+    fenceRequest.current += 1;
+    const match = trackPlaces.places.find(
+      (p) => placeLike?.sourceId && String(p.sourceId) === String(placeLike.sourceId),
+    );
+    if (match) {
+      trackPlaces.show();
+      trackPlaces.selectPlace(match.id);
+      focusPlace(match);
+      return;
+    }
+    focusPlace(placeLike);
+  };
+
   const selectPlaceFromMap = (id) => {
     setReviewSite(null);
     setPlacesTab('places');
@@ -617,13 +654,21 @@ const LiveTrackingPage = () => {
   };
 
   /* ---- The click menu: a click is an offer, never an action. ---- */
-  const closeClickMenu = useCallback(() => setMapClick(null), []);
+  const closeClickMenu = useCallback(() => {
+    setMapClick(null);
+    setSavingSpot(null);
+  }, []);
 
   const handleClickChoice = useCallback(
     (action) => {
       const click = mapClick;
-      setMapClick(null);
       if (!click) return;
+      if (action === 'saveSpot' && canEditPlacesHere) {
+        // The menu stays open: the Save popover is drawn inside it.
+        setSavingSpot({ lat: click.lat, lng: click.lng });
+        return;
+      }
+      setMapClick(null);
       if (action === 'openInGoogleMaps') {
         openInGoogleMaps({ lat: click.lat, lng: click.lng });
         return;
@@ -1181,6 +1226,19 @@ const LiveTrackingPage = () => {
     showToast('3D follow is not available on this device.');
   }, [showToast]);
 
+  const showTrackLog = isTrackMode && !isPlacesView;
+  const fitFleet = () => {
+    setIsFollowCameraOn(false);
+    if (contextReg || selectedId) returnToFleet();
+    setSearchQuery('');
+    requestFleetFit();
+  };
+  const clearVehicleButton = (
+    <button type="button" className="btn btn--sm" onClick={returnToFleet}>
+      Clear vehicle
+    </button>
+  );
+
   return (
     <div className={`gnb-lt-page${isPlacesView ? ' gnb-lt-page--places' : ''}`}>
       {/* Main Console Container */}
@@ -1199,15 +1257,20 @@ const LiveTrackingPage = () => {
           manufacturers={manufacturers}
           manufacturerCounts={Object.fromEntries(
             manufacturers
-              .map((name) => [name, vehicles.filter((v) => v.manufacturer === name).length])
-              .concat([['Unclassified', vehicles.filter((v) => !v.manufacturer).length]]),
+              .map((name) => [name, vehicles.filter((v) => vehicleBucket(v) === name).length])
+              .concat([
+                [
+                  'Unclassified',
+                  vehicles.filter((v) => vehicleBucket(v) === 'Unclassified').length,
+                ],
+              ]),
           )}
           selectedManufacturers={selectedManufacturers}
           setSelectedManufacturers={setSelectedManufacturers}
           lastEventAt={lastEventAt}
           positionsError={positionsError}
           onMapCount={mapVehicles.length}
-          unclassifiedCount={vehicles.filter((v) => !v.manufacturer).length}
+          unclassifiedCount={vehicles.filter((v) => vehicleBucket(v) === 'Unclassified').length}
         />
 
         {/* Stage Area: Map + Docked Fleet Rail */}
@@ -1279,11 +1342,12 @@ const LiveTrackingPage = () => {
                     ? trackPlaces.shownPlaces
                     : []
               }
-              extraPlaces={showPlaceLayers ? mapPlaces.items : []}
+              extraPlaces={showMapPills ? mapPlaces.items : []}
+              savedPins={visibleSavedPins}
+              onSelectSavedPin={pickSavedPlace}
               selectedPlaceId={trackPlaces.selectedPlace?.id ?? null}
               onSelectPlace={isVehicleHistory ? selectHistoryPlace : selectPlaceFromMap}
               placesDark={theme === 'dark' && mapMode !== 'sat'}
-              isTrafficOn={isTrafficOn}
               map={mapRef.current}
               track={isTrackMode ? trackMode.track : null}
               trackPlayheadTime={isTrackMode ? trackMode.playheadTime : null}
@@ -1326,6 +1390,9 @@ const LiveTrackingPage = () => {
               canCreateZone={canCreateZoneHere}
               onChoose={handleClickChoice}
               onClose={closeClickMenu}
+              placeLists={placeLists}
+              savingSpot={savingSpot}
+              onSaveSpotDone={() => setSavingSpot(null)}
             />
 
             {placeDraft ? (
@@ -1377,7 +1444,7 @@ const LiveTrackingPage = () => {
             ) : null}
 
             {/* Floating controls: the search, live telemetry and the legend
-                (which IS the filter) down the left; traffic at the top-right.
+                (which IS the filter) down the left; fleet and follow at the top-right.
                 MapOverlayControls owns the corners so nothing overlaps. */}
             {focusedRoute ? (
               <div className="lt-route-focus-bar">
@@ -1393,7 +1460,6 @@ const LiveTrackingPage = () => {
                     : 'Places list'
                   : 'Fleet list'
               }
-              trafficToggle={<TrafficToggle on={isTrafficOn} onToggle={handleToggleTraffic} />}
               followCameraToggle={
                 !isPlacesView && activeVehicle ? (
                   <FollowCameraToggle
@@ -1468,6 +1534,7 @@ const LiveTrackingPage = () => {
               triggerMapResize={triggerMapResize}
               handleZoomIn={handleZoomIn}
               handleZoomOut={handleZoomOut}
+              onFitFleet={isPlacesView ? undefined : fitFleet}
               isTrailVisible={isTrailVisible}
               roadTrail={roadTrail}
               mapMode={mapMode}
@@ -1511,7 +1578,7 @@ const LiveTrackingPage = () => {
           </div>
 
           {/* Right Rail: the trip log in Track mode, the fleet and places otherwise */}
-          <aside className="rail">
+          <aside className={showTrackLog ? 'rail rail--track' : 'rail'}>
             {!focusedRoute ? (
               <div className="lt-panel-search">
                 <MapSearchBox
@@ -1531,27 +1598,13 @@ const LiveTrackingPage = () => {
                 />
               </div>
             ) : null}
-            {contextReg ? (
+            {contextReg && isPlacesView ? (
               <div className="lt-vehicle-context">
                 <div>
                   <strong>{contextReg}</strong>
-                  <span>{isTrackMode ? 'Replay' : 'Selected vehicle'}</span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => {
-                    trackMode.setIsPlaying(false);
-                    exitReplay();
-                    setSelectedIdState(null);
-                    setSearchParams((current) => {
-                      const next = new URLSearchParams(current);
-                      ['v', 'vehicle', 'from', 'to', 'at'].forEach((key) => next.delete(key));
-                      return next;
-                    });
-                  }}
-                >
-                  Clear vehicle
+                <button type="button" className="btn btn--sm" onClick={returnToFleet}>
+                  {renderIconSvg('chevLeft', 16)} Fleet
                 </button>
                 {isVehiclePlaces ? (
                   <div className="lt-vehicle-period">
@@ -1567,7 +1620,7 @@ const LiveTrackingPage = () => {
                 ) : null}
               </div>
             ) : null}
-            {isTrackMode && !isPlacesView ? (
+            {showTrackLog ? (
               <>
                 <div className="track-rail-header">
                   <button
@@ -1579,10 +1632,13 @@ const LiveTrackingPage = () => {
                   >
                     {renderIconSvg('chevLeft', 16)}
                   </button>
-                  <h2 className="track-rail-title">Track mode</h2>
-                  {trackMode.reg ? (
-                    <span className="track-rail-registration">{trackMode.reg}</span>
-                  ) : null}
+                  <div className="track-rail-context">
+                    <h2 className="track-rail-title">Track mode</h2>
+                    {contextReg ? (
+                      <span className="track-rail-registration">{contextReg}</span>
+                    ) : null}
+                  </div>
+                  {contextReg ? clearVehicleButton : null}
                 </div>
                 <div className="rail-body">
                   {trackMode.notDeployed ? (
@@ -1627,6 +1683,18 @@ const LiveTrackingPage = () => {
                     >
                       Routes
                     </button>
+                    {!isVehiclePlaces ? (
+                      <button
+                        type="button"
+                        role="tab"
+                        className="rail-tab"
+                        disabled={savingDraft}
+                        aria-selected={placesTab === 'saved'}
+                        onClick={() => changePlacesTab('saved')}
+                      >
+                        Saved
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
                 {isPlacesView &&
@@ -1657,6 +1725,10 @@ const LiveTrackingPage = () => {
                     <>
                       {/* Primary Fleet List View */}
                       <FleetListView
+                        canViewRefuel={
+                          isEnabled('refuelAdvisory') &&
+                          ['OWNER', 'MANAGER'].includes(getUserRole())
+                        }
                         isLiveLoading={isLiveLoading}
                         vehicles={vehicles}
                         filteredVehicles={filteredVehicles}
@@ -1667,13 +1739,17 @@ const LiveTrackingPage = () => {
                         setSelectedId={setSelectedId}
                         error={positionsError}
                         onRetry={handleRefresh}
+                        onVehicleAdded={handleRefresh}
+                        showToast={showToast}
                         idlingByPlate={idlingByPlate}
                         alertCounts={alertCounts}
+                        alerts={alerts}
                         knownEtas={knownEtas}
                       />
 
                       {/* Vehicle Detail Slide-in Drawer */}
                       <VehicleDetailPanel
+                        onBackToFleet={returnToFleet}
                         onWhereNext={setWhereNext}
                         selectedVehicle={activeVehicle}
                         setSelectedId={setSelectedId}
@@ -1714,7 +1790,7 @@ const LiveTrackingPage = () => {
                       key={`${contextReg}:${placesTab}:${searchQuery}`}
                       registrationNumber={contextReg}
                       vehicleId={historyVehicleId}
-                      tab={placesTab}
+                      tab={placesTab === 'saved' ? 'places' : placesTab}
                       query={searchQuery}
                       onMapPlaces={setHistoryMap}
                     />
@@ -1722,7 +1798,7 @@ const LiveTrackingPage = () => {
                     <VehicleJourneyPanel
                       journey={trackMode}
                       onOpenPlace={openJourneyPlace}
-                      tab={placesTab}
+                      tab={placesTab === 'saved' ? 'places' : placesTab}
                       query={searchQuery}
                       onSeek={isTrackMode ? trackMode.seekToTime : undefined}
                       onFocus={(row) => {
@@ -1767,6 +1843,12 @@ const LiveTrackingPage = () => {
                         />
                       )}
                     </>
+                  ) : isPlacesView && !isVehiclePlaces && placesTab === 'saved' ? (
+                    <SavedListsView
+                      placeLists={placeLists}
+                      canEdit={canEditPlacesHere}
+                      onPick={pickSavedPlace}
+                    />
                   ) : (
                     <>
                       <PlacesListView
@@ -1782,6 +1864,8 @@ const LiveTrackingPage = () => {
                         onPickVehicle={pickVehicleFromPlace}
                         onEditPlace={canEditPlacesHere ? editSavedPlace : undefined}
                         onEditFence={canEditPlacesHere ? editFenceForSite : undefined}
+                        placeLists={placeLists}
+                        canEdit={canEditPlacesHere}
                       />
                     </>
                   )}
@@ -1850,6 +1934,8 @@ const LiveTrackingPage = () => {
               place={journeyPlace}
               backLabel="Back to journey"
               vehicles={vehicles}
+              placeLists={placeLists}
+              canEdit={canEditPlacesHere}
               onBack={() => {
                 journeyPlaceRequest.current += 1;
                 setJourneyPlace(null);

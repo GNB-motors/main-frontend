@@ -15,7 +15,7 @@ import VehicleAlertSummary from './VehicleAlertSummary';
  * The count is the unacknowledged alerts of the last 24 hours for this truck.
  * Nothing to say means no badge, never a zero.
  */
-export default function AlertBadge({ count, alerts = [], registrationNumber }) {
+export default function AlertBadge({ count, alerts = [], registrationNumber, showLabel = false }) {
   const total = Number(count ?? alerts.length);
   if (!Number.isFinite(total) || total <= 0) return null;
   const label = `${total} unacknowledged alert${total === 1 ? '' : 's'}`;
@@ -25,10 +25,15 @@ export default function AlertBadge({ count, alerts = [], registrationNumber }) {
         render={
           <button
             type="button"
-            className="lt-alert-badge inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[var(--rd-act)] hover:bg-[var(--rd-act-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rd-brand)]"
+            className={`lt-alert-badge inline-flex shrink-0 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rd-brand)] ${
+              showLabel
+                ? 'gap-1.5 rounded-[var(--rd-radius-sm)] border border-transparent bg-[var(--rd-act-tint)] px-3.5 py-2 text-[13px] font-semibold text-[var(--rd-act)] transition-colors hover:brightness-95'
+                : 'size-7 rounded-md border-0 bg-transparent p-0 text-[var(--rd-act)] hover:bg-[var(--rd-act-tint)]'
+            }`}
             aria-label={`View ${label}${registrationNumber ? ` for ${registrationNumber}` : ''}`}
           >
             <Bell size={16} strokeWidth={2} aria-hidden="true" />
+            {showLabel ? 'Alert' : null}
           </button>
         }
       />
@@ -51,11 +56,7 @@ export default function AlertBadge({ count, alerts = [], registrationNumber }) {
         </div>
         <div className="max-h-[65vh] overflow-y-auto p-4">
           {alerts.length ? (
-            <VehicleAlertSummary
-              alerts={alerts}
-              registrationNumber={registrationNumber}
-              showHeading={false}
-            />
+            <VehicleAlertSummary alerts={alerts} registrationNumber={registrationNumber} />
           ) : (
             <p className="m-0 text-[13px] text-[var(--rd-ink-2)]">
               The live feed did not include details for this alert.

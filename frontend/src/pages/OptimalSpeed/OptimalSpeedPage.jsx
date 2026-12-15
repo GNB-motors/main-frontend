@@ -26,7 +26,7 @@ function bandLabel(p) {
 
 const num = (v, suffix = '') => (isKnownNumber(v) ? `${formatNum(v)}${suffix}` : '—');
 
-export default function OptimalSpeedPage() {
+export default function OptimalSpeedPage({ embedded = false }) {
   const [sort, setSort] = useState('savings');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -102,8 +102,9 @@ export default function OptimalSpeedPage() {
   ];
 
   return (
-    <div className="cluster-page ir-surface">
+    <div className={embedded ? 'ir-surface' : 'cluster-page ir-surface'}>
       <DesignPage
+        embedded={embedded}
         title="Optimal Speed"
         subtitle="The average-speed band each truck burns the least fuel in, and the ₹ lost running outside it."
       >

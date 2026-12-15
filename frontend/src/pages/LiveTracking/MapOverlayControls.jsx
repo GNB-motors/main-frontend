@@ -8,6 +8,7 @@ export default function MapOverlayControls({
   triggerMapResize,
   handleZoomIn,
   handleZoomOut,
+  onFitFleet,
   isTrailVisible,
   roadTrail,
   mapMode,
@@ -21,7 +22,6 @@ export default function MapOverlayControls({
   listLabel = 'Fleet list',
   searchBox = null,
   legend = null,
-  trafficToggle = null,
   followCameraToggle = null,
   trackTollStatus = null,
 }) {
@@ -30,7 +30,7 @@ export default function MapOverlayControls({
 
   // The map has four corners and each one holds ONE stack, so nothing can be
   // drawn on top of anything else: the left column (search, live telemetry,
-  // the filters), the right column (traffic, fleet list, trail dates, road
+  // the filters), the right column (fleet list, follow, trail dates, road
   // legend), the zoom at the bottom-right and Map/Satellite at the
   // bottom-left. Each stack grows downwards (or upwards) inside its own box.
   return (
@@ -53,7 +53,6 @@ export default function MapOverlayControls({
             {renderIconSvg('list', 15)}
             {listLabel}
           </button>
-          {trafficToggle}
           {followCameraToggle}
         </div>
 
@@ -81,7 +80,7 @@ export default function MapOverlayControls({
         )}
       </div>
 
-      {/* Bottom-right: zoom, above Google's attribution line. */}
+      {/* Bottom-right: zoom and fleet overview. */}
       <div className="ov ov--lc">
         <button className="ctrl" title="Zoom in" aria-label="Zoom in" onClick={handleZoomIn}>
           {renderIconSvg('plus', 18)}
@@ -90,6 +89,18 @@ export default function MapOverlayControls({
         <button className="ctrl" title="Zoom out" aria-label="Zoom out" onClick={handleZoomOut}>
           {renderIconSvg('minus', 18)}
         </button>
+
+        {onFitFleet ? (
+          <button
+            type="button"
+            className="ctrl"
+            title="Fit all"
+            aria-label="Fit all"
+            onClick={onFitFleet}
+          >
+            {renderIconSvg('expand', 18)}
+          </button>
+        ) : null}
       </div>
 
       {/* Bottom-left: Map/Satellite. */}
