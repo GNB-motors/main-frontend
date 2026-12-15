@@ -77,9 +77,16 @@ describe('operational charts', () => {
   });
 
   it('paints both sides of the zero baseline in the rendered time series', async () => {
-    const bounds = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue(new DOMRect(0, 0, 720, 290));
+    // jsdom lays nothing out. Recharts <3.11 sizes ResponsiveContainer from
+    // getBoundingClientRect; 3.11+ reads clientWidth/clientHeight. Stub both, since
+    // CI installs without a lockfile and gets whichever ^3 is newest.
+    const stubs = [
+      vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, 0, 720, 290)),
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(720),
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(290),
+    ];
     try {
       const { container } = render(
         <OperationalView
@@ -99,24 +106,18 @@ describe('operational charts', () => {
           ]}
         />,
       );
-      await waitFor(
-        () => {
-          const gradient = container.querySelector(
-            'linearGradient[gradientUnits="userSpaceOnUse"]',
-          );
-          const baseline = container.querySelector('.recharts-reference-line line');
-          expect(gradient).toBeInTheDocument();
-          expect(baseline).toBeInTheDocument();
-          expect(Number(baseline.getAttribute('y1'))).toBeCloseTo(
-            (Number(gradient.getAttribute('y1')) + Number(gradient.getAttribute('y2'))) / 2,
-          );
-          expect(container.querySelector('.recharts-area-area')).toBeInTheDocument();
-        },
-        { timeout: 10_000 },
-      );
+      await waitFor(() => {
+        const gradient = container.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]');
+        const baseline = container.querySelector('.recharts-reference-line line');
+        expect(gradient).toBeInTheDocument();
+        expect(baseline).toBeInTheDocument();
+        expect(Number(baseline.getAttribute('y1'))).toBeCloseTo(
+          (Number(gradient.getAttribute('y1')) + Number(gradient.getAttribute('y2'))) / 2,
+        );
+        expect(container.querySelector('.recharts-area-area')).toBeInTheDocument();
+      });
     } finally {
-      bounds.mockRestore();
+      stubs.forEach((stub) => stub.mockRestore());
     }
-    // Recharts layout under a loaded CI runner took just over the 5 s default.
-  }, 15_000);
+  });
 });
