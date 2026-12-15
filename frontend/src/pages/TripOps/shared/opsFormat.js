@@ -40,30 +40,38 @@ export function inr(value) {
 const BASIS_WORDS = {
   ACTUAL: 'Actual',
   ESTIMATED: 'Estimated',
+  PARTIAL: 'At least',
   UNKNOWN: 'Unknown',
   PEER_ESTIMATE: 'Peer estimate',
   DEFAULT: 'Default',
 };
 
 /**
- * A `measured` object as `{ text, basis, basisText, unknown, estimated, why }`.
+ * A `measured` object as `{ text, basis, basisText, unknown, estimated, partial, why }`.
  * `format` turns the number into text (₹ by default).
+ * A PARTIAL value is a lower bound, not an estimate: it reads "≥ ₹1,200" and says
+ * what it left out ("Not counted: 3 tolls not priced").
  */
 export function measured(m, format = inr) {
   const basis = m?.basis || (isKnown(m?.value) ? 'ACTUAL' : 'UNKNOWN');
   const unknown = basis === 'UNKNOWN' || !isKnown(m?.value);
   const missing = Array.isArray(m?.missing) ? m.missing.filter(Boolean) : [];
+  const partial = !unknown && basis === 'PARTIAL';
+  const value = unknown ? '—' : format(Number(m.value));
   return {
-    text: unknown ? '—' : format(Number(m.value)),
+    text: partial ? `≥ ${value}` : value,
     basis: unknown ? 'UNKNOWN' : basis,
     basisText: BASIS_WORDS[unknown ? 'UNKNOWN' : basis] || words(basis),
     unknown,
-    estimated: !unknown && basis !== 'ACTUAL',
+    estimated: !unknown && !partial && basis !== 'ACTUAL',
+    partial,
     why: unknown
       ? missing.length
         ? `Missing: ${missing.join(', ')}`
         : 'Not recorded'
-      : m?.source || null,
+      : missing.length
+        ? `Not counted: ${missing.join(', ')}`
+        : m?.source || null,
   };
 }
 

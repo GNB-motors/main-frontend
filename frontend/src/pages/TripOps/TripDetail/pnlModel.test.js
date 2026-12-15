@@ -47,3 +47,29 @@ describe('pnlLines', () => {
     expect(pnlLines(null)).toBeNull();
   });
 });
+
+describe('pnlLines with unpriced costs (UCF)', () => {
+  it('UCF-6 a partial total, an unknown toll and an unknown margin say what is missing', () => {
+    const lines = pnlLines({
+      revenue: { value: 40000, basis: 'ACTUAL' },
+      costs: [
+        {
+          tag: { path: 'COST/TOLL' },
+          amount: { value: null, basis: 'UNKNOWN', missing: ['3 tolls not priced'] },
+        },
+      ],
+      totalCost: { value: 12000, basis: 'PARTIAL', missing: ['3 tolls not priced'] },
+      margin: { value: null, basis: 'UNKNOWN', missing: ['3 tolls not priced'] },
+      perKm: { value: 30, basis: 'PARTIAL' },
+    });
+    expect(lines.total.text).toBe('≥ ₹12,000');
+    expect(lines.total.partial).toBe(true);
+    expect(lines.total.why).toBe('Not counted: 3 tolls not priced');
+    expect(lines.costs[0].text).toBe('—');
+    expect(lines.costs[0].why).toBe('Missing: 3 tolls not priced');
+    expect(lines.margin.unknown).toBe(true);
+    expect(lines.margin.text).toBe('—');
+    expect(lines.margin.why).toBe('Missing: 3 tolls not priced');
+    expect(lines.perKm.text).toBe('≥ ₹30/km');
+  });
+});
