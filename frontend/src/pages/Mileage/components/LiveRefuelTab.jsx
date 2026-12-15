@@ -1,15 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, MapPin } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 import SegmentedChips from './SegmentedChips';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
 import ToneBadge from '../../../components/redesign/ToneBadge';
+import { OwnerValueService } from '../../../services/OwnerValueService';
+import { istDayString } from '../../../utils/dateUtils';
 import { useApi } from '../../../hooks/useApi';
 import { formatINR, formatKm, formatLitres } from '../../../utils/formatters';
 import { MileageApi } from '../mileageApi';
 import { humanDateTime } from '../mileageDates';
-import { ODOMETER_SOURCE, REFUEL_CHIPS, drawerFromLiveRow, mapUnifiedRow } from '../refuelRows';
+import {
+  ODOMETER_SOURCE,
+  REFUEL_CHIPS,
+  addRefuelEstimates,
+  drawerFromLiveRow,
+  mapUnifiedRow,
+} from '../refuelRows';
 import { fillExplanation } from '../fillExplanations';
 import InfoTip from './InfoTip';
 import PumpNameDialog from './PumpNameDialog';
@@ -49,13 +58,38 @@ function PumpCell({ row, onName }) {
   );
 }
 
-const columns = (onOpen, onName) => [
+const estimateLabel = 'Estimate from the Daily Digest diesel price for this fill';
+
+function EstimatedFuelValue({ value, rate = false }) {
+  return (
+    <span className="num mhub-estimate-value" title={estimateLabel}>
+      {formatINR(value, { decimals: 2 })}
+      {rate && '/L'}
+      <span className="mhub-sub">
+        <ToneBadge tone="watch">Estimated</ToneBadge>
+      </span>
+    </span>
+  );
+}
+
+const columns = (onOpen, onName, workspace) => [
   {
     key: 'truck',
     label: 'Truck',
     render: (r) => (
       <>
-        <span className="mhub-plate">{r.vehicleNo || '—'}</span>
+        {workspace ? (
+          <button
+            type="button"
+            className="mhub-plate"
+            aria-label={`Open fill for ${r.vehicleNo || 'truck'}`}
+            onClick={() => onOpen?.(drawerFromLiveRow(r))}
+          >
+            {r.vehicleNo || '—'}
+          </button>
+        ) : (
+          <span className="mhub-plate">{r.vehicleNo || '—'}</span>
+        )}
         <span className="mhub-sub">{r.model || ' '}</span>
       </>
     ),
@@ -116,6 +150,8 @@ const columns = (onOpen, onName) => [
           {formatINR(r.rate.value, { decimals: 2 })}
           {r.rate.provenance === 'CALCULATED' ? <span className="mhub-sub">calc</span> : null}
         </span>
+      ) : r.estimate ? (
+        <EstimatedFuelValue value={r.estimate.rate} rate />
       ) : (
         <span className="mhub-dim">—</span>
       ),
@@ -124,7 +160,12 @@ const columns = (onOpen, onName) => [
     key: 'amount',
     label: 'Amount',
     align: 'right',
-    render: (r) => <span className="num">{formatINR(r.totalAmount)}</span>,
+    render: (r) =>
+      r.estimate ? (
+        <EstimatedFuelValue value={r.estimate.amount} />
+      ) : (
+        <span className="num">{formatINR(r.totalAmount)}</span>
+      ),
   },
   {
     key: 'odometer',
@@ -171,17 +212,27 @@ export default function LiveRefuelTab({
   onMeta = null,
   onQuery = null,
   refreshKey = 0,
+  showPriceEstimates = false,
+  priceBranchId = null,
+  workspaceControls,
+  workspaceStatus,
+  onWorkspaceStatusChange,
+  onWorkspaceFuelChange,
 }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [newestFirst, setNewestFirst] = useState(true);
-  const [status, setStatus] = useState('all');
+  const [localStatus, setLocalStatus] = useState('all');
+  const status = REFUEL_CHIPS.some(({ key }) => key === workspaceStatus)
+    ? workspaceStatus
+    : localStatus;
+  const workspace = Boolean(workspaceControls);
   const [naming, setNaming] = useState(null);
   const [nameNotice, setNameNotice] = useState('');
   const canNamePumps = canEditPlaces(getUserRole());
 
   // A new search, vehicle or range is a new result set: back to page 1 in the same render.
-  const nextKey = `${searchQuery}|${vehicleId || ''}|${range.manufacturer || ''}|${range.from}|${range.to}`;
+  const nextKey = `${searchQuery}|${vehicleId || ''}|${range.manufacturers || range.manufacturer || ''}|${range.from}|${range.to}|${status}|${fuelType}`;
   const [queryKey, setQueryKey] = useState(nextKey);
   if (queryKey !== nextKey) {
     setQueryKey(nextKey);
@@ -207,7 +258,7 @@ export default function LiveRefuelTab({
   const { data, loading, error, refetch } = useApi(
     (signal) => MileageApi.unifiedFeed(range, { page, limit: pageSize, ...query }, signal),
     [
-      range.manufacturer,
+      range.manufacturers || range.manufacturer,
       range.from,
       range.to,
       page,
@@ -219,17 +270,40 @@ export default function LiveRefuelTab({
       newestFirst,
       refreshKey,
     ],
+    { scopeKey: workspace ? nextKey : null },
   );
 
-  const rows = (data?.data || []).map(mapUnifiedRow);
+  const fillRows = (data?.data || []).map(mapUnifiedRow);
+  const today = istDayString(new Date());
+  const wantsEstimates =
+    showPriceEstimates &&
+    fillRows.some(
+      (row) => row.result === 'BILL_MISSING' && row.at && istDayString(new Date(row.at)) === today,
+    );
+  const { data: todayRefuels } = useApi(
+    (signal) => OwnerValueService.getRefuellingToday(signal),
+    [today, priceBranchId, refreshKey],
+    {
+      enabled: wantsEstimates,
+      scopeKey: JSON.stringify([today, priceBranchId, refreshKey]),
+      dedupeKey: `mileage-refuel-prices:${today}`,
+    },
+  );
+  const rows = wantsEstimates ? addRefuelEstimates(fillRows, todayRefuels?.fills) : fillRows;
   const meta = data?.meta || null;
 
   // Rate and amount come off the bill. With no bill on this page there is
   // nothing to show in them, so the columns go away rather than fill with dashes.
   const anyBill = rows.some((r) => r.rate?.value != null || r.totalAmount != null);
-  const visibleColumns = columns(onOpenDrawer, canNamePumps ? setNaming : null).filter(
-    (c) => anyBill || (c.key !== 'rate' && c.key !== 'amount'),
-  );
+  const allColumns = columns(onOpenDrawer, canNamePumps ? setNaming : null, workspace);
+  const visibleColumns = workspace
+    ? ['truck', 'when', 'pump', 'bill', 'tank', 'result', 'rate', 'amount', 'odometer'].map(
+        (key) => {
+          const column = allColumns.find((entry) => entry.key === key);
+          return key === 'tank' ? { ...column, label: 'In tank' } : column;
+        },
+      )
+    : allColumns.filter((c) => anyBill || (c.key !== 'rate' && c.key !== 'amount'));
 
   useEffect(() => {
     onMeta?.(meta);
@@ -246,40 +320,96 @@ export default function LiveRefuelTab({
       }
     : null;
 
-  return (
-    <div className="mhub">
-      <div className="mhub-status-row">
-        <SegmentedChips
-          ariaLabel="Filter fills by status"
-          options={REFUEL_CHIPS.map((c) => ({
-            key: c.key,
-            label: c.label,
-            count: counts ? c.count(counts) : null,
-          }))}
-          value={status}
-          onChange={(key) => {
-            setStatus(key);
-            setPage(1);
-          }}
-        />
+  const toggleSort = () => {
+    setNewestFirst(!newestFirst);
+    setPage(1);
+  };
+  const workspaceToolbar = workspace && (
+    <>
+      {workspaceControls}
+      {onWorkspaceStatusChange && (
+        <label className="mhub-field">
+          <span>Result</span>
+          <select value={status} onChange={(event) => onWorkspaceStatusChange(event.target.value)}>
+            {REFUEL_CHIPS.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+                {counts ? ` (${option.count(counts)})` : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {onWorkspaceFuelChange && (
+        <label className="mhub-field">
+          <span>Fuel</span>
+          <select
+            value={fuelType || ''}
+            onChange={(event) => onWorkspaceFuelChange(event.target.value)}
+          >
+            <option value="">All fuels</option>
+            <option value="DIESEL">Diesel</option>
+          </select>
+        </label>
+      )}
+      <div className="mhub-table-actions">
         <button
           type="button"
           className="pshell-btn"
-          onClick={() => {
-            setNewestFirst((v) => !v);
-            setPage(1);
-          }}
+          onClick={toggleSort}
+          aria-label={newestFirst ? 'Newest first' : 'Oldest first'}
         >
-          <ArrowUpDown size={14} aria-hidden /> {newestFirst ? 'Newest first' : 'Oldest first'}
+          <ArrowUpDown size={15} aria-hidden />
         </button>
       </div>
+    </>
+  );
+
+  return (
+    <div className={workspace ? 'mhub mhub-workspace-fills' : 'mhub'}>
+      {!workspace && (
+        <div className="mhub-status-row">
+          <SegmentedChips
+            ariaLabel="Filter fills by status"
+            options={REFUEL_CHIPS.map((c) => ({
+              key: c.key,
+              label: c.label,
+              count: counts ? c.count(counts) : null,
+            }))}
+            value={status}
+            onChange={(key) => {
+              setLocalStatus(key);
+              setPage(1);
+            }}
+          />
+          <button type="button" className="pshell-btn" onClick={toggleSort}>
+            <ArrowUpDown size={14} aria-hidden /> {newestFirst ? 'Newest first' : 'Oldest first'}
+          </button>
+        </div>
+      )}
       {nameNotice && (
         <p className="mhub-pump-notice" role="status">
           {nameNotice}
         </p>
       )}
-      <DataTable
+      <OperationalTable
+        viewToolbar={workspaceToolbar}
+        pagedChart
+        charts={() => [
+          {
+            title: 'Billed fill spend by truck',
+            unit: '₹',
+            note: 'Bill amounts on the current page of matching fills.',
+            points: groupSum(
+              rows,
+              (row) => row.vehicleNo,
+              (row) => row.totalAmount,
+            ),
+          },
+        ]}
         columns={visibleColumns}
+        defaultHidden={workspace ? ['rate', 'amount', 'odometer'] : undefined}
+        columnPrefsKey={workspace ? 'mileage-fill-records' : null}
         rows={rows}
         rowKey={(r) => r.id}
         loading={loading && !data}

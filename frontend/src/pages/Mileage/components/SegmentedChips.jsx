@@ -4,7 +4,7 @@ import React from 'react';
  * One choice out of a few, as a pill group: the chosen pill is raised.
  * options: [{ key, label, count? }]; a null count is not shown.
  */
-export default function SegmentedChips({ options, value, onChange, ariaLabel }) {
+export default function SegmentedChips({ options, value, onChange, ariaLabel, children }) {
   return (
     <div className="mhub-seg" role="group" aria-label={ariaLabel}>
       {options.map((o) => (
@@ -19,6 +19,7 @@ export default function SegmentedChips({ options, value, onChange, ariaLabel }) 
           {o.count != null && <span className="mhub-seg-count num">{o.count}</span>}
         </button>
       ))}
+      {children}
     </div>
   );
 }

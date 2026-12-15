@@ -1,3 +1,5 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { dated } from '@/components/operationalCharts/chartData';
 import OpsCard from '../shared/OpsCard';
 import OpsEmpty from '../shared/OpsEmpty';
 import OpsError from '../shared/OpsError';
@@ -43,52 +45,85 @@ export default function CostSummaryCard({ groupBy, onGroupBy, summary, loading, 
     );
   } else {
     body = (
-      <div className="tops-table-wrap">
-        <table className="tops-table">
-          <thead>
-            <tr>
-              <th scope="col">{GROUP_BY.find((g) => g.id === groupBy)?.label}</th>
-              <th scope="col" className="is-num">
-                Total
-              </th>
-              <th scope="col" className="is-num">
-                Lines
-              </th>
-              {cols.perKm ? (
+      <OperationalView
+        charts={() => [
+          groupBy === 'month'
+            ? {
+                type: 'area',
+                title: 'Trip costs by month',
+                unit: '₹',
+                points: dated(
+                  rows,
+                  (row) => row.key,
+                  (row) => row.total.value,
+                  (row) => [
+                    ['Basis', row.total.basisText],
+                    ['Cost lines', row.count],
+                  ],
+                ),
+              }
+            : {
+                title: groupBy === 'tag' ? 'Trip costs by cost head' : 'Trip costs by truck',
+                unit: '₹',
+                signed: true,
+                points: rows.map((row) => ({
+                  label: row.label,
+                  value: row.total.value,
+                  details: [
+                    ['Basis', row.total.basisText],
+                    ['Cost lines', row.count],
+                  ],
+                })),
+              },
+        ]}
+      >
+        <div className="tops-table-wrap">
+          <table className="tops-table">
+            <thead>
+              <tr>
+                <th scope="col">{GROUP_BY.find((g) => g.id === groupBy)?.label}</th>
                 <th scope="col" className="is-num">
-                  ₹/km
+                  Total
                 </th>
-              ) : null}
-              {cols.revenue ? (
                 <th scope="col" className="is-num">
-                  Revenue
+                  Lines
                 </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.key}>
-                <td>{row.label}</td>
-                <td className="is-num">
-                  <CostMeasure view={row.total} />
-                </td>
-                <td className="is-num">{row.count}</td>
                 {cols.perKm ? (
-                  <td className="is-num">
-                    <CostMeasure view={row.perKm} />
-                  </td>
+                  <th scope="col" className="is-num">
+                    ₹/km
+                  </th>
                 ) : null}
                 {cols.revenue ? (
-                  <td className="is-num">
-                    <CostMeasure view={row.revenue} />
-                  </td>
+                  <th scope="col" className="is-num">
+                    Revenue
+                  </th>
                 ) : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  <td>{row.label}</td>
+                  <td className="is-num">
+                    <CostMeasure view={row.total} />
+                  </td>
+                  <td className="is-num">{row.count}</td>
+                  {cols.perKm ? (
+                    <td className="is-num">
+                      <CostMeasure view={row.perKm} />
+                    </td>
+                  ) : null}
+                  {cols.revenue ? (
+                    <td className="is-num">
+                      <CostMeasure view={row.revenue} />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </OperationalView>
     );
   }
   return (

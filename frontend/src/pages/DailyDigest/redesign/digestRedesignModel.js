@@ -66,18 +66,25 @@ export function fuelCost(brief) {
   };
 }
 
-/** The "Waiting on you" rows: the digest's actions, most urgent first. */
+/** The digest's next actions, most urgent first. */
 export function waitingRows(digest) {
+  if (!digest) return [];
   const model = buildOverview(digest, null, null);
   const issues = model.cards.issues;
   const firstCritical =
     issues?.items?.find((item) => item.link && item.value === 'critical')?.label || null;
   const places = (model.cards.questions?.items || [])
     .filter((i) => i.link)
-    .map((i) => i.label)
+    .map((i) =>
+      String(i.label || '')
+        .replace(/^A place we do not know yet,\s*/i, '')
+        .trim(),
+    )
+    .filter(Boolean)
     .slice(0, 2);
   return model.attention
     .filter((item) => item.id !== 'accounts' || item.count > 0)
+    .filter((item) => item.count !== 0 || (item.id === 'issues' && model.caution > 0))
     .map((item) => ({
       id: item.id,
       count: item.count ?? null,

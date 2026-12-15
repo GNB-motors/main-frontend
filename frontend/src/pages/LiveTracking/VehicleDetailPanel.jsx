@@ -3,6 +3,7 @@ import FleetDataService from '../../services/FleetDataService.js';
 import { newestOdometer } from './vehicleMetricReadings.js';
 import VehiclePanelHeader from './VehiclePanelHeader.jsx';
 import VehicleReadingTiles from './VehicleReadingTiles.jsx';
+import VehicleStats from './VehicleStats.jsx';
 import VehicleNowCard from './VehicleNowCard.jsx';
 import WhereNextSection from './WhereNextSection.jsx';
 import InsightChipsSection from './InsightChipsSection.jsx';
@@ -36,6 +37,9 @@ export default function VehicleDetailPanel({
   exitReplay,
   onBackToFleet,
   isTrailVisible,
+  onToggleTrail,
+  trailLoading,
+  tripColourNote,
   shareCreating,
   handleShareVehicle,
   selectedDriver,
@@ -109,6 +113,14 @@ export default function VehicleDetailPanel({
                 setSelectedId(null);
                 exitReplay();
               }}
+              actions={
+                <VehiclePanelActions
+                  registrationNumber={reg}
+                  alerts={vehicleAlerts}
+                  onShare={() => handleShareVehicle(selectedVehicle)}
+                  shareCreating={shareCreating}
+                />
+              }
             />
 
             {idlingMinutes ? (
@@ -117,16 +129,11 @@ export default function VehicleDetailPanel({
               </div>
             ) : null}
 
-            <VehicleReadingTiles now={now} />
+            <VehicleNowCard now={now} vehicle={selectedVehicle} compact />
 
-            <VehiclePanelActions
-              registrationNumber={reg}
-              alerts={vehicleAlerts}
-              onShare={() => handleShareVehicle(selectedVehicle)}
-              shareCreating={shareCreating}
-            />
+            <VehicleReadingTiles now={now} vehicle={selectedVehicle} />
 
-            <VehicleNowCard now={now} vehicle={selectedVehicle} />
+            <VehicleStats now={now} vehicle={selectedVehicle} health={sources?.health} />
 
             <WhereNextSection registrationNumber={reg} onPrediction={onWhereNext} />
 
@@ -139,6 +146,22 @@ export default function VehicleDetailPanel({
             <HelpNearbySection nearbyHelp={now?.nearbyHelp ?? []} />
 
             <VehicleDetailsCard now={now} />
+
+            {setSegmentByTrip && toggleHabitualHalts ? (
+              <VehicleLayerToggles
+                selectedVehicle={selectedVehicle}
+                isTrailVisible={isTrailVisible}
+                onToggleTrail={onToggleTrail}
+                trailLoading={trailLoading}
+                tripColourNote={tripColourNote}
+                segmentByTrip={segmentByTrip}
+                setSegmentByTrip={setSegmentByTrip}
+                isHabitualHaltsVisible={isHabitualHaltsVisible}
+                habitualHaltsLoading={habitualHaltsLoading}
+                toggleHabitualHalts={toggleHabitualHalts}
+                habitualHalts={habitualHalts}
+              />
+            ) : null}
 
             <div className="sections">
               {knownLine ? (
@@ -153,19 +176,6 @@ export default function VehicleDetailPanel({
                 contextLabel={weatherContext}
               />
             </div>
-
-            {setSegmentByTrip && toggleHabitualHalts ? (
-              <VehicleLayerToggles
-                selectedVehicle={selectedVehicle}
-                isTrailVisible={isTrailVisible}
-                segmentByTrip={segmentByTrip}
-                setSegmentByTrip={setSegmentByTrip}
-                isHabitualHaltsVisible={isHabitualHaltsVisible}
-                habitualHaltsLoading={habitualHaltsLoading}
-                toggleHabitualHalts={toggleHabitualHalts}
-                habitualHalts={habitualHalts}
-              />
-            ) : null}
           </div>
         </>
       )}

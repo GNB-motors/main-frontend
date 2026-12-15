@@ -1,4 +1,6 @@
 import React from 'react';
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { cycleCharts } from './cycleCharts';
 import { X } from 'lucide-react';
 import {
   Sheet,
@@ -73,9 +75,7 @@ export default function MileageCyclesDrawer({ truck = null, range, onClose }) {
 
           {error?.status === 404 ? <NotYetAvailable what="This truck’s cycles" /> : null}
 
-          {error && error?.status !== 404 ? (
-            <ErrorCard error={error} onRetry={refetch} />
-          ) : null}
+          {error && error?.status !== 404 ? <ErrorCard error={error} onRetry={refetch} /> : null}
 
           {data?.held ? <HeldCard why={data.why} /> : null}
 
@@ -86,34 +86,43 @@ export default function MileageCyclesDrawer({ truck = null, range, onClose }) {
           ) : null}
 
           {cycles.length > 0 ? (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {cycles.map((cycle, index) => (
-                <li
-                  key={`${cycle.from ?? 'x'}-${cycle.to ?? index}`}
-                  className="flex flex-col gap-1.5 rounded-[var(--rd-radius)] border border-[var(--rd-line)] bg-[var(--rd-card)] p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] text-[var(--rd-ink-2)]">
-                      {formatIstDate(cycle.from)} – {formatIstDate(cycle.to)}
-                    </span>
-                    <MileageVerdictBadge item={cycle} />
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--rd-ink-2)]">
-                    <span>{formatKm(cycle.km)}</span>
-                    <span>{formatL(cycle.dieselL, { digits: 0 })}</span>
-                    <span>{kmPerLText(cycle.kmPerL)}</span>
-                    <span>DEF {formatL(cycle.defL, { digits: 0 })}</span>
-                    <span>DEF {formatPct(cycle.defPctOfDiesel)} of diesel</span>
-                  </div>
-                  {isReconciled(cycle) ? (
-                    <span className="inline-flex items-center gap-1">
-                      <ToneBadge tone="info">{RECONCILED_COPY.label}</ToneBadge>
-                      <InfoTip text={RECONCILED_COPY.tip} label="What your oil report means here" />
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <OperationalView
+              key={registrationNumber}
+              charts={() => cycleCharts(cycles)}
+              error={error}
+            >
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {cycles.map((cycle, index) => (
+                  <li
+                    key={`${cycle.from ?? 'x'}-${cycle.to ?? index}`}
+                    className="flex flex-col gap-1.5 rounded-[var(--rd-radius)] border border-[var(--rd-line)] bg-[var(--rd-card)] p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] text-[var(--rd-ink-2)]">
+                        {formatIstDate(cycle.from)} – {formatIstDate(cycle.to)}
+                      </span>
+                      <MileageVerdictBadge item={cycle} />
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--rd-ink-2)]">
+                      <span>{formatKm(cycle.km)}</span>
+                      <span>{formatL(cycle.dieselL, { digits: 0 })}</span>
+                      <span>{kmPerLText(cycle.kmPerL)}</span>
+                      <span>DEF {formatL(cycle.defL, { digits: 0 })}</span>
+                      <span>DEF {formatPct(cycle.defPctOfDiesel)} of diesel</span>
+                    </div>
+                    {isReconciled(cycle) ? (
+                      <span className="inline-flex items-center gap-1">
+                        <ToneBadge tone="info">{RECONCILED_COPY.label}</ToneBadge>
+                        <InfoTip
+                          text={RECONCILED_COPY.tip}
+                          label="What your oil report means here"
+                        />
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </OperationalView>
           ) : null}
         </div>
       </SheetContent>

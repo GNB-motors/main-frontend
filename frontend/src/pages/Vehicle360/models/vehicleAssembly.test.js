@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Box3 } from 'three';
 import { buildSignaTipAssembly } from './signaTipAssembly';
+import { addSignaRoadWear } from './signaSurfaceFinishes';
 import { tankLiquidGeometry } from './tankLiquid';
 import {
   signa4x2TipTrailer,
@@ -15,6 +16,17 @@ const tractor = {
   axleClass: '6 × 4',
   bodyType: 'TIP TRAILER',
 };
+
+it('adds wear to exterior finishes without changing the multi-material tank liquid', () => {
+  const model = buildSignaTipAssembly(signaTipTrailer);
+  const { shell, liquid } = model.tanks.fuel;
+  shell.material.userData.signaFinish = 'plastic';
+
+  addSignaRoadWear(model.root);
+
+  expect(shell.geometry.attributes.color.count).toBe(shell.geometry.attributes.position.count);
+  expect(liquid.geometry.attributes.color).toBeUndefined();
+});
 
 describe('vehicle assembly routing', () => {
   it('uses the recorded model, drive layout and trailer attachment', () => {

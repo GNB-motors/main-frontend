@@ -1,3 +1,4 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import RouteHubService from '../../../services/RouteHubService';
@@ -196,19 +197,41 @@ export default function ProfitabilityView({ toast }) {
 
       <MoneyStrip money={money} loading={loading && !money} />
 
-      <div className="bento">
-        <ProfitabilityTable
-          className="s6"
-          routes={routes}
-          selected={selected}
-          setSelId={setSelId}
-          first={first}
-          error={error}
-          windowLabel={windowLabel}
-        />
+      <OperationalView
+        loading={first}
+        error={error}
+        onRetry={load}
+        charts={() => [
+          {
+            title: 'Running cost per kilometre by lane',
+            unit: '₹/km',
+            note: 'Fuel and wear on priced AutoTrips in the selected time window.',
+            points: routes.map((route) => ({
+              id: route.routeId,
+              label: `${route.origin || 'Unknown origin'} → ${route.destination || 'Unknown destination'}`,
+              value: route.costPerKmInr,
+              details: [
+                ['Priced trips', route.economicsTripCount],
+                ['All trips', route.tripCount],
+              ],
+            })),
+          },
+        ]}
+      >
+        <div className="bento">
+          <ProfitabilityTable
+            className="s6"
+            routes={routes}
+            selected={selected}
+            setSelId={setSelId}
+            first={first}
+            error={error}
+            windowLabel={windowLabel}
+          />
 
-        <TripPnlTable className="s6" trips={trips} first={first} error={error} />
-      </div>
+          <TripPnlTable className="s6" trips={trips} first={first} error={error} />
+        </div>
+      </OperationalView>
 
       {data?.disclaimer ? <p className="hint">{data.disclaimer}</p> : null}
     </section>

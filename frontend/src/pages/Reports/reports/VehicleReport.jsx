@@ -1,5 +1,5 @@
 import { Fuel, Gauge, IndianRupee, Route } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import ExportButton from '../../../components/ui/ExportButton';
 import ReportDataNotice from '../../../components/ui/ReportDataNotice';
 import useApi from '../../../hooks/useApi';
@@ -216,7 +216,22 @@ const VehicleReport = () => {
         />
       }
     >
-      <DataTable
+      <OperationalTable
+        charts={() => [
+          {
+            title: 'Fuel spend by truck',
+            unit: '₹',
+            note: meta.total > rows.length ? 'Showing the current report page.' : undefined,
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.totalFuelCost,
+              details: [
+                ['Diesel added', row.totalDieselLiters, 'L'],
+                ['AdBlue added', row.totalAdBlueLiters, 'L'],
+              ],
+            })),
+          },
+        ]}
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}

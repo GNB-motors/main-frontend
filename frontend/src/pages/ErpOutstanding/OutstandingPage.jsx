@@ -1,3 +1,5 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { groupSum } from '@/components/operationalCharts/chartData';
 /**
  * Outstanding / Payment Collection (ISOCL ERP Stage 11)
  *
@@ -231,39 +233,61 @@ const OutstandingPage = ({ embedded = false }) => {
                 ) : null}
               </div>
             ) : null}
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>Party</th>
-                  <th>Bills</th>
-                  <th>Outstanding</th>
-                  <th>Overdue</th>
-                  <th>Credit limit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {partyError && partyWise.length === 0 ? null : partyWise.length === 0 ? (
+            <OperationalView
+              error={partyError}
+              onRetry={loadParty}
+              charts={() => [
+                {
+                  title: 'Overdue receivables by party',
+                  unit: '₹',
+                  positiveTone: 'watch',
+                  points: partyWise.map((party) => ({
+                    id: party.partyId,
+                    label: party.partyName,
+                    value: party.overdueAmount,
+                    details: [
+                      ['Outstanding', party.totalOutstanding, '₹'],
+                      ['Credit limit', party.creditLimit, '₹'],
+                      ['Bills', party.billCount],
+                    ],
+                  })),
+                },
+              ]}
+            >
+              <table className="erp-table">
+                <thead>
                   <tr>
-                    <td colSpan={5} className="erp-muted">
-                      No outstanding balances.
-                    </td>
+                    <th>Party</th>
+                    <th>Bills</th>
+                    <th>Outstanding</th>
+                    <th>Overdue</th>
+                    <th>Credit limit</th>
                   </tr>
-                ) : (
-                  partyWise.map((p) => (
-                    <tr key={p.partyId}>
-                      <td>
-                        {p.partyName}{' '}
-                        {p.overCreditLimit && <span className="erp-muted">(over limit)</span>}
+                </thead>
+                <tbody>
+                  {partyError && partyWise.length === 0 ? null : partyWise.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="erp-muted">
+                        No outstanding balances.
                       </td>
-                      <td>{count(p.billCount)}</td>
-                      <td>{money(p.totalOutstanding)}</td>
-                      <td>{money(p.overdueAmount)}</td>
-                      <td>{money(p.creditLimit)}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    partyWise.map((p) => (
+                      <tr key={p.partyId}>
+                        <td>
+                          {p.partyName}{' '}
+                          {p.overCreditLimit && <span className="erp-muted">(over limit)</span>}
+                        </td>
+                        <td>{count(p.billCount)}</td>
+                        <td>{money(p.totalOutstanding)}</td>
+                        <td>{money(p.overdueAmount)}</td>
+                        <td>{money(p.creditLimit)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </OperationalView>
           </div>
         )
       ) : rowsLoading && rows.length === 0 ? (
@@ -276,40 +300,57 @@ const OutstandingPage = ({ embedded = false }) => {
               {rows.length ? <p className="erp-muted">Showing the last list we loaded.</p> : null}
             </div>
           ) : null}
-          <table className="erp-table">
-            <thead>
-              <tr>
-                <th>Bill #</th>
-                <th>Party</th>
-                <th>Due date</th>
-                <th>Outstanding</th>
-                <th>Overdue days</th>
-                <th>Bucket</th>
-                <th>Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rowsError && rows.length === 0 ? null : rows.length === 0 ? (
+          <OperationalView
+            error={rowsError}
+            onRetry={loadRows}
+            charts={() => [
+              {
+                title: 'Outstanding bill balances by ageing bucket',
+                unit: '₹',
+                note: 'Totals for the selected due-date view.',
+                points: groupSum(
+                  rows,
+                  (row) => row.ageingBucket,
+                  (row) => row.outstandingAmount,
+                ),
+              },
+            ]}
+          >
+            <table className="erp-table">
+              <thead>
                 <tr>
-                  <td colSpan={7} className="erp-muted">
-                    No bills in this view.
-                  </td>
+                  <th>Bill #</th>
+                  <th>Party</th>
+                  <th>Due date</th>
+                  <th>Outstanding</th>
+                  <th>Overdue days</th>
+                  <th>Bucket</th>
+                  <th>Remarks</th>
                 </tr>
-              ) : (
-                rows.map((r) => (
-                  <tr key={r.billId}>
-                    <td>{r.billNumber}</td>
-                    <td>{r.partyName}</td>
-                    <td>{r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN') : '—'}</td>
-                    <td>{money(r.outstandingAmount)}</td>
-                    <td>{r.overdueDays ?? '—'}</td>
-                    <td>{r.ageingBucket}</td>
-                    <td>{r.remarks || '—'}</td>
+              </thead>
+              <tbody>
+                {rowsError && rows.length === 0 ? null : rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="erp-muted">
+                      No bills in this view.
+                    </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  rows.map((r) => (
+                    <tr key={r.billId}>
+                      <td>{r.billNumber}</td>
+                      <td>{r.partyName}</td>
+                      <td>{r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN') : '—'}</td>
+                      <td>{money(r.outstandingAmount)}</td>
+                      <td>{r.overdueDays ?? '—'}</td>
+                      <td>{r.ageingBucket}</td>
+                      <td>{r.remarks || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </OperationalView>
         </div>
       )}
     </PageShell>

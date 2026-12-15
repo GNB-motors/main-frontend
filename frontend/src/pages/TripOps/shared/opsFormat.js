@@ -59,6 +59,7 @@ export function measured(m, format = inr) {
   const partial = !unknown && basis === 'PARTIAL';
   const value = unknown ? '—' : format(Number(m.value));
   return {
+    value: unknown ? null : Number(m.value),
     text: partial ? `≥ ${value}` : value,
     basis: unknown ? 'UNKNOWN' : basis,
     basisText: BASIS_WORDS[unknown ? 'UNKNOWN' : basis] || words(basis),

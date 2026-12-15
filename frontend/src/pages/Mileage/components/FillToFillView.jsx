@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { cycleCharts } from './cycleCharts';
 import ErrorCard from '../../../components/redesign/ErrorCard';
 import HeldCard from '../../../components/redesign/HeldCard';
 import InfoTip from '../../../components/redesign/InfoTip';
@@ -43,13 +44,14 @@ const matches = (row, needle) => {
  */
 export default function FillToFillView({ range, searchQuery = '', onOpenCycles = null }) {
   const { data, loading, error, refetch } = useApi(
-    (signal) =>
-      MileageService.getMileage({ groupBy: 'cycle', ...rangeToParams(range) }, signal),
+    (signal) => MileageService.getMileage({ groupBy: 'cycle', ...rangeToParams(range) }, signal),
     [range.from, range.to, range.manufacturer],
   );
 
   const rows = useMemo(() => {
-    const needle = String(searchQuery || '').trim().toLowerCase();
+    const needle = String(searchQuery || '')
+      .trim()
+      .toLowerCase();
     return rowsOf(data).filter((row) => matches(row, needle));
   }, [data, searchQuery]);
 
@@ -174,7 +176,8 @@ export default function FillToFillView({ range, searchQuery = '', onOpenCycles =
   }
 
   return (
-    <DataTable
+    <OperationalTable
+      charts={() => cycleCharts(rows, onOpenCycles)}
       columns={columns}
       rows={rows}
       rowKey={(t, i) => `${t.registrationNumber ?? ''}-${t.from ?? i}-${t.to ?? i}`}

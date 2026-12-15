@@ -13,164 +13,15 @@
   color: #0f172a;
 }
 
-/* ── Top Header Actions: Search & Add Bill ─────────────────── */
 .mileage-hub-page > .pshell-head > .pshell-actions {
   margin-left: auto;
-  justify-content: flex-end;
-}
-.mhub-top-actions {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
-.mhub-search {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 9999px;
-  padding: 0 16px;
-  height: 40px;
-  width: 320px;
-  max-width: 100%;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: all 0.15s ease;
+.mhub-add-menu .pshell-btn {
+  justify-content: flex-start;
 }
 
-.mhub-search:hover {
-  border-color: #cbd5e1;
-}
-
-.mhub-search:focus-within {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-  background: #ffffff;
-}
-
-.mhub-search-icon {
-  flex: none;
-  color: #94a3b8;
-}
-
-.mhub-search input {
-  border: 0;
-  background: transparent;
-  outline: none;
-  min-width: 0;
-  flex: 1;
-  font-size: 13.5px;
-  color: #0f172a;
-  font-family: inherit;
-}
-
-.mhub-search input::placeholder {
-  color: #94a3b8;
-}
-
-.mhub-search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 0;
-  background: #f1f5f9;
-  color: #64748b;
-  padding: 0;
-  cursor: pointer;
-  flex: none;
-  transition: all 0.15s ease;
-}
-
-.mhub-search-clear:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.mhub-add-btn {
-  border-radius: 10px !important;
-  height: 40px !important;
-  padding: 0 18px !important;
-  font-weight: 600 !important;
-  font-size: 13.5px !important;
-  letter-spacing: -0.01em !important;
-}
-
-/* The search leads the row and takes the space that is left. */
-.mhub-search {
-  flex: 1 1 260px;
-}
-
-/* The quieter ways in sit together, so one button leads the header. */
-.mhub-secondary-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 700px) {
-  .mileage-hub-page > .pshell-head > .pshell-actions {
-    width: 100%;
-  }
-  .mhub-top-actions {
-    flex-wrap: wrap;
-  }
-
-  .mhub-search {
-    flex: 1 1 100%;
-    width: auto;
-  }
-
-  .mhub-secondary-actions {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 400px) {
-  .mhub-top-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .mhub-search,
-  .mhub-secondary-actions,
-  .mhub-secondary-actions .mhub-add-btn {
-    width: 100%;
-  }
-  .mhub-search {
-    flex: 0 0 auto;
-  }
-
-  .mhub-secondary-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-/* The by-hand entry sits next to the photo button as its quieter sibling:
-   same geometry, no solid fill. */
-.mhub-by-hand-btn {
-  background: var(--rd-card, #ffffff) !important;
-  border: 1.5px solid var(--rd-line-strong, #c9d0dc) !important;
-  color: var(--rd-ink-2, #4b5563) !important;
-  box-shadow: none !important;
-}
-.mhub-by-hand-btn:hover:not(:disabled) {
-  border-color: var(--rd-brand, #1f3fbf) !important;
-  background: var(--rd-brand-tint, #eaf0ff) !important;
-  color: var(--rd-brand, #1f3fbf) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(31, 63, 191, 0.12) !important;
-}
-
-/* ── Date Bar (HubDateBar - left untouched) ─────────────────── */
+/* ── Date bar ────────────────────────────────────────────── */
 .mhub-datebar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -254,61 +105,50 @@
   font-weight: 600;
 }
 
-/* Custom from-to date inputs (expandable below date bar) */
-.mhub-custom {
-  display: none;
-  width: 100%;
+.mhub-custom-actions {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  align-items: center;
+  gap: 8px;
+}
+
+.mhub-date-trigger {
+  white-space: nowrap;
+}
+
+.mhub-date-popover {
+  width: min(336px, calc(100vw - 16px));
+}
+
+.mhub-custom {
+  display: grid;
   gap: 10px;
-  padding-top: 10px;
-  margin-top: 2px;
-  border-top: 1px dashed #e2e8f0;
 }
 
-.mhub-custom.open {
-  display: flex;
-}
-
-.mhub-custom label {
-  font-size: 13px;
-  color: #64748b;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
+.mhub-custom-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .mhub-custom input[type='date'] {
-  height: 36px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 0 10px;
-  background: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 13px;
-  outline: none;
-  transition: all 0.15s ease;
-}
-
-.mhub-custom input[type='date']:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
-}
-
-.mhub-custom .pshell-btn {
-  height: 36px;
+  width: 100%;
+  min-width: 0;
   min-height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 0 8px;
+  border: 1px solid var(--rd-line-strong, #cbd5e1);
+  border-radius: 7px;
+  background: var(--rd-card, #fff);
+  color: var(--rd-ink, #0f172a);
+}
+
+.mhub-custom-actions {
+  justify-content: flex-end;
 }
 
 .mhub-custom-problem {
-  font-size: 12.5px;
-  color: #ef4444;
-  font-weight: 500;
+  font-size: 12px;
+  color: var(--rd-act-ink, #b42318);
 }
 
 /* ── Grouped Pill Controls / Segmented Chips ───────────────── */
@@ -385,164 +225,187 @@
   gap: 12px;
 }
 
-/* ── Executive KPI Summary Tiles ────────────────────────────── */
+.mileage-hub-page > .pshell-body > .mhub {
+  gap: 12px;
+}
+
 .mhub-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .mhub-kpi {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  padding: 16px 20px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.03),
-    0 4px 12px -2px rgba(15, 23, 42, 0.04);
-  transition: all 0.15s ease;
+  padding: 12px 14px;
+  background: var(--rd-card, #fff);
+  border: 1px solid var(--rd-line, #e2e8f0);
+  border-radius: 10px;
 }
 
-.mhub-kpi:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08);
+.mhub-kpi:has(.mhub-kpi-link):hover,
+.mhub-kpi:has(.mhub-kpi-link:focus-visible) {
+  border-color: var(--rd-brand, #315be1);
 }
 
 .mhub-kpi-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #64748b;
-  font-family: inherit;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--rd-ink, #0f172a);
+}
+
+.mhub-kpi-link {
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mhub-kpi-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.mhub-kpi-head .mhub-info {
+  position: relative;
+  z-index: 1;
 }
 
 .mhub-kpi-value {
-  font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: clamp(20px, 2.4vw, 29px);
   font-weight: 700;
   line-height: 1.15;
-  color: #0f172a;
+  color: var(--rd-ink, #0f172a);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .mhub-kpi-value small {
-  margin-left: 5px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748b;
+  margin-inline-start: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rd-ink-3, #64748b);
   letter-spacing: normal;
 }
 
 .mhub-kpi-value--critical {
-  color: #ef4444;
+  color: var(--rd-watch-ink, #9d5809);
 }
 
 .mhub-kpi-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #64748b;
-  min-height: 24px;
+  font-size: 12px;
+  color: var(--rd-ink-3, #64748b);
 }
 
-/* ── Primary Section Tabs: Underlined with Modern Badge Hints ── */
 .mhub-tabs {
   display: flex;
-  gap: 8px;
-  border-bottom: 1px solid #e2e8f0;
-  overflow-x: auto;
-  padding-bottom: 1px;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .mhub-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: -1px;
-  padding: 12px 18px 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  font-family: inherit;
-  font-size: 14.5px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.2;
-  color: #64748b;
-  white-space: nowrap;
+  color: var(--rd-ink-2, #475569);
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.mhub-tab:hover {
-  color: #0f172a;
-  border-bottom-color: #cbd5e1;
-}
-
+.mhub-tab:hover,
 .mhub-tab[aria-selected='true'] {
-  color: #4f46e5;
-  border-bottom-color: #4f46e5;
-  font-weight: 700;
+  background: var(--rd-brand-tint, #eaf0ff);
+  color: var(--rd-brand, #315be1);
 }
 
-/* ── Subviews Bar: Sleek Segmented Control & Context Note ──── */
-.mhub-subrow {
+.mhub-workspace {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--rd-line, #e2e8f0);
+  border-radius: 10px;
+  background: var(--rd-card, #fff);
+}
+
+.mhub-toolbar,
+.mhub-workspace-fills .operational-view-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 2px;
+  align-items: end;
+  gap: 8px;
 }
 
-.mhub-views {
-  display: inline-flex;
-  align-items: center;
+.mhub-field {
+  display: grid;
   gap: 4px;
-  padding: 4px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-}
-
-.mhub-view {
-  border: 0;
-  background: transparent;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
   font-weight: 600;
-  font-family: inherit;
-  color: #64748b;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1.3;
+  color: var(--rd-ink-2, #475569);
 }
 
-.mhub-view:hover {
-  color: #0f172a;
-  background: rgba(255, 255, 255, 0.7);
+.mhub-field select,
+.mhub-search {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--rd-line-strong, #cbd5e1);
+  border-radius: 7px;
+  background: var(--rd-card, #fff);
+  font: inherit;
+  font-weight: 500;
+  color: var(--rd-ink, #0f172a);
 }
 
-.mhub-view[aria-selected='true'] {
-  background: #ffffff;
-  color: #0f172a;
-  font-weight: 700;
-  box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.08),
-    0 1px 2px rgba(15, 23, 42, 0.04);
+.mhub-field select:disabled {
+  opacity: 1;
+}
+
+.mhub-search-field {
+  flex: 1 1 170px;
+}
+
+.mhub-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mhub-search:focus-within {
+  outline: 2px solid var(--rd-brand, #315be1);
+}
+
+.mhub-search-icon {
+  flex: none;
+  color: var(--rd-ink-3, #64748b);
+}
+
+.mhub-search input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  color: inherit;
+}
+
+.mhub-table-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mhub-workspace .mhub-workspace-fills .operational-view-switch button[aria-pressed='true'] {
+  background: var(--rd-brand-tint, #eaf0ff);
+  color: var(--rd-brand, #315be1);
 }
 
 .mhub-note {
@@ -630,6 +493,11 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.mhub-estimate-value {
+  color: var(--rd-watch-ink, #9d5809);
+  font-weight: 600;
 }
 
 .mhub-sub {
@@ -844,7 +712,12 @@
 
 @media (max-width: 560px) {
   .mhub-kpis {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .mhub-kpi,
+  .mhub-workspace {
+    padding: 9px;
   }
 }
 
@@ -857,22 +730,6 @@
 .mhub-body-skel {
   height: 260px;
   margin-top: 14px;
-}
-
-/* The tile that says where a figure lives until its tab is opened. */
-.mhub-kpi-open {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  font-size: 11.5px;
-  color: #4f46e5;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.mhub-kpi-open:hover {
-  color: #4338ca;
 }
 
 /* A round outside the plausible km/L band: left out of the average (audit ML-02). */

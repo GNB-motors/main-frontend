@@ -2,6 +2,7 @@ import {
   Bell,
   FileText,
   Fuel,
+  Layers,
   RadioTower,
   Route,
   ShieldAlert,
@@ -9,7 +10,6 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
-import AlertInboxTable from './AlertInboxTable';
 
 const TYPE_ICON = {
   fuel: Fuel,
@@ -24,52 +24,59 @@ const TYPE_ICON = {
 };
 
 /**
- * The queue as one tab per alert type — "Fuel 243 | GPS and data links 9 |
- * Safety and driving 92" — so every type waiting is visible at a glance;
- * the open tab's alerts are listed under it.
+ * Horizontal alert-type tabs across the top of the queue panel ("All alerts",
+ * "Fuel 243", "Safety and driving 92", ...), with a unified Priority filter
+ * and table rendered underneath.
  */
-export default function AlertTypeTabs({ groups, active, onChange, pending, onSelect, onReview }) {
-  const current = groups.find((group) => group.key === active) || groups[0];
-  if (!current) return null;
-  const panelId = `ait-panel-${current.key}`;
+export default function AlertTypeTabs({ groups, total, active, onChange, children }) {
+  const tabs = [
+    {
+      key: '',
+      label: 'All alerts',
+      count: total,
+      isAll: true,
+    },
+    ...groups.map((group) => ({
+      key: group.key,
+      label: group.label,
+      count: group.items.length,
+      isAll: false,
+    })),
+  ];
+
+  const currentKey = tabs.some((t) => t.key === active) ? active : '';
+  const panelId = `ait-panel-${currentKey || 'all'}`;
+
   return (
     <div className="ait">
       <div className="ait-tabs" role="tablist" aria-label="Alert types">
-        {groups.map((group) => {
-          const Icon = TYPE_ICON[group.key] || Bell;
-          const selected = group.key === current.key;
+        {tabs.map((tab) => {
+          const Icon = tab.isAll ? Layers : TYPE_ICON[tab.key] || Bell;
+          const selected = tab.key === currentKey;
           return (
             <button
-              key={group.key}
+              key={tab.key || 'all'}
               type="button"
               role="tab"
-              id={`ait-tab-${group.key}`}
+              id={`ait-tab-${tab.key || 'all'}`}
               aria-selected={selected}
               aria-controls={selected ? panelId : undefined}
-              onClick={() => onChange(group.key)}
+              onClick={() => onChange(tab.key)}
             >
-              <span className={`ait-icon ait-icon--${group.key}`} aria-hidden="true">
+              <span
+                className={`ait-icon ${tab.isAll ? 'ait-icon--all' : `ait-icon--${tab.key}`}`}
+                aria-hidden="true"
+              >
                 <Icon size={14} />
               </span>
-              {group.label}
-              <span className="ait-count">{group.items.length}</span>
-              {group.critical ? (
-                <span className="ait-critical" title={`${group.critical} critical`}>
-                  {group.critical} critical
-                </span>
-              ) : null}
+              {tab.label}
+              <span className="ait-count">{tab.count}</span>
             </button>
           );
         })}
       </div>
-      <div id={panelId} role="tabpanel" aria-labelledby={`ait-tab-${current.key}`}>
-        <AlertInboxTable
-          items={current.items}
-          total={current.items.length}
-          pending={pending}
-          onSelect={onSelect}
-          onReview={onReview}
-        />
+      <div id={panelId} role="tabpanel" aria-labelledby={`ait-tab-${currentKey || 'all'}`}>
+        {children}
       </div>
     </div>
   );
