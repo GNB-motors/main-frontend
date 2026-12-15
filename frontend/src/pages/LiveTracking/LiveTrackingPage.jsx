@@ -1864,6 +1864,10 @@ const LiveTrackingPage = () => {
                         onEditFence={canEditPlacesHere ? editFenceForSite : undefined}
                         placeLists={placeLists}
                         canEdit={canEditPlacesHere}
+                        onReopened={(id) => {
+                          trackPlaces.selectPlace(null);
+                          handleSiteAnswered(id);
+                        }}
                       />
                     </>
                   )}

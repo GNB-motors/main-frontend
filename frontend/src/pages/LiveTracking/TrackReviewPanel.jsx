@@ -1,8 +1,9 @@
 import TrackReviewActions from './TrackReviewActions.jsx';
 import useSiteAnswer from '../PlaceHub/intelligence/useSiteAnswer.js';
+import { canReopen } from '../PlaceHub/intelligence/model/siteSummary.js';
 import { canEditPlaces } from '../PlaceHub/model/placeHubConfig.js';
 import { getUserRole } from '../../utils/session';
-import { ArrowLeft, X, MapPin, ScanLine, CheckCircle2, CircleHelp } from 'lucide-react';
+import { ArrowLeft, X, MapPin, ScanLine, CheckCircle2, CircleHelp, Undo2 } from 'lucide-react';
 
 /**
  * TrackReviewPanel — the place panel for a place nobody has answered for.
@@ -86,6 +87,17 @@ export default function TrackReviewPanel({
               onClick={() => onEditPlace(site)}
             >
               Edit place
+            </button>
+          ) : null}
+          {canAnswer && canReopen(site) ? (
+            <button
+              type="button"
+              className="ph-btn"
+              disabled={Boolean(answer.busyId)}
+              onClick={() => answer.reopen(site)}
+              title="Saved by mistake? It goes back to the review list. Nothing is deleted."
+            >
+              <Undo2 size={14} aria-hidden="true" /> Put back for review
             </button>
           ) : null}
           {site.address?.formatted ? (

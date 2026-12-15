@@ -83,7 +83,17 @@ export default function IdlingSpotPage() {
       key: 'duration',
       label: 'Duration',
       align: 'right',
-      render: (e) => (e.durationMin != null ? formatDuration(e.durationMin) : '—'),
+      render: (e) =>
+        e.durationMin == null ? (
+          '—'
+        ) : e.durationBasis === 'IGNITION' ? (
+          <span title="This truck sends only its key-on signal, so the engine itself is not measured and no diesel is charged.">
+            {formatDuration(e.durationMin)}
+            <small className="idle-basis">key on, engine not measured</small>
+          </span>
+        ) : (
+          formatDuration(e.durationMin)
+        ),
     },
     {
       key: 'class',
