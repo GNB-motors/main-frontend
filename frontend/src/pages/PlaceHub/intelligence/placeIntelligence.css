@@ -253,6 +253,22 @@
   color: var(--ds-crit-ink);
 }
 
+.pi-saved-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pi-saved-undo {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .pi-region-actions {
   display: flex;
   justify-content: flex-end;

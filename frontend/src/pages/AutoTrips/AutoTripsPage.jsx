@@ -1,7 +1,15 @@
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronDown,
+  FileText,
+  Plus,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
@@ -515,6 +523,12 @@ export default function AutoTripsPage() {
             onChange={(e) => setSearchInput(e.target.value)}
           />
         </div>
+      ) : null}
+      {isEnabled('reports') ? (
+        <Link className="atx-tool" to="/reports?report=trips">
+          <FileText size={14} aria-hidden="true" />
+          Trip report
+        </Link>
       ) : null}
       <Link className="atx-tool" to="/approvals?type=trips">
         <ShieldCheck size={14} aria-hidden="true" />

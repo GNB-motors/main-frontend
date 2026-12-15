@@ -153,6 +153,29 @@ describe('healthParts', () => {
       { kmpl: 3.21, target: 4 },
     ]);
   });
+
+  it('keeps a part nobody could measure, with no marks, and the trucks without papers', () => {
+    const [papers, mileage] = healthParts({
+      components: {
+        compliance: {
+          weight: 0,
+          penalty: null,
+          unmeasured: true,
+          missingVehicles: 11,
+          totalVehicles: 11,
+          value: { n: 0, total: 0 },
+        },
+        mileage: { weight: 40, penalty: 0, value: { kmpl: 2.6, target: 2.5 } },
+      },
+    });
+    expect(papers).toMatchObject({
+      key: 'compliance',
+      unmeasured: true,
+      value: null,
+      missing: { n: 11, total: 11 },
+    });
+    expect(mileage).toMatchObject({ unmeasured: false, missing: null, value: { kmpl: 2.6 } });
+  });
 });
 
 describe('truckMatrix', () => {

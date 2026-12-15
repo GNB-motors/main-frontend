@@ -15,6 +15,7 @@ import MileageIntervalReport from './reports/MileageIntervalReport.jsx';
 import DieselRefuelReport from './reports/DieselRefuelReport.jsx';
 import AdBlueComparisonReport from './reports/AdBlueComparisonReport.jsx';
 import ModelComparisonPage from '../MileageTracking/ModelComparisonPage.jsx';
+import TripReport from './reports/TripReport.jsx';
 import FuelCyclesReport from './reports/FuelCyclesReport.jsx';
 import FullTankTabReport from './reports/FullTankTabReport.jsx';
 import NonBusinessReport from './reports/NonBusinessReport.jsx';
@@ -32,6 +33,7 @@ const REPORT_COMPONENTS = {
   modelComparison: () => <ModelComparisonPage />,
   dieselReport: () => <DieselRefuelReport />,
   adblueReport: () => <AdBlueComparisonReport />,
+  trips: () => <TripReport />,
   oilAverage: () => <OilAverageReport />,
   fuelCycles: () => <FuelCyclesReport />,
   fullTankTab: () => <FullTankTabReport />,

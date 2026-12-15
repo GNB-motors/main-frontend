@@ -14,10 +14,14 @@ import {
 } from '../../components/ui/dialog.jsx';
 import '../PlaceHub/intelligence/placeIntelligence.css';
 
+const MIN_RADIUS_M = 10;
+const MAX_RADIUS_M = 50000;
+
 /** Choosing a type stages a decision; only the dialog's Save writes it. */
 export default function TrackReviewActions({ site, answer, onReviewLater }) {
   const [decision, setDecision] = useState(null);
   const [name, setName] = useState(site.name || '');
+  const [radius, setRadius] = useState(site.radiusM ? String(Math.round(site.radiusM)) : '');
   const busy = answer.busyId === site._id;
   const hint = suggestion({ site });
   const current =
@@ -27,8 +31,20 @@ export default function TrackReviewActions({ site, answer, onReviewLater }) {
   const modalStyle = typeStyle(decision?.type);
   const ModalIcon = decision?.reject ? CircleX : decision?.type ? modalStyle.Icon : MapPin;
   const declaredWarehouse = site.status === 'CONFIRMED' && site.legacy?.vehicleWarehouseId;
+  // An outline a manager drew is edited on the map; any other place is sized here.
+  const canSize = site.polygonSource !== 'MANUAL';
+  const radiusChanged =
+    canSize && radius !== '' && Number(radius) !== Math.round(Number(site.radiusM) || 0);
+  const radiusBad =
+    radiusChanged &&
+    !(
+      Number.isInteger(Number(radius)) &&
+      Number(radius) >= MIN_RADIUS_M &&
+      Number(radius) <= MAX_RADIUS_M
+    );
   const choose = (type) => {
     setName(site.name || '');
+    setRadius(site.radiusM ? String(Math.round(site.radiusM)) : '');
     setDecision({ type });
   };
 
@@ -142,8 +158,30 @@ export default function TrackReviewActions({ site, answer, onReviewLater }) {
                   onChange={(type) => setDecision({ type })}
                 />
               </label>
+              {canSize ? (
+                <label>
+                  Place size: metres from the centre
+                  <input
+                    className="ph-text"
+                    type="number"
+                    inputMode="numeric"
+                    value={radius}
+                    onChange={(event) => setRadius(event.target.value)}
+                    min={MIN_RADIUS_M}
+                    max={MAX_RADIUS_M}
+                    aria-invalid={radiusBad}
+                    disabled={busy}
+                  />
+                </label>
+              ) : null}
+              {radiusBad ? (
+                <p className="pi-note" role="alert">
+                  Enter a whole number between {MIN_RADIUS_M} and {MAX_RADIUS_M} metres.
+                </p>
+              ) : null}
               <p className="pi-note">
-                Name is optional. If left blank, the existing name or place type will be used.
+                Name is optional. If left blank, the existing name or place type will be used. To
+                draw the exact shape, cancel and use Edit fence.
               </p>
             </div>
           ) : null}
@@ -159,7 +197,7 @@ export default function TrackReviewActions({ site, answer, onReviewLater }) {
             <button
               type="button"
               className="ph-btn ph-btn--primary"
-              disabled={busy}
+              disabled={busy || (!decision?.reject && radiusBad)}
               onClick={() =>
                 decision.reject
                   ? answer.reject(site)
@@ -167,6 +205,7 @@ export default function TrackReviewActions({ site, answer, onReviewLater }) {
                       site,
                       decision.type,
                       name.trim() && name.trim() !== site.name ? name.trim() : undefined,
+                      radiusChanged ? { radiusM: Number(radius) } : {},
                     )
               }
             >
