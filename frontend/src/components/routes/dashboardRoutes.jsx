@@ -89,6 +89,7 @@ const GstPositionPage = lazy(() => import('../../pages/GstPosition/GstPositionPa
 const DefLedgerPage = lazy(() => import('../../pages/DefLedger/DefLedgerPage.jsx'));
 // Idling and Fuel checks: former Intelligence tabs, now under Fuel Management.
 const FuelInsightPage = lazy(() => import('../../pages/FuelInsights/FuelInsightPage.jsx'));
+const FuelHotspotPage = lazy(() => import('../../pages/FuelInsights/FuelHotspotPage.jsx'));
 // Idling redesign: overview + spots table, with a full-page spot detail.
 const IdlingPage = lazy(() => import('../../pages/Idling/IdlingPage.jsx'));
 const IdlingSpotPage = lazy(() => import('../../pages/Idling/IdlingSpotPage.jsx'));
@@ -122,6 +123,7 @@ const dashboardRoutes = (
     <Route path="/idling" element={<IdlingPage />} />
     <Route path="/idling/spot/:spotId" element={<IdlingSpotPage />} />
     <Route path="/fuel-checks" element={<FuelInsightPage tab="fuel" />} />
+    <Route path="/fuel-checks/hotspot/:hotspotId" element={<FuelHotspotPage />} />
     <Route path="/mileage-def" element={<MileageDefRedirect />} />
     <Route
       path="/route-intelligence"
