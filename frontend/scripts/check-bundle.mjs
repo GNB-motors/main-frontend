@@ -26,7 +26,13 @@ const LARGEST_CHUNK_BUDGET = 800_000;
 // 8,497,129 B. Feature coverage table, fair Driving DNA, breakdown evidence
 // and metric reports add 30,172 B (8,527,301 B total). Leave ~1.4% room for
 // dependency-resolution variance; entry and largest-chunk limits stay fixed.
-const TOTAL_JS_BUDGET = 8_650_000;
+// Basis 2026-12-16 (raised on the owner's call): main after #259 (papers, GST),
+// #297 (fuel hotspot page) and #298 (operational charts, Signa model) is
+// 8,765,895 B on a fresh `npm install` (as CI and Vercel build: no lockfile).
+// Of today's growth ~152 KB is code; fresh resolution (recharts 3.11 and
+// others) adds ~140 KB over an older local install. 8.95 MB leaves ~2.1% room;
+// entry and largest-chunk limits stay fixed.
+const TOTAL_JS_BUDGET = 8_950_000;
 
 const DIST = join(process.cwd(), 'dist');
 const ASSETS = join(DIST, 'assets');
