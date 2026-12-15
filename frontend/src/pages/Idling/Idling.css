@@ -217,6 +217,13 @@
   margin-top: 4px;
 }
 
+.idle-basis {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 /* ---- class badges (both pages) ---- */
 .idle-badge {
   display: inline-block;

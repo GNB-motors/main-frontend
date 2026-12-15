@@ -99,18 +99,24 @@ describe('operational charts', () => {
           ]}
         />,
       );
-      await waitFor(() => {
-        const gradient = container.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]');
-        const baseline = container.querySelector('.recharts-reference-line line');
-        expect(gradient).toBeInTheDocument();
-        expect(baseline).toBeInTheDocument();
-        expect(Number(baseline.getAttribute('y1'))).toBeCloseTo(
-          (Number(gradient.getAttribute('y1')) + Number(gradient.getAttribute('y2'))) / 2,
-        );
-        expect(container.querySelector('.recharts-area-area')).toBeInTheDocument();
-      });
+      await waitFor(
+        () => {
+          const gradient = container.querySelector(
+            'linearGradient[gradientUnits="userSpaceOnUse"]',
+          );
+          const baseline = container.querySelector('.recharts-reference-line line');
+          expect(gradient).toBeInTheDocument();
+          expect(baseline).toBeInTheDocument();
+          expect(Number(baseline.getAttribute('y1'))).toBeCloseTo(
+            (Number(gradient.getAttribute('y1')) + Number(gradient.getAttribute('y2'))) / 2,
+          );
+          expect(container.querySelector('.recharts-area-area')).toBeInTheDocument();
+        },
+        { timeout: 10_000 },
+      );
     } finally {
       bounds.mockRestore();
     }
-  });
+    // Recharts layout under a loaded CI runner took just over the 5 s default.
+  }, 15_000);
 });

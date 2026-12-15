@@ -369,15 +369,9 @@ describe('DigestRedesign', () => {
     ).toBeInTheDocument();
 
     expect(await screen.findByText('Fleet health')).toBeInTheDocument();
-    expect(screen.queryByText('Marks lost')).toBeNull();
-    expect(screen.getByText('Score')).toBeInTheDocument();
-    expect(screen.getByText('28.6 / 30')).toBeInTheDocument();
-    expect(screen.getByText('16.1 / 20')).toBeInTheDocument();
-    const whyFuel = screen.getByRole('button', { name: /Why this score · Fuel to review/ });
-    expect(whyFuel).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(whyFuel);
-    expect(whyFuel).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/1\.4 points cut \(28\.6 of 30\)/)).toBeInTheDocument();
+    expect(screen.getByText('Marks lost')).toBeInTheDocument();
+    expect(screen.getByText('−1.4 of 30')).toBeInTheDocument();
+    expect(screen.getByText('−3.9 of 20')).toBeInTheDocument();
 
     rerender(
       <LanguageContext.Provider
@@ -408,7 +402,7 @@ describe('DigestRedesign', () => {
     expect(screen.getByLabelText('Who needs a word')).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('shows Not graded instead of 25 / 25 when no vehicle documents are uploaded', async () => {
+  it('shows Not counted instead of full marks when no vehicle documents are uploaded', async () => {
     OwnerValueService.getDigest.mockResolvedValueOnce({
       healthScore: {
         score: 90,
@@ -432,13 +426,8 @@ describe('DigestRedesign', () => {
       refuellingToday: null,
     });
     renderPage();
-    expect(await screen.findByText('No documents uploaded')).toBeInTheDocument();
-    expect(screen.getByText('Not graded')).toBeInTheDocument();
-    expect(screen.queryByText('25 / 25')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Why this score · Documents/ }));
-    expect(screen.getByRole('link', { name: 'Upload documents' })).toHaveAttribute(
-      'href',
-      '/vehicles/dashboard',
-    );
+    expect(await screen.findByText('Not measured yet')).toBeInTheDocument();
+    expect(screen.getByText('Not counted')).toBeInTheDocument();
+    expect(screen.queryByText('0 of 25')).toBeNull();
   });
 });

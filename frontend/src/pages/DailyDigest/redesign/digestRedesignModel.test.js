@@ -154,26 +154,27 @@ describe('healthParts', () => {
     ]);
   });
 
-  it('marks components with no uploaded docs or skipped telemetry as unmeasured', () => {
-    const parts = healthParts({
+  it('keeps a part nobody could measure, with no marks, and the trucks without papers', () => {
+    const [papers, mileage] = healthParts({
       components: {
         compliance: {
-          weight: 25,
-          penalty: 0,
+          weight: 0,
+          penalty: null,
           unmeasured: true,
-          detail: '0 of 126 vehicle(s) have documents uploaded — component skipped',
+          missingVehicles: 11,
+          totalVehicles: 11,
+          value: { n: 0, total: 0 },
         },
-        mileage: {
-          weight: 20,
-          penalty: 0,
-          detail: 'no fuel telemetry in window — component skipped',
-        },
+        mileage: { weight: 40, penalty: 0, value: { kmpl: 2.6, target: 2.5 } },
       },
     });
-    expect(parts).toMatchObject([
-      { key: 'compliance', unmeasured: true, earned: null, left: 0 },
-      { key: 'mileage', unmeasured: true, earned: null, left: 0 },
-    ]);
+    expect(papers).toMatchObject({
+      key: 'compliance',
+      unmeasured: true,
+      value: null,
+      missing: { n: 11, total: 11 },
+    });
+    expect(mileage).toMatchObject({ unmeasured: false, missing: null, value: { kmpl: 2.6 } });
   });
 });
 

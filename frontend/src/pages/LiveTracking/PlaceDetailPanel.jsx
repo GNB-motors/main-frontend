@@ -9,6 +9,7 @@ import {
   Pencil,
   ScanLine,
   Truck,
+  Undo2,
 } from 'lucide-react';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 import { styleOfType } from '../PlaceHub/placeHubStyle.js';
@@ -21,6 +22,8 @@ import PlaceLandmarkActions from './PlaceLandmarkActions';
 import PlaceRecentVisits from './PlaceRecentVisits';
 import PlaceCampusList from './PlaceCampusList';
 import { isOurPlace } from './placePanelModel.js';
+import useSiteAnswer from '../PlaceHub/intelligence/useSiteAnswer.js';
+import { canReopen } from '../PlaceHub/intelligence/model/siteSummary.js';
 import SaveToListButton from './placeLists/SaveToListButton.jsx';
 import usePlaceStats from './usePlaceStats.js';
 import { formatDuration } from '../../utils/redesign/format';
@@ -36,9 +39,11 @@ export default function PlaceDetailPanel({
   backLabel = 'All places',
   placeLists = null,
   canEdit = false,
+  onReopened = null,
 }) {
   const here = useMemo(() => vehiclesAtPlace(place, vehicles), [place, vehicles]);
   const ours = isOurPlace(place);
+  const answer = useSiteAnswer((id) => onReopened?.(id));
   const { stats, loading: statsLoading } = usePlaceStats(place);
 
   if (!place) return <div className="railview railview--detail" aria-live="polite" />;
@@ -112,7 +117,20 @@ export default function PlaceDetailPanel({
                 <ScanLine size={14} aria-hidden="true" /> Edit fence
               </button>
             ) : null}
-            {placeLists && canEdit ? <SaveToListButton place={place} placeLists={placeLists} /> : null}
+            {canEdit && onReopened && place.source === 'site' && canReopen(place.raw) ? (
+              <button
+                type="button"
+                className="pd-action"
+                disabled={Boolean(answer.busyId)}
+                onClick={() => answer.reopen(place.raw)}
+                title="Saved by mistake? It goes back to the review list. Nothing is deleted."
+              >
+                <Undo2 size={14} aria-hidden="true" /> Put back for review
+              </button>
+            ) : null}
+            {placeLists && canEdit ? (
+              <SaveToListButton place={place} placeLists={placeLists} />
+            ) : null}
           </div>
         </header>
 

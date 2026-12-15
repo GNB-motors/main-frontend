@@ -151,35 +151,30 @@ export function attentionTone(row) {
  * Health score parts: each part's weight, the marks it took away, the share of
  * its weight still standing (0–1), and the measured value read from the
  * server's line ("6 of 126 …", "fleet empty-km 45.5%", "fleet 3.21 km/L vs target 4 km/L").
+ * A part nobody could measure keeps its row, with no marks either way: hiding it
+ * would hide that the papers or the fuel are missing.
  */
 export function healthParts(healthScore) {
   const parts = healthScore?.components || {};
   return ['theft', 'utilization', 'compliance', 'mileage']
-    .filter((key) => parts[key] && num(parts[key].weight) > 0)
+    .filter((key) => parts[key] && (num(parts[key].weight) > 0 || parts[key].unmeasured))
     .map((key) => {
-      const { weight, penalty, detail } = parts[key];
+      const { weight, penalty, detail, unmeasured, value, missingVehicles, totalVehicles } =
+        parts[key];
       const lost = num(penalty);
-      const unmeasured =
-        Boolean(parts[key].unmeasured) ||
-        penalty == null ||
-        /component skipped|documents uploaded|empty-km not measured|no fuel telemetry/i.test(
-          String(detail || ''),
-        );
       const left = unmeasured
         ? 0
         : Math.max(0, Math.min(1, (Number(weight) - (lost ?? 0)) / Number(weight)));
-      const earned = unmeasured
-        ? null
-        : Math.max(0, Math.round((Number(weight) - (lost ?? 0)) * 10) / 10);
       return {
         key,
         weight: Number(weight),
         lost,
-        earned,
-        unmeasured,
         left,
         detail: detail || null,
-        value: healthValue(key, detail),
+        unmeasured: Boolean(unmeasured),
+        value: unmeasured ? null : value || healthValue(key, detail),
+        // Trucks with no papers on file: the owner can fix this one.
+        missing: num(missingVehicles) > 0 ? { n: missingVehicles, total: totalVehicles } : null,
       };
     });
 }

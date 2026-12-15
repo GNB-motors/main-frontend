@@ -11,6 +11,7 @@ const LABELS = {
   idle: 'idle events',
   overspeed: 'overspeed stretches',
   detour: 'detours',
+  fuel_unexplained: 'unexplained fuel-drop windows',
   cruise: 'cruise readings',
   gear: 'gear readings',
 };
@@ -72,7 +73,7 @@ export function DrivingPeriodRead({
           ],
           [
             'Fuel used',
-            ready && summary?.totalL != null
+            kind !== 'fuel_unexplained' && ready && summary?.totalL != null
               ? `${formatNumber(summary.totalL, { digits: 1 })} L`
               : '—',
             'Recorded fuel estimate',

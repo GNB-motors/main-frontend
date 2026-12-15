@@ -1298,6 +1298,18 @@
   align-items: flex-start;
   gap: 8px;
 }
+.dr-health-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--rd-amber-ink, #8a5200);
+  font-size: 12px;
+  font-weight: 500;
+}
+.dr-health-alert a {
+  text-decoration: underline;
+}
 .dr-health-parts {
   display: flex;
   flex-direction: column;

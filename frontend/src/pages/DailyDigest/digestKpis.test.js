@@ -18,6 +18,18 @@ describe('Daily Digest KPIs', () => {
     expect(trips.to).toBe('/auto-trips?range=today');
   });
 
+  it('shows no grade when too little was measured, never "Grade null"', () => {
+    const healthOf = (healthScore) =>
+      buildDigestKpis({ fleetDashboard, m: {}, calendar: null, healthScore }).find(
+        (k) => k.id === 'health',
+      );
+    expect(healthOf({ score: 100, grade: null, measuredPct: 28 })).toMatchObject({
+      value: '—',
+      note: 'not enough measured yet',
+    });
+    expect(healthOf({ score: 96.7, grade: 'A', measuredPct: 60 }).value).toBe('Grade A');
+  });
+
   it('labels availability and estimated burn for what they are (DD-01, DD-04)', () => {
     const kpis = buildDigestKpis({
       fleetDashboard,
