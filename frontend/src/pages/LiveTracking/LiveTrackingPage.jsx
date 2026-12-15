@@ -53,6 +53,7 @@ import TrackMapKey from './TrackMapKey.jsx';
 import MapSearchBox from './MapSearchBox.jsx';
 import FollowCameraToggle from './FollowCameraToggle.jsx';
 import useMapPlaces from './useMapPlaces.js';
+import mapPillsShown from './mapPillsShown.js';
 import useTrackMode from './useTrackMode.js';
 import { toIso } from './trackUrlModel.js';
 import { formatIst } from '../../utils/redesign/format';
@@ -494,6 +495,7 @@ const LiveTrackingPage = () => {
     [isPlacesView, placesTab, selectedRoute, routes.sites, routeDetail],
   );
   const showPlaceLayers = isPlacesView && !isVehiclePlaces && placesTab === 'places';
+  const showMapPills = mapPillsShown({ isPlacesView, isVehiclePlaces, placesTab });
 
   // The plates that have a destination on the way — only those trucks get the
   // destination section in their panel.
@@ -518,7 +520,7 @@ const LiveTrackingPage = () => {
     zoom: mapZoom,
     layers: layerSelection,
     scopes: placeScopes,
-    enabled: isPlacesView && !isVehiclePlaces,
+    enabled: showMapPills,
   });
   // Picking a vehicle anywhere (map, list, a place's "vehicles here") shows its details.
   useEffect(() => {
@@ -1340,7 +1342,7 @@ const LiveTrackingPage = () => {
                     ? trackPlaces.shownPlaces
                     : []
               }
-              extraPlaces={showPlaceLayers ? mapPlaces.items : []}
+              extraPlaces={showMapPills ? mapPlaces.items : []}
               savedPins={visibleSavedPins}
               onSelectSavedPin={pickSavedPlace}
               selectedPlaceId={trackPlaces.selectedPlace?.id ?? null}
