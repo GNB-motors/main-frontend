@@ -249,6 +249,29 @@ describe('destinationOf for a multi-drop loaded run', () => {
     });
   });
 
+  it('uses the main drop, not a later stop, when the detector picked one (autotrip-3)', () => {
+    expect(
+      destinationOf({
+        algoVersion: 'autotrip-3',
+        status: 'COMPLETE',
+        drop: { name: 'PATNA', source: 'LABELLED_PLACE' },
+        extraDrops: [{ name: 'NIYAJIPUR' }, { name: 'MASHWRHI' }],
+      }),
+    ).toMatchObject({ text: 'Patna', state: 'reached' });
+  });
+
+  it('still says a picked main drop was inferred when later stops exist', () => {
+    expect(
+      destinationOf({
+        algoVersion: 'autotrip-3',
+        status: 'NEEDS_REVIEW',
+        flags: ['DROP_INFERRED'],
+        drop: { name: 'PATNA' },
+        extraDrops: [{ name: 'NIYAJIPUR' }],
+      }),
+    ).toMatchObject({ text: 'Patna (inferred)', state: 'guessed' });
+  });
+
   it('keeps an unnamed final drop unnamed instead of substituting the first stop', () => {
     expect(
       destinationOf({ status: 'COMPLETE', drop: { name: 'PATNA' }, extraDrops: [{ name: null }] }),

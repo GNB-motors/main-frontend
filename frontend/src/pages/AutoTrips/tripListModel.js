@@ -61,7 +61,10 @@ export function titleCasePlace(name) {
  * `title` keeps the place's own spelling for the tooltip.
  */
 export function destinationOf(trip) {
-  const extraDrops = trip?.extraDrops || [];
+  // autotrip-3 weighs every stop and picks the main drop, so that is the
+  // destination. Other engines store the FIRST drop there: the last one is the end.
+  const picked = trip?.algoVersion === 'autotrip-3';
+  const extraDrops = (!picked && trip?.extraDrops) || [];
   const drop = extraDrops.at(-1) ?? trip?.drop ?? null;
   const flags = trip?.flags || [];
   if (trip?.status === 'OPEN' && !drop?.arrivedAt) {
