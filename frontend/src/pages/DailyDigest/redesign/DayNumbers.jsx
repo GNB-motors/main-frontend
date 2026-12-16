@@ -90,7 +90,7 @@ export default function DayNumbers({ byId, loading }) {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? t('hideAll') : t('showAll')}
+          <span className="dr-toggle-text">{open ? t('hideAll') : t('showAll')}</span>
           <ChevronDown size={15} aria-hidden="true" data-open={open || undefined} />
         </button>
       </div>

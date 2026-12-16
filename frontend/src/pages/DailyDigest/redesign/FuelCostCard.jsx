@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DigestLink from '../DigestLink';
 import DIGEST_COPY from './copy';
@@ -30,19 +30,36 @@ function TruckList({ part, day, title }) {
 
   return (
     <>
-      <h3>{t('trucksFor', { part: title })}</h3>
-      <ul className="dr-fuel-trucks">
-        {part.trucks.map((truck) => (
-          <li key={truck.reg}>
-            <DigestLink to={truckLink(part.key, truck.reg)} day={day} className="dr-truck-row">
-              <span className="dr-plate">{spacedPlate(truck.reg)}</span>
-              <span>{detail(truck)}</span>
-              <strong>{inr(truck.rupees)}</strong>
-              <ChevronRight size={15} aria-hidden="true" />
-            </DigestLink>
-          </li>
-        ))}
-      </ul>
+      <div className="dr-drawer-head">
+        <strong>{t('trucksFor', { part: title })}</strong>
+        <span className="dr-small">{part.trucks.length}</span>
+      </div>
+      <table className="dr-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('colTruck')}</th>
+            <th scope="col">{t('colDetail')}</th>
+            <th scope="col" className="dr-num">
+              {t('colAmount')}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {part.trucks.map((truck) => (
+            <tr key={truck.reg}>
+              <td>
+                <DigestLink to={truckLink(part.key, truck.reg)} day={day} className="dr-plate">
+                  {spacedPlate(truck.reg)}
+                </DigestLink>
+              </td>
+              <td>
+                <span className="dr-where">{detail(truck)}</span>
+              </td>
+              <td className="dr-num">{inr(truck.rupees)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {part.action ? (
         <details className="dr-fuel-explanation">
           <summary>
@@ -98,8 +115,10 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
                 const open = openPart?.key === part.key;
                 return (
                   <article className="dr-part" key={part.key} data-active={open || undefined}>
-                    <h3>{part.label}</h3>
-                    <strong className="dr-part-amount">{inr(part.rupees)}</strong>
+                    <div className="dr-part-head">
+                      <h3>{part.label}</h3>
+                      <strong className="dr-part-amount">{inr(part.rupees)}</strong>
+                    </div>
                     {PART_WHAT[part.key] ? (
                       <p className="dr-small">{t(PART_WHAT[part.key])}</p>
                     ) : null}
@@ -111,7 +130,9 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
                         aria-controls={truckPanelId}
                         onClick={() => setOpenKey(open ? null : part.key)}
                       >
-                        {open ? t('hideTrucks') : `${t('showTrucks')} (${part.trucks.length})`}
+                        <span className="dr-toggle-text">
+                          {open ? t('hideTrucks') : `${t('showTrucks')} (${part.trucks.length})`}
+                        </span>
                         <ChevronDown size={16} aria-hidden="true" data-open={open || undefined} />
                       </button>
                     ) : null}
@@ -119,10 +140,17 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
                 );
               })}
             </div>
-            <div className="dr-fuel-detail" id={truckPanelId} hidden={!openPart}>
-              {openPart ? (
-                <TruckList key={openPart.key} part={openPart} day={day} title={openPart.label} />
-              ) : null}
+            <div
+              className="dr-fuel-detail dr-drawer"
+              id={truckPanelId}
+              data-open={openPart ? '' : undefined}
+              hidden={!openPart}
+            >
+              <div className="dr-drawer-inner">
+                {openPart ? (
+                  <TruckList key={openPart.key} part={openPart} day={day} title={openPart.label} />
+                ) : null}
+              </div>
             </div>
           </>
         )}

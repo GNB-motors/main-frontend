@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
 import { count, inr, pct } from './drFormat';
@@ -79,7 +80,12 @@ export default function KpiTiles({ values, isToday, day }) {
       {tiles.map((tile) => {
         const body = (
           <>
-            <span className="dr-kpi-label">{tile.label}</span>
+            <span className="dr-kpi-top">
+              <span className="dr-kpi-label">{tile.label}</span>
+              <span className="dr-go" aria-hidden="true">
+                <ArrowUpRight size={14} strokeWidth={2.25} />
+              </span>
+            </span>
             <span className="dr-kpi-value">{tile.value}</span>
             {tile.sub ? <span className="dr-small">{tile.sub}</span> : null}
             {tile.extra || null}

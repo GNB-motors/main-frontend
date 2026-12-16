@@ -1,0 +1,452 @@
+/* ==========================================================
+   GNB Daily Digest — one-hue 5-step ramp + interaction states
+   Mirrors the approved design (design-builds/_briefs/p-awvjri).
+   ========================================================== */
+
+.dr {
+  --b-l2: #d0defd;
+  --b-l1: #6083d4;
+  --b: #1e3a8a;
+  --b-d1: #16296b;
+  --b-d2: #122559;
+  --b-tint: #eef2fb;
+  --b-tint-line: #c9d8f6;
+  --b50: var(--b-tint);
+  --b100: var(--b-tint-line);
+  --b200: var(--b-l2);
+  --b300: var(--b-l2);
+  --b500: var(--b-l1);
+  --b700: var(--b);
+  --b900: var(--b-d2);
+  --dr-primary: var(--b);
+  --dr-primary-dark: var(--b-d1);
+  --dr-focus: var(--b-d1);
+  --dr-tint: var(--b-tint);
+  --dr-tint-line: var(--b-tint-line);
+  --dr-track: var(--b-tint-line);
+}
+
+html.dark .dr {
+  --b-l2: #1d2a4b;
+  --b-l1: #6d8af3;
+  --b: #829bf5;
+  --b-d1: #5979f1;
+  --b-d2: #4469f0;
+  --b-tint: #16224a;
+  --b-tint-line: #2b3a63;
+}
+
+/* ---------- shared affordance ---------- */
+.dr-go {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dr-faint);
+  transition: color 0.12s ease;
+}
+
+.dr-go svg {
+  display: block;
+}
+
+.dr-kpi:hover .dr-go,
+.dr-att:hover .dr-go,
+.dr-tile-link:hover .dr-go {
+  color: var(--b);
+}
+
+/* ---------- KPI cards ---------- */
+.dr-kpi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dr-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dr-muted);
+}
+
+.dr-kpi:hover {
+  border-color: var(--b-l1);
+  background: color-mix(in srgb, var(--b) 4%, var(--dr-surface));
+}
+
+.dr-kpi:active {
+  border-color: var(--b-d1);
+  background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
+}
+
+.dr-kpi:focus-visible {
+  outline: 2px solid var(--b-d1);
+  outline-offset: 2px;
+}
+
+.dr-kpi-value {
+  color: var(--dr-ink);
+}
+
+.dr-kpi[data-tone='act'] .dr-kpi-value {
+  color: var(--b-d1);
+}
+
+/* ---------- attention tiles ---------- */
+.dr-att-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dr-att-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 76px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dr-att-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dr-att-head .dr-go {
+  margin-left: auto;
+  align-self: center;
+}
+
+.dr-att-num {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--b);
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-att-flag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dr-line);
+  color: var(--dr-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* ---------- drawer (bottom snap) ---------- */
+.dr-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.dr-drawer[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.22s ease, visibility 0s linear 0s;
+}
+
+.dr-drawer > .dr-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dr-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--dr-line);
+}
+
+.dr-drawer-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dr-ink);
+}
+
+.dr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dr-table th {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--dr-line);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dr-faint);
+  white-space: nowrap;
+}
+
+.dr-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--dr-line);
+  color: var(--dr-muted);
+  vertical-align: baseline;
+}
+
+.dr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dr-table .dr-num {
+  text-align: right;
+  font-weight: 700;
+  color: var(--dr-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dr-table .dr-plate {
+  font-size: 12px;
+}
+
+.dr-table .dr-where {
+  color: var(--dr-ink);
+  font-weight: 500;
+}
+
+.dr-table .dr-where small {
+  display: block;
+  color: var(--dr-faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* ---------- day in numbers ---------- */
+.dr-kv {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.dr-kv > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dr-line);
+  font-size: 13px;
+}
+
+.dr-kv > div:last-child {
+  border-bottom: 0;
+}
+
+.dr-kv dt {
+  min-width: 0;
+  color: var(--dr-muted);
+}
+
+.dr-kv dd {
+  flex: 0 0 auto;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- money out ---------- */
+.dr-tile {
+  position: relative;
+}
+
+.dr-tile-link {
+  color: var(--dr-ink);
+  text-decoration: none;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.dr-tile-link:hover {
+  border-color: var(--b-l1);
+  background: color-mix(in srgb, var(--b) 4%, var(--dr-surface));
+}
+
+.dr-tile-link:active {
+  border-color: var(--b-d1);
+  background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
+}
+
+.dr-tile-link:focus-visible {
+  outline: 2px solid var(--b-d1);
+  outline-offset: 2px;
+}
+
+.dr-go--tile {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* ---------- no live signal ---------- */
+.dr-signal {
+  background: var(--b-tint);
+  border: 1px solid var(--b-tint-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.dr-signal-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dr-signal-head strong {
+  color: var(--b-d1);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.dr-signal-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dr-signal-rows li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  font-size: 12.5px;
+}
+
+.dr-signal-rows small {
+  display: block;
+  color: var(--dr-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.dr-signal-rows strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--b-d1);
+}
+
+.dr-signal-key {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--b-l1);
+}
+
+.dr-signal-key[data-tone='none'] {
+  background: var(--b-l2);
+  box-shadow: inset 0 0 0 1px var(--b-l1);
+}
+
+/* ---------- toggles & buttons ---------- */
+.dr-toggle-text {
+  white-space: nowrap;
+}
+
+.dr-toggle:hover {
+  background: var(--b-tint);
+}
+
+.dr-toggle:focus-visible {
+  outline: 2px solid var(--b-d1);
+  outline-offset: 2px;
+}
+
+.dr-urgent::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dr-bad-dot);
+  flex: 0 0 auto;
+}
+
+.dr-part-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dr-part-head strong {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dr-wait-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dr-line);
+  background: var(--dr-surface);
+  color: var(--dr-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dr-wait-cta:hover {
+  border-color: var(--b-l1);
+  color: var(--b-d1);
+}
+
+.dr-wait-cta--primary {
+  border-color: var(--b);
+  background: var(--b);
+  color: #fff;
+}
+
+.dr-wait-cta--primary:hover {
+  border-color: var(--b-d1);
+  background: var(--b-d1);
+  color: #fff;
+}
+
+.dr-wait-cta:focus-visible {
+  outline: 2px solid var(--b-d1);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-drawer,
+  .dr-drawer > .dr-drawer-inner {
+    transition: none;
+  }
+}
