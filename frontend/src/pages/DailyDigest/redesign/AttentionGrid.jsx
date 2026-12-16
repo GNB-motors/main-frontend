@@ -38,12 +38,15 @@ export default function AttentionGrid({ rows, loading, day }) {
               row.count != null && !['unmeasured', 'pending', 'error'].includes(row.state);
             const status = statusLine(row);
             // The whole tile is the link (design): the number, the name and the
-            // arrow travel together. The action word stays for screen readers.
-            const tile = (
+            // arrow travel together. A linked tile is named by its title alone,
+            // so its count and status stay out of the accessible name.
+            const tile = (linked) => (
               <>
-                <span className="sr-only">{action}</span>
+                {linked ? null : <span className="sr-only">{action}</span>}
                 <span className="dr-att-head">
-                  <span className="dr-att-num">{count(knownCount ? row.count : null)}</span>
+                  <span className="dr-att-num" aria-hidden={linked ? 'true' : undefined}>
+                    {count(knownCount ? row.count : null)}
+                  </span>
                   <h3>{label}</h3>
                   {to ? (
                     <span className="dr-go" aria-hidden="true">
@@ -52,9 +55,13 @@ export default function AttentionGrid({ rows, loading, day }) {
                   ) : null}
                 </span>
                 {row.state === 'unmeasured' ? (
-                  <span className="dr-att-flag">{status}</span>
+                  <span className="dr-att-flag" aria-hidden={linked ? 'true' : undefined}>
+                    {status}
+                  </span>
                 ) : (
-                  <p className="dr-small">{status}</p>
+                  <p className="dr-small" aria-hidden={linked ? 'true' : undefined}>
+                    {status}
+                  </p>
                 )}
               </>
             );
@@ -62,16 +69,21 @@ export default function AttentionGrid({ rows, loading, day }) {
               <li key={row.kind} className="dr-att" data-tone={attentionTone(row)}>
                 {to ? (
                   row.period === 'live' ? (
-                    <Link to={to} className="dr-att-link">
-                      {tile}
+                    <Link to={to} className="dr-att-link" aria-label={`${action} ${label}`}>
+                      {tile(true)}
                     </Link>
                   ) : (
-                    <DigestLink to={to} day={day} className="dr-att-link">
-                      {tile}
+                    <DigestLink
+                      to={to}
+                      day={day}
+                      className="dr-att-link"
+                      aria-label={`${action} ${label}`}
+                    >
+                      {tile(true)}
                     </DigestLink>
                   )
                 ) : (
-                  <div className="dr-att-link">{tile}</div>
+                  <div className="dr-att-link">{tile(false)}</div>
                 )}
               </li>
             );

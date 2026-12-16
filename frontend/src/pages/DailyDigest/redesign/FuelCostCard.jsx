@@ -144,7 +144,8 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
               className="dr-fuel-detail dr-drawer"
               id={truckPanelId}
               data-open={openPart ? '' : undefined}
-              hidden={!openPart}
+              inert={!openPart || undefined}
+              aria-hidden={!openPart}
             >
               <div className="dr-drawer-inner">
                 {openPart ? (

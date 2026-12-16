@@ -82,11 +82,6 @@ html.dark .dr {
   background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
 }
 
-.dr-kpi:focus-visible {
-  outline: 2px solid var(--b-d1);
-  outline-offset: 2px;
-}
-
 .dr-kpi-value {
   color: var(--dr-ink);
 }
@@ -230,47 +225,6 @@ html.dark .dr {
   font-weight: 500;
 }
 
-.dr-table .dr-where small {
-  display: block;
-  color: var(--dr-faint);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-/* ---------- day in numbers ---------- */
-.dr-kv {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.dr-kv > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--dr-line);
-  font-size: 13px;
-}
-
-.dr-kv > div:last-child {
-  border-bottom: 0;
-}
-
-.dr-kv dt {
-  min-width: 0;
-  color: var(--dr-muted);
-}
-
-.dr-kv dd {
-  flex: 0 0 auto;
-  margin: 0;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 /* ---------- money out ---------- */
 .dr-tile {
   position: relative;
@@ -290,11 +244,6 @@ html.dark .dr {
 .dr-tile-link:active {
   border-color: var(--b-d1);
   background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
-}
-
-.dr-tile-link:focus-visible {
-  outline: 2px solid var(--b-d1);
-  outline-offset: 2px;
 }
 
 .dr-go--tile {
@@ -376,11 +325,6 @@ html.dark .dr {
   background: var(--b-tint);
 }
 
-.dr-toggle:focus-visible {
-  outline: 2px solid var(--b-d1);
-  outline-offset: 2px;
-}
-
 .dr-urgent::before {
   content: '';
   width: 7px;
@@ -437,11 +381,6 @@ html.dark .dr {
   border-color: var(--b-d1);
   background: var(--b-d1);
   color: #fff;
-}
-
-.dr-wait-cta:focus-visible {
-  outline: 2px solid var(--b-d1);
-  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

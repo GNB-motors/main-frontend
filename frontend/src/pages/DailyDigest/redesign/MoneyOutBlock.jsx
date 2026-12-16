@@ -65,7 +65,7 @@ export default function MoneyOutBlock({ money }) {
             </>
           );
           return tile.key === 'expenses' ? (
-            <Link key={tile.key} to="/approvals?type=expenses" className="dr-tile dr-tile-link">
+            <Link key={tile.key} to="/erp/bill-approvals" className="dr-tile dr-tile-link">
               {body}
               <span className="dr-go dr-go--tile" aria-hidden="true">
                 <ArrowUpRight size={14} strokeWidth={2.25} />
