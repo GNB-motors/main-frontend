@@ -49,10 +49,10 @@ function LegendMark({ shape, cls }) {
 }
 
 /**
- * One scatter, one dot per truck. Optional groups draw a soft hull around their
- * trucks and an ✕ at their centre (the k-means look); outliers carry a dark
- * ring and their plate, so they read without colour. Drawn at the plot's real
- * pixel width so text stays at design size.
+ * One scatter, one dot per truck. Outliers carry a dark ring and their plate,
+ * so they read without colour. `compact` draws a small multiple: a shared
+ * `domain` keeps panels comparable and `refY` marks the panel's median. Drawn
+ * at the plot's real pixel width so text stays at design size.
  */
 export default function TelematicsScatter({
   title,
@@ -60,25 +60,31 @@ export default function TelematicsScatter({
   xLabel,
   yLabel,
   points,
-  legend,
-  groups = [],
+  legend = [],
   band = null, // { ratio0, ratio1 }: the wedge around y = x
   sameScale = false,
+  domain = null, // { x: [min, max], y: [min, max] }: shared by small multiples
+  refY = null, // { y, label }: a horizontal reference, e.g. the model's median
+  compact = false,
 }) {
   const [hover, setHover] = useState(null);
   const clipId = `tmil-clip-${useId().replace(/:/g, '')}`;
   const [plotRef, measured] = useElementWidth(880);
   const W = Math.max(360, measured);
-  const H = Math.round(Math.min(460, Math.max(300, W * 0.4)));
+  const H = compact
+    ? Math.round(Math.min(240, Math.max(190, W * 0.55)))
+    : Math.round(Math.min(460, Math.max(300, W * 0.4)));
   const plotW = W - M.left - M.right;
   const plotH = H - M.top - M.bottom;
 
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
+  const [x0, x1] = domain ? domain.x : [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = domain ? domain.y : [Math.min(...ys), Math.max(...ys)];
   const xAxis = sameScale
     ? scatterTicks(0, Math.max(...xs, ...ys), 5)
-    : scatterTicks(Math.min(...xs), Math.max(...xs), 6);
-  const yAxis = sameScale ? xAxis : scatterTicks(Math.min(...ys), Math.max(...ys), 5);
+    : scatterTicks(x0, x1, compact ? 4 : 6);
+  const yAxis = sameScale ? xAxis : scatterTicks(y0, y1, compact ? 4 : 5);
   const sx = (v) => M.left + ((v - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
   const sy = (v) => M.top + plotH - ((v - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
 
@@ -86,30 +92,24 @@ export default function TelematicsScatter({
   const order = [...points].sort((a, b) => Number(a.outlier) - Number(b.outlier));
   const labels = placeLabels(order.filter((p) => p.labelled).reverse(), sx, sy, W - M.right);
   const active = hover ? points.find((p) => p.id === hover) : null;
-  const cross = (g) => {
-    const x = sx(g.center[0]);
-    const y = sy(g.center[1]);
-    return [
-      [x - 6, y - 6, x + 6, y + 6],
-      [x - 6, y + 6, x + 6, y - 6],
-    ];
-  };
 
   return (
-    <section className="tmil-chart" aria-label={title}>
+    <section className={compact ? 'tmil-panel' : 'tmil-chart'} aria-label={title}>
       <div className="tmil-chart-head">
-        <h3>{title}</h3>
-        <p>{subtitle}</p>
+        {compact ? <h4>{title}</h4> : <h3>{title}</h3>}
+        {subtitle ? <p>{subtitle}</p> : null}
       </div>
-      <ul className="tmil-legend">
-        {legend.map((item) => (
-          <li key={item.key}>
-            <LegendMark shape={item.shape} cls={item.cls} />
-            {item.label}
-            {item.count != null ? <span>{item.count}</span> : null}
-          </li>
-        ))}
-      </ul>
+      {legend.length ? (
+        <ul className="tmil-legend">
+          {legend.map((item) => (
+            <li key={item.key}>
+              <LegendMark shape={item.shape} cls={item.cls} />
+              {item.label}
+              {item.count != null ? <span>{item.count}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className="tmil-plot" ref={plotRef}>
         <svg
           width={W}
@@ -171,15 +171,15 @@ export default function TelematicsScatter({
                 />
               </>
             ) : null}
-            {groups.map((g) =>
-              g.hull.length >= 3 ? (
-                <polygon
-                  key={`h${g.id}`}
-                  className={`tmil-hull ${g.cls}`}
-                  points={g.hull.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ')}
-                />
-              ) : null,
-            )}
+            {refY ? (
+              <line
+                x1={M.left}
+                x2={W - M.right}
+                y1={sy(refY.y)}
+                y2={sy(refY.y)}
+                className="tmil-median"
+              />
+            ) : null}
           </g>
           {order.map((p) => (
             <g
@@ -202,15 +202,11 @@ export default function TelematicsScatter({
               />
             </g>
           ))}
-          {groups
-            .filter((g) => g.center)
-            .map((g) => (
-              <g key={`c${g.id}`} className={`tmil-centre ${g.cls}`} aria-hidden="true">
-                {cross(g).map(([x1, y1, x2, y2]) => (
-                  <line key={`${x1}${y1}`} x1={x1} y1={y1} x2={x2} y2={y2} />
-                ))}
-              </g>
-            ))}
+          {refY ? (
+            <text x={W - M.right} y={sy(refY.y) - 5} textAnchor="end" className="tmil-median-label">
+              {refY.label}
+            </text>
+          ) : null}
           {labels.map((l) => (
             <text key={`l${l.id}`} x={l.x} y={l.y} textAnchor={l.anchor} className="tmil-dot-label">
               {l.text}

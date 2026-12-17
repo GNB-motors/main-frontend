@@ -1,62 +1,11 @@
 import EmptyState from '@/components/cluster/EmptyState';
-import telematicsClusters from '../telematicsClusters';
 import telematicsDistanceCheck from '../telematicsDistanceCheck';
-import convexHull from '../convexHull';
+import telematicsModelGroups from '../telematicsModelGroups';
+import TelematicsModelPanels from './TelematicsModelPanels';
 import TelematicsScatter from './TelematicsScatter';
 
 const n = (v, digits = 0) =>
   v == null ? '—' : v.toLocaleString('en-IN', { maximumFractionDigits: digits });
-const GROUP_CLASS = ['tmil-g0', 'tmil-g1', 'tmil-g2'];
-
-function mileageChart(rows) {
-  const { groups, points, excluded } = telematicsClusters(rows);
-  if (!points.length) return null;
-  const outliers = points.filter((p) => p.outlier);
-  const plotted = points.map((p) => ({
-    id: p.registrationNumber,
-    x: p.odometerKm,
-    y: p.kmPerL,
-    cls: GROUP_CLASS[p.group],
-    outlier: p.outlier,
-    labelled: p.outlier,
-    label: p.registrationNumber,
-    value: `${n(p.kmPerL, 2)} km/L`,
-    details: [
-      `${n(p.odometerKm)} km · ${p.fuelL != null ? `${n(p.fuelL, 1)} L` : 'no diesel'}`,
-      p.outlier
-        ? `Far from its group (${n(groups[p.group].kmPerL, 2)} km/L)`
-        : `Group ${p.group + 1}`,
-    ],
-  }));
-  return {
-    title: 'Mileage against distance',
-    subtitle: `Trucks that run alike are grouped (k-means, ${groups.length} groups); ✕ marks each group's centre. A ringed truck's km/L is far from its own group's.${
-      excluded ? ` ${excluded} truck${excluded === 1 ? '' : 's'} under 100 km not shown.` : ''
-    }`,
-    xLabel: 'Distance, km (odometer)',
-    yLabel: 'km/L',
-    points: plotted,
-    groups: groups.map((g) => {
-      const members = points.filter((p) => p.group === g.id && !p.outlier);
-      return {
-        id: g.id,
-        cls: GROUP_CLASS[g.id],
-        hull: convexHull(members.map((p) => [p.odometerKm, p.kmPerL])),
-        center: [g.km, g.kmPerL],
-      };
-    }),
-    legend: [
-      ...groups.map((g) => ({
-        key: `g${g.id}`,
-        shape: 'dot',
-        cls: GROUP_CLASS[g.id],
-        label: `Group ${g.id + 1} · ${n(g.kmPerL, 2)} km/L · ${n(g.km)} km avg`,
-        count: g.size,
-      })),
-      { key: 'out', shape: 'ring', label: 'Far from its group', count: outliers.length },
-    ],
-  };
-}
 
 function distanceChart(rows) {
   const points = rows
@@ -106,12 +55,13 @@ function distanceChart(rows) {
 
 /**
  * Chart view of the telematics table: every truck a dot, so the ones far
- * from the rest stand out. km/L against distance (grouped), and GPS against
- * the odometer.
+ * from the rest stand out. km/L against distance in one panel per truck
+ * model, and GPS against the odometer.
  */
 export default function TelematicsCharts({ rows }) {
-  const charts = [mileageChart(rows), distanceChart(rows)].filter(Boolean);
-  if (!charts.length) {
+  const hasMileage = Boolean(telematicsModelGroups(rows).domain);
+  const distance = distanceChart(rows);
+  if (!hasMileage && !distance) {
     return (
       <EmptyState
         title="No truck has distance and diesel in these dates"
@@ -121,9 +71,8 @@ export default function TelematicsCharts({ rows }) {
   }
   return (
     <div className="tmil-charts">
-      {charts.map((chart) => (
-        <TelematicsScatter key={chart.title} {...chart} />
-      ))}
+      {hasMileage ? <TelematicsModelPanels rows={rows} /> : null}
+      {distance ? <TelematicsScatter {...distance} /> : null}
     </div>
   );
 }

@@ -204,6 +204,8 @@ const telematicsTruck = z
   .object({
     registrationNumber: str,
     manufacturer: str.nullish(),
+    model: str.nullish(),
+    modelFamily: str.nullish(),
     odometerKm: num.nullish(),
     odometerSource: str.nullish(),
     gpsKm: num.nullish(),
