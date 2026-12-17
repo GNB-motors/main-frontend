@@ -55,7 +55,16 @@ vi.mock('../../services/vehicleListService', () => ({
 }));
 vi.mock('../../services/AutoTripService', () => ({ AutoTripService: { list: listTrips } }));
 vi.mock('../../services/FleetDataService', () => ({
-  default: { getVehicleUsage: vi.fn().mockResolvedValue({ truth: null }) },
+  default: {
+    getFleetOdometerVariance: vi.fn().mockResolvedValue({
+      from: '2026-11-19T18:30:00.000Z',
+      to: '2026-11-02T18:30:00.000Z',
+      vehiclesInScope: 0,
+      vehiclesWithWindows: 0,
+      truncated: false,
+      rows: [],
+    }),
+  },
 }));
 
 import DailyDigestPage from './DailyDigestPage';

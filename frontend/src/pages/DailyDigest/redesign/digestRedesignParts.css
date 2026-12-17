@@ -1477,9 +1477,10 @@
 .dr-row-btn {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  width: 100%;
+  gap: 4px 12px;
+  width: calc(100% + 8px);
   padding: 2px 4px;
   margin: -2px -4px;
   border: 0;
@@ -1535,6 +1536,9 @@
   color: var(--dr-faint, #64748b);
 }
 .dr-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--dr-line);
   background: transparent;
   color: var(--dr-ink);
@@ -1547,36 +1551,6 @@
 }
 .dr-modal-close:hover {
   background: var(--rd-card-2, #f1f5f9);
-}
-.dr-modal-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.dr-modal-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--dr-line);
-  background: var(--rd-card-2, #f8fafc);
-}
-.dr-modal-kpi span {
-  font-size: 11px;
-  color: var(--dr-faint, #64748b);
-}
-.dr-modal-kpi strong {
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.dr-modal-kpi[data-tone='bad'] strong {
-  color: #b91c1c;
-}
-.dr-modal-kpi[data-tone='warn'] strong {
-  color: #b45309;
 }
 .dr-modal-facts {
   margin: 0 0 14px;
@@ -1600,6 +1574,15 @@
   font-weight: 500;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.dr-modal-fact-sum {
+  font-weight: 600;
+}
+.dr-modal-fact-sum dt {
+  color: var(--dr-ink, #0f172a);
+}
+.dr-modal-fact-sum[data-tone='bad'] dd {
+  color: #b91c1c;
 }
 .dr-modal-actions {
   display: flex;

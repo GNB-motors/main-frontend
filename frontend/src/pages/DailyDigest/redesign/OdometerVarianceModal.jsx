@@ -1,44 +1,45 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import Link from '../../../components/redesign/FleetLink';
-import { formatInIST } from '../../../utils/dateUtils';
+import useCopy from '../../../i18n/useCopy';
+import DIGEST_COPY from './copy';
+import { count, momentLabel } from './drFormat';
+import { spacedPlate } from './truckFilterModel';
 
-function fmtKm(v) {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  return `${Math.round(Number(v)).toLocaleString('en-IN')} km`;
-}
+const km = (v) => (v == null ? '—' : `${count(v)} km`);
+const lessKm = (v) => (v == null ? '—' : `−${count(v)} km`);
+const plusKm = (v) =>
+  v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${count(Math.abs(v))} km`;
 
-function fmtSignedKm(v) {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  const n = Math.round(Number(v));
-  return `${n > 0 ? '+' : ''}${n.toLocaleString('en-IN')} km`;
-}
+/**
+ * One truck's odometer ladder for the period. Every figure is summed over the
+ * same windows, so it reads top to bottom as arithmetic:
+ * meter − expected = extra; extra − site moves − GPS gaps = not explained.
+ * Focus moves into the dialog on open and back to the row that opened it.
+ */
+export default function OdometerVarianceModal({ row, onClose }) {
+  const { t, locale } = useCopy(DIGEST_COPY);
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-function fmtDateTime(v) {
-  if (!v) return '—';
-  return formatInIST(v, 'D MMM, h:mm a') || '—';
-}
-
-export default function OdometerVarianceModal({ item, onClose }) {
   useEffect(() => {
-    if (!item) return undefined;
+    const opener = document.activeElement;
+    closeRef.current?.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [item, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (opener && typeof opener.focus === 'function') opener.focus();
+    };
+  }, []);
 
-  if (!item) return null;
-
-  const plate = item.name || item.id;
-  const truth = item.usage?.truth || {};
-  const ours = item.usage?.ours || {};
-  const variance =
-    truth.unexplainedKm ??
-    truth.gapKm ??
-    (truth.odometerKm != null && truth.groundKm != null ? truth.odometerKm - truth.groundKm : null);
-  const absVar = variance != null ? Math.abs(Number(variance)) : 0;
-  const tone = absVar >= 100 ? 'bad' : absVar >= 25 ? 'warn' : 'ok';
+  const plate = row.registrationNumber;
+  const truckTo = `/vehicles/${encodeURIComponent(plate)}`;
+  const from = momentLabel(row.coveredFrom, locale);
+  const to = momentLabel(row.coveredTo, locale);
 
   return (
     <div
@@ -57,101 +58,74 @@ export default function OdometerVarianceModal({ item, onClose }) {
         <div className="dr-modal-head">
           <div>
             <h3 id="dr-odo-modal-title" className="dr-modal-title">
-              {plate} · Odometer variance
+              {spacedPlate(plate)} · {t('varianceHead')}
             </h3>
-            <p className="dr-modal-sub">
-              {item.from && item.to ? `${item.from} to ${item.to}` : 'Recent reconciliation window'}
-            </p>
+            {from && to ? <p className="dr-modal-sub">{`${from} → ${to}`}</p> : null}
           </div>
           <button
+            ref={closeRef}
             type="button"
             className="dr-modal-close"
             onClick={onClose}
-            aria-label="Close preview"
+            aria-label={t('vmClose')}
           >
-            ×
+            <X size={16} aria-hidden="true" />
           </button>
-        </div>
-
-        <div className="dr-modal-kpis">
-          <div className="dr-modal-kpi">
-            <span>Odometer distance</span>
-            <strong>{fmtKm(truth.odometerKm)}</strong>
-          </div>
-          <div className="dr-modal-kpi">
-            <span>Ground distance</span>
-            <strong>{fmtKm(truth.groundKm)}</strong>
-          </div>
-          <div className="dr-modal-kpi" data-tone={tone}>
-            <span>Variance</span>
-            <strong>{item.score ?? fmtSignedKm(variance)}</strong>
-          </div>
         </div>
 
         <dl className="dr-modal-facts">
           <div>
-            <dt>Reconciliation windows</dt>
-            <dd>{truth.windows != null ? truth.windows : '—'}</dd>
+            <dt>{t('vmOdo')}</dt>
+            <dd>{km(row.odometerKm)}</dd>
           </div>
           <div>
-            <dt>Raw gap (Odo − Ground)</dt>
-            <dd>{fmtSignedKm(truth.gapKm)}</dd>
+            <dt>{t('vmRoad')}</dt>
+            <dd>{km(row.groundKm)}</dd>
           </div>
-          {truth.unexplainedKm != null ? (
-            <div>
-              <dt>Unexplained variance</dt>
-              <dd>{fmtSignedKm(truth.unexplainedKm)}</dd>
-            </div>
-          ) : null}
           <div>
-            <dt>Covered span</dt>
-            <dd>
-              {truth.coveredFrom || truth.coveredTo
-                ? `${fmtDateTime(truth.coveredFrom)} → ${fmtDateTime(truth.coveredTo)}`
-                : '—'}
-            </dd>
+            <dt>{t('vmExpected')}</dt>
+            <dd>{km(row.expectedOdoKm)}</dd>
           </div>
-          {ours.km != null ? (
-            <div>
-              <dt>Telemetry distance</dt>
-              <dd>
-                {fmtKm(ours.km)}
-                {ours.providers?.length ? ` (${ours.providers.join(', ')})` : ''}
-              </dd>
-            </div>
-          ) : null}
-          {ours.litres != null ? (
-            <div>
-              <dt>Fuel burned (telemetry)</dt>
-              <dd>
-                {`${Math.round(ours.litres).toLocaleString('en-IN')} L`}
-                {ours.kmPerL != null ? ` · ${ours.kmPerL} km/L` : ''}
-              </dd>
-            </div>
-          ) : null}
+          <div className="dr-modal-fact-sum">
+            <dt>{t('vmExtra')}</dt>
+            <dd>{plusKm(row.calibrationGapKm)}</dd>
+          </div>
+          <div>
+            <dt>{t('vmSite')}</dt>
+            <dd>{lessKm(row.siteAllowanceKm)}</dd>
+          </div>
+          <div>
+            <dt>{t('vmGps')}</dt>
+            <dd>{lessKm(row.gpsGapKm)}</dd>
+          </div>
+          <div className="dr-modal-fact-sum" data-tone="bad">
+            <dt>{t('vmUnexplained')}</dt>
+            <dd>{plusKm(row.unexplainedKm)}</dd>
+          </div>
         </dl>
 
+        <p className="dr-small">
+          {t('vmReadings', {
+            n: count(row.windows - row.windowsWithoutExplanation),
+            m: count(row.unexplainedWindows),
+          })}
+          {row.windowsWithoutExplanation > 0
+            ? ` ${t('vmUnchecked', { n: count(row.windowsWithoutExplanation) })}`
+            : ''}
+        </p>
+
         <div className="dr-modal-actions">
-          <Link
-            to={`/vehicles/${encodeURIComponent(plate)}?tab=fuel`}
-            className="dr-btn dr-btn--small"
-          >
-            Fuel logs
+          <Link to={`${truckTo}?tab=fuel`} className="dr-btn dr-btn--small">
+            {t('vmFuel')}
           </Link>
-          <Link
-            to={`/vehicles/${encodeURIComponent(plate)}?tab=telemetry`}
-            className="dr-btn dr-btn--small"
-          >
-            Telemetry
+          <Link to={`${truckTo}?tab=telemetry`} className="dr-btn dr-btn--small">
+            {t('vmTelemetry')}
           </Link>
-          <Link
-            to={`/vehicles/${encodeURIComponent(plate)}?tab=trips`}
-            className="dr-btn dr-btn--small"
-          >
-            Trips
+          <Link to={`${truckTo}?tab=trips`} className="dr-btn dr-btn--small">
+            {t('vmTrips')}
           </Link>
-          <Link to={`/vehicles/${encodeURIComponent(plate)}`} className="dr-btn dr-btn--small">
-            Vehicle 360 →
+          <Link to={truckTo} className="dr-btn dr-btn--small">
+            {t('vmTruck')} →
           </Link>
         </div>
       </div>
