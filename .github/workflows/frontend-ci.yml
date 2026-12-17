@@ -19,24 +19,40 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       # No lockfile is committed (frontend/.gitignore lists package-lock.json),
       # so `npm ci` cannot run. HUSKY=0 skips installing git hooks on the runner.
       - name: Install dependencies
         run: npm install --no-audit --no-fund
         env:
-          HUSKY: '0'
+          HUSKY: "0"
 
-      # The same checks as `npm run build` (keep the two in step), run one per
-      # step so a failure names itself, with tests measuring coverage.
       - name: Lint
         run: npm run lint
 
-      - name: Test (with coverage)
+      # Missing imports cannot be followed in the current module graph. Treat
+      # renames as delete/add pairs and run every test if any path was removed.
+      - name: Test PR changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          removed=$(git diff --name-only --diff-filter=D --no-renames "origin/$BASE_REF...HEAD")
+          if [[ -n "$removed" ]]; then
+            echo "A file was deleted or renamed; running the full test suite."
+            npm test
+          else
+            npm test -- --changed "origin/$BASE_REF" --passWithNoTests
+          fi
+
+      - name: Test main (with coverage)
+        if: github.event_name == 'push'
         run: npm run test:coverage
 
       - name: Build
@@ -46,7 +62,7 @@ jobs:
         run: node scripts/check-bundle.mjs
 
       - name: Upload coverage report
-        if: always()
+        if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage
