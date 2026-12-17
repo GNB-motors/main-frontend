@@ -27,7 +27,7 @@ describe('telematicsFuelNote', () => {
     );
   });
 
-  it('keeps the plain note for a truck with no fuel reading at all', () => {
-    expect(telematicsFuelNote({ hasData: true, fuelL: null })).toBe('no fuel reading');
+  it('says a truck has no fuel report when the engine report has no rows for it', () => {
+    expect(telematicsFuelNote({ hasData: true, fuelL: null })).toBe('no fuel report');
   });
 });

@@ -6,7 +6,7 @@
 export default function telematicsFuelNote(row) {
   if (!row || !row.hasData) return null;
   const missing = Number(row.fuelMissingDays) || 0;
-  if (row.fuelL == null) return row.fuelPending ? 'fuel not in yet' : 'no fuel reading';
+  if (row.fuelL == null) return row.fuelPending ? 'fuel not in yet' : 'no fuel report';
   if (row.fuelPending) return "today's fuel not in yet";
   if (missing > 0) return `${missing} ${missing === 1 ? 'day' : 'days'} without fuel`;
   return null;
