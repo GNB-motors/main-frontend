@@ -16,6 +16,8 @@ import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { getUserRole } from '../../utils/session.js';
 import LiveRefuelTab from './components/LiveRefuelTab';
 import MileageKpiBar from './components/MileageKpiBar';
+import TelematicsSummaryCards from './components/TelematicsSummaryCards';
+import useTelematicsMileage from './useTelematicsMileage';
 import RefuelDetailDrawer from './components/RefuelDetailDrawer';
 import MileageCyclesDrawer from './components/MileageCyclesDrawer';
 import AddBillPhotoDialog from './AddBillPhotoDialog';
@@ -140,11 +142,16 @@ export default function MileagePage() {
   const role = getUserRole();
   const access = hubAccess(canAccess, role);
 
-  const requestedTab = searchParams.get('tab') || 'live';
-  const oldCompleted = requestedTab === 'live' && searchParams.get('subtab') === 'completed';
+  // The hub opens on Mileage; viewers without Mileage access get Fills.
+  const defaultTab = access.tabs.mileage ? 'mileage' : 'live';
+  const requestedTab = searchParams.get('tab') || defaultTab;
+  // Old links to completed cycles were `?subtab=completed`, with or without
+  // `tab=live` (Fills used to be the default).
+  const oldCompleted =
+    (searchParams.get('tab') || 'live') === 'live' && searchParams.get('subtab') === 'completed';
   const oldPerformance = requestedTab === 'performance';
   const targetTab = oldCompleted || oldPerformance ? 'mileage' : requestedTab;
-  const activeTab = access.tabs[targetTab] ? targetTab : 'live';
+  const activeTab = access.tabs[targetTab] ? targetTab : defaultTab;
 
   // Preserve existing external links to completed cycles and performance.
   useEffect(() => {
@@ -208,6 +215,12 @@ export default function MileagePage() {
   const { preset, range: dateRange } = hubRangeFromParams(searchParams);
   const range = { ...dateRange, manufacturer: detailMake };
   const summaryRange = manufacturers ? { ...dateRange, manufacturer: '', manufacturers } : range;
+  const telematicsOpen = activeTab === 'mileage' && activeSubview === 'vehicles' && telematics;
+  // One read for the top figures and the table while Telematics is open.
+  const telematicsFleet = useTelematicsMileage(range, {
+    enabled: ready && telematicsOpen,
+    branchId,
+  });
   const search = searchParams.get('search') || '';
   const deferredSearch = useDeferredValue(search);
 
@@ -378,32 +391,40 @@ export default function MileagePage() {
       >
         {ready ? (
           <div className="mhub">
-            <MileageKpiBar
-              key={`kpis-${manufacturers || manufacturer}`}
-              range={summaryRange}
-              showFleetKmL={access.fleetMileage}
-              onOpenPerformance={() => openView('mileage', 'models', { search: null })}
-              onOpenSpend={() => openView('live', null, { fillFuel: 'DIESEL', search: null })}
-              onOpenCoverage={() =>
-                openView('live', null, {
-                  fillStatus: 'unverified',
-                  fillFuel: 'DIESEL',
-                  search: null,
-                })
-              }
-              onOpenCheck={() =>
-                openView(
-                  access.tabs.reconciliation ? 'reconciliation' : 'live',
-                  access.tabs.reconciliation ? 'flagged' : null,
-                  {
-                    fillStatus: 'flagged',
+            {telematicsOpen ? (
+              <TelematicsSummaryCards
+                vehicles={telematicsFleet.data?.vehicles}
+                manufacturer={range.manufacturer}
+                loading={telematicsFleet.loading}
+              />
+            ) : (
+              <MileageKpiBar
+                key={`kpis-${manufacturers || manufacturer}`}
+                range={summaryRange}
+                showFleetKmL={access.fleetMileage}
+                onOpenPerformance={() => openView('mileage', 'models', { search: null })}
+                onOpenSpend={() => openView('live', null, { fillFuel: 'DIESEL', search: null })}
+                onOpenCoverage={() =>
+                  openView('live', null, {
+                    fillStatus: 'unverified',
                     fillFuel: 'DIESEL',
                     search: null,
-                  },
-                )
-              }
-              refreshKey={refreshKey}
-            />
+                  })
+                }
+                onOpenCheck={() =>
+                  openView(
+                    access.tabs.reconciliation ? 'reconciliation' : 'live',
+                    access.tabs.reconciliation ? 'flagged' : null,
+                    {
+                      fillStatus: 'flagged',
+                      fillFuel: 'DIESEL',
+                      search: null,
+                    },
+                  )
+                }
+                refreshKey={refreshKey}
+              />
+            )}
 
             <div className="manufacturer-scope-row mhub-filters">
               <HubDateBar
@@ -502,11 +523,7 @@ export default function MileagePage() {
                   (telematics ? (
                     <TelematicsMileageView
                       range={range}
-                      vehicles={fleetVehicles}
-                      fleetLoading={fleet.loading}
-                      fleetError={fleet.error}
-                      onRetryFleet={fleet.refetch}
-                      branchId={branchId}
+                      fleet={telematicsFleet}
                       searchQuery={deferredSearch}
                     />
                   ) : (

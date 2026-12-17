@@ -1,0 +1,386 @@
+/* Telematics mileage (Mileage › By truck › Telematics). gnb-ui-design tokens; prefix tmil-. */
+.tmil {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Stat cards (gnb-ui-design 6.4) */
+.tmil-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.tmil-stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.tmil-stat-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tmil-stat-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.tmil-stat-alert {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-bad-ink);
+  white-space: nowrap;
+}
+.tmil-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.tmil-figure strong {
+  font: 500 26px/1 var(--ui-font-figure);
+  color: var(--ui-ink);
+  white-space: nowrap;
+}
+.tmil-figure span {
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}
+.tmil-stat-note {
+  margin: auto 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+
+/* Loaded / empty / outside-trip track (6.6) */
+.tmil-split {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ui-line);
+}
+.tmil-split--row {
+  width: 120px;
+  height: 4px;
+  border-radius: 2px;
+}
+.tmil-split-loaded,
+.tmil-key--loaded {
+  background: var(--ui-brand);
+}
+.tmil-split-empty,
+.tmil-key--empty {
+  background: rgba(68, 105, 240, 0.35);
+}
+.tmil-split-other,
+.tmil-key--other {
+  background: var(--ui-ink-6);
+}
+.tmil-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+
+/* Table cells (section 9) */
+.tmil-table-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.tmil-table-title span {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--ui-ink-3);
+}
+.tmil-table {
+  min-width: 0;
+}
+.tmil-plate {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-ink);
+  white-space: nowrap;
+}
+.tmil-now,
+.tmil-num,
+.tmil-cell-split {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tmil-num {
+  align-items: flex-end;
+  font: 12.5px var(--ui-font-mono);
+  color: var(--ui-ink);
+  white-space: nowrap;
+}
+.tmil-num strong {
+  font-weight: 500;
+}
+.tmil-sub {
+  font: 400 11.5px/1.4 var(--ui-font);
+  color: var(--ui-ink-4);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tmil-num .tmil-sub,
+.tmil-mono {
+  font-family: var(--ui-font-mono);
+  font-size: 11px;
+}
+.tmil-sub--warn {
+  color: var(--ui-warn-ink);
+}
+.tmil-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--ui-r-pill);
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--ui-divider);
+  color: var(--ui-ink-3);
+}
+.tmil-pill--info {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+}
+.tmil-pill--warn {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+}
+.tmil-pill--bad {
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}
+.tmil-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px dashed var(--ui-ink-6);
+  border-radius: var(--ui-r-chip);
+  font-size: 11.5px;
+  color: var(--ui-ink-4);
+  white-space: nowrap;
+}
+.tmil-foot {
+  margin: -8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+
+@media (max-width: 1100px) {
+  .tmil-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .tmil-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Chart view: scatters (gnb-ui-design 7 + dataviz). One hue: mileage is split into one
+   small multiple per truck model, so the model is the panel, never a colour (more than
+   three hues fail the all-pairs check for a scatter). Outliers are marked by a ring and a
+   plate label, never by colour alone. */
+.tmil {
+  --tmil-g0: #257de0;
+}
+.dark .tmil {
+  --tmil-g0: #338ced;
+}
+.tmil-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.tmil-chart {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.tmil-chart-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.tmil-chart-head p {
+  margin: 4px 0 0;
+  max-width: 760px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ui-ink-3);
+}
+.tmil-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--ui-ink-3);
+}
+.tmil-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tmil-legend span {
+  font-family: var(--ui-font-mono);
+  color: var(--ui-ink-5);
+}
+.tmil-plot {
+  position: relative;
+  min-width: 0;
+}
+.tmil-plot svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+.tmil-grid {
+  stroke: var(--ui-divider);
+  stroke-width: 1;
+}
+.tmil-tick {
+  font: 10.5px var(--ui-font-mono);
+  fill: var(--ui-ink-5);
+}
+.tmil-axis {
+  font: 11px var(--ui-font);
+  fill: var(--ui-ink-4);
+}
+.tmil-band {
+  fill: var(--ui-brand);
+  fill-opacity: 0.06;
+}
+.tmil-ref {
+  stroke: var(--ui-ink-5);
+  stroke-width: 1;
+}
+.tmil-median {
+  stroke: var(--ui-ink-4);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.tmil-median-label {
+  font: 10.5px var(--ui-font-mono);
+  fill: var(--ui-ink-4);
+  paint-order: stroke;
+  stroke: var(--ui-card);
+  stroke-width: 3px;
+}
+.tmil-dot {
+  stroke: var(--ui-card);
+  stroke-width: 2;
+}
+.tmil-dot.tmil-g0 {
+  fill: var(--tmil-g0);
+}
+.tmil-dot--outlier {
+  stroke: var(--ui-ink);
+  stroke-width: 2.5;
+}
+.tmil-dot--ring-key {
+  fill: var(--ui-card);
+  stroke: var(--ui-ink);
+  stroke-width: 2;
+}
+.tmil-dot.is-hover {
+  stroke: var(--ui-ink);
+  stroke-width: 2;
+}
+.tmil-dot-label {
+  font: 500 11px var(--ui-font-mono);
+  fill: var(--ui-ink);
+  paint-order: stroke;
+  stroke: var(--ui-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.tmil-hit {
+  outline: none;
+}
+.tmil-hit-area {
+  fill: transparent;
+}
+.tmil-hit:focus-visible .tmil-dot {
+  stroke: var(--ui-link);
+  stroke-width: 2.5;
+}
+.data-tooltip.tmil-tip {
+  position: absolute;
+  z-index: 10;
+  transform: translate(14px, -50%);
+  pointer-events: none;
+}
+.data-tooltip.tmil-tip--end {
+  transform: translate(calc(-100% - 14px), -50%);
+}
+
+/* Small multiples: one panel per truck model, all on the same scales. */
+.tmil-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 18px 20px;
+}
+.tmil-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+}
+.tmil-panel .tmil-chart-head h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+.tmil-panel .tmil-chart-head p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--ui-ink-3);
+}
+.tmil-key-median {
+  display: inline-block;
+  width: 16px;
+  border-top: 1px dashed var(--ui-ink-4);
+}
+.tmil-key-ring {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ui-ink);
+  border-radius: 50%;
+  background: var(--tmil-g0);
+}
