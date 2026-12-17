@@ -19,24 +19,40 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       # No lockfile is committed (frontend/.gitignore lists package-lock.json),
       # so `npm ci` cannot run. HUSKY=0 skips installing git hooks on the runner.
       - name: Install dependencies
         run: npm install --no-audit --no-fund
         env:
-          HUSKY: '0'
+          HUSKY: "0"
 
-      # The same checks as `npm run build` (keep the two in step), run one per
-      # step so a failure names itself, with tests measuring coverage.
       - name: Lint
         run: npm run lint
 
-      - name: Test (with coverage)
+      # Missing imports cannot be followed in the current module graph. Treat
+      # renames as delete/add pairs and run every test if any path was removed.
+      - name: Test PR changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          removed=$(git diff --name-only --diff-filter=D --no-renames "origin/$BASE_REF...HEAD")
+          if [[ -n "$removed" ]]; then
+            echo "A file was deleted or renamed; running the full test suite."
+            npm test
+          else
+            npm test -- --changed "origin/$BASE_REF" --passWithNoTests
+          fi
+
+      - name: Test main (with coverage)
+        if: github.event_name == 'push'
         run: npm run test:coverage
 
       - name: Build
@@ -46,9 +62,86 @@ jobs:
         run: node scripts/check-bundle.mjs
 
       - name: Upload coverage report
-        if: always()
+        if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage
           path: frontend/coverage/
           if-no-files-found: ignore
+
+  stage-production:
+    name: Stage Vercel production after full CI
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Build the tested commit on Vercel without promoting it
+        uses: actions/github-script@v7
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_FRONTEND_DEPLOY_TOKEN }}
+        with:
+          script: |
+            const token = process.env.VERCEL_TOKEN;
+            if (!token) throw new Error('Missing VERCEL_FRONTEND_DEPLOY_TOKEN secret');
+            const projectId = 'prj_tY3oooSSFOfBPnEf9MKMp5ESUq0y';
+            const teamId = 'team_REmTGgXZsLbAQ5kR27uZVmmi';
+            async function vercel(path, body) {
+              const response = await fetch(`https://api.vercel.com${path}?teamId=${teamId}`, {
+                method: body ? 'POST' : 'GET',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+                ...(body ? { body: JSON.stringify(body) } : {}),
+                signal: AbortSignal.timeout(30000),
+              });
+              if (!response.ok) throw new Error(`Vercel API returned HTTP ${response.status}`);
+              return response.json();
+            }
+            const project = await vercel(`/v9/projects/${projectId}`);
+            if (project.id !== projectId || project.autoAssignCustomDomains !== false) {
+              throw new Error('Production must have automatic promotion disabled');
+            }
+            if (project.gitProviderOptions?.createDeployments !== 'disabled') {
+              throw new Error('Disable automatic Git deployments for this project first');
+            }
+            const main = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' });
+            if (main.data.commit.sha !== context.sha) {
+              core.notice('A newer main commit exists; skipping this older deployment');
+              return;
+            }
+            // Pin the source to the commit that passed CI, even if main advances.
+            const deployment = await vercel('/v13/deployments', {
+              name: 'main-frontend',
+              project: projectId,
+              target: 'production',
+              gitSource: { type: 'github', repoId: '1088978386', ref: context.sha },
+              meta: {
+                githubCommitRef: 'main',
+                githubCommitSha: context.sha,
+                githubActionsRunId: String(context.runId),
+              },
+            });
+            const url = `https://${deployment.url}`;
+            core.info(`Vercel is building tested commit ${context.sha}: ${url}`);
+            for (let attempt = 0; attempt < 120; attempt++) {
+              const current = await vercel(`/v13/deployments/${deployment.id}`);
+              if (['ERROR', 'CANCELED'].includes(current.readyState)) {
+                throw new Error(`Vercel build ${current.readyState}: ${url}`);
+              }
+              if (current.readyState === 'READY') {
+                if (current.readySubstate !== 'STAGED') {
+                  throw new Error(`Expected a staged deployment, received ${current.readySubstate}`);
+                }
+                await core.summary.addHeading('Production build ready for manual promotion')
+                  .addLink(context.sha, url)
+                  .addRaw('\n\nPromote this deployment manually in Vercel when ready.\n')
+                  .write();
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            throw new Error(`Timed out waiting for the Vercel build: ${url}`);

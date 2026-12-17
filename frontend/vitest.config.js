@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
@@ -14,6 +14,15 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.js'],
     include: ['src/**/*.test.{js,jsx}'],
+    // Git changes are absolute paths. Keep Vitest's package/config triggers
+    // and include shared test support and CI/compiler configuration.
+    forceRerunTriggers: [
+      ...configDefaults.forceRerunTriggers,
+      '**/{vitest,vite}.config.*',
+      '**/src/test/**',
+      '**/.github/workflows/**',
+      '**/{tsconfig,jsconfig}.json',
+    ],
     // CI runs 5k+ tests with coverage on a small shared runner; a test that takes
     // ~50 ms locally hit the 5 s default there (OwnerReportPanel, 30 Nov). Real hangs still fail.
     testTimeout: 15000,
