@@ -1,6 +1,14 @@
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../../components/ui/table';
 import DigestLink from '../DigestLink';
 import DIGEST_COPY from './copy';
 import { decimal, inr, minutes } from './drFormat';
@@ -34,32 +42,32 @@ function TruckList({ part, day, title }) {
         <strong>{t('trucksFor', { part: title })}</strong>
         <span className="dr-small">{part.trucks.length}</span>
       </div>
-      <table className="dr-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('colTruck')}</th>
-            <th scope="col">{t('colDetail')}</th>
-            <th scope="col" className="dr-num">
+      <Table className="dr-table">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{t('colTruck')}</TableHead>
+            <TableHead scope="col">{t('colDetail')}</TableHead>
+            <TableHead scope="col" className="dr-num">
               {t('colAmount')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {part.trucks.map((truck) => (
-            <tr key={truck.reg}>
-              <td>
+            <TableRow key={truck.reg}>
+              <TableCell>
                 <DigestLink to={truckLink(part.key, truck.reg)} day={day} className="dr-plate">
                   {spacedPlate(truck.reg)}
                 </DigestLink>
-              </td>
-              <td>
+              </TableCell>
+              <TableCell>
                 <span className="dr-where">{detail(truck)}</span>
-              </td>
-              <td className="dr-num">{inr(truck.rupees)}</td>
-            </tr>
+              </TableCell>
+              <TableCell className="dr-num">{inr(truck.rupees)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       {part.action ? (
         <details className="dr-fuel-explanation">
           <summary>

@@ -48,8 +48,9 @@ const en = {
   whyFlagged: 'Why these trucks are listed',
   sigNoSignal: '{n} of {total} trucks have no live signal',
   sigNoSignalSub: '{dark} are dark right now. {never} never sent any data.',
-  sigDark: 'Dark now, engine off',
-  sigDarkSub: 'Parked, so the tracker sends nothing.',
+  sigDark: 'Dark now',
+  sigDarkSub:
+    'Sent data before, nothing now. Could be parked with the engine off, or the tracker lost power.',
   sigNever: 'Never sent any data',
   sigNeverSub: 'The device has never reported once.',
   colTruck: 'Truck',

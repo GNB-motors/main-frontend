@@ -36,8 +36,9 @@ const hinglish = {
   howTotal: 'Total rakam kaise nikli',
   sigNoSignal: '{total} trucks me se {n} ka live signal nahi hai',
   sigNoSignalSub: '{dark} abhi band hain. {never} ne kabhi data nahi bheja.',
-  sigDark: 'Abhi band, engine off',
-  sigDarkSub: 'Khadi hain, isliye tracker kuch nahi bhejta.',
+  sigDark: 'Abhi band',
+  sigDarkSub:
+    'Pehle data bheja, abhi kuch nahi. Engine band karke khadi ho sakti hai, ya tracker ki bijli kat gayi ho.',
   sigNever: 'Kabhi koi data nahi',
   sigNeverSub: 'Device ne ek baar bhi report nahi kiya.',
   colTruck: 'Gaadi',

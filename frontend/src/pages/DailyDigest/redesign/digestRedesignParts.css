@@ -133,38 +133,6 @@
   padding-top: 8px;
   font-weight: 600;
 }
-.dr-truck-row {
-  display: grid;
-  grid-template-columns: minmax(0, 126px) minmax(0, 1fr) auto 15px;
-  align-items: center;
-  gap: 2px 7px;
-  padding: 8px 3px;
-  border-top: 1px solid var(--dr-line);
-  font-size: 13px;
-  color: var(--dr-ink);
-  text-decoration: none;
-}
-.dr-truck-row:hover {
-  background: var(--dr-surface);
-}
-.dr-truck-row > :nth-child(2) {
-  color: var(--dr-muted);
-}
-.dr-truck-row strong {
-  text-align: right;
-}
-.dr-truck-row svg {
-  color: var(--dr-primary);
-}
-@container digest-fuel (max-width: 370px) {
-  .dr-truck-row {
-    grid-template-columns: minmax(0, 1fr) auto 15px;
-  }
-  .dr-truck-row > :nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
 .dr details summary {
   font-size: 13px;
   font-weight: 500;
@@ -298,7 +266,7 @@
   .dr-wait {
     grid-template-columns: 40px minmax(0, 1fr);
   }
-  .dr-wait .dr-work-action {
+  .dr-wait .dr-wait-cta {
     grid-column: 1 / -1;
     justify-self: start;
   }
@@ -335,19 +303,6 @@
 .dr-attention {
   container: digest-attention / inline-size;
 }
-.dr-att-list {
-  flex: 1;
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@container digest-attention (min-width: 335px) {
-  .dr-att-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .dr-att {
   display: flex;
   flex-direction: column;
@@ -379,21 +334,6 @@
 }
 .dr-att[data-tone='red'] .dr-att-num {
   color: var(--dr-bad);
-}
-.dr-att-action {
-  display: inline-flex;
-  min-height: 24px;
-  align-self: flex-start;
-  align-items: center;
-  margin-top: auto;
-  color: var(--dr-primary);
-  font-size: 13px;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.dr-att-action:hover {
-  text-decoration-thickness: 2px;
 }
 .dr-att-empty {
   margin: 0;
@@ -728,9 +668,6 @@
   .dr-grid2.dr-work-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
-  }
-  .dr-att-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .dr-overview-grid > .dr-card,
@@ -1146,11 +1083,6 @@
   border: 1px solid var(--dr-line);
   border-radius: 9px;
   background: var(--dr-overview-wash);
-}
-.dr-fuel-trucks {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .dr-fuel-explanation {
   color: var(--dr-muted);

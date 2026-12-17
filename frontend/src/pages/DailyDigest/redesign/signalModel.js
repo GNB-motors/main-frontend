@@ -20,7 +20,9 @@ export function signalBreakdown({ vehicles = [], neverReported = [] }) {
     const key = plateKey(truck.reg);
     if (key) never.add(key);
   }
-  const darkNow = [...live].filter(([key, status]) => status === 'offline' && !never.has(key)).length;
+  const darkNow = [...live].filter(
+    ([key, status]) => status === 'offline' && !never.has(key),
+  ).length;
   const total = new Set([...live.keys(), ...never]).size;
   return {
     total,

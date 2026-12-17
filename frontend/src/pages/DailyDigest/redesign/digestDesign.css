@@ -100,11 +100,19 @@ html.dark .dr {
   list-style: none;
 }
 
+/* The whole tile is the link: padding sits on it so all of the tile is clickable. */
+.dr-att {
+  padding: 0;
+}
+
 .dr-att-link {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-height: 76px;
+  padding: 9px 11px;
+  border-radius: 9px;
   color: inherit;
   text-decoration: none;
 }
@@ -144,87 +152,6 @@ html.dark .dr {
   font-weight: 700;
 }
 
-/* ---------- drawer (bottom snap) ---------- */
-.dr-drawer {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition: grid-template-rows 0.22s ease, visibility 0s linear 0.22s;
-}
-
-.dr-drawer[data-open] {
-  grid-template-rows: 1fr;
-  visibility: visible;
-  transition: grid-template-rows 0.22s ease, visibility 0s linear 0s;
-}
-
-.dr-drawer > .dr-drawer-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.dr-drawer-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 12px 0 8px;
-  border-top: 1px solid var(--dr-line);
-}
-
-.dr-drawer-head strong {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--dr-ink);
-}
-
-.dr-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.dr-table th {
-  text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--dr-line);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--dr-faint);
-  white-space: nowrap;
-}
-
-.dr-table td {
-  padding: 8px;
-  border-bottom: 1px solid var(--dr-line);
-  color: var(--dr-muted);
-  vertical-align: baseline;
-}
-
-.dr-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.dr-table .dr-num {
-  text-align: right;
-  font-weight: 700;
-  color: var(--dr-ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.dr-table .dr-plate {
-  font-size: 12px;
-}
-
-.dr-table .dr-where {
-  color: var(--dr-ink);
-  font-weight: 500;
-}
-
 /* ---------- money out ---------- */
 .dr-tile {
   position: relative;
@@ -233,7 +160,9 @@ html.dark .dr {
 .dr-tile-link {
   color: var(--dr-ink);
   text-decoration: none;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 }
 
 .dr-tile-link:hover {
@@ -325,6 +254,10 @@ html.dark .dr {
   background: var(--b-tint);
 }
 
+.dr-wait-count.dr-urgent {
+  gap: 5px;
+}
+
 .dr-urgent::before {
   content: '';
   width: 7px;
@@ -381,11 +314,4 @@ html.dark .dr {
   border-color: var(--b-d1);
   background: var(--b-d1);
   color: #fff;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dr-drawer,
-  .dr-drawer > .dr-drawer-inner {
-    transition: none;
-  }
 }

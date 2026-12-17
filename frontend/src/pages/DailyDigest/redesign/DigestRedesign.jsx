@@ -20,6 +20,7 @@ import PlansSection from './PlansSection';
 import './digestRedesign.css';
 import './digestRedesignParts.css';
 import './digestDesign.css';
+import './digestDrawer.css';
 
 const NO_GROUPS = { dark: [], stuck: [], stuckCount: 0, neverReported: [], feeds: [] };
 
