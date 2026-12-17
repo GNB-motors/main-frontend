@@ -198,3 +198,39 @@ export const expectedFuelSchema = z
     summary: z.object({}).passthrough().nullish(),
   })
   .passthrough();
+
+/** GET /api/fleet-view/mileage/telematics */
+const telematicsTruck = z
+  .object({
+    registrationNumber: str,
+    manufacturer: str.nullish(),
+    odometerKm: num.nullish(),
+    odometerSource: str.nullish(),
+    gpsKm: num.nullish(),
+    fuelL: num.nullish(),
+    fuelSource: str.nullish(),
+    kmPerL: num.nullish(),
+    gpsKmPerL: num.nullish(),
+    loadedKm: num.nullish(),
+    emptyKm: num.nullish(),
+    otherKm: num.nullish(),
+    loadSplitPartial: z.boolean().nullish(),
+    currentLoad: z
+      .object({ state: str.nullish(), since: str.nullish(), place: str.nullish() })
+      .passthrough()
+      .nullish(),
+    hasData: z.boolean().nullish(),
+    lastSeenAt: str.nullish(),
+  })
+  .passthrough();
+export const telematicsMileageSchema = z
+  .object({
+    data: z
+      .object({
+        window: z.object({ from: str, to: str }).passthrough().nullish(),
+        vehicles: z.array(telematicsTruck).nullish(),
+      })
+      .passthrough()
+      .nullish(),
+  })
+  .passthrough();

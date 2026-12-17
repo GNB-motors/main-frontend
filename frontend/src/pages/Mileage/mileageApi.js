@@ -2,9 +2,8 @@ import apiClient from '../../utils/axiosConfig';
 import ApiError from '../../errors/ApiError';
 import { getVehicleList } from '../../services/vehicleListService';
 import { parseSafe } from '../../schemas/validate';
-import { getDailyFuel } from '../../services/fleetViewService';
 import { MileageService } from './MileageService';
-import { rangeDays, rangeToParams } from './mileageDates';
+import { rangeToParams } from './mileageDates';
 import { MileageTrackingService } from '../MileageTracking/MileageTrackingService';
 
 /**
@@ -137,56 +136,17 @@ export const MileageApi = {
   deleteBill: (id, { signal } = {}) =>
     apiClient.delete(`/api/mileage/fuel-log/${id}`, { signal }).then((res) => res.data),
   vehicles: (signal) => getVehicleList({ signal }),
-  telematicsUsage: async (registration, range, signal) => {
-    let pairedError;
-    try {
-      const result = await MileageService.getMileage(
-        {
-          ...rangeToParams(range),
-          groupBy: 'truck',
-          vehicle: registration,
-          telemetry: true,
-        },
-        signal,
-      );
-      if (!Array.isArray(result?.telemetry)) throw new Error('Paired telemetry unavailable');
-      const plateKey = (value) =>
-        String(value || '')
-          .replace(/[^a-z0-9]/gi, '')
-          .toUpperCase();
-      const row = result.telemetry.find(
-        (item) => plateKey(item.registrationNumber) === plateKey(registration),
-      );
-      if (row) return { km: row.km, litres: row.dieselL, kmPerL: row.kmPerL, source: 'paired' };
-    } catch (error) {
-      if (signal?.aborted || error?.code === 'ERR_CANCELED') throw error;
-      pairedError = error;
-    }
-
-    // Digest returns the last seven days ending at the chosen date. Keep
-    // those litres separate from paired mileage and count the coverage.
-    const days = rangeDays(range.from, range.to);
-    if (days > 0) {
-      const digest = await getDailyFuel({ day: range.to, trucks: [registration], signal });
-      const observed = (digest?.items || []).filter(
-        (row) =>
-          row.day >= range.from &&
-          row.day <= range.to &&
-          row.measuredTrucks === 1 &&
-          Number.isFinite(row.litres),
-      );
-      if (observed.length)
-        return {
-          litres: observed.reduce((total, row) => total + row.litres, 0),
-          source: 'digest',
-          measuredDays: observed.length,
-          days,
-          partial: observed.some((row) => row.partial),
-        };
-    }
-    if (pairedError) throw pairedError;
-    return null;
-  },
+  /**
+   * GET /api/fleet-view/mileage/telematics — every truck's odometer km, GPS km,
+   * litres and km/L for the exact IST range, in one read.
+   */
+  telematicsMileage: (range, signal) =>
+    get(
+      '/api/fleet-view/mileage/telematics',
+      rangeToParams({ from: range.from, to: range.to }),
+      signal,
+      'telematicsMileageSchema',
+    ).then((body) => body?.data ?? body),
   expected: (range, vehicleId, signal) =>
     get(
       '/api/fuel-model/expected',
