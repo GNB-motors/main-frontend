@@ -496,7 +496,7 @@ const LiveTrackingPage = () => {
     [isPlacesView, placesTab, selectedRoute, routes.sites, routeDetail],
   );
   const showPlaceLayers = isPlacesView && !isVehiclePlaces && placesTab === 'places';
-  const showMapPills = mapPillsShown({ isPlacesView, isVehiclePlaces, placesTab });
+  const showMapPills = mapPillsShown({ isPlacesView, isVehiclePlaces, placesTab, zoom: mapZoom });
 
   // The plates that have a destination on the way — only those trucks get the
   // destination section in their panel.
