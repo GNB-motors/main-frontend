@@ -27,6 +27,7 @@ export const REPORT_GROUPS = [
     id: 'trips',
     label: 'TRIPS & ECONOMICS',
     children: [
+      { id: 'trips', label: 'Trip Report', flag: 'autoTrips' },
       // Oil & Average's API (/api/auto-trips/oil-average) sits on the Auto Trips
       // router, which is gated by requireFeature('autoTrips') like this group.
       { id: 'oilAverage', label: 'Oil & Average Report', flag: 'autoTrips' },

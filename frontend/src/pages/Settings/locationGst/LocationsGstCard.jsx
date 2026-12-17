@@ -10,6 +10,7 @@ import { registrationsFrom } from './gstRegistrations';
 import useBranchGstSettings from './useBranchGstSettings';
 import GstRegistrationsTable from './GstRegistrationsTable';
 import GstRegistrationSheet from './GstRegistrationSheet';
+import PaperAlertsCard from './PaperAlertsCard';
 import '../../TripOps/shared/tripOps.css';
 import './locationGst.css';
 
@@ -122,6 +123,7 @@ export default function LocationsGstCard({ branches, loading, canManage, onChang
           </div>
         ) : null}
       </Card>
+      <PaperAlertsCard />
       {sheet ? (
         <GstRegistrationSheet
           mode={sheet.mode}

@@ -7,11 +7,13 @@ const { getWhereNext } = vi.hoisted(() => ({
   getWhereNext: vi.fn(),
 }));
 
+vi.mock('../../services/FleetDataService.js', () => ({
+  default: { getVehicleHealth: async () => ({}), getLatestVehicleStatus: async () => [] },
+}));
+
 vi.mock('../../services/fleetViewService', () => ({
   fleetViewService: { getWhereNext },
 }));
-
-vi.mock('./VehicleLayerToggles.jsx', () => ({ default: () => null }));
 
 const releaseVehicle = {
   id: 'live-WB01AB1234',
@@ -98,8 +100,8 @@ describe('VehicleDetailPanel', () => {
   it('shows the truck and what it is doing now', () => {
     renderPanel();
     expect(screen.getByText('WB 01 AB 1234')).toBeInTheDocument();
-    // The Now card says what the position row proves.
-    expect(screen.getByRole('heading', { name: 'Now · Moving' })).toBeInTheDocument();
+    expect(screen.getByText('Moving')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Location' })).toBeInTheDocument();
     expect(screen.queryByText(/once it reports/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Not enough driving/)).not.toBeInTheDocument();
   });
@@ -115,9 +117,9 @@ describe('VehicleDetailPanel', () => {
 
   it('shows the fuel, DEF, odometer and speed, each with its own reading', () => {
     renderPanel();
-    expect(screen.getByText('Fuel')).toBeInTheDocument();
+    expect(screen.getByText('Fuel level')).toBeInTheDocument();
     expect(screen.getByText('32 L')).toBeInTheDocument();
-    expect(screen.getByText('DEF')).toBeInTheDocument();
+    expect(screen.getByText('AdBlue (DEF)')).toBeInTheDocument();
     expect(screen.getByText('80%')).toBeInTheDocument();
     expect(screen.getByText('Odometer')).toBeInTheDocument();
     expect(screen.getByText('1,23,456 km')).toBeInTheDocument();
@@ -136,8 +138,42 @@ describe('VehicleDetailPanel', () => {
 
   it('never shows a zero for a value it does not have', () => {
     renderPanel({ ...releaseVehicle, fuel: null, defLevel: null, odo: null });
-    expect(screen.getByText(/Odometer: no reading yet/)).toBeInTheDocument();
+    expect(screen.getByText('Odometer').parentElement).toHaveTextContent('—No reading yet');
     expect(screen.queryByText('0 L')).not.toBeInTheDocument();
+  });
+
+  it('keeps all four readings for WheelsEye and shows available statistics and service', () => {
+    const { getByRole } = screen;
+    renderPanel({
+      ...releaseVehicle,
+      provider: 'WHEELSEYE',
+      speed: null,
+      cardActivity: { speedKmh: 37, today: { dayStart: new Date(), distanceKm: 22 } },
+      readings: {
+        batteryVoltage: { value: 24 },
+        today: { dayStart: new Date(), engineHours: 0.8 },
+        service: { distanceToServiceKm: 0, daysToService: -2, asOf: new Date().toISOString() },
+      },
+    });
+    const live = getByRole('region', { name: 'Live vehicle information' });
+    expect(live.querySelectorAll('dt')).toHaveLength(4);
+    expect(live).toHaveTextContent('37 km/h');
+    expect(live).toHaveTextContent('Fuel level—');
+    expect(screen.getAllByText('WheelsEye doesn’t send fuel data')).toHaveLength(1);
+    expect(screen.getByText('24 V')).toBeVisible();
+    expect(screen.getByText('≈ 22 km')).toBeVisible();
+    expect(screen.getByText('0.8 hrs')).toBeVisible();
+    expect(screen.getByText('Overdue', { exact: true })).toBeVisible();
+  });
+
+  it('keeps empty sections compact but lets the user inspect their readings', () => {
+    renderPanel();
+    const summary = screen.getByText('Service details').closest('summary');
+    expect(summary).toHaveTextContent('No schedule');
+    expect(summary.parentElement).not.toHaveAttribute('open');
+    expect(screen.getByText('Time to service')).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(screen.getByText('Time to service')).toBeVisible();
   });
 
   it('has no Focus button', () => {
@@ -145,10 +181,39 @@ describe('VehicleDetailPanel', () => {
     expect(screen.queryByRole('button', { name: 'Focus' })).not.toBeInTheDocument();
   });
 
-  it('offers Track and Share', () => {
+  it('puts Track and Share inside the vehicle header', () => {
     renderPanel();
-    expect(screen.getByRole('link', { name: /Track/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Share/ })).toBeInTheDocument();
+    const header = screen.getByText(releaseVehicle.plate).closest('header');
+    expect(header).toContainElement(screen.getByRole('link', { name: 'Track' }));
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Share' }));
+  });
+
+  it('places map controls near the bottom of the scrolling details and offers to show the trail', () => {
+    const onToggleTrail = vi.fn();
+    const toggleHabitualHalts = vi.fn();
+    renderPanel(releaseVehicle, { onToggleTrail, toggleHabitualHalts, setSegmentByTrip: vi.fn() });
+    const mapOptions = screen.getByRole('region', { name: 'Vehicle map options' });
+    expect(mapOptions.parentElement).toHaveClass('dbody');
+    expect(mapOptions.nextElementSibling).toHaveClass('sections');
+    expect(screen.getByRole('button', { name: 'Group by trip' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Show trail' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Regular stops' }));
+    expect(onToggleTrail).toHaveBeenCalledWith(releaseVehicle);
+    expect(toggleHabitualHalts).toHaveBeenCalledWith(releaseVehicle);
+  });
+
+  it('toggles trip colours on a trail with detected trips', () => {
+    const setSegmentByTrip = vi.fn();
+    renderPanel(releaseVehicle, {
+      isTrailVisible: true,
+      segmentByTrip: true,
+      setSegmentByTrip,
+      toggleHabitualHalts: vi.fn(),
+    });
+    const colourTrips = screen.getByRole('button', { name: 'Group by trip' });
+    expect(colourTrips).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(colourTrips);
+    expect(setSegmentByTrip).toHaveBeenCalledWith(false);
   });
 
   it('links Track at the truck’s own history', () => {

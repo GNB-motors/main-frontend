@@ -1,6 +1,12 @@
 import PlaceLabel from '../../components/ui/PlaceLabel.jsx';
 
-export default function VehicleLocation({ vehicle, showMap = false, compact = false, fallback = null }) {
+export default function VehicleLocation({
+  vehicle,
+  showMap = false,
+  compact = false,
+  fallback = null,
+  showPlaceDetails = true,
+}) {
   if (vehicle.area) return <span>{vehicle.area}</span>;
   if (
     !vehicle.hasFix ||
@@ -16,8 +22,12 @@ export default function VehicleLocation({ vehicle, showMap = false, compact = fa
       lat={vehicle.lat}
       lng={vehicle.lng}
       showMap={showMap}
+      showDetails={showPlaceDetails}
       fallbackLinkLabel={compact || fallback ? null : 'View current location'}
-      fallbackText={fallback || (compact ? (vehicle.status === 'moving' ? 'On the road' : 'Location not named') : null)}
+      fallbackText={
+        fallback ||
+        (compact ? (vehicle.status === 'moving' ? 'On the road' : 'Location not named') : null)
+      }
     />
   );
 }

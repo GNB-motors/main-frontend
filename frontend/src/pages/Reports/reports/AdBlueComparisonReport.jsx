@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Clock3, Droplets, Gauge, Info } from 'lucide-react';
 import useApi from '../../../hooks/useApi';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import ExportButton from '../../../components/ui/ExportButton';
 import ReportDataNotice from '../../../components/ui/ReportDataNotice';
 import { formatInIST } from '../../../utils/dateUtils';
@@ -239,7 +239,22 @@ const AdBlueComparisonReport = () => {
         />
       }
     >
-      <DataTable
+      <OperationalTable
+        charts={() => [
+          {
+            title: 'FleetEdge DEF consumed by truck',
+            unit: 'L',
+            note: meta.total > rows.length ? 'Vehicles on the current report page.' : undefined,
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.telemetryConsumedLitres,
+              details: [
+                ['Logged top-ups', row.recordedLitres, 'L'],
+                ['Telemetry hours', row.telemetryHours, 'h'],
+              ],
+            })),
+          },
+        ]}
         columns={COLUMNS}
         rows={rows}
         rowKey={(row) => row.vehicleId}

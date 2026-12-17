@@ -1,14 +1,7 @@
 import Link from '../DigestLink';
 import { ArrowUpRight, Fuel } from 'lucide-react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { dated, difference } from '@/components/operationalCharts/chartData';
 import InfoTip from '@/components/redesign/InfoTip';
 import ToneBadge from '@/components/redesign/ToneBadge';
 import { PARTIAL_LABEL } from '../../../utils/measured';
@@ -237,52 +230,71 @@ export default function FleetAnalytics({
               {knownDays.length} of 7 days with readings
               {knownDays.some((d) => d.partial) ? ' · partial coverage' : ''}
             </p>
-            <div
-              className="db-fuel-chart"
-              role="img"
-              aria-label="Recorded daily engine consumption over the last seven IST days"
+            <OperationalView
+              initialMode="chart"
+              charts={() => {
+                const completeDays = knownDays.filter((d) => !d.partial);
+                const baseline =
+                  completeDays.length > 1
+                    ? completeDays.reduce((sum, d) => sum + d.litres, 0) / completeDays.length
+                    : null;
+                return [
+                  {
+                    type: 'area',
+                    title:
+                      baseline == null
+                        ? 'Recorded daily engine consumption'
+                        : 'Daily diesel vs measured-day average',
+                    unit: 'L',
+                    note:
+                      baseline == null
+                        ? 'Showing recorded volume for the selected week.'
+                        : 'Compares recorded fleet volume across measured days without partial coverage. Truck counts and workload may vary.',
+                    positive: baseline == null ? null : 'Above average volume',
+                    negative: baseline == null ? null : 'Below average volume',
+                    negativeTone: 'watch',
+                    points: dated(
+                      fuelTrend,
+                      (d) => d.day,
+                      (d) =>
+                        baseline == null
+                          ? d.litres
+                          : d.partial
+                            ? null
+                            : difference(d.litres, baseline),
+                      (d) => [
+                        ['Recorded consumption', d.litres, 'L'],
+                        ['Measured trucks', d.measuredTrucks],
+                        ['Baseline', baseline, 'L'],
+                      ],
+                    ),
+                  },
+                ];
+              }}
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={fuelTrend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="var(--rd-line)" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="day"
-                    tickFormatter={(d) => String(Number(d.slice(8)))}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12, fill: 'var(--rd-ink-3)' }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12, fill: 'var(--rd-ink-3)' }}
-                  />
-                  <Tooltip
-                    labelFormatter={(d) => formatIstDate(new Date(`${d}T12:00:00+05:30`))}
-                    formatter={(v, _n, item) => [
-                      `${fmt(v)} L · ${item?.payload?.measuredTrucks ?? 0} trucks${item?.payload?.partial ? ' · partial' : ''}`,
-                      'Consumed',
-                    ]}
-                    contentStyle={{
-                      borderRadius: 8,
-                      borderColor: 'var(--rd-line)',
-                      background: 'var(--rd-card)',
-                      color: 'var(--rd-ink)',
-                      fontSize: 13,
-                    }}
-                  />
-                  <Line
-                    dataKey="litres"
-                    type="linear"
-                    stroke="var(--rd-brand-2)"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                    connectNulls={false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+              <table className="operational-data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Day (IST)</th>
+                    <th scope="col">Diesel</th>
+                    <th scope="col">Trucks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fuelTrend.map((d) => (
+                    <tr key={d.day}>
+                      <th scope="row">{formatIstDate(new Date(`${d.day}T12:00:00+05:30`))}</th>
+                      <td>
+                        {d.litres == null
+                          ? 'Unavailable'
+                          : `${fmt(d.litres)} L${d.partial ? ' · partial' : ''}`}
+                      </td>
+                      <td>{fmt(d.measuredTrucks)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </OperationalView>
           </>
         )}
       </Panel>

@@ -39,7 +39,21 @@ describe('review decisions', () => {
       target: { value: 'Named plant' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save place' }));
-    expect(answer.accept).toHaveBeenCalledWith(site, 'PLANT', 'Named plant');
+    expect(answer.accept).toHaveBeenCalledWith(site, 'PLANT', 'Named plant', {});
+  });
+  it('sends the size only when it was changed, and refuses a wrong one', () => {
+    const answer = { accept: vi.fn(), reject: vi.fn(), busyId: null };
+    render(<TrackReviewActions site={{ ...site, radiusM: 120 }} answer={answer} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking' }));
+    const size = screen.getByRole('spinbutton', { name: /Place size/ });
+    expect(size).toHaveValue(120);
+    fireEvent.change(size, { target: { value: '5' } });
+    expect(screen.getByRole('button', { name: 'Save place' })).toBeDisabled();
+    fireEvent.change(size, { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save place' }));
+    expect(answer.accept).toHaveBeenCalledWith(expect.anything(), 'PARKING', undefined, {
+      radiusM: 300,
+    });
   });
   it('cancels both type and rejection decisions without writing', () => {
     const answer = { accept: vi.fn(), reject: vi.fn(), busyId: null };

@@ -1,5 +1,5 @@
 import React from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { useApi } from '../../../hooks/useApi';
 import { MileageApi } from '../mileageApi';
 import {
@@ -180,11 +180,11 @@ export default function FleetRollupView({ range }) {
 
       {headline.trucks ? <p className="mhub-note">{headline.trucks}</p> : null}
 
-      <div className="mhub-box">
-        <h3>
-          How this is measured
-          <span className="mhub-dim">{win || ''}</span>
-        </h3>
+      {range?.manufacturer && (
+        <p className="mhub-note">Fleet breakdown covers all manufacturers.</p>
+      )}
+      <details className="mhub-box mhub-how">
+        <summary>How this is measured {win && <span className="mhub-dim">{win}</span>}</summary>
         <div className="mhub-kv">
           <span>Unit</span>
           <span>{UNIT_TEXT}</span>
@@ -225,55 +225,73 @@ export default function FleetRollupView({ range }) {
             {gate.learnedAt ? ` · learned ${gate.learnedAt}` : ''}
           </span>
         </div>
-        {range?.manufacturer ? (
-          <p className="mhub-reason">
-            This roll-up covers the whole fleet — the manufacturer filter does not narrow it.
-          </p>
-        ) : null}
-      </div>
+      </details>
 
-      <div className="mhub-cols">
-        {groups.map((group) => (
-          <div className="mhub-box" key={group.key}>
-            <h3>{group.label}</h3>
-            <div className="mhub-kv">
-              <span>km/L</span>
-              <span>{group.text}</span>
+      <details className="mhub-box mhub-how">
+        <summary>Duty groups and excluded trucks</summary>
+        <div className="mhub-cols">
+          {groups.map((group) => (
+            <div className="mhub-box" key={group.key}>
+              <h3>{group.label}</h3>
+              <div className="mhub-kv">
+                <span>km/L</span>
+                <span>{group.text}</span>
+              </div>
+              {group.reason ? <p className="mhub-reason">{group.reason}</p> : null}
+              <div className="mhub-kv">
+                <span>Trucks counted</span>
+                <span>
+                  {group.vehiclesCounted ?? DASH} of {group.vehicles ?? DASH}
+                </span>
+              </div>
+              <div className="mhub-kv">
+                <span>Cycles</span>
+                <span>{group.cycles ?? DASH}</span>
+              </div>
+              <div className="mhub-kv">
+                <span>Distance / diesel</span>
+                <span>
+                  {group.km ?? DASH} km · {group.litres ?? DASH} L
+                </span>
+              </div>
+              {!group.ranked && group.excludeNote ? (
+                <p className="mhub-reason">{group.excludeNote}</p>
+              ) : null}
+              {group.excluded.length ? (
+                <ul className="mhub-list">
+                  {group.excluded.map((t) => (
+                    <li key={t.registrationNumber}>
+                      <span className="mhub-plate">{t.registrationNumber}</span> {t.reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            {group.reason ? <p className="mhub-reason">{group.reason}</p> : null}
-            <div className="mhub-kv">
-              <span>Trucks counted</span>
-              <span>
-                {group.vehiclesCounted ?? DASH} of {group.vehicles ?? DASH}
-              </span>
-            </div>
-            <div className="mhub-kv">
-              <span>Cycles</span>
-              <span>{group.cycles ?? DASH}</span>
-            </div>
-            <div className="mhub-kv">
-              <span>Distance / diesel</span>
-              <span>
-                {group.km ?? DASH} km · {group.litres ?? DASH} L
-              </span>
-            </div>
-            {!group.ranked && group.excludeNote ? (
-              <p className="mhub-reason">{group.excludeNote}</p>
-            ) : null}
-            {group.excluded.length ? (
-              <ul className="mhub-list">
-                {group.excluded.map((t) => (
-                  <li key={t.registrationNumber}>
-                    <span className="mhub-plate">{t.registrationNumber}</span> {t.reason}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </details>
 
-      <DataTable
+      <OperationalTable
+        charts={() => [
+          {
+            title: 'Truck mileage vs expected',
+            unit: '%',
+            signed: true,
+            positiveTone: 'good',
+            negativeTone: 'bad',
+            positive: 'Higher mileage',
+            negative: 'Lower mileage',
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.variancePct,
+              details: [
+                ['Duty', row.duty],
+                ['Mileage', row.kmPerL, 'km/L'],
+                ['Expected', row.expectedKmPerL, 'km/L'],
+              ],
+            })),
+          },
+        ]}
         columns={RANKING_COLUMNS}
         rows={rows}
         rowKey={(r) => r.registrationNumber}
@@ -286,8 +304,8 @@ export default function FleetRollupView({ range }) {
       />
 
       <div className="mhub-cols">
-        <div className="mhub-box">
-          <h3>Held back</h3>
+        <details className="mhub-box mhub-how">
+          <summary>Held back</summary>
           {withheld.length ? (
             <ul className="mhub-list">
               {withheld.map((t) => (
@@ -301,9 +319,9 @@ export default function FleetRollupView({ range }) {
               Every truck in this window cleared its duty group&rsquo;s evidence gate.
             </p>
           )}
-        </div>
-        <div className="mhub-box">
-          <h3>What the gate asks for</h3>
+        </details>
+        <details className="mhub-box mhub-how">
+          <summary>What the gate asks for</summary>
           {gate.rows.length ? (
             gate.rows.map((row) => (
               <div className="mhub-kv" key={row.key}>
@@ -319,7 +337,7 @@ export default function FleetRollupView({ range }) {
               No evidence bar has been learned yet, so no truck is published and none is held back.
             </p>
           )}
-        </div>
+        </details>
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ClipboardCheck, Fuel, Receipt, Route, Truck } from 'lucide-react';
 import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { difference } from '@/components/operationalCharts/chartData';
 import useApi from '../../../hooks/useApi';
 import { ReportsService } from '../ReportsService.js';
 import ReportFrame, { ReportClear, ReportFooter, ReportSearch } from './ReportFrame';
@@ -138,10 +140,7 @@ const MODEL_COLUMNS = [
 const FullTankTabReport = () => {
   const [search, setSearch] = useState('');
 
-  const params = useMemo(
-    () => ({ days: FULL_TANK_WINDOW_DAYS, search: search.trim() }),
-    [search],
-  );
+  const params = useMemo(() => ({ days: FULL_TANK_WINDOW_DAYS, search: search.trim() }), [search]);
   const paramsKey = JSON.stringify(params);
 
   const {
@@ -186,16 +185,36 @@ const FullTankTabReport = () => {
       }
       kpis={kpis}
       notice={notMeasured ? <span>{notMeasured}</span> : null}
-      footer={
-        <ReportFooter
-          summary={tripReportSummary({ page, total: trucks.length, noun: 'trucks' })}
-          page={page}
-          totalPages={pageCount(trucks.length)}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={tripReportSummary({ page, total: trucks.length, noun: 'trucks' })}
+            page={page}
+            totalPages={pageCount(trucks.length)}
+            onPage={setPage}
+          />
+        }
+        charts={() => [
+          {
+            title: 'Last full-tank mileage vs truck median',
+            unit: 'km/L',
+            signed: true,
+            positive: 'Above median',
+            negative: 'Below median',
+            positiveTone: 'good',
+            negativeTone: 'bad',
+            points: trucks.map((row) => ({
+              label: row.registrationNumber,
+              value: difference(row.lastKmPerL, row.medianKmPerL),
+              details: [
+                ['Last full tank', row.lastKmPerL, 'km/L'],
+                ['Truck median', row.medianKmPerL, 'km/L'],
+                ['Full cycles', row.fullCycles],
+              ],
+            })),
+          },
+        ]}
         columns={TRUCK_COLUMNS}
         rows={pageRows}
         rowKey={(r, i) => r.vehicleId || r.registrationNumber || i}

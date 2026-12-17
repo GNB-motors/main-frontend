@@ -23,11 +23,8 @@ export default function VehiclePanelActions({
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Link
-        to={to}
-        className="inline-flex items-center gap-1.5 rounded-[var(--rd-radius-sm)] bg-[var(--rd-accent)] px-3.5 py-2 text-[13px] font-semibold text-white no-underline transition-colors hover:brightness-95"
-      >
+    <div className="vehicle-panel-actions">
+      <Link to={to} className="vehicle-panel-action vehicle-panel-action--primary">
         <Route size={15} aria-hidden="true" />
         Track
       </Link>
@@ -36,7 +33,7 @@ export default function VehiclePanelActions({
         type="button"
         onClick={onShare}
         disabled={shareCreating}
-        className="inline-flex items-center gap-1.5 rounded-[var(--rd-radius-sm)] border border-[var(--rd-line)] bg-[var(--rd-card)] px-3.5 py-2 text-[13px] font-semibold text-[var(--rd-ink-2)] transition-colors hover:border-[var(--rd-line-strong)] disabled:opacity-50"
+        className="vehicle-panel-action"
       >
         <Share2 size={15} aria-hidden="true" />
         Share

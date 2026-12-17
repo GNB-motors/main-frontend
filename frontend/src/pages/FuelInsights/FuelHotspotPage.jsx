@@ -12,6 +12,7 @@ import { coordsLabel } from '../PlaceHub/model/placeLabels';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
 import { ReportKpis } from '../Reports/reports/ReportFrame';
 import HotspotIncidents from '../Intelligence/HotspotIncidents.jsx';
+import hotspotSourceLabel from './hotspotSourceLabel.js';
 import '../Idling/Idling.css';
 
 export default function FuelHotspotPage() {
@@ -106,7 +107,7 @@ export default function FuelHotspotPage() {
         {
           key: 'source',
           label: 'Source',
-          value: hotspot.provenance === 'own-manual' ? 'Manual (Team)' : 'FleetEdge',
+          value: hotspotSourceLabel(hotspot.provenance),
           icon: Database,
           tone: 'blue',
         },

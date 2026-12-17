@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { difference } from '@/components/operationalCharts/chartData';
 import SegmentedChips from './SegmentedChips';
 import EnterprisePagination from '../../../components/ui/EnterprisePagination';
 import StatusChip from '../../../components/ui/StatusChip';
@@ -83,7 +84,12 @@ const columns = (onOpen) => [
 ];
 
 /** GET /api/fuel-comparison/records — each bill matched to a tank rise, in the hub's dates. */
-export default function ReconciliationTab({ range, searchQuery = '', onOpenDrawer }) {
+export default function ReconciliationTab({
+  range,
+  searchQuery = '',
+  onOpenDrawer,
+  refreshKey = 0,
+}) {
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -109,7 +115,7 @@ export default function ReconciliationTab({ range, searchQuery = '', onOpenDrawe
         },
         signal,
       ),
-    [range.manufacturer, range.from, range.to, page, pageSize, searchQuery, status],
+    [range.manufacturer, range.from, range.to, page, pageSize, searchQuery, status, refreshKey],
     { scopeKey: `${nextKey}|${page}|${pageSize}|${status}` },
   );
   const rows = data?.data?.records || [];
@@ -128,7 +134,27 @@ export default function ReconciliationTab({ range, searchQuery = '', onOpenDrawe
           }}
         />
       </div>
-      <DataTable
+      <OperationalTable
+        pagedChart
+        charts={() => [
+          {
+            title: 'Billed litres compared with the tank rise',
+            unit: 'L',
+            note: 'Comparable bills on the current page.',
+            signed: true,
+            positive: 'Bill above tank reading',
+            negative: 'Bill below tank reading',
+            points: rows.map((row) => ({
+              id: row._id,
+              label: `${row.vehicleNumber || 'Truck'} · ${humanDateTime(row.billDate) || 'No bill time'}`,
+              value:
+                row.status === 'UNAVAILABLE'
+                  ? null
+                  : difference(row.billLitres, row.telemetryLitres),
+              onSelect: () => onOpenDrawer?.(drawerFromReconciliationRow(row)),
+            })),
+          },
+        ]}
         columns={columns(onOpenDrawer)}
         rows={rows}
         rowKey={(r) => r._id}

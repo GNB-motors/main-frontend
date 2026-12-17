@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useMutation } from '../../../hooks/useMutation';
 import { useConfirm } from '../../../components/ui/confirmContext';
+import SavedToast from './SavedToast.jsx';
 import PlaceIntelligenceService from './PlaceIntelligenceService';
 import { impactSummary, isImpactGate, messageOf } from './model/requestOutcome.js';
 import { placeTitle } from './model/siteSummary.js';
@@ -21,8 +22,31 @@ export default function useSiteAnswer(onDone) {
   const rejectMutation = useMutation(PlaceIntelligenceService.reject);
   const retypeMutation = useMutation(PlaceIntelligenceService.retype);
 
-  const acceptWithImpact = async (site, siteType, name) => {
-    const body = { id: site._id, siteType, ...(name ? { name } : {}) };
+  const reopen = async (site) => {
+    setBusyId(site._id);
+    try {
+      await PlaceIntelligenceService.reopen({ id: site._id });
+      toast.success('Put back for review');
+      onDone(site._id);
+    } catch (err) {
+      toast.error(messageOf(err, 'Could not put this place back'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const savedToast = (site, text) =>
+    toast.success(createElement(SavedToast, { text, onUndo: () => reopen(site) }), {
+      autoClose: 10000,
+    });
+
+  const acceptWithImpact = async (site, siteType, name, radiusM) => {
+    const body = {
+      id: site._id,
+      siteType,
+      ...(name ? { name } : {}),
+      ...(radiusM ? { radiusM } : {}),
+    };
     try {
       await acceptMutation.mutate(body);
       return true;
@@ -40,15 +64,20 @@ export default function useSiteAnswer(onDone) {
     }
   };
 
-  const accept = async (site, siteType, name) => {
+  const accept = async (site, siteType, name, { radiusM } = {}) => {
     setBusyId(site._id);
     try {
-      const retypeOnly = site.status === 'CONFIRMED' && siteType !== 'WAREHOUSE' && !name;
+      const retypeOnly =
+        site.status === 'CONFIRMED' && siteType !== 'WAREHOUSE' && !name && !radiusM;
       const saved = retypeOnly
         ? await retypeMutation.mutate({ id: site._id, siteType }).then(() => true)
-        : await acceptWithImpact(site, siteType, name);
+        : await acceptWithImpact(site, siteType, name, radiusM);
       if (!saved) return;
-      toast.success(`Saved: ${name || typeLabel(siteType)}`);
+      const text = `Saved: ${name || typeLabel(siteType)}`;
+      // Undo takes back a first answer; an edit of a confirmed place, or a
+      // declared warehouse, has its own way back.
+      if (site.status === 'CONFIRMED' || siteType === 'WAREHOUSE') toast.success(text);
+      else savedToast(site, text);
       onDone(site._id);
     } catch (err) {
       toast.error(messageOf(err, 'Could not save the answer'));
@@ -61,7 +90,7 @@ export default function useSiteAnswer(onDone) {
     setBusyId(site._id);
     try {
       await rejectMutation.mutate({ id: site._id });
-      toast.success('Marked as not a place');
+      savedToast(site, 'Marked as not a place');
       onDone(site._id);
     } catch (err) {
       toast.error(messageOf(err, 'Could not save the answer'));
@@ -70,5 +99,5 @@ export default function useSiteAnswer(onDone) {
     }
   };
 
-  return { accept, reject, busyId };
+  return { accept, reject, reopen, busyId };
 }

@@ -1,0 +1,317 @@
+/* ==========================================================
+   GNB Daily Digest — one-hue 5-step ramp + interaction states
+   Mirrors the approved design (design-builds/_briefs/p-awvjri).
+   ========================================================== */
+
+.dr {
+  --b-l2: #d0defd;
+  --b-l1: #6083d4;
+  --b: #1e3a8a;
+  --b-d1: #16296b;
+  --b-d2: #122559;
+  --b-tint: #eef2fb;
+  --b-tint-line: #c9d8f6;
+  --b50: var(--b-tint);
+  --b100: var(--b-tint-line);
+  --b200: var(--b-l2);
+  --b300: var(--b-l2);
+  --b500: var(--b-l1);
+  --b700: var(--b);
+  --b900: var(--b-d2);
+  --dr-primary: var(--b);
+  --dr-primary-dark: var(--b-d1);
+  --dr-focus: var(--b-d1);
+  --dr-tint: var(--b-tint);
+  --dr-tint-line: var(--b-tint-line);
+  --dr-track: var(--b-tint-line);
+}
+
+html.dark .dr {
+  --b-l2: #1d2a4b;
+  --b-l1: #6d8af3;
+  --b: #829bf5;
+  --b-d1: #5979f1;
+  --b-d2: #4469f0;
+  --b-tint: #16224a;
+  --b-tint-line: #2b3a63;
+}
+
+/* ---------- shared affordance ---------- */
+.dr-go {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dr-faint);
+  transition: color 0.12s ease;
+}
+
+.dr-go svg {
+  display: block;
+}
+
+.dr-kpi:hover .dr-go,
+.dr-att:hover .dr-go,
+.dr-tile-link:hover .dr-go {
+  color: var(--b);
+}
+
+/* ---------- KPI cards ---------- */
+.dr-kpi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dr-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dr-muted);
+}
+
+.dr-kpi:hover {
+  border-color: var(--b-l1);
+  background: color-mix(in srgb, var(--b) 4%, var(--dr-surface));
+}
+
+.dr-kpi:active {
+  border-color: var(--b-d1);
+  background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
+}
+
+.dr-kpi-value {
+  color: var(--dr-ink);
+}
+
+.dr-kpi[data-tone='act'] .dr-kpi-value {
+  color: var(--b-d1);
+}
+
+/* ---------- attention tiles ---------- */
+.dr-att-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole tile is the link: padding sits on it so all of the tile is clickable. */
+.dr-att {
+  padding: 0;
+}
+
+.dr-att-link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 76px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dr-att-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dr-att-head .dr-go {
+  margin-left: auto;
+  align-self: center;
+}
+
+.dr-att-num {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--b);
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-att-flag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dr-line);
+  color: var(--dr-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* ---------- money out ---------- */
+.dr-tile {
+  position: relative;
+}
+
+.dr-tile-link {
+  color: var(--dr-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.dr-tile-link:hover {
+  border-color: var(--b-l1);
+  background: color-mix(in srgb, var(--b) 4%, var(--dr-surface));
+}
+
+.dr-tile-link:active {
+  border-color: var(--b-d1);
+  background: color-mix(in srgb, var(--b) 9%, var(--dr-surface));
+}
+
+.dr-go--tile {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* ---------- no live signal ---------- */
+.dr-signal {
+  background: var(--b-tint);
+  border: 1px solid var(--b-tint-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.dr-signal-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dr-signal-head strong {
+  color: var(--b-d1);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.dr-signal-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dr-signal-rows li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  font-size: 12.5px;
+}
+
+.dr-signal-rows small {
+  display: block;
+  color: var(--dr-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.dr-signal-rows strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--b-d1);
+}
+
+.dr-signal-key {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--b-l1);
+}
+
+.dr-signal-key[data-tone='none'] {
+  background: var(--b-l2);
+  box-shadow: inset 0 0 0 1px var(--b-l1);
+}
+
+/* ---------- toggles & buttons ---------- */
+.dr-toggle-text {
+  white-space: nowrap;
+}
+
+.dr-toggle:hover {
+  background: var(--b-tint);
+}
+
+.dr-wait-count.dr-urgent {
+  gap: 5px;
+}
+
+.dr-urgent::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dr-bad-dot);
+  flex: 0 0 auto;
+}
+
+.dr-part-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dr-part-head strong {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dr-wait-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dr-line);
+  background: var(--dr-surface);
+  color: var(--dr-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dr-wait-cta:hover {
+  border-color: var(--b-l1);
+  color: var(--b-d1);
+}
+
+.dr-wait-cta--primary {
+  border-color: var(--b);
+  background: var(--b);
+  color: #fff;
+}
+
+.dr-wait-cta--primary:hover {
+  border-color: var(--b-d1);
+  background: var(--b-d1);
+  color: #fff;
+}

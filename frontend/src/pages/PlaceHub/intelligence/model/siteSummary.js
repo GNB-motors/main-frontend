@@ -146,3 +146,12 @@ export function placeStats(site) {
     lastSeenAt: st.lastSeenAt ?? site?.lastSeenAt ?? null,
   };
 }
+
+/** A declared warehouse or an ERP point is not an answer, so it has nothing to take back. */
+export function canReopen(site) {
+  return (
+    (site?.status === 'CONFIRMED' || site?.status === 'REJECTED') &&
+    !site.legacy?.vehicleWarehouseId &&
+    !(site.origins || []).includes('ERP_DECLARED')
+  );
+}

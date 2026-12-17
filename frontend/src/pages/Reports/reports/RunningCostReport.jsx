@@ -2,7 +2,8 @@ import ManufacturerFilter from '../../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Briefcase, CheckCircle2, IndianRupee } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { dailyGaps, dated } from '@/components/operationalCharts/chartData';
 import ExportButton from '../../../components/ui/ExportButton';
 import useApi from '../../../hooks/useApi';
 import { ReportsService } from '../ReportsService.js';
@@ -215,22 +216,54 @@ const RunningCostReport = () => {
         />
       }
       kpis={response && !error ? kpis : null}
-      footer={
-        <ReportFooter
-          summary={tripReportSummary({
-            page,
-            total: filtered.length,
-            noun: GROUP_NOUN[groupBy] || 'groups',
-            truncated: Boolean(response?.truncated),
-            capNoun: 'trips',
-          })}
-          page={page}
-          totalPages={pageCount(filtered.length)}
-          onPage={setPage}
-        />
-      }
     >
-      <DataTable
+      <OperationalTable
+        tableFooter={
+          <ReportFooter
+            summary={tripReportSummary({
+              page,
+              total: filtered.length,
+              noun: GROUP_NOUN[groupBy] || 'groups',
+              truncated: Boolean(response?.truncated),
+              capNoun: 'trips',
+            })}
+            page={page}
+            totalPages={pageCount(filtered.length)}
+            onPage={setPage}
+          />
+        }
+        charts={() => [
+          groupBy === 'day'
+            ? {
+                type: 'area',
+                title: 'Daily running cost',
+                unit: '₹',
+                points: dailyGaps(
+                  dated(
+                    filtered,
+                    (row) => row.key,
+                    (row) => row.totalCostInr,
+                    (row) => [
+                      ['Business', row.businessCostInr, '₹'],
+                      ['Approved non-business', row.nonBusinessCostInr, '₹'],
+                      ['Deviation', row.deviationCostInr, '₹'],
+                    ],
+                  ),
+                ),
+              }
+            : {
+                title: 'Running cost by ' + groupBy,
+                unit: '₹',
+                points: filtered.map((row) => ({
+                  label: row.label || row.key,
+                  value: row.totalCostInr,
+                  details: [
+                    ['Deviation cost', row.deviationCostInr, '₹'],
+                    ['Trips', row.trips],
+                  ],
+                })),
+              },
+        ]}
         columns={columns}
         rows={pageRows}
         rowKey={(r) => r.key}

@@ -97,8 +97,13 @@ export function buildDigestKpis({
       id: 'health',
       icon: Activity,
       label: 'Fleet health',
-      value: healthScore ? `Grade ${healthScore.grade}` : '—',
-      note: healthScore ? `${formatNum(healthScore.score)}/100 this week` : 'this week',
+      value: healthScore?.grade ? `Grade ${healthScore.grade}` : '—',
+      // A score that rests on too little has no grade, and no number worth quoting.
+      note: healthScore?.grade
+        ? `${formatNum(healthScore.score)}/100 this week`
+        : healthScore?.measuredPct != null
+          ? 'not enough measured yet'
+          : 'this week',
     },
   ];
 }

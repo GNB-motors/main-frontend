@@ -9,14 +9,12 @@ import apiClient from '../../utils/axiosConfig';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { getUserRole } from '../../utils/session.js';
 import * as chatUpload from './chatUploadStore';
+import { invalidateVehicleList } from '../../services/vehicleListService';
 import { digestDestination } from '../DailyDigest/digestDestination';
 
 vi.mock('../../utils/axiosConfig', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
-
-// Stub the popover; use the real shared select for manufacturer scope checks.
-vi.mock('@/components/ui/popover', async () => (await import('../../test/baseUiStubs')).popover);
 
 vi.mock('../../contexts/FeatureFlagsContext', () => ({
   useFeatureFlags: vi.fn(),
@@ -151,6 +149,7 @@ const feedCalls = () =>
 
 function mockApi() {
   vi.clearAllMocks();
+  invalidateVehicleList();
   getUserRole.mockReturnValue('OWNER');
   apiClient.get.mockImplementation((url) => {
     if (url === '/api/vehicles/metadata')
@@ -160,6 +159,7 @@ function mockApi() {
             manufacturers: [
               { value: 'TATA', label: 'Tata' },
               { value: 'ASHOK LEYLAND', label: 'Ashok Leyland' },
+              { value: 'VOLVO', label: 'Volvo' },
             ],
           },
         },
@@ -251,8 +251,21 @@ function mockApi() {
       return Promise.resolve({
         data: {
           status: 'success',
-          data: [{ _id: 'v9', registrationNumber: 'WB11J8562', model: 'SIGNA 5530.S 4x2' }],
-          meta: { total: 1, page: 1, limit: 500, totalPages: 1 },
+          data: [
+            {
+              _id: 'v9',
+              registrationNumber: 'WB11J8562',
+              model: 'SIGNA 5530.S 4x2',
+              manufacturer: 'TATA',
+            },
+            {
+              _id: 'v8',
+              registrationNumber: 'WB11J8563',
+              model: 'AVTR',
+              manufacturer: 'ASHOK LEYLAND',
+            },
+          ],
+          meta: { total: 2, page: 1, limit: 500, totalPages: 1 },
         },
       });
     }
@@ -296,16 +309,21 @@ describe('MileagePage', () => {
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
 
     expect(screen.getByRole('heading', { name: 'Diesel & Mileage' })).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole('region', { name: 'Bills to check' })
+        .compareDocumentPosition(screen.getByRole('button', { name: '7 days' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(document.getElementById('report-side-nav')).not.toBeInTheDocument();
-    // The fleet km/L figure is read on the Mileage tab: the landing page says
-    // where it lives instead of waiting for that read.
-    expect(screen.getByLabelText('Fill-to-fill km/L')).toHaveTextContent(/\u2014/);
-    expect(screen.getByRole('button', { name: 'Open Mileage' })).toBeInTheDocument();
-    // (18 + 1) of (18 + 1 + 1) tank rises have a bill — meta counts as sent
-    expect(screen.getByLabelText('Fills with a bill')).toHaveTextContent('19of 20');
-    expect(screen.getByText('Bills up to date')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Fill-to-fill mileage' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Fill-to-fill mileage')).toHaveTextContent('3.80km/L'),
+    );
+    expect(screen.getByLabelText('Sensor fills matched')).toHaveTextContent('19of 20');
+    expect(screen.getByText('1 without a confirmed match')).toBeInTheDocument();
     expect(screen.getByLabelText('Bills to check')).toHaveTextContent('1');
-    expect(screen.getByText('Needs a look')).toBeInTheDocument();
+    expect(screen.getByText('Bill and tank readings disagree')).toBeInTheDocument();
 
     expect(within(rowOf('WB25V8040')).getByText('Bill too high')).toHaveClass('status-chip');
     expect(within(rowOf('WB25V8040')).getByText('80 L')).toBeInTheDocument();
@@ -326,24 +344,33 @@ describe('MileagePage', () => {
     expect(daysBetween(opts.params)).toBe(30);
   });
 
-  it('reads the fleet km/L figure on the Mileage tab, not on the way in', async () => {
-    useFeatureFlags.mockReturnValue(
-      flagsFor(['fuelIntegrity', 'vehicleActivity', 'fuelComparison']),
-    );
-    renderAt('/mileage');
+  it('opens the model breakdown from the mileage card without changing the shared dates', async () => {
+    useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
+    renderAt('/mileage?dates=7DAYS');
 
-    await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
-    // The model comparison is the slow read: the landing page must not wait
-    // for it, so it is not asked for until the Mileage tab is opened.
-    expect(
-      apiClient.get.mock.calls.filter(([url]) => url === '/api/mileage/model-comparison'),
-    ).toHaveLength(0);
-
-    fireEvent.click(screen.getByRole('tab', { name: /Mileage/ }));
-
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill-to-fill mileage' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Fill-to-fill km/L')).toHaveTextContent('3.80km/L'),
+      expect(screen.getByRole('combobox', { name: 'View' })).toHaveValue('models'),
     );
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/mileage?dates=7DAYS&tab=mileage&view=models',
+    );
+  });
+
+  it('opens the diesel discrepancy queue using the same feed as the KPI', async () => {
+    useFeatureFlags.mockReturnValue(flagsFor(['fuelIntegrity', 'vehicleActivity']));
+    renderAt('/mileage?dates=7DAYS&search=ignored');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Bills to check' }));
+    expect(screen.getByRole('tab', { name: 'Bill checks' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('combobox', { name: 'View' })).toHaveValue('flagged');
+    await waitFor(() =>
+      expect(feedCalls().at(-1)[1].params).toMatchObject({ fuelType: 'DIESEL', status: 'flagged' }),
+    );
+    expect(feedCalls().at(-1)[1].params.search).toBeUndefined();
   });
 
   it('accepts the old performance tab key and makes the address canonical', async () => {
@@ -380,9 +407,14 @@ describe('MileagePage', () => {
     fireEvent.click(screen.getByRole('button', { name: '7 days' }));
     await waitFor(() => expect(daysBetween(feedCalls().at(-1)[1].params)).toBe(7));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Pick dates' }));
+    const initialReads = feedCalls().length;
     changeField(screen.getByLabelText('From date'), { target: { value: '2026-08-01' } });
     changeField(screen.getByLabelText('To date'), { target: { value: '2026-08-31' } });
+    expect(feedCalls()).toHaveLength(initialReads);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(feedCalls().at(-1)[1].params.from).toBe('2026-07-31T18:30:00.000Z'));
+    await waitFor(() => expect(screen.queryByLabelText('From date')).not.toBeInTheDocument());
     expect(screen.getByText('1 Aug – 31 Aug 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -393,6 +425,7 @@ describe('MileagePage', () => {
     await waitFor(() => expect(feedCalls().length).toBeGreaterThan(0));
     expect(daysBetween(feedCalls()[0][1].params)).toBe(3);
     expect(screen.getByText('1 Sep – 3 Sep 2026')).toBeInTheDocument();
+    expect(screen.queryByLabelText('From date')).not.toBeInTheDocument();
   });
 
   it('uses the Digest fuel window for the real feed request and keeps it on tab changes', async () => {
@@ -404,7 +437,7 @@ describe('MileagePage', () => {
       to: '2026-11-04T18:29:59.999Z',
     });
     expect(screen.getByText('29 Oct – 4 Nov 2026')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Bill check' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Bill checks' }));
     expect(screen.getByTestId('where').textContent).toContain('from=2026-10-29');
     expect(screen.getByTestId('where').textContent).toContain('to=2026-11-04');
   });
@@ -441,15 +474,78 @@ describe('MileagePage', () => {
     useFeatureFlags.mockReturnValue(flagsFor(['fuelIntegrity']));
     renderAt('/mileage');
 
-    const chip = await screen.findByRole('button', { name: /Gauge jumps/ });
-    await waitFor(() => expect(within(chip).getByText('3')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /All fills/ })).toHaveTextContent('24');
+    const result = await screen.findByRole('combobox', { name: 'Result' });
+    await waitFor(() =>
+      expect(within(result).getByRole('option', { name: 'Gauge jumps (3)' })).toBeInTheDocument(),
+    );
+    expect(within(result).getByRole('option', { name: 'All fills (24)' })).toBeInTheDocument();
     expect(feedCalls()[0][1].params.status).toBeUndefined();
 
-    fireEvent.click(chip);
+    fireEvent.change(result, { target: { value: 'sensor_glitch' } });
     await waitFor(() =>
       expect(feedCalls().some(([, o]) => o.params.status === 'sensor_glitch')).toBe(true),
     );
+  });
+
+  it('shows a Digest estimate for the exact missing-bill fill without adding it to diesel spend', async () => {
+    useFeatureFlags.mockReturnValue(flagsFor(['fleetIntelligence']));
+    const original = apiClient.get.getMockImplementation();
+    const at = new Date().toISOString();
+    apiClient.get.mockImplementation((url, options) => {
+      if (url === '/api/fuel-logs/unified')
+        return Promise.resolve({
+          data: {
+            ...feed,
+            data: [
+              feed.data[0],
+              {
+                ...feed.data[1],
+                vehicleNumber: 'WB11F4662',
+                at,
+                sensor: { ...feed.data[1].sensor, litres: 178 },
+              },
+            ],
+          },
+        });
+      if (url === '/api/owner-value/refuelling-today')
+        return Promise.resolve({
+          data: {
+            data: {
+              fills: [
+                {
+                  registrationNumber: 'WB11F4662',
+                  refuelTime: at,
+                  litres: 178,
+                  amountInr: 16910,
+                  tankVerified: null,
+                },
+                {
+                  registrationNumber: 'WB25V8040',
+                  refuelTime: feed.data[0].at,
+                  litres: 80,
+                  amountInr: 999,
+                  tankVerified: true,
+                },
+              ],
+            },
+          },
+        });
+      return original(url, options);
+    });
+    renderAt('/mileage');
+    const fill = await screen.findByRole('button', { name: 'Open fill for WB11F4662' });
+    fireEvent.click(screen.getByRole('button', { name: 'Column visibility' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Rate' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Amount' }));
+    const missingRow = within(fill.closest('tr'));
+    expect(await missingRow.findByText('₹95.00/L')).toBeInTheDocument();
+    expect(missingRow.getByText('₹16,910.00')).toBeInTheDocument();
+    expect(missingRow.getAllByText('Estimated')).toHaveLength(2);
+    expect(within(rowOf('WB25V8040')).queryByText('Estimated')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Diesel spend' })).toHaveTextContent('₹2.5L');
+
+    fireEvent.click(fill);
+    expect(await screen.findByText('Estimated fill cost')).toBeInTheDocument();
   });
 
   it('opens a fill with what happened, what to do, and the maths folded away', async () => {
@@ -531,8 +627,10 @@ describe('MileagePage', () => {
 
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
     expect(screen.queryByRole('tab', { name: 'Mileage' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Fill-to-fill km/L')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Bill check' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Fill-to-fill mileage')).toHaveTextContent(
+      'Mileage access required',
+    );
+    expect(screen.getByRole('tab', { name: 'Bill checks' })).toBeInTheDocument();
     expect(apiClient.get).not.toHaveBeenCalledWith(
       '/api/mileage/model-comparison',
       expect.anything(),
@@ -544,7 +642,7 @@ describe('MileagePage', () => {
     getUserRole.mockReturnValue('DRIVER');
     renderAt('/mileage');
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
-    expect(screen.queryByRole('tab', { name: 'Bill check' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Bill checks' })).not.toBeInTheDocument();
   });
 
   it('shows register rounds when the org has no bill-based rounds', async () => {
@@ -615,6 +713,63 @@ describe('MileagePage', () => {
     expect(daysBetween(call[1].params)).toBe(7);
   });
 
+  it('switches between cycle-based mileage and period telematics without losing the selected dates', async () => {
+    useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
+    const original = apiClient.get.getMockImplementation();
+    apiClient.get.mockImplementation((url, options) =>
+      url === '/api/fleet-view/mileage' && options.params.telemetry
+        ? Promise.resolve({
+            data: {
+              data: {
+                items: [],
+                totals: {},
+                telemetry: [
+                  { registrationNumber: 'WB11J8563', km: 300, dieselL: 90, kmPerL: 3.33 },
+                ],
+              },
+            },
+          })
+        : original(url, options),
+    );
+    renderAt('/mileage?tab=mileage&from=2026-12-07&to=2026-12-07&manufacturer=ASHOK+LEYLAND');
+
+    expect(screen.getByRole('button', { name: 'Cycle-based' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Telematics' }));
+    expect(await screen.findByRole('columnheader', { name: 'Diesel burned' })).toBeInTheDocument();
+    expect(await screen.findByText('3.33 km/L')).toBeInTheDocument();
+    expect(screen.getByText('300 km')).toBeInTheDocument();
+    expect(screen.getByText('90 L')).toBeInTheDocument();
+    expect(screen.queryByText('WB11J8562')).not.toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/fleet-view/mileage',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          from: '2026-12-06T18:30:00.000Z',
+          to: '2026-12-07T18:29:59.999Z',
+          vehicle: 'WB11J8563',
+          telemetry: true,
+        }),
+      }),
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('basis=telematics');
+
+    fireEvent.click(screen.getByRole('button', { name: '7 days' }));
+    await waitFor(() => {
+      const reads = apiClient.get.mock.calls.filter(
+        ([url, options]) => url === '/api/fleet-view/mileage' && options.params.telemetry,
+      );
+      expect(daysBetween(reads.at(-1)[1].params)).toBe(7);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cycle-based' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('columnheader', { name: 'Diesel burned' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('dates=7DAYS');
+  });
+
   it('By truck reads each truck’s mileage and DEF for the hub’s dates', async () => {
     useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
     apiClient.get.mockImplementation((url, opts) => {
@@ -669,8 +824,8 @@ describe('MileagePage', () => {
     const call = apiClient.get.mock.calls.find(([u]) => u === '/api/fleet-view/mileage');
     expect(call[1].params.groupBy).toBe('truck');
     expect(daysBetween(call[1].params)).toBe(30);
-    expect(screen.getByRole('tab', { name: 'By model' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Used vs should use' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'By model' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Used vs expected' })).not.toBeInTheDocument();
   });
 
   it('offers the reconciled fill-to-fill cycles under Mileage', async () => {
@@ -705,9 +860,7 @@ describe('MileagePage', () => {
     });
     renderAt('/mileage?tab=mileage&view=cycles');
 
-    expect(
-      await screen.findByRole('tab', { name: 'Fill to fill (reconciled)' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Reconciled cycles' })).toBeInTheDocument();
     expect(await screen.findByText('KA01AB1234')).toBeInTheDocument();
     expect(screen.getByText('From your oil report')).toBeInTheDocument();
   });
@@ -761,6 +914,7 @@ describe('manufacturer scope in the mileage hub', () => {
     const select = await screen.findByRole('combobox', { name: 'Manufacturer' });
     fireEvent.click(select);
     await waitFor(() => expect(screen.getByRole('option', { name: 'Tata' })).toBeInTheDocument());
+    expect(screen.queryByRole('option', { name: 'Volvo' })).not.toBeInTheDocument();
     fireEvent.pointerDown(screen.getByRole('option', { name: 'Tata' }), { pointerType: 'mouse' });
     fireEvent.click(screen.getByRole('option', { name: 'Tata' }));
     await waitFor(() => expect(feedCalls().at(-1)[1].params.manufacturer).toBe('TATA'));
@@ -768,8 +922,6 @@ describe('manufacturer scope in the mileage hub', () => {
       ([url, options]) => url === '/api/fuel-logs/unified' && options.params.limit === 1,
     );
     expect(kpi.at(-1)[1].params.manufacturer).toBe('TATA');
-    // The model comparison is read on the Mileage tab, so that tab is opened
-    // before the figure it feeds can be checked.
     fireEvent.click(screen.getByRole('tab', { name: /Mileage/ }));
     expect(select).toHaveTextContent('Tata');
     expect(screen.getAllByRole('combobox', { name: 'Manufacturer' })).toHaveLength(1);
@@ -785,13 +937,64 @@ describe('manufacturer scope in the mileage hub', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(screen.getByRole('option', { name: 'All manufacturers' }));
-    await waitFor(() => {
-      const calls = apiClient.get.mock.calls.filter(
-        ([url]) => url === '/api/mileage/model-comparison',
-      );
-      expect(calls.at(-1)[1].params).not.toHaveProperty('manufacturer');
-    });
+    await waitFor(() => expect(select).toHaveTextContent('All manufacturers'));
+    expect(screen.getByTestId('where')).not.toHaveTextContent('manufacturer=');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Fill-to-fill mileage')).toHaveTextContent('3.80km/L'),
+    );
   });
+  it('auto-selects the only manufacturer in a fully classified fleet', async () => {
+    const original = apiClient.get.getMockImplementation();
+    apiClient.get.mockImplementation((url, options) =>
+      url === '/api/vehicles/options'
+        ? Promise.resolve({
+            data: { data: [{ registrationNumber: 'WB11J8562', manufacturer: 'TATA' }] },
+          })
+        : original(url, options),
+    );
+    renderAt('/mileage?manufacturer=VOLVO');
+    const select = await screen.findByRole('combobox', { name: 'Manufacturer' });
+    await waitFor(() => expect(select).toHaveTextContent('Tata'));
+    await waitFor(() => expect(feedCalls().at(-1)[1].params.manufacturer).toBe('TATA'));
+    fireEvent.click(select);
+    const list = await screen.findByRole('listbox');
+    expect(within(list).getAllByRole('option')).toHaveLength(1);
+  });
+
+  it('uses a checklist at three makes and applies both checked makes to Fills', async () => {
+    const original = apiClient.get.getMockImplementation();
+    apiClient.get.mockImplementation((url, options) =>
+      url === '/api/vehicles/options'
+        ? Promise.resolve({
+            data: {
+              data: ['TATA', 'ASHOK LEYLAND', 'EICHER'].map((manufacturer) => ({ manufacturer })),
+            },
+          })
+        : original(url, options),
+    );
+    renderAt('/mileage');
+    const trigger = await screen.findByRole('button', { name: 'Manufacturer' });
+    fireEvent.click(trigger);
+    const checklist = screen.getByRole('dialog', { name: 'Select manufacturers' });
+    expect(within(checklist).getAllByRole('checkbox')).toHaveLength(3);
+    fireEvent.click(within(checklist).getByRole('checkbox', { name: 'Tata' }));
+    fireEvent.click(within(checklist).getByRole('checkbox', { name: 'Ashok Leyland' }));
+    expect(screen.getByTestId('where')).not.toHaveTextContent('manufacturer=');
+    fireEvent.click(within(checklist).getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => expect(trigger).toHaveTextContent('2 manufacturers selected'));
+    await waitFor(() => {
+      const makes = feedCalls()
+        .slice(-2)
+        .map(([, options]) => options.params.manufacturer);
+      expect(makes).toEqual(expect.arrayContaining(['ASHOK LEYLAND', 'TATA']));
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Mileage' }));
+    expect(screen.getByRole('combobox', { name: 'Breakdown by manufacturer' })).toHaveValue(
+      'ASHOK LEYLAND',
+    );
+  });
+
   it('restores a deep-linked maker in the interval fallback', async () => {
     renderAt('/mileage?subtab=completed&manufacturer=ASHOK+LEYLAND');
     await waitFor(() => {
@@ -825,6 +1028,7 @@ describe('bill approval placement', () => {
     useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
     renderAt('/mileage');
     expect(screen.queryByText('Bills to confirm')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add fuel record' }));
     expect(screen.getByRole('button', { name: /Add bill photo/ })).toBeInTheDocument();
   });
 });
@@ -836,6 +1040,7 @@ describe('WhatsApp chat upload on the mileage page', () => {
     renderAt('/mileage');
 
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Add fuel record' }));
     expect(screen.getByRole('button', { name: /Upload WhatsApp chat/ })).toBeInTheDocument();
   });
 
@@ -846,6 +1051,7 @@ describe('WhatsApp chat upload on the mileage page', () => {
     renderAt('/mileage');
 
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: 'Add fuel record' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Upload WhatsApp chat/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add bill photo/ })).not.toBeInTheDocument();
   });
@@ -857,6 +1063,7 @@ describe('WhatsApp chat upload on the mileage page', () => {
     renderAt('/mileage');
     await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Add fuel record' }));
     fireEvent.click(screen.getByRole('button', { name: /Upload WhatsApp chat/ }));
 
     expect(chatUpload.getState().dialogOpen).toBe(true);
@@ -879,28 +1086,18 @@ describe('WhatsApp chat upload on the mileage page', () => {
     await waitFor(() => expect(feedCalls().length).toBeGreaterThan(before));
   });
 
-  it('keeps the three ways in grouped: the search leads, one button acts, the rest sit together', async () => {
+  it('groups the three entry methods behind one action and keeps search in the table', async () => {
     mockApi();
     useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
     renderAt('/mileage');
-    await waitFor(() => expect(screen.getAllByText('WB25V8040').length).toBeGreaterThan(0));
 
-    // The search comes first and is a search box.
-    const search = screen.getByRole('searchbox');
-    expect(search).toBeInTheDocument();
-
-    // One big action: the bill photo.
-    const add = screen.getByRole('button', { name: /Add bill photo/ });
-    expect(add.className).toContain('mhub-add-btn');
-    expect(add.className).toContain('pshell-btn--primary');
-
-    // The quieter pair sits together in one group.
-    const group = screen
-      .getByRole('button', { name: /Upload WhatsApp chat/ })
-      .closest('.mhub-secondary-actions');
-    expect(group).not.toBeNull();
-    expect(within(group).getByRole('button', { name: /Upload WhatsApp chat/ })).toBeInTheDocument();
-    expect(within(group).getByRole('link', { name: /Enter by hand/ })).toBeInTheDocument();
-    expect(add.closest('.mhub-secondary-actions')).toBeNull();
+    const search = await screen.findByRole('searchbox');
+    expect(search.closest('[role="tabpanel"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add bill photo' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add fuel record' }));
+    const menu = screen.getByRole('dialog');
+    expect(within(menu).getByRole('button', { name: 'Add bill photo' })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: 'Upload WhatsApp chat' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Enter by hand' })).toBeInTheDocument();
   });
 });

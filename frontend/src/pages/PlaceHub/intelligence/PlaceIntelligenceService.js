@@ -87,6 +87,10 @@ const PlaceIntelligenceService = {
   reject: async ({ id, note }, { signal } = {}) =>
     unwrap(await apiClient.post(`${BASE}/sites/${id}/reject`, note ? { note } : {}, { signal })),
 
+  /** Take an answer back: the place returns to the review queue, nothing is deleted. */
+  reopen: async ({ id, note }, { signal } = {}) =>
+    unwrap(await apiClient.post(`${BASE}/sites/${id}/reopen`, note ? { note } : {}, { signal })),
+
   retype: async ({ id, siteType }, { signal } = {}) =>
     unwrap(await apiClient.post(`${BASE}/sites/${id}/retype`, { siteType }, { signal })),
 

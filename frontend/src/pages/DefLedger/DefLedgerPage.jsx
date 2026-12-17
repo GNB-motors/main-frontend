@@ -13,6 +13,8 @@ import { STATUS } from './defLedgerStatus';
 import { defFreshness, FRESHNESS_LABEL, freshnessBucket } from './defLedgerFormat';
 import DefDetailDrawer from './DefDetailDrawer';
 import DefLedgerTable from './DefLedgerTable';
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { bandDeviation } from '@/components/operationalCharts/chartData';
 import DefLedgerFilters from './DefLedgerFilters';
 import KpiTile from './KpiTile';
 import './DefLedger.css';
@@ -223,14 +225,44 @@ export default function DefLedgerPage() {
             unit="vehicles"
           />
         </div>
-        <DefLedgerTable
-          rows={paginatedVehicles}
+        <OperationalView
+          charts={() => [
+            {
+              title: 'DEF dosing vs normal band by truck',
+              unit: 'pp',
+              signed: true,
+              positive: 'Above band',
+              negative: 'Below band',
+              positiveTone: 'bad',
+              negativeTone: 'watch',
+              note: 'Difference in percentage points from the nearest bound of each truck’s assessed dosing band. Zero is within band.',
+              points: filteredVehicles
+                .filter((v) => !['NOT_APPLICABLE', 'NOT_REPORTED', 'NO_DATA'].includes(v.status))
+                .map((v) => ({
+                  label: v.registrationNumber,
+                  value: bandDeviation(v.dosingRatioPct, v.defBand?.min, v.defBand?.max),
+                  details: [
+                    ['DEF share', v.dosingRatioPct, '%'],
+                    ['Normal band', v.defBand ? `${v.defBand.min}–${v.defBand.max}%` : null],
+                  ],
+                  onSelect: () => setSelectedVehicle({ ...v, sourceScope: source }),
+                })),
+            },
+            {
+              title: 'Recorded DEF burned by truck',
+              unit: 'L',
+              note: 'Totals follow each truck?s telemetry coverage window. Select a truck for its dates and details.',
+              points: filteredVehicles.map((v) => ({
+                label: v.registrationNumber,
+                value: v.telemetryDefL,
+                onSelect: () => setSelectedVehicle({ ...v, sourceScope: source }),
+              })),
+            },
+          ]}
           loading={firstLoad}
-          loadFailed={loadFailed}
-          total={filteredVehicles.length}
-          onOpenVehicle={(vehicle) => setSelectedVehicle({ ...vehicle, sourceScope: source })}
-          onLog={(vehicleId) => navigate(`/def-ledger/log?vehicleId=${vehicleId}`)}
-          filters={
+          error={error}
+          onRetry={refetch}
+          toolbar={
             <DefLedgerFilters
               loading={firstLoad}
               source={source}
@@ -255,21 +287,30 @@ export default function DefLedgerPage() {
               }}
             />
           }
-          pagination={
-            <EnterprisePagination
-              page={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredVehicles.length}
-              pageSize={pageSize}
-              pageSizeOptions={[15, 25, 50, 100]}
-              onPageChange={setPage}
-              onPageSizeChange={(value) => {
-                setPageSize(value);
-                setPage(1);
-              }}
-            />
-          }
-        />
+        >
+          <DefLedgerTable
+            rows={paginatedVehicles}
+            loading={firstLoad}
+            loadFailed={loadFailed}
+            total={filteredVehicles.length}
+            onOpenVehicle={(vehicle) => setSelectedVehicle({ ...vehicle, sourceScope: source })}
+            onLog={(vehicleId) => navigate(`/def-ledger/log?vehicleId=${vehicleId}`)}
+            pagination={
+              <EnterprisePagination
+                page={currentPage}
+                totalPages={totalPages}
+                totalItems={filteredVehicles.length}
+                pageSize={pageSize}
+                pageSizeOptions={[15, 25, 50, 100]}
+                onPageChange={setPage}
+                onPageSizeChange={(value) => {
+                  setPageSize(value);
+                  setPage(1);
+                }}
+              />
+            }
+          />
+        </OperationalView>
       </PageShell>
       <DefDetailDrawer vehicle={currentSelectedVehicle} onClose={() => setSelectedVehicle(null)} />
     </>
