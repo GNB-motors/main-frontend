@@ -11,6 +11,7 @@ export function OperationalView({
   toolbar,
   chartToolbar,
   chartFooter,
+  chartView = null,
   initialMode = 'table',
   loading,
   error,
@@ -43,7 +44,7 @@ export function OperationalView({
             <p role="status">Loading chart data…</p>
           ) : (
             <Suspense fallback={<p role="status">Loading charts…</p>}>
-              <ChartPanel charts={charts} emptyTitle={emptyTitle} />
+              {chartView || <ChartPanel charts={charts} emptyTitle={emptyTitle} />}
               {chartFooter}
             </Suspense>
           )}
@@ -55,6 +56,7 @@ export function OperationalView({
 
 export default function OperationalTable({
   charts,
+  chartView = null,
   tableFooter,
   pagedChart = false,
   viewToolbar,
@@ -66,6 +68,7 @@ export default function OperationalTable({
       toolbar={viewToolbar}
       chartToolbar={props.toolbarExtra}
       chartFooter={pagedChart ? props.pagination : null}
+      chartView={chartView}
       loading={props.loading}
       error={props.error}
       onRetry={props.onRetry}

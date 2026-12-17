@@ -47,37 +47,19 @@ it('merges selected makes before paginating and totals the whole selection', asy
   expect(result.meta).toMatchObject({ total: 6, flagged: 2, totalSpendInr: 200, totalPages: 3 });
 });
 
-it('shows the exact Digest fuel for a truck when the paired read has no usable mileage', async () => {
-  apiClient.get.mockImplementation((url) =>
-    url === '/api/fleet-view/mileage'
-      ? Promise.resolve({ data: { data: { telemetry: [] } } })
-      : Promise.resolve({
-          data: {
-            data: {
-              items: [
-                { day: '2026-12-08', litres: 90, measuredTrucks: 1, partial: true },
-                { day: '2026-12-07', litres: 75, measuredTrucks: 1, partial: false },
-                { day: '2026-12-06', litres: 200, measuredTrucks: 1 },
-              ],
-            },
-          },
-        }),
-  );
-  const result = await MileageApi.telematicsUsage('WB11J8563', {
-    from: '2026-12-07',
-    to: '2026-12-08',
+it("reads the whole fleet's telematics mileage in one request for the exact IST range", async () => {
+  const body = {
+    window: { from: '2026-12-06T18:30:00.000Z', to: '2026-12-08T18:29:59.999Z' },
+    vehicles: [{ registrationNumber: 'WB11J8563', odometerKm: 410, fuelL: 180, kmPerL: 2.28 }],
+  };
+  apiClient.get.mockResolvedValue({ data: { status: 'success', data: body } });
+  const { signal } = new AbortController();
+  expect(
+    await MileageApi.telematicsMileage({ from: '2026-12-07', to: '2026-12-08' }, signal),
+  ).toEqual(body);
+  expect(apiClient.get).toHaveBeenCalledWith('/api/fleet-view/mileage/telematics', {
+    params: { from: '2026-12-06T18:30:00.000Z', to: '2026-12-08T18:29:59.999Z' },
+    signal,
   });
-  expect(result).toEqual({
-    litres: 165,
-    source: 'digest',
-    measuredDays: 2,
-    days: 2,
-    partial: true,
-  });
-  expect(apiClient.get).toHaveBeenCalledWith(
-    '/api/owner-report/fuel-trend',
-    expect.objectContaining({
-      params: expect.objectContaining({ day: '2026-12-08', trucks: 'WB11J8563' }),
-    }),
-  );
+  expect(apiClient.get).not.toHaveBeenCalledWith('/api/owner-report/fuel-trend', expect.anything());
 });
