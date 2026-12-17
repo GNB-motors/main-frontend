@@ -324,7 +324,7 @@ it('uses shared cards for the alert summary', async () => {
   mount();
   const open = await screen.findByRole('group', { name: 'Open alerts' });
   expect(open).toHaveAttribute('data-slot', 'card');
-  expect(open).toHaveTextContent('2');
+  await waitFor(() => expect(open).toHaveTextContent('2'));
   expect(screen.getByRole('group', { name: 'Critical' })).toHaveAttribute('data-slot', 'card');
   expect(screen.getByRole('group', { name: 'Vehicles affected' })).toHaveTextContent('1');
 });

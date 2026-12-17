@@ -1,14 +1,15 @@
 import parseWith from './validate.js';
 
-const load = (file) => (name, data) => parseWith(name, () => import(`./${file}`), data);
+const load = (importer) => (name, data) => parseWith(name, importer, data);
 
-const vehicle = load('vehicle.schema.js');
-const driver = load('driver.schema.js');
-const trip = load('trip.schema.js');
-const branch = load('branch.schema.js');
-const erp = load('erp.schema.js');
-const livePosition = load('livePosition.schema.js');
-const assignment = load('driverVehicleAssignment.schema.js');
+// Literal imports let Vitest include this suite when any schema changes.
+const vehicle = load(() => import('./vehicle.schema.js'));
+const driver = load(() => import('./driver.schema.js'));
+const trip = load(() => import('./trip.schema.js'));
+const branch = load(() => import('./branch.schema.js'));
+const erp = load(() => import('./erp.schema.js'));
+const livePosition = load(() => import('./livePosition.schema.js'));
+const assignment = load(() => import('./driverVehicleAssignment.schema.js'));
 
 describe('schemas — async validation via parseWith', () => {
   it('parseWith resolves the schema module via dynamic import', async () => {
