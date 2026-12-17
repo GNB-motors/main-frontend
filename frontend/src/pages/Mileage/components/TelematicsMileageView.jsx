@@ -6,6 +6,7 @@ import telematicsRows from '../telematicsRows';
 import telematicsLoadNow from '../telematicsLoadNow';
 import telematicsDistanceCheck from '../telematicsDistanceCheck';
 import TelematicsCharts from './TelematicsCharts';
+import telematicsFuelNote from '../telematicsFuelNote';
 import '@/components/ui/designScope.css';
 import './telematicsMileage.css';
 
@@ -104,8 +105,8 @@ const columns = [
     render: (row) => (
       <div className="tmil-num">
         <span>{num(row.fuelL, 1, 0)}</span>
-        {row.hasData && row.fuelL == null ? (
-          <span className="tmil-sub">no fuel reading</span>
+        {telematicsFuelNote(row) ? (
+          <span className="tmil-sub">{telematicsFuelNote(row)}</span>
         ) : null}
       </div>
     ),
@@ -174,9 +175,11 @@ export default function TelematicsMileageView({ range, fleet, searchQuery = '' }
       </div>
       <p className="tmil-foot">
         Distance is the engine odometer, with GPS underneath; GPS joins fixes a few minutes apart,
-        so it reads a little short. Diesel is the truck&apos;s own fuel counter. Loaded and empty
-        come from trip legs, so a trip still running counts once it ends. &quot;Now&quot; is where
-        each truck stands right now, whatever dates are picked.
+        so it reads a little short. Diesel is the engine&apos;s own fuel report: the settled total
+        of each finished day, and today hour by hour, about an hour behind. km/L divides it by the
+        km of the same hours, so a day without fuel is left out of both. Loaded and empty come from
+        trip legs, so a trip still running counts once it ends. &quot;Now&quot; is where each truck
+        stands right now, whatever dates are picked.
       </p>
     </div>
   );

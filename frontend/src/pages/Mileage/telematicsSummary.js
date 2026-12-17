@@ -3,16 +3,18 @@ const round = (v, digits) => (v == null ? null : Number(v.toFixed(digits)));
 const sum = (list, key) => list.reduce((total, row) => total + row[key], 0);
 
 /**
- * The figures above the telematics table. km/L is total distance over total
- * diesel of the trucks that have both, never an average of per-truck km/L.
- * Loaded and empty are summed only over trucks whose trip legs were measured.
+ * The figures above the telematics table. Fleet km/L is distance over diesel
+ * of the trucks that have a km/L, each truck's km taken as its km/L × its
+ * litres: the API pairs litres with the km of the same days, so a day whose
+ * fuel is not in yet (today) adds no km without its litres. Never an
+ * unweighted average of per-truck km/L. Loaded and empty are summed only over
+ * trucks whose trip legs were measured.
  */
 export default function telematicsSummary(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  const paired = list.filter(
-    (r) => finite(r.odometerKm) && r.odometerKm > 0 && finite(r.fuelL) && r.fuelL > 0,
-  );
-  const gpsPaired = paired.filter((r) => finite(r.gpsKm));
+  const paired = list.filter((r) => finite(r.kmPerL) && finite(r.fuelL) && r.fuelL > 0);
+  const gpsPaired = list.filter((r) => finite(r.gpsKmPerL) && finite(r.fuelL) && r.fuelL > 0);
+  const pairedKm = (group, key) => group.reduce((total, r) => total + r[key] * r.fuelL, 0);
   const withOdo = list.filter((r) => finite(r.odometerKm));
   const withBoth = withOdo.filter((r) => finite(r.gpsKm));
   const splits = list.filter((r) => finite(r.loadedKm) && finite(r.emptyKm));
@@ -31,9 +33,9 @@ export default function telematicsSummary(rows) {
     trucks: list.length,
     silent: list.filter((r) => !r.hasData).length,
     measuredTrucks: paired.length,
-    kmPerL: paired.length ? round(sum(paired, 'odometerKm') / fuel, 2) : null,
+    kmPerL: paired.length ? round(pairedKm(paired, 'kmPerL') / fuel, 2) : null,
     gpsKmPerL: gpsPaired.length
-      ? round(sum(gpsPaired, 'gpsKm') / sum(gpsPaired, 'fuelL'), 2)
+      ? round(pairedKm(gpsPaired, 'gpsKmPerL') / sum(gpsPaired, 'fuelL'), 2)
       : null,
     odometerKm: odometerKm == null ? null : round(odometerKm, 0),
     gpsKm: withBoth.length ? round(sum(withBoth, 'gpsKm'), 0) : null,

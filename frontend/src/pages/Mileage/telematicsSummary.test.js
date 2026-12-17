@@ -7,6 +7,8 @@ const rows = [
     odometerKm: 300,
     gpsKm: 270,
     fuelL: 100,
+    kmPerL: 3,
+    gpsKmPerL: 2.7,
     loadedKm: 150,
     emptyKm: 120,
     otherKm: 30,
@@ -17,6 +19,8 @@ const rows = [
     odometerKm: 100,
     gpsKm: 90,
     fuelL: 40,
+    kmPerL: 2.5,
+    gpsKmPerL: 2.25,
     loadedKm: null,
     emptyKm: null,
     otherKm: null,
@@ -38,6 +42,24 @@ describe('telematicsSummary', () => {
     expect(s.kmPerL).toBe(2.86); // 400 km / 140 L
     expect(s.gpsKmPerL).toBe(2.57); // 360 km / 140 L
     expect(s.measuredTrucks).toBe(2);
+  });
+
+  it('pairs fleet diesel with the km of the same days, not the whole window', () => {
+    // Today's fuel is not in yet: 300 km driven, 100 L over the days that have
+    // fuel, and those days ran 240 km (2.4 km/L). 300 / 100 would say 3.
+    const s = telematicsSummary([
+      {
+        hasData: true,
+        odometerKm: 300,
+        gpsKm: 280,
+        fuelL: 100,
+        kmPerL: 2.4,
+        gpsKmPerL: 2.2,
+        fuelPending: true,
+      },
+    ]);
+    expect(s.kmPerL).toBe(2.4);
+    expect(s.gpsKmPerL).toBe(2.2);
   });
 
   it('totals distance over every reporting truck, with GPS as a share of the odometer', () => {

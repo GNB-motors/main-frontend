@@ -209,6 +209,8 @@ const telematicsTruck = z
     gpsKm: num.nullish(),
     fuelL: num.nullish(),
     fuelSource: str.nullish(),
+    fuelPending: z.boolean().nullish(),
+    fuelMissingDays: num.nullish(),
     kmPerL: num.nullish(),
     gpsKmPerL: num.nullish(),
     loadedKm: num.nullish(),
