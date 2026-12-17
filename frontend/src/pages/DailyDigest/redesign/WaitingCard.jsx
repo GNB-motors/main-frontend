@@ -80,7 +80,13 @@ export default function WaitingCard({ rows, loading, error = false, onRetry = nu
                   <div className="dr-wait-text">
                     <div className="dr-wait-head">
                       {row.count > 0 ? (
-                        <span className="dr-wait-count">{count(row.count)}</span>
+                        <span
+                          className={
+                            row.tone === 'act' ? 'dr-wait-count dr-urgent' : 'dr-wait-count'
+                          }
+                        >
+                          {count(row.count)}
+                        </span>
                       ) : row.count == null ? (
                         <span className="dr-wait-pill">
                           {row.fuelNoBills ? t('wNoBillsTag') : t('wNeedsCheck')}
@@ -96,7 +102,10 @@ export default function WaitingCard({ rows, loading, error = false, onRetry = nu
                       <p className="dr-wait-warn">{t('wCautions', { n: count(row.cautions) })}</p>
                     ) : null}
                   </div>
-                  <Link to={row.to} className="dr-work-action">
+                  <Link
+                    to={row.to}
+                    className={`dr-wait-cta${row.tone === 'act' ? ' dr-wait-cta--primary' : ''}`}
+                  >
                     {t(task.action)}
                     <ChevronRight size={14} aria-hidden="true" />
                   </Link>

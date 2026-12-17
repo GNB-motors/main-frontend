@@ -5,6 +5,7 @@ import DIGEST_COPY from './copy';
 import { DrEmpty } from './DrState';
 import { count } from './drFormat';
 import { keepPicked, plateKey } from './truckFilterModel';
+import { signalBreakdown } from './signalModel';
 import TruckMatrix, { TruckPlates } from './TruckMatrix';
 
 export default function TrucksCard({
@@ -25,6 +26,10 @@ export default function TrucksCard({
     }
   }
   const never = keepPicked([...neverByPlate.values()], picked);
+  const signal = signalBreakdown({
+    vehicles: keepPicked(vehicles || [], picked, (v) => v.plate),
+    neverReported: never,
+  });
   const feeds = Math.max(groups.feeds.length, health.vendorFeedsFailing || 0);
   const hasChecks = stuck.length > 0 || never.length > 0 || feeds > 0;
   const hasVehicles = Array.isArray(vehicles) && vehicles.length > 0;
@@ -48,6 +53,36 @@ export default function TrucksCard({
         error={liveError}
         onRetry={onRetryLive}
       />
+      {signal.noSignal > 0 ? (
+        <div className="dr-signal" id="dr-signal">
+          <div className="dr-signal-head">
+            <strong>
+              {t('sigNoSignal', { n: count(signal.noSignal), total: count(signal.total) })}
+            </strong>
+            <span className="dr-small">
+              {t('sigNoSignalSub', { dark: count(signal.darkNow), never: count(signal.never) })}
+            </span>
+          </div>
+          <ul className="dr-signal-rows">
+            <li>
+              <span className="dr-signal-key" data-tone="dark" aria-hidden="true" />
+              <span>
+                {t('sigDark')}
+                <small>{t('sigDarkSub')}</small>
+              </span>
+              <strong>{count(signal.darkNow)}</strong>
+            </li>
+            <li>
+              <span className="dr-signal-key" data-tone="none" aria-hidden="true" />
+              <span>
+                {t('sigNever')}
+                <small>{t('sigNeverSub')}</small>
+              </span>
+              <strong>{count(signal.never)}</strong>
+            </li>
+          </ul>
+        </div>
+      ) : null}
       {hasChecks ? (
         <div className="dr-truck-checks">
           <h3>{t('trkChecks')}</h3>
