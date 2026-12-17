@@ -74,6 +74,9 @@ export const FleetDataService = {
   getVehicleOverview: (registrationNumber, signal) =>
     get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}/overview`, {}, signal),
 
+  getVehicleUsage: (registrationNumber, params = {}, signal) =>
+    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}/usage`, params, signal),
+
   /**
    * The whole vehicle screen in one read: profile, health and overview.
    * Answers 404 until the backend has the route; the page then falls back to

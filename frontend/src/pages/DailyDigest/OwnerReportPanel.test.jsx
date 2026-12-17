@@ -432,22 +432,29 @@ describe('OwnerReportPanel', () => {
     expect(screen.queryByText('-100.0%')).toBeNull();
   });
 
-  it('keeps both driver cards visible when no driver scores are available', async () => {
+  it('keeps both cards visible when no variance or attention items are available', async () => {
     renderPanel();
 
-    await screen.findByRole('heading', { name: 'Who drove well' });
+    await screen.findByRole('heading', { name: 'Odometer variance' });
     expect(screen.getByRole('heading', { name: 'Who needs a word' })).toBeInTheDocument();
     expect(screen.getAllByText('No one this time')).toHaveLength(2);
   });
 
-  it('names the drivers who drove well when there are any', async () => {
+  it('lists odometer variance rows when there are any', async () => {
     renderPanel('2026-11-04', {
-      goodDrivers: [{ id: 'drv-1', name: 'Ramesh Yadav', grade: 'EXCELLENT', score: 92 }],
+      odometerVariance: [
+        {
+          id: 'WB11F0162',
+          name: 'WB11F0162',
+          grade: 'EXCELLENT',
+          score: '+120 km',
+        },
+      ],
       needsAttention: [],
     });
 
-    await waitFor(() => expect(screen.getByText('Ramesh Yadav')).toBeTruthy());
-    expect(screen.getByText('92')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('WB11F0162')).toBeTruthy());
+    expect(screen.getByText('+120 km')).toBeTruthy();
     expect(screen.getAllByText('No one this time')).toHaveLength(1);
   });
 

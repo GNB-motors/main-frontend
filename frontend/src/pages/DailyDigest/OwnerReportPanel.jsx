@@ -684,7 +684,7 @@ function BriefingPanel({
   attentionPending = false,
   attentionNote = null,
   accountsSummary = null,
-  drivers = null,
+
   followUps = null,
   performance = null,
 }) {
@@ -728,7 +728,7 @@ function BriefingPanel({
     });
 
   const story = Object.fromEntries((digest?.story || []).map((card) => [card.key, card]));
-  const goodDrivers = drivers ?? (Array.isArray(digest?.goodDrivers) ? digest.goodDrivers : []);
+
   const needsWord =
     followUps ?? (Array.isArray(digest?.needsAttention) ? digest.needsAttention : []);
 
@@ -829,14 +829,12 @@ function BriefingPanel({
           <SubjectList
             day={day}
             grade="EXCELLENT"
-            context={story.goodDrivers}
-            title="Who drove well"
-            items={goodDrivers}
-            info={digestExplain.goodDrivers()}
-            reason={story.goodDrivers?.why?.text || null}
-            emptyTo={
-              story.goodDrivers ? story.goodDrivers.link?.to || '/intelligence?tab=drivers' : null
-            }
+            context={story.odometerVariance}
+            title="Odometer variance"
+            items={Array.isArray(digest?.odometerVariance) ? digest.odometerVariance : []}
+            info={digestExplain.odometerVariance()}
+            reason={story.odometerVariance?.why?.text || null}
+            emptyTo="/intelligence?tab=vehicles"
           />
           <SubjectList
             day={day}

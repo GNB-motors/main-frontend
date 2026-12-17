@@ -168,7 +168,8 @@ const hinglish = {
   noData: 'data nahi',
   fuel7None: 'In dinon ki diesel reading nahi hai.',
   fuel7Gap: 'Khaali jagah matlab kuch gaadiyon ne us din reading nahi bheji.',
-  goodHead: 'Kisne achha chalaya',
+  varianceHead: 'Odometer variance',
+  varianceNone: 'Is samay ke liye koi odometer variance nahi mila.',
   wordHead: 'Kisse baat karni hai',
   driversNone: 'Is din dikhane ko koi nahi.',
 

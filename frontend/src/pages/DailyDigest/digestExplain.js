@@ -18,7 +18,9 @@ const digestExplain = {
   waitingOnYou: () =>
     'Things that need your decision, most urgent first. Open a row to deal with it.',
   goodDrivers: () =>
-    "Drivers who did better than your fleet's usual over the last few weeks. Open a name to see why.",
+    'Compares each truck’s meter reading with its ground road distance over recent windows. Large gaps can mean tampering or wrong readings.',
+  odometerVariance: () =>
+    'Compares each truck’s meter reading with its ground road distance over recent windows. Large gaps can mean tampering or wrong readings.',
   needsWord: () =>
     "Drivers and trucks that did worse than your fleet's usual over the last few weeks. Open one to see what changed.",
   running: (isToday) =>

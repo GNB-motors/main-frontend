@@ -168,7 +168,8 @@ const en = {
   noData: 'no data',
   fuel7None: 'No fuel readings for these days.',
   fuel7Gap: 'A gap means some trucks sent no fuel readings that day.',
-  goodHead: 'Who drove well',
+  varianceHead: 'Odometer variance',
+  varianceNone: 'No odometer variance recorded for this period.',
   wordHead: 'Who needs a word',
   driversNone: 'No one to show for this day.',
 

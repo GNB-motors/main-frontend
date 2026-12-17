@@ -34,6 +34,7 @@ const ICONS = {
   loaded: PackageCheck,
   empty: PackageOpen,
   goodDrivers: Trophy,
+  odometerVariance: Trophy,
   needsWord: MessageCircleWarning,
   fuel: Fuel,
   questions: MessageCircleQuestion,
