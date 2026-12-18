@@ -54,6 +54,18 @@ vi.mock('../../services/vehicleListService', () => ({
   invalidateVehicleList: vi.fn(),
 }));
 vi.mock('../../services/AutoTripService', () => ({ AutoTripService: { list: listTrips } }));
+vi.mock('../../services/FleetDataService', () => ({
+  default: {
+    getFleetOdometerVariance: vi.fn().mockResolvedValue({
+      from: '2026-11-19T18:30:00.000Z',
+      to: '2026-11-02T18:30:00.000Z',
+      vehiclesInScope: 0,
+      vehiclesWithWindows: 0,
+      truncated: false,
+      rows: [],
+    }),
+  },
+}));
 
 import DailyDigestPage from './DailyDigestPage';
 import apiMemo from '../../utils/apiMemo';
@@ -165,9 +177,11 @@ describe('DailyDigestPage (redesign)', () => {
         expect.anything(),
       ),
     );
-    expect(refuellingDay).toHaveBeenLastCalledWith(
-      { day: '2026-11-02', trucks: picked },
-      expect.anything(),
+    await waitFor(() =>
+      expect(refuellingDay).toHaveBeenLastCalledWith(
+        { day: '2026-11-02', trucks: picked },
+        expect.anything(),
+      ),
     );
     expect(screen.getByText('Showing 2 of 2 trucks:')).toBeInTheDocument();
   });

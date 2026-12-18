@@ -162,6 +162,8 @@ export default function DigestRedesign({
           driversLoading={Boolean(report.loading && !report.data)}
           selectedDay={date}
           goodDrivers={Array.isArray(digest?.goodDrivers) ? digest.goodDrivers : []}
+          picked={picked}
+          refreshTick={refreshTick}
           needsWord={(Array.isArray(digest?.needsAttention) ? digest.needsAttention : []).map(
             (s) => ({
               ...s,

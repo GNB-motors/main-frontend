@@ -1472,3 +1472,120 @@
   flex: none;
   color: var(--dr-primary);
 }
+
+/* Clickable variance row + preview modal */
+.dr-row-btn {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: calc(100% + 8px);
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dr-row-btn:hover {
+  background: var(--rd-card-2, #f1f5f9);
+}
+.dr-row-btn .dr-plate {
+  color: var(--b700, #1d4ed8);
+}
+.dr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.dr-modal {
+  width: min(520px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--dr-line);
+  background: var(--dr-surface, #ffffff);
+  color: var(--dr-ink, #0f172a);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+}
+.dr-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dr-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.dr-modal-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--dr-faint, #64748b);
+}
+.dr-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dr-line);
+  background: transparent;
+  color: var(--dr-ink);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dr-modal-close:hover {
+  background: var(--rd-card-2, #f1f5f9);
+}
+.dr-modal-facts {
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--dr-line);
+}
+.dr-modal-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dr-line);
+  font-size: 13px;
+}
+.dr-modal-facts dt {
+  color: var(--dr-faint, #64748b);
+}
+.dr-modal-facts dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dr-modal-fact-sum {
+  font-weight: 600;
+}
+.dr-modal-fact-sum dt {
+  color: var(--dr-ink, #0f172a);
+}
+.dr-modal-fact-sum[data-tone='bad'] dd {
+  color: #b91c1c;
+}
+.dr-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

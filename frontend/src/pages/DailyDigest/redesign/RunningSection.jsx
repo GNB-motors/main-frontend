@@ -4,6 +4,7 @@ import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
 import { DrEmpty, DrSkeleton } from './DrState';
 import FuelWeekChart from './FuelWeekChart';
+import OdometerVarianceCard from './OdometerVarianceCard';
 
 function People({ title, items, icon: Icon, emptyReason, loading }) {
   const { t } = useCopy(DIGEST_COPY);
@@ -41,13 +42,18 @@ function People({ title, items, icon: Icon, emptyReason, loading }) {
   );
 }
 
-/** "Running, fuel and drivers": fuel for 7 days, who drove well, who needs a word. */
+/**
+ * "Running, fuel and drivers": fuel for 7 days, who drove well, who needs a
+ * word, and whose odometer ran further than the road explains.
+ */
 export default function RunningSection({
   fuelTrend,
   driversLoading = false,
   selectedDay,
   goodDrivers,
   needsWord,
+  picked = [],
+  refreshTick = 0,
 }) {
   const { t } = useCopy(DIGEST_COPY);
   const days = Array.isArray(fuelTrend) ? fuelTrend : [];
@@ -74,6 +80,7 @@ export default function RunningSection({
           emptyReason={t('wordEmptyPurpose')}
           loading={driversLoading}
         />
+        <OdometerVarianceCard day={selectedDay} picked={picked} refreshTick={refreshTick} />
       </div>
     </section>
   );

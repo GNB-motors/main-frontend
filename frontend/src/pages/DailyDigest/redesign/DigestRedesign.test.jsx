@@ -7,6 +7,19 @@ import { languageOf } from '../../../i18n/languages';
 import DigestRedesign from './DigestRedesign';
 import OwnerValueService from '../../../services/OwnerValueService';
 
+vi.mock('../../../services/FleetDataService', () => ({
+  default: {
+    getFleetOdometerVariance: vi.fn().mockResolvedValue({
+      from: '2026-11-23T18:30:00.000Z',
+      to: '2026-12-07T18:30:00.000Z',
+      vehiclesInScope: 2,
+      vehiclesWithWindows: 2,
+      truncated: false,
+      rows: [],
+    }),
+  },
+}));
+
 vi.mock('../../../services/OwnerValueService', () => ({
   default: {
     getRefuellingDay: vi.fn().mockResolvedValue({
