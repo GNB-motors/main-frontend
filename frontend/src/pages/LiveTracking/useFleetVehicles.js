@@ -112,11 +112,20 @@ export default function useFleetVehicles({
   // 'WheelsEye' bucket; FleetEdge/iALERT rows keep their make.
   const manufacturers = useMemo(() => {
     const names = new Set();
+    const liveRegs = new Set();
     vehicles.forEach((v) => {
       const bucket = vehicleBucket(v);
       if (bucket && bucket !== 'Unclassified') names.add(bucket);
+      if (v.plate) liveRegs.add(v.plate.replace(/\s+/g, '').toUpperCase());
     });
-    Object.values(vehiclesMeta).forEach((meta) => {
+    // A metadata-only make (a master vehicle not yet reporting a live row) stays
+    // selectable as a "future" choice. But when the vehicle IS live its row is
+    // already represented by its source bucket above, so skip its raw make —
+    // otherwise a WheelsEye-fed truck of an OEM-feed-less make (e.g. a Mahindra
+    // on a WheelsEye tracker) spawns a permanently-empty make chip next to the
+    // WheelsEye bucket it actually lives in, whose count can never leave zero.
+    Object.entries(vehiclesMeta).forEach(([reg, meta]) => {
+      if (liveRegs.has(reg.replace(/\s+/g, '').toUpperCase())) return;
       const name = normalizeManufacturer(meta.manufacturer || meta.make);
       if (name) names.add(name);
     });
