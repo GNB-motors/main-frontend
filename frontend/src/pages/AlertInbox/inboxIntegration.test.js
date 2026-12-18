@@ -2,11 +2,32 @@ import { describe, expect, it } from 'vitest';
 import { filterInbox, reviewTarget } from './inboxModel';
 
 describe('inbox source destinations', () => {
-  it('does not navigate to generic feeds for reports already visible in the modal', () => {
+  it('opens the truck a plate-scoped alert names, and nothing for an org-level one', () => {
     for (const source of ['ownerAlerts', 'fleetAlerts', 'documents', 'incidents']) {
-      expect(reviewTarget({ subjectKey: 'MH 12/A', sources: [{ source }] })).toBeNull();
+      expect(reviewTarget({ subjectKey: 'MH 12/A', sources: [{ source }] })).toEqual({
+        to: '/vehicles/MH%2012%2FA',
+        label: 'Open vehicle',
+      });
     }
     expect(reviewTarget({ subjectKey: 'ORG', sources: [] })).toBeNull();
+  });
+  it('routes a condition to the page where it is acted on', () => {
+    expect(reviewTarget({ condition: 'FUEL_RISK', subjectKey: 'MH12AB1234' })).toEqual({
+      to: '/vehicles/MH12AB1234?tab=fuel',
+      label: 'Review fuel',
+    });
+    expect(reviewTarget({ condition: 'CHALLAN', subjectKey: 'MH12AB1234' })).toEqual({
+      to: '/challans',
+      label: 'View challans',
+    });
+    expect(reviewTarget({ condition: 'EWB_AT_RISK', subjectKey: 'ORG' })).toEqual({
+      to: '/papers',
+      label: 'View papers',
+    });
+    expect(reviewTarget({ condition: 'TYRE', subjectKey: 'MH12AB1234' })).toEqual({
+      to: '/vehicles/MH12AB1234?tab=tyres',
+      label: 'View tyres',
+    });
   });
   it('keeps a specific support ticket action', () => {
     expect(reviewTarget({ sources: [{ source: 'supportTicket', refId: 't1' }] })).toEqual({
@@ -36,7 +57,7 @@ describe('inbox source destinations', () => {
   });
 });
 
-it('does not send retired or mixed owner report types to an empty filtered feed', () => {
+it('opens the vehicle when a mixed owner report has no condition-specific home', () => {
   expect(
     reviewTarget({
       subjectKey: 'WB11G1262',
@@ -45,5 +66,5 @@ it('does not send retired or mixed owner report types to an empty filtered feed'
         { source: 'ownerAlerts', code: 'FUEL_SIPHON_SUSPECTED', at: '2026-11-13T10:00:00.000Z' },
       ],
     }),
-  ).toBeNull();
+  ).toEqual({ to: '/vehicles/WB11G1262', label: 'Open vehicle' });
 });

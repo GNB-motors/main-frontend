@@ -106,6 +106,60 @@ export function isFuelIssue(item) {
   return FUEL_CONDITIONS.has(item?.condition);
 }
 
+/**
+ * The truck an item is about, URL-encoded, or null. `subjectKey` is a plate for
+ * truck alerts and 'ORG' / 'HOTSPOT:…' / 'TICKET:…' otherwise, so anything
+ * with ':' or 'ORG' has no vehicle page to open.
+ */
+function vehiclePlate(item) {
+  const key = item?.subjectKey;
+  if (!key || key === 'ORG' || String(key).includes(':')) return null;
+  return encodeURIComponent(String(key));
+}
+
+/**
+ * Where a condition sends the user to act on it. Org-wide pages (papers,
+ * mileage, challans, route checks) are offered even when the alert names no
+ * truck; the rest open the right tab of the truck's own page, and anything
+ * without a special home opens the vehicle. The inbox stores no trip id, so
+ * there is no per-trip destination — the alert is about a truck, not a trip.
+ */
+function targetForCondition(condition, plate) {
+  switch (condition) {
+    case 'CHALLAN':
+      return { to: '/challans', label: 'View challans' };
+    case 'DEVIATION':
+      return { to: '/route-hub?tab=deviation', label: 'View route' };
+    case 'MILEAGE':
+      return { to: '/mileage', label: 'View mileage' };
+    case 'PAPERS':
+    case 'PAPERS_SETUP':
+    case 'MANAGER_PAPERS_WAITING':
+    case 'EWB_AT_RISK':
+    case 'ETP_AT_RISK':
+    case 'EWB_REJECT_WINDOW':
+    case 'POD_MISSING':
+      return { to: '/papers', label: 'View papers' };
+    default:
+      break;
+  }
+  if (!plate) return null;
+  if (isFuelIssue({ condition }))
+    return { to: `/vehicles/${plate}?tab=fuel`, label: 'Review fuel' };
+  switch (condition) {
+    case 'DRIVER_ASSIGNMENT':
+      return { to: `/vehicles/${plate}?tab=drivers`, label: 'View assignment' };
+    case 'MANAGER_DOCUMENT_EXPIRING':
+      return { to: `/vehicles/${plate}?tab=documents`, label: 'View documents' };
+    case 'UNAPPROVED_SERVICE':
+      return { to: `/vehicles/${plate}?tab=service`, label: 'View service' };
+    case 'TYRE':
+      return { to: `/vehicles/${plate}?tab=tyres`, label: 'View tyres' };
+    default:
+      return { to: `/vehicles/${plate}`, label: 'Open vehicle' };
+  }
+}
+
 // Only known internal destinations are used; API text never becomes a URL.
 export function reviewTarget(item) {
   const ticket = item.sources?.find((s) => s.source === 'supportTicket' && s.refId);
@@ -117,10 +171,10 @@ export function reviewTarget(item) {
       label: 'Review hotspot',
     };
   }
-  // The modal already contains these reports. A broad source-feed link can be
-  // empty when an old source code is retired, outside its window or reclassified.
-  // Offer navigation only for a specific supported task above.
-  return null;
+  // Every other condition routes to the page where it is acted on, keyed by the
+  // condition and the truck (`subjectKey`). An org-level alert with no truck and
+  // no org-wide page returns null, so no dead link is shown.
+  return targetForCondition(item.condition, vehiclePlate(item));
 }
 
 export function filterInbox(
