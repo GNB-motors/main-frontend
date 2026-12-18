@@ -556,3 +556,284 @@
     max-width: 100%;
   }
 }
+
+/* Needs attention: the eight issue categories as an underline tab strip,
+   the tone switch as a segmented control, and the master table whose rows
+   open to a kind's inner truck table. */
+.intel-issue-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #ececee;
+  scrollbar-width: none;
+}
+.intel-issue-tabs::-webkit-scrollbar {
+  display: none;
+}
+.intel-issue-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: #5d5d5e;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.intel-issue-tab:hover {
+  color: #121214;
+}
+.intel-issue-tab[aria-selected='true'] {
+  color: #121214;
+  font-weight: 600;
+}
+.intel-issue-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #4469f0;
+}
+.intel-issue-tab:focus-visible {
+  outline: 2px solid #2a4fd6;
+  outline-offset: -2px;
+}
+.intel-issue-tab-count {
+  color: #93939a;
+  font-size: 12px;
+}
+.intel-issue-tab[aria-selected='true'] .intel-issue-tab-count {
+  color: #5d5d5e;
+}
+
+.intel-tone-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ececee;
+}
+.intel-tone-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5d5d5e;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.intel-tone-btn[aria-pressed='true'] {
+  background: #ffffff;
+  color: #121214;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.intel-tone-btn span {
+  color: #93939a;
+}
+.intel-tone-btn[aria-pressed='true'] span {
+  color: #5d5d5e;
+}
+.intel-tone-btn:focus-visible {
+  outline: 2px solid #2a4fd6;
+  outline-offset: 2px;
+}
+
+.intel-issue-master-wrap {
+  border: 1px solid rgba(5, 8, 22, 0.05);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 4px rgba(30, 34, 56, 0.08),
+    0 1px 2px rgba(30, 34, 56, 0.04);
+  overflow: hidden;
+}
+.intel-issues-layout .intel-issue-master {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.intel-issues-layout .intel-issue-master th {
+  padding: 10px 14px;
+  background: #f8f8fb;
+  border-bottom: 1px solid #ececee;
+  color: #747476;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.intel-issues-layout .intel-issue-master th.intel-num {
+  text-align: right;
+}
+.intel-issues-layout .intel-issue-master td {
+  padding: 11px 14px;
+  border-top: 1px solid #f3f3f6;
+  vertical-align: middle;
+}
+.intel-issues-layout .intel-issue-master tr:first-child td {
+  border-top: 0;
+}
+.intel-issues-layout .intel-issue-master .intel-col-chevron {
+  width: 34px;
+  padding-left: 12px;
+  padding-right: 0;
+  color: #747476;
+}
+.intel-issues-layout .intel-issue-master .intel-num {
+  font:
+    12px 'Vehicle Overview DM Mono',
+    monospace;
+  text-align: right;
+  white-space: nowrap;
+  color: #121214;
+}
+.intel-issues-layout .intel-issue-master .intel-when {
+  color: #5d5d5e;
+}
+.intel-issues-layout .intel-issue-master .intel-row {
+  cursor: pointer;
+}
+.intel-issues-layout .intel-issue-master .intel-row:hover td {
+  background: #f8f8fb;
+}
+.intel-issues-layout .intel-issue-master .intel-row--open td {
+  background: #f2f5ff;
+  border-top-color: #e4e9fb;
+}
+.intel-issues-layout .intel-issue-master .intel-subject button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #121214;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.intel-issues-layout .intel-issue-master .intel-subject button:focus-visible {
+  outline: 2px solid #2a4fd6;
+  outline-offset: 2px;
+}
+.intel-issue-master-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.intel-issues-layout .intel-issue-master .intel-row-detail > td {
+  padding: 0;
+  background: #fbfbfd;
+  border-top: 0;
+}
+
+@media (max-width: 600px) {
+  .intel-issues-layout .intel-issue-master th,
+  .intel-issues-layout .intel-issue-master td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* The inner table shown when a kind row opens: one flat findings table
+   (truck, when, what), indented as a panel. No further row opens — two
+   levels only, the master table and this one. */
+.intel-kind-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 16px 18px;
+  border-left: 2px solid #c7d2fb;
+}
+.intel-kind-advice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #2e2e30;
+}
+.intel-kind-advice > span {
+  font-weight: 600;
+  color: #121214;
+}
+.intel-kind-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.intel-kind-detail .intel-table-wrap {
+  border: 1px solid #ececee;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.intel-issues-layout .intel-kind-findings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.intel-issues-layout .intel-kind-findings th {
+  padding: 9px 14px;
+  background: #f8f8fb;
+  border-bottom: 1px solid #ececee;
+  color: #747476;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.intel-issues-layout .intel-kind-findings th.intel-num {
+  text-align: right;
+}
+.intel-issues-layout .intel-kind-findings td {
+  padding: 9px 14px;
+  border-top: 1px solid #f3f3f6;
+  vertical-align: baseline;
+}
+.intel-issues-layout .intel-kind-findings tr:first-child td {
+  border-top: 0;
+}
+.intel-issues-layout .intel-kind-findings .intel-kind-truck {
+  font:
+    500 12.5px 'Vehicle Overview DM Mono',
+    monospace;
+  white-space: nowrap;
+}
+.intel-issues-layout .intel-kind-findings .intel-when {
+  font:
+    11.5px 'Vehicle Overview DM Mono',
+    monospace;
+  text-align: right;
+  color: #5d5d5e;
+  white-space: nowrap;
+}
+.intel-issues-layout .intel-kind-findings .intel-kind-finding {
+  color: #121214;
+  line-height: 18px;
+}
+@media (max-width: 600px) {
+  .intel-issues-layout .intel-kind-findings th,
+  .intel-issues-layout .intel-kind-findings td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

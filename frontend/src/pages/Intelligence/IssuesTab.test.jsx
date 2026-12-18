@@ -44,11 +44,19 @@ const issues = {
   counts: { good: 0, info: 0, watch: 1, act: 1 },
 };
 
+/** The master table lists one row per kind; open it to see the trucks. */
+const kindRow = (label) => screen.getByRole('button', { name: `${label}: show trucks` });
+const openKind = (label) => fireEvent.click(kindRow(label));
+
 describe('IssuesTab', () => {
-  it('keeps an empty linked Needs you filter visible instead of falling back to All', async () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps an empty linked Needs you tone visible instead of falling back to All', async () => {
     IntelligenceService.getIssues.mockResolvedValue({ items: [], total: 0 });
     render(
-      <MemoryRouter initialEntries={['/intelligence?tab=issues&issueFilter=act']}>
+      <MemoryRouter initialEntries={['/intelligence?tab=issues&issueTone=act']}>
         <IssuesTab />
       </MemoryRouter>,
     );
@@ -57,10 +65,11 @@ describe('IssuesTab', () => {
       'true',
     );
   });
-  it('opens the Digest critical-issues shortcut with Needs you selected and watch rows excluded', async () => {
+
+  it('opens the Digest critical-issues shortcut with Needs you selected and watch kinds excluded', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
     render(
-      <MemoryRouter initialEntries={['/intelligence?tab=issues&issueFilter=act']}>
+      <MemoryRouter initialEntries={['/intelligence?tab=issues&issueTone=act']}>
         <IssuesTab from="2026-11-04" to="2026-11-04" />
       </MemoryRouter>,
     );
@@ -68,14 +77,13 @@ describe('IssuesTab', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.queryByText('WB11F0162')).not.toBeInTheDocument();
-    expect(screen.getByText('GNB Buxar Fleet')).toBeInTheDocument();
-  });
-  beforeEach(() => {
-    vi.clearAllMocks();
+    expect(kindRow('Account stopped sending data')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'GPS freezes: show trucks' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('lists the open issues with their advice', async () => {
+  it('lists the open issues as kinds that open to their trucks and advice', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
 
     render(
@@ -84,10 +92,12 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'GPS freezes' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Account stopped sending data' }),
-    ).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'GPS freezes: show trucks' });
+    expect(kindRow('Account stopped sending data')).toBeInTheDocument();
+
+    openKind('GPS freezes');
+    openKind('Account stopped sending data');
+
     expect(screen.getByText('WB11F0162')).toBeInTheDocument();
     expect(screen.getByText('GNB Buxar Fleet')).toBeInTheDocument();
     expect(screen.getByText('Check the GPS antenna cable.')).toBeInTheDocument();
@@ -97,7 +107,7 @@ describe('IssuesTab', () => {
     );
   });
 
-  it('puts what needs the owner first', async () => {
+  it('puts the kind that needs the owner first', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
     render(
       <MemoryRouter>
@@ -105,12 +115,17 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('heading', { name: 'GPS freezes' });
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Account stopped sending data', 'GPS freezes']);
+    await screen.findByRole('button', { name: 'GPS freezes: show trucks' });
+    const order = screen
+      .getAllByRole('button', { name: /: show trucks$/ })
+      .map((button) => button.getAttribute('aria-label'));
+    expect(order).toEqual([
+      'Account stopped sending data: show trucks',
+      'GPS freezes: show trucks',
+    ]);
   });
 
-  it('groups the trucks of one kind under one card with the advice said once', async () => {
+  it('groups the trucks of one kind under one row with the advice said once', async () => {
     const silent = (id, reg, days) => ({
       id,
       kind: 'NO_DATA',
@@ -140,12 +155,14 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'No data' })).toBeInTheDocument();
-    expect(screen.getByText('3 trucks')).toBeInTheDocument();
-    expect(screen.getByText('silent for 4–27 days')).toBeInTheDocument();
-    expect(screen.getAllByText('Check the tracker’s power and SIM.')).toHaveLength(1);
-    expect(screen.getByText('27 days')).toBeInTheDocument();
-    expect(screen.getByText('Last checked')).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'No data: show trucks' });
+    openKind('No data');
+    expect(screen.getByText('WB11G1562')).toBeInTheDocument();
+    expect(screen.getByText('WB11M2162')).toBeInTheDocument();
+    expect(screen.getByText('WB11E9762')).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Check that the tracker has power and the SIM is active.'),
+    ).toHaveLength(1);
   });
 
   it('collapses repeated daily snapshots before counts and keeps different kinds separate', async () => {
@@ -176,11 +193,12 @@ describe('IssuesTab', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Needs you 1' })).toBeInTheDocument();
-    expect(screen.getAllByText('1 truck')).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: /WB11A1234: show details/ })).toHaveLength(2);
+    openKind('No data');
+    openKind('GPS freezes');
+    expect(screen.getAllByText('WB11A1234')).toHaveLength(2);
   });
 
-  it('opens a row to its own detail and evidence', async () => {
+  it('shows a truck’s dated findings and map link when a kind opens', async () => {
     IntelligenceService.getIssues.mockResolvedValue({
       ...issues,
       items: [
@@ -202,22 +220,17 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    const row = await screen.findByRole('button', { name: /WB11F0162: show details/ });
+    await screen.findByRole('button', { name: 'GPS freezes: show trucks' });
     expect(screen.queryByText('Frozen 152 min, speed up to 38 km/h')).not.toBeInTheDocument();
-    fireEvent.click(row);
+    openKind('GPS freezes');
     expect(screen.getByText('Frozen 152 min, speed up to 38 km/h')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'The position stopped changing for 24 minutes while the truck was moving on NH19.',
-      ),
-    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Open on the map/ })).toHaveAttribute(
       'href',
       '/live-tracking?v=WB11F0162',
     );
   });
 
-  it('counts every chip', async () => {
+  it('counts the tone switch', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
 
     render(
@@ -226,16 +239,14 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    const all = await screen.findByRole('button', { name: /^All/ });
-    expect(all).toHaveTextContent('All2');
-    expect(
-      within(screen.getByRole('group', { name: 'Filter the issues' })).getByRole('button', {
-        name: /^Needs you/,
-      }),
-    ).toHaveTextContent('Needs you1');
+    const tones = await screen.findByRole('group', { name: 'Filter the issues' });
+    expect(within(tones).getByRole('button', { name: /^All/ })).toHaveTextContent('All2');
+    expect(within(tones).getByRole('button', { name: /^Needs you/ })).toHaveTextContent(
+      'Needs you1',
+    );
   });
 
-  it('filters the list by the chip that was picked', async () => {
+  it('shows the eight issue categories as tabs and narrows the list by the one picked', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
 
     render(
@@ -244,15 +255,35 @@ describe('IssuesTab', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('WB11F0162');
+    const tabs = await screen.findByRole('tablist', { name: 'Issue categories' });
+    fireEvent.click(within(tabs).getByRole('tab', { name: /^GPS/ }));
+
+    expect(kindRow('GPS freezes')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Account stopped sending data: show trucks' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('filters the list by the tone that was picked', async () => {
+    IntelligenceService.getIssues.mockResolvedValue(issues);
+
+    render(
+      <MemoryRouter>
+        <IssuesTab from="2026-10-27" to="2026-11-02" />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('button', { name: 'GPS freezes: show trucks' });
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Filter the issues' })).getByRole('button', {
         name: /^Needs you/,
       }),
     );
 
-    expect(screen.queryByText('WB11F0162')).not.toBeInTheDocument();
-    expect(screen.getByText('GNB Buxar Fleet')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'GPS freezes: show trucks' }),
+    ).not.toBeInTheDocument();
+    expect(kindRow('Account stopped sending data')).toBeInTheDocument();
   });
 
   it('says everything is fine when there is nothing wrong', async () => {
@@ -299,6 +330,7 @@ describe('IssuesTab', () => {
 
     expect(await screen.findByText('Issues are being rebuilt.')).toBeInTheDocument();
   });
+
   it('shows a briefing when the deployed API has no briefing field', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
     render(
@@ -311,7 +343,8 @@ describe('IssuesTab', () => {
       screen.getByText(/4 recorded occurrences across 1 trucks and 1 accounts/),
     ).toBeInTheDocument();
   });
-  it('uses one shared search across all issue groups', async () => {
+
+  it('uses one shared search across all issue kinds', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
     render(
       <MemoryRouter>
@@ -322,9 +355,9 @@ describe('IssuesTab', () => {
     expect(screen.getAllByRole('searchbox')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Issues', exact: true })).toBeInTheDocument();
     fireEvent.change(search, { target: { value: 'WB11F0162' } });
-    expect(screen.getByRole('button', { name: /WB11F0162: show details/ })).toBeInTheDocument();
+    expect(kindRow('GPS freezes')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /GNB Buxar Fleet: show details/ }),
+      screen.queryByRole('button', { name: 'Account stopped sending data: show trucks' }),
     ).not.toBeInTheDocument();
   });
 });
