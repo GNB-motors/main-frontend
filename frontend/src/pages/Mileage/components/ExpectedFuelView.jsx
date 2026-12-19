@@ -14,33 +14,34 @@ const COLUMNS = [
   {
     key: 'day',
     label: 'Day',
-    width: 140,
+    width: '20%',
     render: (d) => <span className="num">{d.day}</span>,
   },
   {
     key: 'km',
     label: 'Driven',
     align: 'right',
-    width: 130,
+    width: '20%',
     render: (d) => <span className="num">{formatKm(d.distanceKm)}</span>,
   },
   {
     key: 'used',
     label: 'Used',
     align: 'right',
-    width: 130,
+    width: '20%',
     render: (d) => <span className="mhub-litres">{formatLitres(d.actualL)}</span>,
   },
   {
     key: 'should',
     label: 'Should use',
     align: 'right',
-    width: 130,
+    width: '20%',
     render: (d) => <span className="mhub-litres">{formatLitres(d.expectedL)}</span>,
   },
   {
     key: 'result',
     label: 'Result',
+    width: '20%',
     render: (d) => (
       <span className="mhub-cell">
         <StatusChip group="dieselUse" value={dieselUse(d.deviationPct)} fallback="No estimate" />
