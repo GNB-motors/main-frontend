@@ -12,8 +12,8 @@
   width: min(320px, 86vw);
   background: var(--dr-surface);
   border: 1px solid var(--dr-line);
-  border-radius: 10px;
-  box-shadow: var(--rd-shadow-float);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-pop);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -107,20 +107,21 @@
 /* Extra fuel costs */
 .dr-math {
   background: var(--dr-overview-wash);
-  border-radius: 8px;
+  border-radius: var(--ui-r-control);
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 13px;
+  line-height: 20px;
 }
 .dr-math strong {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--ui-font-figure);
+  font-size: 18px;
+  font-weight: 500;
 }
 .dr-math .dr-small {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 18px;
 }
 .dr-math > div {
@@ -196,7 +197,7 @@
 }
 .dr-wait-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--dr-ink);
@@ -209,7 +210,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--dr-primary);
   background: var(--dr-overview-wash);
@@ -324,8 +325,9 @@
 .dr-att-num {
   flex: none;
   color: var(--dr-primary);
+  font-family: var(--ui-font-figure);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -448,8 +450,9 @@
   background: var(--rd-card-2);
 }
 .dr-health-tile strong {
+  font-family: var(--ui-font-figure);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.1;
 }
 .dr-health-tile span {
@@ -626,19 +629,19 @@
 .dr-day-numbers,
 .dr-running-section,
 .dr-plans-section {
-  --dr-surface: #f9fafc;
-  --dr-overview-wash: #e9eef4;
-  --dr-ink: #1e293b;
-  --dr-muted: #384657;
-  --dr-faint: #475569;
-  --dr-line: #a4b3c5;
-  --dr-input: #8596aa;
-  --dr-bad: #a13d33;
+  --dr-surface: var(--ui-card);
+  --dr-overview-wash: var(--ui-sunk);
+  --dr-ink: var(--ui-ink);
+  --dr-muted: var(--ui-ink-3);
+  --dr-faint: var(--ui-ink-4);
+  --dr-line: var(--ui-card-edge-on-grey);
+  --dr-input: var(--ui-control-edge);
+  --dr-bad: var(--ui-bad-ink);
 }
 .dr-grid2.dr-overview-grid,
 .dr-grid2.dr-work-grid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 20px;
 }
 :is(html.dark, [data-theme='dark'])
   :is(
@@ -675,9 +678,9 @@
 .dr-day-numbers .dr-card,
 .dr-running-section .dr-card,
 .dr-plans-section .dr-card {
-  padding: clamp(13px, 2vw, 18px);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(31 42 38 / 6%);
+  padding: 18px 20px;
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
 }
 
 /* Smooth details reveal + chevron rotation for "Show all details" */
@@ -941,8 +944,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--truck-status) 15%, transparent);
 }
 .dr-truck-status-tile strong {
+  font-family: var(--ui-font-figure);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.15;
   color: var(--dr-ink);
   font-variant-numeric: tabular-nums;
@@ -1049,13 +1053,16 @@
 .dr-fuel-detail h3,
 .dr-att h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--dr-ink);
 }
 .dr-part-amount {
   color: var(--dr-ink);
+  font-family: var(--ui-font-figure);
   font-size: 22px;
+  font-weight: 500;
   line-height: 1.25;
 }
 .dr-part .dr-small {
@@ -1069,7 +1076,7 @@
   padding: 4px 8px;
   border: 1px solid var(--dr-tint-line);
   background: var(--dr-tint);
-  font-weight: 650;
+  font-weight: 600;
 }
 .dr-part .dr-toggle:hover,
 .dr-part .dr-toggle[aria-expanded='true'] {
@@ -1205,9 +1212,10 @@
   text-transform: uppercase;
 }
 .dr-tile-value {
+  font-family: var(--ui-font-figure);
   font-size: 22px;
   line-height: 28px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--dr-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1323,7 +1331,7 @@
 }
 .dr-rf-classes li[data-status='FLAGGED'],
 .dr-rf-class[data-status='FLAGGED'] {
-  background: #fdecea;
+  background: var(--ui-bad-tint);
   color: var(--dr-bad);
 }
 .dr-rf-classes li[data-status='UNVERIFIED'],
@@ -1495,7 +1503,7 @@
   background: var(--rd-card-2, #f1f5f9);
 }
 .dr-row-btn .dr-plate {
-  color: var(--b700, #1d4ed8);
+  color: var(--dr-primary);
 }
 .dr-modal-backdrop {
   position: fixed;
@@ -1516,7 +1524,7 @@
   border: 1px solid var(--dr-line);
   background: var(--dr-surface, #ffffff);
   color: var(--dr-ink, #0f172a);
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+  box-shadow: var(--ui-shadow-pop);
 }
 .dr-modal-head {
   display: flex;
@@ -1582,7 +1590,7 @@
   color: var(--dr-ink, #0f172a);
 }
 .dr-modal-fact-sum[data-tone='bad'] dd {
-  color: #b91c1c;
+  color: var(--ui-bad-ink);
 }
 .dr-modal-actions {
   display: flex;

@@ -38,7 +38,7 @@ export default function FleetHealthCard({ health }) {
         <h3>{t('healthTitle')}</h3>
         <p className="dr-huge">
           {count(health.score)}
-          <span className="dr-muted" style={{ fontSize: 14 }}>
+          <span className="dr-muted" style={{ fontSize: 13 }}>
             {' '}
             / 100
           </span>
