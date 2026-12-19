@@ -1288,7 +1288,10 @@ describe('Mileage → Used vs should use', () => {
 
     const truckSearch = await screen.findByRole('combobox', { name: 'Truck' });
     expect(truckSearch).toHaveValue('');
-    expect(truckSearch).toHaveAttribute('placeholder', 'Search or choose a truck');
+    // The truck list loads first; until then the field says "Loading trucks…".
+    await waitFor(() =>
+      expect(truckSearch).toHaveAttribute('placeholder', 'Search or choose a truck'),
+    );
     expect(apiClient.get).not.toHaveBeenCalledWith('/api/fuel-model/expected', expect.anything());
     // Used as a picker: a click lists the trucks without typing anything.
     fireEvent.focus(truckSearch);
