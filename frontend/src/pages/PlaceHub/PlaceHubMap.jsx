@@ -105,6 +105,10 @@ export default function PlaceHubMap({
   const lastFitKey = useRef(null);
   const warnedFitKey = useRef(null);
   const drafting = Boolean(draft);
+  // The POI click listener below is attached once per map, so it reads `drafting`
+  // through a ref to stay current.
+  const draftingRef = useRef(drafting);
+  draftingRef.current = drafting;
   const { pois, load: loadPois } = usePoiLayer(map, showPoi);
   const { plazas: tollPlazas, load: loadTolls } = useTollLayer(map, showAllTolls);
   const onIdle = useCallback(() => {
@@ -121,10 +125,14 @@ export default function PlaceHubMap({
       mapTypeControl: false,
       fullscreenControl: false,
       zoomControl: true,
-      clickableIcons: true,
       gestureHandling: 'greedy',
       styles: satellite ? SATELLITE_STYLES : isDark ? DARK_MAP_STYLE : LIGHT_MAP_STYLE,
       draggableCursor: drafting ? 'crosshair' : undefined,
+      // While drafting, a click on one of Google's own POIs (a shop, factory gate,
+      // landmark — exactly where a fence is usually drawn) must drop the pin / add
+      // a corner, not get hijacked into Google Maps. Making POIs unclickable turns
+      // those into ordinary map clicks that onMapClick handles.
+      clickableIcons: !drafting,
     }),
     [isDark, satellite, drafting],
   );
@@ -135,6 +143,9 @@ export default function PlaceHubMap({
     // Google's info window.
     const listener = map.addListener('click', (e) => {
       if (!e.placeId) return;
+      // During drafting the click belongs to the fence being drawn — let it fall
+      // through to onMapClick instead of opening Google Maps.
+      if (draftingRef.current) return;
       e.stop();
       openInGoogleMaps({ lat: e.latLng.lat(), lng: e.latLng.lng(), placeId: e.placeId });
     });
