@@ -1,52 +1,55 @@
 /* Daily report redesign — the GNB web look (design canvas XJcoyqjr7dbE2qAg1PFbrY). */
 .dr {
-  /* One colour family: GNB blue and its shades. Red only for money lost and urgent items. */
-  --b900: #14267a;
-  --b700: var(--rd-brand);
-  --b500: #3557e6;
-  --b300: #9fb1f4;
-  --b200: #c9d4fb;
-  --b100: #e6ebff;
-  --b50: #f4f6ff;
-  --dr-primary: var(--b700);
-  --dr-primary-dark: var(--b900);
-  --dr-focus: var(--b500);
-  --dr-tint: var(--b50);
-  --dr-tint-line: var(--b200);
-  --dr-bg: var(--rd-bg);
-  --dr-surface: var(--rd-card);
-  --dr-ink: var(--rd-ink);
-  --dr-muted: var(--rd-ink-2);
-  --dr-faint: var(--rd-ink-3);
-  --dr-line: var(--rd-line);
-  --dr-input: var(--rd-line-strong);
-  --dr-track: var(--b100);
-  --dr-ok: var(--b700);
-  --dr-ok-bg: var(--b50);
-  --dr-ok-dot: var(--b700);
-  --dr-watch: var(--b900);
-  --dr-watch-bg: var(--b50);
-  --dr-watch-line: var(--b200);
-  --dr-watch-dot: var(--b500);
-  --dr-bad: #b42318;
-  --dr-bad-bg: var(--rd-card);
-  --dr-bad-soft: var(--b100);
-  --dr-bad-line: var(--rd-line);
-  --dr-bad-dot: #d92d20;
-  --dr-bad-btn: var(--b700);
+  /* Bridge this page's local tokens onto the GNB UI design system (ui-tokens.css):
+     one brand blue for marks, --ui-link for links/focus, status tones for money. */
+  --b900: var(--ui-brand-deep);
+  --b700: var(--ui-brand);
+  --b500: var(--ui-brand);
+  --b300: var(--ui-brand-tint-2);
+  --b200: var(--ui-brand-tint-2);
+  --b100: var(--ui-brand-tint);
+  --b50: var(--ui-brand-wash);
+  --dr-primary: var(--ui-brand);
+  --dr-primary-dark: var(--ui-brand-strong);
+  --dr-focus: var(--ui-link);
+  --dr-tint: var(--ui-brand-wash);
+  --dr-tint-line: var(--ui-brand-tint-2);
+  --dr-bg: #f4f6fb;
+  --dr-surface: var(--ui-card);
+  --dr-ink: var(--ui-ink);
+  --dr-muted: var(--ui-ink-3);
+  --dr-faint: var(--ui-ink-4);
+  --dr-line: var(--ui-line);
+  --dr-input: var(--ui-control-edge);
+  --dr-track: var(--ui-line);
+  --dr-overview-wash: var(--ui-sunk);
+  --dr-ok: var(--ui-ok);
+  --dr-ok-bg: var(--ui-ok-tint);
+  --dr-ok-dot: var(--ui-ok);
+  --dr-watch: var(--ui-warn-ink);
+  --dr-watch-bg: var(--ui-warn-tint);
+  --dr-watch-line: var(--ui-warn-tint);
+  --dr-watch-dot: var(--ui-warn);
+  --dr-bad: var(--ui-bad-ink);
+  --dr-bad-bg: var(--ui-card);
+  --dr-bad-soft: var(--ui-bad-tint);
+  --dr-bad-line: var(--ui-card-edge-on-grey);
+  --dr-bad-dot: var(--ui-bad);
+  --dr-bad-btn: var(--ui-brand);
   min-height: 100%;
   background: var(--dr-bg);
   color: var(--dr-ink);
   width: 100%;
   font-family:
-    'Inter',
+    'Vehicle Overview Inter',
+    Inter,
     'Noto Sans Devanagari',
     'Noto Sans Bengali',
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
-  font-size: 14.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .dr[data-script='native'] {
@@ -73,10 +76,10 @@
 }
 .dr-page {
   width: 100%;
-  padding: 22px 24px 48px;
+  padding: 16px 20px 28px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 .dr-stack {
   display: flex;
@@ -103,27 +106,27 @@
   margin: 0;
 }
 .dr h1 {
-  font-size: 22px;
-  line-height: 30px;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: 600;
   letter-spacing: -0.2px;
 }
 .dr h2 {
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
 }
 .dr h3 {
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
 }
 .dr .dr-section-title {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 24px;
 }
 .dr-muted {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--dr-muted);
 }
 .dr-small {
@@ -136,7 +139,7 @@
   color: var(--dr-watch);
 }
 .dr-headline {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--dr-muted);
 }
 
@@ -233,12 +236,14 @@
 .dr-card {
   min-width: 0;
   background: var(--dr-surface);
-  border: 1px solid var(--dr-line);
-  border-radius: 10px;
-  padding: 16px 20px 18px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-card);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  color: var(--ui-ink);
 }
 .dr-card--red {
   border-color: var(--dr-line);
@@ -268,7 +273,7 @@
 .dr-grid2 {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 20px;
   align-items: stretch;
 }
 @media (max-width: 1100px) {
@@ -279,18 +284,20 @@
 .dr-grid-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 .dr-big {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
+  font-family: var(--ui-font-figure);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
 }
 .dr-huge {
+  font-family: var(--ui-font-figure);
   font-size: 32px;
-  font-weight: 600;
-  line-height: 38px;
+  font-weight: 500;
+  line-height: 1.1;
 }
 .dr-figures {
   display: grid;
@@ -318,7 +325,7 @@
   border-bottom: 0;
 }
 .dr-plate {
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dr-ink);
   text-decoration: none;
@@ -365,9 +372,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: var(--ui-r-card);
   background: var(--dr-bad-bg);
   border: 1px solid var(--dr-bad-line);
+  box-shadow: var(--ui-shadow-card);
   font-size: 13px;
 }
 
@@ -388,9 +396,10 @@
   gap: 6px;
   min-height: 120px;
   padding: 18px 20px 20px;
-  border-radius: 10px;
+  border-radius: var(--ui-r-card);
   background: var(--dr-surface);
-  border: 1px solid var(--dr-line);
+  border: 1px solid var(--ui-card-edge-on-grey);
+  box-shadow: var(--ui-shadow-card);
   color: var(--dr-ink);
   text-decoration: none;
 }
@@ -406,8 +415,9 @@
   color: var(--dr-muted);
 }
 .dr-kpi-value {
+  font-family: var(--ui-font-figure);
   font-size: 30px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 38px;
   white-space: nowrap;
 }
