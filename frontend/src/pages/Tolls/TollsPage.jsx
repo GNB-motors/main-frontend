@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import PageShell from '../../components/ui/PageShell';
 import EmptyState from '../../components/cluster/EmptyState';
 import TollsService from '../../services/TollsService';
 import PlazaMasterTab from './PlazaMasterTab';
 import RankingTab from './RankingTab';
-import { completenessLine, crossingMoney } from './tollsView';
+import { completenessLine, crossingMoney, inr } from './tollsView';
 import './TollsPage.css';
 
 const TABS = [
@@ -13,158 +13,193 @@ const TABS = [
   { key: 'report', label: 'Vehicle report' },
   { key: 'ranking', label: 'Driver ranking' },
 ];
-
-/** The toll ledger is read a month at a time — that is the window the API has. */
+const LIMIT = 100;
 const CURRENT_MONTH = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
+  return `${parts.find((part) => part.type === 'year').value}-${parts.find((part) => part.type === 'month').value}`;
 };
 
-/**
- * Tolls — the plaza master, the crossings, and the cross-check between what we
- * estimate and what drivers actually paid.
- *
- * The page is ordered the way the decision is made: what we know about the plazas
- * first, then the money, then the two witnesses side by side. It never opens on
- * a single "total toll" number, because there isn't one yet and pretending
- * otherwise is the mistake this work was written to remove.
- */
 export default function TollsPage() {
   const [tab, setTab] = useState('plazas');
   const [month, setMonth] = useState(CURRENT_MONTH);
-  const [plazas, setPlazas] = useState([]);
-  const [crossings, setCrossings] = useState([]);
-  const [report, setReport] = useState({ vehicles: [] });
-  const [ranking, setRanking] = useState({ drivers: [] });
+  const [page, setPage] = useState(1);
+  const [crossingCursors, setCrossingCursors] = useState([null]);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const cursor = tab === 'crossings' ? crossingCursors[page - 1] : null;
 
-  const load = useCallback(async () => {
+  // Tabs load independently so a tariff failure cannot hide crossings.
+  // Abort and ignore older responses when the month, page or tab changes.
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
     setLoading(true);
     setError(null);
-    try {
-      const [p, cross, rep, rank] = await Promise.all([
-        TollsService.listPlazas({ limit: 200 }),
-        TollsService.getCrossings({ month, limit: 200 }),
-        TollsService.getReport({ month }),
-        TollsService.getRanking({ month }),
-      ]);
-      setPlazas(p || []);
-      setCrossings(cross?.rows || []);
-      setReport(rep || { vehicles: [] });
-      setRanking(rank || { drivers: [] });
-    } catch (err) {
-      setError(err.message || 'Could not load tolls');
-    } finally {
-      setLoading(false);
-    }
-  }, [month]);
+    setData(null);
+    const request =
+      tab === 'plazas'
+        ? TollsService.listPlazas({ page, limit: LIMIT }, controller.signal)
+        : tab === 'crossings'
+          ? TollsService.getCrossings(
+              { month, limit: LIMIT, ...(cursor ? { cursor } : {}) },
+              controller.signal,
+            )
+          : TollsService.getReport({ month }, controller.signal);
+    request
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((err) => {
+        if (active && err.name !== 'CanceledError') setError(err.message || 'Could not load tolls');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [tab, month, page, cursor, retry]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const onReview = useCallback(
-    async (code, state) => {
-      setBusy(true);
-      try {
-        await TollsService.updatePlaza(code, { review: { state } });
-        await load();
-      } catch (err) {
-        setError(err.message || 'Could not save the review');
-      } finally {
-        setBusy(false);
-      }
-    },
-    [load],
-  );
-
-  const counts = useMemo(
-    () => ({
-      report: report.vehicles || [],
-      crossings: crossings.length,
-      ranking: (ranking.drivers || []).length,
-    }),
-    [report, crossings, ranking],
-  );
+  const rows = data?.rows || [];
+  const paginated = tab === 'plazas' || tab === 'crossings';
+  const total = paginated
+    ? data?.total || 0
+    : tab === 'report'
+      ? data?.vehicles?.length || 0
+      : data?.drivers?.length || 0;
+  const footer =
+    loading || error
+      ? null
+      : paginated
+        ? `Showing ${rows.length ? (page - 1) * LIMIT + 1 : 0}–${(page - 1) * LIMIT + rows.length} of ${total}`
+        : completenessLine(
+            tab === 'report' ? data?.vehicles : data?.drivers,
+            tab === 'report' ? 'vehicle' : 'driver group',
+          );
 
   return (
     <PageShell
       title="Tolls"
-      count={plazas.length}
-      subtitle="Plaza gates on the road network, crossings found on the road-matched path, and what drivers actually paid."
+      count={loading || error ? null : total}
+      subtitle="Published toll tariffs, crossings detected on trips, and toll charges from the expense ledger."
       filters={
         <div className="tolls-filters">
           <div className="tolls-tabs">
-            {TABS.map((t) => (
+            {TABS.map((item) => (
               <button
-                key={t.key}
-                className={`tolls-tab${tab === t.key ? ' tolls-tab--on' : ''}`}
-                onClick={() => setTab(t.key)}
+                key={item.key}
+                className={`tolls-tab${tab === item.key ? ' tolls-tab--on' : ''}`}
+                onClick={() => {
+                  if (item.key === tab) return;
+                  setLoading(true);
+                  setError(null);
+                  setTab(item.key);
+                  setPage(1);
+                  setCrossingCursors([null]);
+                }}
               >
-                {t.label}
+                {item.label}
               </button>
             ))}
           </div>
-          <label className="tolls-window" htmlFor="tolls-month">
-            Month
-            <input
-              id="tolls-month"
-              aria-label="Toll month"
-              type="month"
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-            />
-          </label>
+          {tab !== 'plazas' && (
+            <label className="tolls-window" htmlFor="tolls-month">
+              Month (IST)
+              <input
+                id="tolls-month"
+                aria-label="Toll month"
+                type="month"
+                value={month}
+                onChange={(event) => {
+                  if (event.target.value) {
+                    if (event.target.value === month) return;
+                    setLoading(true);
+                    setError(null);
+                    setMonth(event.target.value);
+                    setPage(1);
+                    setCrossingCursors([null]);
+                  }
+                }}
+              />
+            </label>
+          )}
         </div>
       }
-      footer={completenessLine(counts.report)}
+      footer={footer}
     >
-      {error ? <div className="tolls-banner tolls-banner--bad">{error}</div> : null}
-
-      {loading ? (
-        <div className="tolls-loading">Reading the toll ledger…</div>
+      {error ? (
+        <div className="tolls-banner tolls-banner--bad" role="alert">
+          {error}{' '}
+          <button className="tolls-link" onClick={() => setRetry((value) => value + 1)}>
+            Retry
+          </button>
+        </div>
+      ) : loading ? (
+        <div className="tolls-loading">Reading tolls…</div>
       ) : tab === 'plazas' ? (
-        <PlazaMasterTab plazas={plazas} onReview={onReview} busy={busy} />
+        rows.length ? (
+          <PlazaMasterTab plazas={rows} />
+        ) : (
+          <EmptyState
+            title="No published toll tariffs on file"
+            hint="Imported NHAI and state toll tariffs appear here once loaded."
+          />
+        )
       ) : tab === 'crossings' ? (
-        <CrossingsTab rows={crossings} plazas={plazas} />
+        <CrossingsTab rows={rows} />
       ) : tab === 'report' ? (
-        <ReportTab report={report} />
+        <ReportTab report={data || {}} />
       ) : (
-        <RankingTab ranking={ranking} />
+        <RankingTab ranking={data} />
       )}
-
-      {plazas.length === 0 && !loading && tab === 'plazas' ? (
-        <EmptyState
-          title="No toll plazas on file yet"
-          hint="This surface fills from the OpenStreetMap toll booths your fleet's map sweep has already collected, and then resolves each one into the road edges that make up its gate. Until a booth is swept, there is nothing here to price — and the trips that crossed one in the meantime are counted as unknown rather than as free."
-        />
-      ) : null}
+      {paginated && !loading && !error && total > LIMIT && (
+        <nav className="tolls-pagination" aria-label="Toll pages">
+          <button
+            className="tolls-tab"
+            disabled={page === 1}
+            onClick={() => {
+              setLoading(true);
+              setPage((value) => value - 1);
+            }}
+          >
+            Previous
+          </button>
+          <span>
+            Page {page} of {Math.ceil(total / LIMIT)}
+          </span>
+          <button
+            className="tolls-tab"
+            disabled={page * LIMIT >= total || (tab === 'crossings' && !data?.nextCursor)}
+            onClick={() => {
+              setLoading(true);
+              if (tab === 'crossings')
+                setCrossingCursors((values) => [...values.slice(0, page), data.nextCursor]);
+              setPage((value) => value + 1);
+            }}
+          >
+            Next
+          </button>
+        </nav>
+      )}
     </PageShell>
   );
 }
 
-/**
- * Crossings — every gate a truck went through this month.
- *
- * The amount is the honest one: a crossing we could not price is "unknown",
- * never ₹0, and a crossing the return rule made free says "free".
- */
-function CrossingsTab({ rows = [], plazas = [] }) {
-  if (!rows.length) {
+function CrossingsTab({ rows }) {
+  if (!rows.length)
     return (
       <EmptyState
         title="No toll crossings in this month"
-        hint="A crossing appears here once the detector has matched a truck's road-matched path against a plaza gate. A crossing with no rate on file is listed as unknown, never as zero — a pass we cannot price is still money the owner owes."
+        hint="Select the month of the trip. Detected crossings appear even when their tariff is unknown."
       />
     );
-  }
-
-  const plazaName = new Map(
-    plazas.map((p) => [String(p._id ?? p.id), p.name || p.code || '—']),
-  );
-
   return (
     <table className="tolls-table">
       <thead>
@@ -172,20 +207,31 @@ function CrossingsTab({ rows = [], plazas = [] }) {
           <th>Vehicle</th>
           <th>Plaza</th>
           <th>Direction</th>
-          <th>When</th>
-          <th className="num">Amount</th>
+          <th>When (IST)</th>
+          <th className="num">Crossing estimate</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row._id ?? `${row.vehicleId}-${row.crossedAt}`}>
-            <td>{row.registrationNumber || '—'}</td>
-            <td>{plazaName.get(String(row.plazaId)) || '—'}</td>
-            <td>{row.direction || 'onward'}</td>
+          <tr key={row._id}>
+            <td>{row.registrationNumber || 'Unassigned vehicle'}</td>
+            <td>{row.plazaName || row.plazaKey || 'Unmapped toll booth'}</td>
             <td>
-              {row.crossedAt ? new Date(row.crossedAt).toLocaleString('en-IN') : '—'}
+              {row.direction === 'RETURN'
+                ? 'Return'
+                : row.direction === 'ONWARD'
+                  ? 'Onward'
+                  : 'Unknown'}
             </td>
-            <td className="num">{crossingMoney(row).text}</td>
+            <td>
+              {row.crossedAt
+                ? new Date(row.crossedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+                : '—'}
+            </td>
+            <td className="num">
+              {crossingMoney(row).text}
+              {row.reconciled && <div className="tolls-sub">Reconciled with a bill</div>}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -195,38 +241,35 @@ function CrossingsTab({ rows = [], plazas = [] }) {
 
 function ReportTab({ report }) {
   const rows = report.vehicles || [];
-  if (!rows.length) {
+  if (!rows.length)
     return (
       <EmptyState
         title="No toll charges in this window"
-        hint="A vehicle appears here once the detector has matched its road-matched path against a plaza gate. A charge with no amount is listed as unknown, never as zero — a pass we cannot price is still money the owner owes."
+        hint="Toll estimates and accepted bills appear here for the selected month. Unknown amounts remain unpriced."
       />
     );
-  }
   return (
     <table className="tolls-table">
       <thead>
         <tr>
           <th>Vehicle</th>
-          <th>Toll class</th>
           <th className="num">Charges</th>
-          <th className="num">Known</th>
+          <th className="num">Known amount</th>
           <th className="num">Unreconciled estimates</th>
           <th className="num">Unknown</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map((v) => (
-          <tr key={v.vehicleId || 'none'}>
-            <td>{v.registrationNumber || '—'}</td>
-            <td>{v.vehicleClass || 'unknown'}</td>
-            <td className="num">{v.charges}</td>
+        {rows.map((row) => (
+          <tr key={row.vehicleId || 'none'}>
+            <td>{row.registrationNumber || 'Unassigned vehicle'}</td>
+            <td className="num">{row.charges}</td>
             <td className="num">
-              ₹{Number(v.knownInr || 0).toLocaleString('en-IN')}
-              {!v.complete ? <span className="tolls-flag">lower bound</span> : null}
+              {inr(row.knownInr)}
+              {!row.complete && <span className="tolls-flag">lower bound</span>}
             </td>
-            <td className="num">{v.unreconciledEstimates || 0}</td>
-            <td className="num">{v.complete ? '—' : v.unknownPasses}</td>
+            <td className="num">{row.unreconciledEstimates}</td>
+            <td className="num">{row.unknownPasses || '—'}</td>
           </tr>
         ))}
       </tbody>

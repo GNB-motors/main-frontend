@@ -91,6 +91,19 @@
   font-size: 13px;
 }
 
+.tolls-table-wrap {
+  overflow-x: auto;
+}
+
+.tolls-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
 .tolls-table th {
   text-align: left;
   font-weight: 600;

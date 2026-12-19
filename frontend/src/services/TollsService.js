@@ -33,8 +33,11 @@ async function send(method, path, body) {
 
 export const TollsService = {
   // ─── Plaza master ────────────────────────────────────────────────────────────
-  /** Every plaza: its gate, whether OSM and this fleet agree on it, its review state. */
-  listPlazas: (params = {}, signal) => get('/api/tolls/plazas', params, signal),
+  /** Published tariffs already imported for trip toll pricing. */
+  listPlazas: async (params = {}, signal) => {
+    const data = await get('/api/toll-data/rates', params, signal);
+    return { ...data, rows: data?.records || [] };
+  },
 
   getPlaza: (code, signal) => get(`/api/tolls/plazas/${encodeURIComponent(code)}`, {}, signal),
 
@@ -42,8 +45,8 @@ export const TollsService = {
   updatePlaza: (code, body) => send('put', `/api/tolls/plazas/${encodeURIComponent(code)}`, body),
 
   // ─── Crossings and the money ─────────────────────────────────────────────────
-  /** Crossing rows, each labelled as an estimate or a driver bill. */
-  getCrossings: (params = {}, signal) => get('/api/tolls/crossings', params, signal),
+  /** Active trip crossing evidence, including unpriced passes. */
+  getCrossings: (params = {}, signal) => get('/api/tolls/ledger/crossings', params, signal),
 
   /**
    * A toll quote between two points: { fromLat, fromLng, toLat, toLng }.
@@ -53,10 +56,10 @@ export const TollsService = {
   quote: (params = {}, signal) => get('/api/route-tolls/quote', params, signal),
 
   /** Per-vehicle toll money, known and unknown apart. */
-  getReport: (params = {}, signal) => get('/api/tolls/report', params, signal),
+  getReport: (params = {}, signal) => get('/api/tolls/ledger/report', params, signal),
 
-  /** Per-driver toll spend and the extra against the lane's normal. */
-  getRanking: (params = {}, signal) => get('/api/tolls/ranking', params, signal),
+  /** Driver totals from the same reconciled ledger as the vehicle report. */
+  getRanking: (params = {}, signal) => get('/api/tolls/ledger/report', params, signal),
 };
 
 export default TollsService;
