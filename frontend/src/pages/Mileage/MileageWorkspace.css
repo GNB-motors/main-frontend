@@ -360,7 +360,7 @@
   border-bottom: 1px solid var(--ui-line);
   background: var(--ui-sunk);
   color: var(--ui-ink-4);
-  font: 400 11px/1.5 var(--ui-font);
+  font: 400 12px/1.5 var(--ui-font);
   text-transform: none;
   letter-spacing: 0;
 }
@@ -401,7 +401,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--ui-ink);
-  font: 500 13px var(--ui-font-mono);
+  font: 500 13.5px var(--ui-font-mono);
 }
 .mileage-hub-page :is(button, a).mhub-plate {
   color: var(--ui-link);
