@@ -2,6 +2,10 @@ import React from 'react';
 import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { useApi } from '../../../hooks/useApi';
 import { MileageApi } from '../mileageApi';
+import ViewKpiBar from './ViewKpiBar';
+import EmptyState from '../../../components/cluster/EmptyState';
+import ErrorCard from '../../../components/redesign/ErrorCard';
+import { Skeleton } from '../../../components/ui/skeleton';
 import {
   DASH,
   UNIT_TEXT,
@@ -83,75 +87,92 @@ const RANKING_COLUMNS = [
   },
 ];
 
-const TILE = ({ label, value, unit, foot, reason }) => (
-  <div className="mhub-kpi">
-    <div className="mhub-kpi-head">{label}</div>
-    <div className="mhub-kpi-value">
-      {value}
-      {unit ? <small>{unit}</small> : null}
-    </div>
-    <div className="mhub-kpi-foot">
-      {reason ? <span className="mhub-reason">{reason}</span> : foot ? <span>{foot}</span> : null}
-    </div>
-  </div>
-);
-
-export default function FleetRollupView({ range }) {
+export default function FleetRollupView({ range, kpiTarget = null, toolbarTarget = null }) {
   const scopeKey = JSON.stringify([range.manufacturer, range.from, range.to]);
   const rollup = useApi(
     (signal) => MileageApi.rollup(range, signal),
     [range.manufacturer, range.from, range.to],
     { scopeKey },
   );
+  const result = rollup.data?.kmPerLitre;
+  const headline = fleetHeadline(result);
+  const ecu = ecuCrossCheck(result);
+  const ready = Boolean(result) && !rollup.error;
+  const pending = rollup.loading ? '…' : DASH;
+  const unavailable = rollup.error
+    ? 'Could not load fleet mileage'
+    : 'No fleet mileage result for these dates';
+  return (
+    <>
+      <ViewKpiBar
+        target={kpiTarget}
+        items={[
+          {
+            label: 'Fleet km/L',
+            value: ready ? headline.text : pending,
+            note: ready ? headline.reason || headline.foot : unavailable,
+          },
+          {
+            label: 'Engine (ECU) km/L',
+            value: ready ? ecu.text : pending,
+            note: ready ? ecu.reason || ecu.over : unavailable,
+          },
+          {
+            label: 'Bill vs engine',
+            value: ready ? ecu.gapText : pending,
+            note: ready ? ecu.gapReason || ecu.pctText : unavailable,
+          },
+          {
+            label: 'Trucks ranked',
+            value: ready ? (result.fleet?.vehiclesPublished ?? DASH) : pending,
+            note: ready ? headline.trucks : unavailable,
+          },
+        ]}
+      />
+      <FleetRollupContent range={range} rollup={rollup} toolbarTarget={toolbarTarget} />
+    </>
+  );
+}
 
+function FleetRollupContent({ range, rollup, toolbarTarget }) {
   const data = rollup.data || null;
   const kmPerLitre = data?.kmPerLitre || null;
 
   if (rollup.error) {
     return (
-      <div className="mhub">
-        <div className="mhub-box">
-          <h3>Fleet mileage</h3>
-          <p className="mhub-reason">Couldn&rsquo;t load the fleet mileage roll-up.</p>
-          <div className="mhub-actions">
-            <button type="button" className="pshell-btn" onClick={rollup.refetch}>
-              Retry
-            </button>
-          </div>
-        </div>
-      </div>
+      <ErrorCard
+        title="Couldn’t load the fleet mileage"
+        error={rollup.error}
+        onRetry={rollup.refetch}
+      />
     );
   }
 
   if (!data) {
     return (
-      <div className="mhub" aria-busy="true" aria-label="Loading the fleet mileage roll-up">
-        <div className="mhub-kpis">
-          {[0, 1, 2].map((tile) => (
-            <div className="mhub-kpi" key={tile}>
-              <div className="mhub-kpi-head">&nbsp;</div>
-              <div className="mhub-kpi-value">&nbsp;</div>
-            </div>
-          ))}
-        </div>
+      <div
+        className="mhub-table-skeleton"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading the fleet mileage roll-up"
+      >
+        <span className="sr-only">Loading…</span>
+        {[0, 1, 2, 3, 4].map((row) => (
+          <Skeleton key={row} className="h-10 w-full" />
+        ))}
       </div>
     );
   }
 
   if (!kmPerLitre) {
     return (
-      <div className="mhub">
-        <div className="mhub-box">
-          <h3>Fleet mileage</h3>
-          <p className="mhub-reason">
-            No fleet mileage result was returned for these dates. Try refreshing.
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        title="No fleet mileage result for these dates"
+        hint="A mileage figure appears once eligible full-tank cycles are completed."
+      />
     );
   }
 
-  const headline = fleetHeadline(kmPerLitre);
   const ecu = ecuCrossCheck(kmPerLitre);
   const groups = groupCards(kmPerLitre);
   const rows = rankingRows(kmPerLitre);
@@ -162,23 +183,38 @@ export default function FleetRollupView({ range }) {
 
   return (
     <div className="mhub">
-      <div className="mhub-kpis">
-        <TILE
-          label="Fleet km/L"
-          value={headline.text}
-          foot={headline.foot}
-          reason={headline.reason}
-        />
-        <TILE label="Engine (ECU) km/L" value={ecu.text} foot={ecu.over} reason={ecu.reason} />
-        <TILE
-          label="Bill vs engine"
-          value={ecu.gapText}
-          foot={ecu.pctText}
-          reason={ecu.gapReason}
-        />
-      </div>
-
-      {headline.trucks ? <p className="mhub-note">{headline.trucks}</p> : null}
+      <OperationalTable
+        toolbarTarget={toolbarTarget}
+        charts={() => [
+          {
+            title: 'Truck mileage vs expected',
+            unit: '%',
+            signed: true,
+            positiveTone: 'good',
+            negativeTone: 'bad',
+            positive: 'Higher mileage',
+            negative: 'Lower mileage',
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.variancePct,
+              details: [
+                ['Duty', row.duty],
+                ['Mileage', row.kmPerL, 'km/L'],
+                ['Expected', row.expectedKmPerL, 'km/L'],
+              ],
+            })),
+          },
+        ]}
+        columns={RANKING_COLUMNS}
+        rows={rows}
+        rowKey={(r) => r.registrationNumber}
+        loading={Boolean(rollup.loading) && rows.length === 0}
+        error={null}
+        showing={rows.length}
+        total={rows.length}
+        emptyTitle="No truck has cleared the evidence gate yet"
+        emptyHint="The gate is learned per duty group, from this org’s own trucks."
+      />
 
       {range?.manufacturer && (
         <p className="mhub-note">Fleet breakdown covers all manufacturers.</p>
@@ -270,38 +306,6 @@ export default function FleetRollupView({ range }) {
           ))}
         </div>
       </details>
-
-      <OperationalTable
-        charts={() => [
-          {
-            title: 'Truck mileage vs expected',
-            unit: '%',
-            signed: true,
-            positiveTone: 'good',
-            negativeTone: 'bad',
-            positive: 'Higher mileage',
-            negative: 'Lower mileage',
-            points: rows.map((row) => ({
-              label: row.registrationNumber,
-              value: row.variancePct,
-              details: [
-                ['Duty', row.duty],
-                ['Mileage', row.kmPerL, 'km/L'],
-                ['Expected', row.expectedKmPerL, 'km/L'],
-              ],
-            })),
-          },
-        ]}
-        columns={RANKING_COLUMNS}
-        rows={rows}
-        rowKey={(r) => r.registrationNumber}
-        loading={Boolean(rollup.loading) && rows.length === 0}
-        error={null}
-        showing={rows.length}
-        total={rows.length}
-        emptyTitle="No truck has cleared the evidence gate yet"
-        emptyHint="The gate is learned per duty group, from this org’s own trucks."
-      />
 
       <div className="mhub-cols">
         <details className="mhub-box mhub-how">

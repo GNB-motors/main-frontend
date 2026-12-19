@@ -39,7 +39,7 @@ export const REFUEL_CHIPS = [
     count: (m) => m.verified + m.flagged + m.unverified + m.slipOnly + (m.unassessed || 0),
   },
   { key: 'verified', label: 'Bill matches', count: (m) => m.verified },
-  { key: 'flagged', label: 'Bill to check', count: (m) => m.flagged },
+  { key: 'flagged', label: 'Needs checking', count: (m) => m.flagged },
   { key: 'unverified', label: 'Bill missing', count: (m) => m.unverified },
   { key: 'slip_only', label: 'No tank reading', count: (m) => m.slipOnly },
   { key: 'unassessed', label: 'Comparison unavailable', count: (m) => m.unassessed || 0 },

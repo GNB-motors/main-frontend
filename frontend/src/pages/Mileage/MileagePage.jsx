@@ -2,7 +2,24 @@ import ManufacturerFilter from '../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../hooks/useManufacturerFilter';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronDown, MessageCircle, PenLine, Plus, Search } from 'lucide-react';
+import {
+  Camera,
+  Boxes,
+  ChartNoAxesCombined,
+  ChevronDown,
+  CircleCheck,
+  Fuel,
+  Gauge,
+  ListChecks,
+  MapPin,
+  MessageCircle,
+  PenLine,
+  Plus,
+  ReceiptText,
+  Scale,
+  Search,
+  Truck,
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import PageShell from '../../components/ui/PageShell';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
@@ -16,6 +33,7 @@ import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { getUserRole } from '../../utils/session.js';
 import LiveRefuelTab from './components/LiveRefuelTab';
 import MileageKpiBar from './components/MileageKpiBar';
+import ViewKpiBar from './components/ViewKpiBar';
 import TelematicsSummaryCards from './components/TelematicsSummaryCards';
 import useTelematicsMileage from './useTelematicsMileage';
 import RefuelDetailDrawer from './components/RefuelDetailDrawer';
@@ -27,6 +45,8 @@ import billPhotoService from '../../services/billPhotoService';
 import { MileageApi } from './mileageApi';
 import { hubRangeFromParams } from './mileageDates';
 import './MileagePage.css';
+import '../../components/ui/designScope.css';
+import './MileageWorkspace.css';
 
 // The pre-hub pages, mounted as hub views rather than re-implemented.
 const FuelComparisonPage = lazy(() => import('../FuelComparison/FuelComparisonPage.jsx'));
@@ -34,7 +54,6 @@ const ModelComparisonPage = lazy(() => import('../MileageTracking/ModelCompariso
 
 // The tabs that are not open are loaded when they are opened, so the page the
 // owner lands on carries neither their code nor their data.
-const ReconciliationTab = lazy(() => import('./components/ReconciliationTab'));
 const CompletedCyclesSubtab = lazy(() => import('./components/CompletedCyclesSubtab'));
 const PumpLedgerView = lazy(() => import('./components/PumpLedgerView'));
 const ByTruckMileageView = lazy(() => import('./components/ByTruckMileageView'));
@@ -50,25 +69,26 @@ const FleetRollupView = lazy(() => import('./components/FleetRollupView'));
  */
 function hubAccess(canAccess, role) {
   const manages = ['OWNER', 'MANAGER'].includes(role);
-  const integrity = canAccess('fuelIntegrity') && manages; // records, pump-ledger
+  const integrity = canAccess('fuelIntegrity') && manages; // pump-ledger
   const ecu = canAccess('fuelComparison') && manages; // /api/extension comparisons
   const mileage = canAccess('vehicleActivity'); // model-comparison
   return {
     tabs: {
       live: true,
-      reconciliation: integrity || ecu,
       mileage: mileage,
     },
     views: {
-      reconciliation: [integrity && 'tank', integrity && 'pumps', ecu && 'ecu', 'flagged'].filter(
-        Boolean,
-      ),
+      live: ['stream', integrity && 'pumps', ecu && 'ecu', !mileage && 'completed'].filter(Boolean),
       mileage: [
         'vehicles',
         'completed',
-        'fleet',
-        'cycles',
-        'models',
+        // Hidden for now (2026-12-19): Reconciled cycles + Fleet breakdown read thin,
+        // badly covered data; By model is already in By truck's chart view.
+        // Old ?view= links fall back to By truck. Restore by uncommenting here
+        // and in SUBVIEWS below.
+        // 'fleet',
+        // 'cycles',
+        // 'models',
         canAccess('fuelModel') && manages && 'expected',
       ].filter(Boolean),
     },
@@ -80,33 +100,56 @@ function hubAccess(canAccess, role) {
 
 // URL keys stay as they were so old links and redirects keep landing here.
 const TABS = [
-  { key: 'live', label: 'Fills' },
-  { key: 'reconciliation', label: 'Bill checks' },
-  { key: 'mileage', label: 'Mileage' },
+  { key: 'mileage', label: 'Mileage', icon: Gauge },
+  { key: 'live', label: 'Fills', icon: Fuel },
 ];
+
+const VIEW_ICONS = {
+  stream: ReceiptText,
+  pumps: MapPin,
+  ecu: Scale,
+  vehicles: Truck,
+  completed: CircleCheck,
+  cycles: ListChecks,
+  fleet: ChartNoAxesCombined,
+  models: Boxes,
+  expected: Gauge,
+};
+
+function handleSectionKeyDown(event) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+  const current = tabs.indexOf(event.target.closest('[role="tab"]'));
+  if (current < 0) return;
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? tabs.length - 1
+        : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+}
 
 const SUBVIEWS = {
   live: {
     param: 'subtab',
-    options: [{ key: 'stream', label: 'Fill records', search: 'Truck, driver, phone or pump' }],
-  },
-  reconciliation: {
-    param: 'view',
     options: [
-      { key: 'tank', label: 'Bill vs tank', search: 'Truck number' },
+      { key: 'stream', label: 'Fill records', search: 'Truck, driver, phone or pump' },
       { key: 'pumps', label: 'Pump ledger', search: 'Pump or highway' },
       { key: 'ecu', label: 'Bill vs engine' },
-      { key: 'flagged', label: 'Bills to check', search: 'Truck, driver, phone or pump' },
     ],
   },
   mileage: {
     param: 'view',
     options: [
       { key: 'vehicles', label: 'By truck', search: 'Truck number' },
-      { key: 'completed', label: 'Completed cycles', search: 'Truck number' },
-      { key: 'cycles', label: 'Reconciled cycles', search: 'Truck number' },
-      { key: 'fleet', label: 'Fleet breakdown' },
-      { key: 'models', label: 'By model' },
+      { key: 'completed', label: 'Full tank to full tank', search: 'Truck number' },
+      // Hidden for now, see hubAccess above.
+      // { key: 'cycles', label: 'Reconciled cycles', search: 'Truck number' },
+      // { key: 'fleet', label: 'Fleet breakdown' },
+      // { key: 'models', label: 'By model' },
       { key: 'expected', label: 'Used vs expected' },
     ],
   },
@@ -150,8 +193,27 @@ export default function MileagePage() {
   const oldCompleted =
     (searchParams.get('tab') || 'live') === 'live' && searchParams.get('subtab') === 'completed';
   const oldPerformance = requestedTab === 'performance';
-  const targetTab = oldCompleted || oldPerformance ? 'mileage' : requestedTab;
+  const oldChecks = requestedTab === 'reconciliation';
+  const oldCheckView = searchParams.get('view');
+  const migratedFillView = ['pumps', 'ecu'].includes(oldCheckView) ? oldCheckView : 'stream';
+  const targetTab = oldChecks ? 'live' : oldCompleted || oldPerformance ? 'mileage' : requestedTab;
   const activeTab = access.tabs[targetTab] ? targetTab : defaultTab;
+
+  // Keep old Bill checks links on the same filters inside Fills.
+  // Date, manufacturer and search parameters survive the redirect.
+  useEffect(() => {
+    if (!ready || !oldChecks) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'live');
+    next.delete('view');
+    if (migratedFillView === 'stream') next.delete('subtab');
+    else next.set('subtab', migratedFillView);
+    if (oldCheckView === 'flagged') {
+      next.set('fillStatus', 'flagged');
+      next.set('fillFuel', 'DIESEL');
+    }
+    setSearchParams(next, { replace: true });
+  }, [ready, oldChecks, oldCheckView, migratedFillView, searchParams, setSearchParams]);
 
   // Preserve existing external links to completed cycles and performance.
   useEffect(() => {
@@ -170,21 +232,26 @@ export default function MileagePage() {
     activeTab === 'live' && !access.tabs.mileage
       ? [
           ...subview.options,
-          { key: 'completed', label: 'Completed cycles', search: 'Truck number' },
+          { key: 'completed', label: 'Full tank to full tank', search: 'Truck number' },
         ]
       : subview.options;
   const allowedSubviews = tabOptions.filter(
     (o) => !access.views[activeTab] || access.views[activeTab].includes(o.key),
   );
-  const requestedSubview =
-    oldCompleted && activeTab === 'mileage' ? 'completed' : searchParams.get(subview.param);
+  const requestedSubview = oldChecks
+    ? migratedFillView
+    : oldCompleted && activeTab === 'mileage'
+      ? 'completed'
+      : searchParams.get(subview.param);
   const active =
     allowedSubviews.find((o) => o.key === requestedSubview) || allowedSubviews[0] || null;
   const activeSubview = active?.key;
   const showFills = activeSubview === 'stream';
+  const viewHasKpis = ['pumps', 'ecu', 'fleet', 'models'].includes(activeSubview);
+  const [kpiTarget, setKpiTarget] = useState(null);
+  const [toolbarTarget, setToolbarTarget] = useState(null);
   const canUseTelematics = ['OWNER', 'MANAGER'].includes(role);
-  const telematics = canUseTelematics && searchParams.get('basis') === 'telematics';
-  const reviewQueue = activeSubview === 'flagged';
+  const telematics = canUseTelematics && searchParams.get('basis') !== 'cycles';
   const fillFuel = searchParams.get('fillFuel') === 'DIESEL' ? 'DIESEL' : null;
 
   // One range and one search for every tab; both live in the URL.
@@ -271,47 +338,19 @@ export default function MileagePage() {
   };
 
   const searchHint = active?.search;
+  const subviewsRef = useRef(null);
+  useEffect(() => {
+    const container = subviewsRef.current;
+    const selected = container?.querySelector('[aria-pressed="true"]');
+    if (!selected) return;
+    const bounds = container.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    if (item.left < bounds.left) container.scrollLeft -= bounds.left - item.left;
+    else if (item.right > bounds.right) container.scrollLeft += item.right - bounds.right;
+  }, [activeTab, activeSubview, ready]);
   const tableControls = (
     <>
-      <label className="mhub-field">
-        <span>View</span>
-        {allowedSubviews.length > 1 ? (
-          <select
-            value={activeSubview}
-            onChange={(e) =>
-              openView(activeTab, activeTab === 'live' ? null : e.target.value, {
-                subtab: activeTab === 'live' ? e.target.value : null,
-                search: null,
-              })
-            }
-          >
-            {allowedSubviews.map((option) => (
-              <option key={option.key} value={option.key}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <select value={activeSubview} disabled>
-            <option value={activeSubview}>{active?.label}</option>
-          </select>
-        )}
-      </label>
-      {activeTab === 'mileage' && activeSubview === 'vehicles' && canUseTelematics && (
-        <SegmentedChips
-          ariaLabel="Mileage basis"
-          options={[
-            { key: 'cycles', label: 'Cycle-based' },
-            { key: 'telematics', label: 'Telematics' },
-          ]}
-          value={telematics ? 'telematics' : 'cycles'}
-          onChange={(basis) => {
-            setCyclesTruck(null);
-            updateParams({ basis: basis === 'telematics' ? basis : null });
-          }}
-        />
-      )}
-      {manufacturers && !showFills && !reviewQueue && (
+      {manufacturers && !showFills && (
         <label className="mhub-field">
           <span>Breakdown by manufacturer</span>
           <select
@@ -341,13 +380,27 @@ export default function MileagePage() {
           </span>
         </label>
       )}
+      {activeTab === 'mileage' && activeSubview === 'vehicles' && canUseTelematics && (
+        <SegmentedChips
+          ariaLabel="Mileage basis"
+          options={[
+            { key: 'telematics', label: 'Sensor based' },
+            { key: 'cycles', label: 'Cycle-based' },
+          ]}
+          value={telematics ? 'telematics' : 'cycles'}
+          onChange={(basis) => {
+            setCyclesTruck(null);
+            updateParams({ basis: basis === 'cycles' ? basis : null });
+          }}
+        />
+      )}
     </>
   );
 
   return (
     <>
       <PageShell
-        className="mileage-hub-page"
+        className="ui-design mileage-hub-page"
         title="Diesel & Mileage"
         actions={
           ready && access.editBills ? (
@@ -391,168 +444,235 @@ export default function MileagePage() {
       >
         {ready ? (
           <div className="mhub">
-            {telematicsOpen ? (
-              <TelematicsSummaryCards
-                vehicles={telematicsFleet.data?.vehicles}
-                manufacturer={range.manufacturer}
-                loading={telematicsFleet.loading}
-              />
-            ) : (
-              <MileageKpiBar
-                key={`kpis-${manufacturers || manufacturer}`}
-                range={summaryRange}
-                showFleetKmL={access.fleetMileage}
-                onOpenPerformance={() => openView('mileage', 'models', { search: null })}
-                onOpenSpend={() => openView('live', null, { fillFuel: 'DIESEL', search: null })}
-                onOpenCoverage={() =>
-                  openView('live', null, {
-                    fillStatus: 'unverified',
-                    fillFuel: 'DIESEL',
-                    search: null,
-                  })
-                }
-                onOpenCheck={() =>
-                  openView(
-                    access.tabs.reconciliation ? 'reconciliation' : 'live',
-                    access.tabs.reconciliation ? 'flagged' : null,
-                    {
+            <div className="mhub-kpi-slot" ref={setKpiTarget} aria-label="View summary">
+              {viewHasKpis ? null : telematicsOpen ? (
+                <TelematicsSummaryCards
+                  vehicles={telematicsFleet.data?.vehicles}
+                  manufacturer={range.manufacturer}
+                  loading={telematicsFleet.loading}
+                />
+              ) : (
+                <MileageKpiBar
+                  key={`kpis-${manufacturers || manufacturer}`}
+                  range={summaryRange}
+                  showFleetKmL={access.fleetMileage}
+                  onOpenPerformance={() => openView('mileage', 'vehicles', { search: null })}
+                  onOpenSpend={() => openView('live', null, { fillFuel: 'DIESEL', search: null })}
+                  onOpenCoverage={() =>
+                    openView('live', null, {
+                      fillStatus: 'unverified',
+                      fillFuel: 'DIESEL',
+                      search: null,
+                    })
+                  }
+                  onOpenCheck={() =>
+                    openView('live', null, {
                       fillStatus: 'flagged',
                       fillFuel: 'DIESEL',
                       search: null,
-                    },
-                  )
-                }
-                refreshKey={refreshKey}
-              />
-            )}
-
-            <div className="manufacturer-scope-row mhub-filters">
-              <HubDateBar
-                preset={preset}
-                range={range}
-                onPreset={choosePreset}
-                onRange={changeRange}
-              />
-              <ManufacturerFilter
-                value={manufacturers || manufacturer}
-                checklist={fleetMakes.length > 2}
-                fleetMakes={fleetMakes}
-                fleetLoading={fleet.loading}
-                fleetError={Boolean(fleet.error)}
-                onRetryFleet={fleet.refetch}
-                allowAll={!soleMake}
-                onChange={(value) => {
-                  setDrawerDetail(null);
-                  setManufacturer(value);
-                }}
-              />
+                    })
+                  }
+                  refreshKey={refreshKey}
+                />
+              )}
             </div>
 
-            <div className="mhub-tabs" role="tablist" aria-label="Section">
-              {TABS.filter((t) => access.tabs[t.key]).map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === t.key}
-                  className="mhub-tab"
-                  aria-controls="mhub-workspace"
-                  id={`mhub-tab-${t.key}`}
-                  onClick={() => openView(t.key, null, { search: null })}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="mhub-navigation" aria-label="Mileage navigation">
+              <div
+                className="mhub-tabs"
+                role="tablist"
+                aria-label="Section"
+                aria-orientation="horizontal"
+                tabIndex={-1}
+                onKeyDown={handleSectionKeyDown}
+              >
+                {TABS.filter((t) => access.tabs[t.key]).map(({ key, label, icon }) => {
+                  const Icon = icon;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === key}
+                      tabIndex={activeTab === key ? 0 : -1}
+                      className="mhub-tab"
+                      aria-controls="mhub-workspace"
+                      id={`mhub-tab-${key}`}
+                      onClick={() => openView(key, null, { search: null })}
+                    >
+                      <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                className="mhub-subviews"
+                ref={subviewsRef}
+                role="group"
+                aria-label={`${activeTab === 'live' ? 'Fills' : 'Mileage'} views`}
+              >
+                {allowedSubviews.map((option) => {
+                  const Icon = VIEW_ICONS[option.key];
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={activeSubview === option.key}
+                      onClick={() =>
+                        openView(activeTab, activeTab === 'live' ? null : option.key, {
+                          subtab: activeTab === 'live' ? option.key : null,
+                          search: null,
+                        })
+                      }
+                    >
+                      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <section
-              key={`workspace-${manufacturers}-${detailMake}`}
               id="mhub-workspace"
               className="mhub-workspace"
               role="tabpanel"
               aria-labelledby={`mhub-tab-${activeTab}`}
             >
-              {!showFills && !reviewQueue && <div className="mhub-toolbar">{tableControls}</div>}
-              {(showFills || reviewQueue) && (
-                <LiveRefuelTab
-                  key={activeSubview}
-                  range={summaryRange}
-                  searchQuery={deferredSearch}
-                  fuelType={reviewQueue ? 'DIESEL' : fillFuel}
-                  onOpenDrawer={setDrawerDetail}
-                  refreshKey={refreshKey}
-                  showPriceEstimates={
-                    ['OWNER', 'MANAGER'].includes(role) && isEnabled('fleetIntelligence')
-                  }
-                  priceBranchId={branchId}
-                  workspaceControls={tableControls}
-                  workspaceStatus={
-                    reviewQueue ? 'flagged' : searchParams.get('fillStatus') || 'all'
-                  }
-                  onWorkspaceStatusChange={
-                    reviewQueue
-                      ? undefined
-                      : (status) => updateParams({ fillStatus: status === 'all' ? null : status })
-                  }
-                  onWorkspaceFuelChange={
-                    reviewQueue ? undefined : (fuel) => updateParams({ fillFuel: fuel })
-                  }
+              <div className="manufacturer-scope-row mhub-filters">
+                <HubDateBar
+                  preset={preset}
+                  range={range}
+                  onPreset={choosePreset}
+                  onRange={changeRange}
                 />
-              )}
-              <Suspense fallback={<TabSkeleton />}>
-                {activeSubview === 'completed' && (
-                  <CompletedCyclesSubtab
-                    range={range}
+                <ManufacturerFilter
+                  value={manufacturers || manufacturer}
+                  checklist={fleetMakes.length > 2}
+                  fleetMakes={fleetMakes}
+                  fleetLoading={fleet.loading}
+                  fleetError={Boolean(fleet.error)}
+                  onRetryFleet={fleet.refetch}
+                  allowAll={!soleMake}
+                  onChange={(value) => {
+                    setDrawerDetail(null);
+                    setManufacturer(value);
+                  }}
+                />
+              </div>
+              <div className="mhub-toolbar" ref={setToolbarTarget} aria-label="View controls">
+                {tableControls}
+              </div>
+              <div className="mhub-view" key={`workspace-${manufacturers}-${detailMake}`}>
+                {showFills && (
+                  <LiveRefuelTab
+                    key={activeSubview}
+                    range={summaryRange}
                     searchQuery={deferredSearch}
-                    fuelCyclesAllowed={access.fuelCycles}
-                  />
-                )}
-                {activeTab === 'reconciliation' && activeSubview === 'tank' && (
-                  <ReconciliationTab
-                    range={range}
-                    searchQuery={deferredSearch}
+                    fuelType={fillFuel}
                     onOpenDrawer={setDrawerDetail}
                     refreshKey={refreshKey}
+                    showPriceEstimates={
+                      ['OWNER', 'MANAGER'].includes(role) && isEnabled('fleetIntelligence')
+                    }
+                    priceBranchId={branchId}
+                    embedded
+                    toolbarTarget={toolbarTarget}
+                    workspaceStatus={searchParams.get('fillStatus') || 'all'}
+                    onWorkspaceStatusChange={(status) =>
+                      updateParams({ fillStatus: status === 'all' ? null : status })
+                    }
+                    onWorkspaceFuelChange={(fuel) => updateParams({ fillFuel: fuel })}
                   />
                 )}
-                {activeTab === 'reconciliation' && activeSubview === 'pumps' && (
-                  <PumpLedgerView range={range} searchQuery={deferredSearch} />
-                )}
-                {activeTab === 'mileage' &&
-                  activeSubview === 'vehicles' &&
-                  (telematics ? (
-                    <TelematicsMileageView
+                <Suspense
+                  fallback={
+                    <>
+                      {viewHasKpis && (
+                        <ViewKpiBar
+                          target={kpiTarget}
+                          items={[
+                            'Loading summary',
+                            'Loading distance',
+                            'Loading fuel',
+                            'Loading coverage',
+                          ].map((label) => ({ label, value: '…', note: 'Loading this view' }))}
+                        />
+                      )}
+                      <TabSkeleton />
+                    </>
+                  }
+                >
+                  {activeSubview === 'completed' && (
+                    <CompletedCyclesSubtab
+                      toolbarTarget={toolbarTarget}
                       range={range}
-                      fleet={telematicsFleet}
                       searchQuery={deferredSearch}
+                      fuelCyclesAllowed={access.fuelCycles}
                     />
-                  ) : (
-                    <ByTruckMileageView
+                  )}
+                  {activeTab === 'live' && activeSubview === 'pumps' && (
+                    <PumpLedgerView
+                      toolbarTarget={toolbarTarget}
+                      range={range}
+                      searchQuery={deferredSearch}
+                      kpiTarget={kpiTarget}
+                    />
+                  )}
+                  {activeTab === 'mileage' &&
+                    activeSubview === 'vehicles' &&
+                    (telematics ? (
+                      <TelematicsMileageView
+                        toolbarTarget={toolbarTarget}
+                        range={range}
+                        fleet={telematicsFleet}
+                        searchQuery={deferredSearch}
+                      />
+                    ) : (
+                      <ByTruckMileageView
+                        toolbarTarget={toolbarTarget}
+                        range={range}
+                        searchQuery={deferredSearch}
+                        onOpenCycles={setCyclesTruck}
+                      />
+                    ))}
+                  {activeTab === 'mileage' && activeSubview === 'fleet' && (
+                    <FleetRollupView
+                      range={range}
+                      kpiTarget={kpiTarget}
+                      toolbarTarget={toolbarTarget}
+                    />
+                  )}
+                  {activeTab === 'mileage' && activeSubview === 'cycles' && (
+                    <FillToFillView
+                      toolbarTarget={toolbarTarget}
                       range={range}
                       searchQuery={deferredSearch}
                       onOpenCycles={setCyclesTruck}
                     />
-                  ))}
-                {activeTab === 'mileage' && activeSubview === 'fleet' && (
-                  <FleetRollupView range={range} />
-                )}
-                {activeTab === 'mileage' && activeSubview === 'cycles' && (
-                  <FillToFillView
-                    range={range}
-                    searchQuery={deferredSearch}
-                    onOpenCycles={setCyclesTruck}
-                  />
-                )}
-                {activeTab === 'mileage' && activeSubview === 'expected' && (
-                  <ExpectedFuelView range={range} />
-                )}
-                {activeTab === 'reconciliation' && activeSubview === 'ecu' && (
-                  <FuelComparisonPage embedded range={range} />
-                )}
-                {activeTab === 'mileage' && activeSubview === 'models' && (
-                  <ModelComparisonPage embedded range={range} />
-                )}
-              </Suspense>
+                  )}
+                  {activeTab === 'mileage' && activeSubview === 'expected' && (
+                    <ExpectedFuelView range={range} toolbarTarget={toolbarTarget} />
+                  )}
+                  {activeTab === 'live' && activeSubview === 'ecu' && (
+                    <FuelComparisonPage
+                      embedded
+                      range={range}
+                      kpiTarget={kpiTarget}
+                      toolbarTarget={toolbarTarget}
+                    />
+                  )}
+                  {activeTab === 'mileage' && activeSubview === 'models' && (
+                    <ModelComparisonPage
+                      embedded
+                      range={range}
+                      kpiTarget={kpiTarget}
+                      toolbarTarget={toolbarTarget}
+                    />
+                  )}
+                </Suspense>
+              </div>
             </section>
           </div>
         ) : (

@@ -7,6 +7,8 @@ import telematicsLoadNow from '../telematicsLoadNow';
 import telematicsDistanceCheck from '../telematicsDistanceCheck';
 import TelematicsCharts from './TelematicsCharts';
 import telematicsFuelNote from '../telematicsFuelNote';
+import telematicsDefNote from '../telematicsDefNote';
+import InfoTip from '../../../components/redesign/InfoTip';
 import '@/components/ui/designScope.css';
 import './telematicsMileage.css';
 
@@ -112,6 +114,37 @@ const columns = [
     ),
   },
   {
+    key: 'defConsumedL',
+    label: 'DEF used, L',
+    align: 'right',
+    sortable: true,
+    render: (row) => (
+      <div className="tmil-num">
+        <span>{num(row.defConsumedL, 1, 0)}</span>
+        {telematicsDefNote(row) && <span className="tmil-sub">{telematicsDefNote(row)}</span>}
+      </div>
+    ),
+  },
+  {
+    key: 'defToFuelRatioPct',
+    label: 'DEF % of diesel',
+    align: 'right',
+    sortable: true,
+    render: (row) =>
+      row.defToFuelRatioPct == null ? (
+        DASH
+      ) : (
+        <span className="inline-flex items-center justify-end gap-1">
+          {num(row.defToFuelRatioPct, 2)}%
+          <InfoTip
+            label={`How DEF percentage is calculated for ${row.registrationNumber}`}
+            text="DEF used ÷ diesel used × 100, using only the same periods with valid DEF reports. With partial DEF data, the diesel used for this percentage can differ from the full diesel total shown."
+            basis={`${num(row.defMatchedFuelL, 1, 0)} L diesel over ${num(row.defCoverageHours, 2)} reported hours`}
+          />
+        </span>
+      ),
+  },
+  {
     key: 'kmPerL',
     label: 'km/L',
     align: 'right',
@@ -128,7 +161,12 @@ const columns = [
 ];
 
 /** The telematics table; its read is shared with the hub's top figures (useTelematicsMileage). */
-export default function TelematicsMileageView({ range, fleet, searchQuery = '' }) {
+export default function TelematicsMileageView({
+  range,
+  fleet,
+  searchQuery = '',
+  toolbarTarget = null,
+}) {
   const [sort, setSort] = useState({ sortBy: 'odometerKm', order: 'desc' });
   const scoped = telematicsRows(fleet.data?.vehicles, { manufacturer: range.manufacturer });
   const rows = telematicsRows(scoped, { search: searchQuery, ...sort });
@@ -146,6 +184,7 @@ export default function TelematicsMileageView({ range, fleet, searchQuery = '' }
     <div className="ui-design tmil">
       <div className="tmil-table">
         <OperationalTable
+          toolbarTarget={toolbarTarget}
           chartView={<TelematicsCharts rows={rows} />}
           columns={columns}
           rows={pageRows}
@@ -179,7 +218,9 @@ export default function TelematicsMileageView({ range, fleet, searchQuery = '' }
         of each finished day, and today hour by hour, about an hour behind. km/L divides it by the
         km of the same hours, so a day without fuel is left out of both. Loaded and empty come from
         trip legs, so a trip still running counts once it ends. &quot;Now&quot; is where each truck
-        stands right now, whatever dates are picked.
+        stands right now, whatever dates are picked. DEF uses the same daily-report approach, with
+        hourly fallback. Its percentage uses diesel from the same periods with valid DEF readings.
+        Missing DEF is shown as —.
       </p>
     </div>
   );

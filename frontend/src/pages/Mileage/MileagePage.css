@@ -39,17 +39,14 @@
   gap: 12px;
 }
 
-/* Keep both filters on one surface; status messages sit below the select. */
+/* Shared date and manufacturer controls sit inside the table workspace. */
 .mileage-hub-page .mhub-filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
   align-items: start;
   gap: 12px 20px;
-  padding: 10px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  padding: 0 0 12px;
+  border-bottom: 1px solid #e2e8f0;
 }
 .mhub-filters .mhub-datebar {
   position: static;
@@ -226,7 +223,7 @@
 }
 
 .mileage-hub-page > .pshell-body > .mhub {
-  gap: 12px;
+  gap: 20px;
 }
 
 .mhub-kpis {
@@ -307,24 +304,65 @@
 }
 
 .mhub-tabs {
-  display: flex;
+  align-self: flex-start;
+  display: inline-flex;
+  max-width: 100%;
   gap: 4px;
-  flex-wrap: wrap;
+  padding: 4px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+  font-family: var(--ui-font);
 }
 
 .mhub-tab {
-  padding: 8px 12px;
-  border-radius: 7px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--rd-ink-2, #475569);
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 120px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--ui-r-control);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font: 500 13px / normal var(--ui-font);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.mhub-tab:hover,
+.mhub-tab:hover {
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+
 .mhub-tab[aria-selected='true'] {
-  background: var(--rd-brand-tint, #eaf0ff);
-  color: var(--rd-brand, #315be1);
+  background: var(--ui-brand-wash);
+  box-shadow: inset 0 0 0 1px var(--ui-brand-tint-2);
+  color: var(--ui-brand-deep);
+  font-weight: 600;
+}
+
+.mhub-tab:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+
+.mhub-tab svg {
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  .mhub-tabs {
+    align-self: stretch;
+  }
+
+  .mhub-tab {
+    min-width: 0;
+  }
 }
 
 .mhub-workspace {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import ViewToggle from './ViewToggle';
 import DataTable from '../ui/DataTable';
+import ToolbarPortal from '../ui/ToolbarPortal';
 import './operationalCharts.css';
 
 const ChartPanel = lazy(() => import('./ChartPanel'));
@@ -12,6 +13,7 @@ export function OperationalView({
   chartToolbar,
   chartFooter,
   chartView = null,
+  toolbarTarget = null,
   initialMode = 'table',
   loading,
   error,
@@ -22,11 +24,11 @@ export function OperationalView({
 
   return (
     <div className="operational-view">
-      <div className="operational-view-controls">
+      <ToolbarPortal target={toolbarTarget} className="operational-view-controls">
         {toolbar}
         {mode === 'chart' && chartToolbar}
         <ViewToggle mode={mode} onChange={setMode} />
-      </div>
+      </ToolbarPortal>
       {mode === 'table' ? (
         children
       ) : (
@@ -60,12 +62,14 @@ export default function OperationalTable({
   tableFooter,
   pagedChart = false,
   viewToolbar,
+  toolbarTarget = null,
   ...props
 }) {
   return (
     <OperationalView
       charts={charts}
       toolbar={viewToolbar}
+      toolbarTarget={toolbarTarget}
       chartToolbar={props.toolbarExtra}
       chartFooter={pagedChart ? props.pagination : null}
       chartView={chartView}
@@ -74,7 +78,7 @@ export default function OperationalTable({
       onRetry={props.onRetry}
       emptyTitle={props.rows?.length ? undefined : props.emptyTitle}
     >
-      <DataTable {...props} />
+      <DataTable {...props} toolbarTarget={toolbarTarget} />
       {tableFooter}
     </OperationalView>
   );

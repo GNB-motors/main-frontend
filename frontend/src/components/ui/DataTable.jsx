@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown, Columns3 } from 'lucide-react';
 import EmptyState from '../cluster/EmptyState';
+import ToolbarPortal from './ToolbarPortal';
 import {
   nextSort,
   readDensity,
@@ -71,6 +72,7 @@ export default function DataTable({
   // and default-off so existing callers that render their own filter row above
   // the table are untouched.
   toolbarExtra = null,
+  toolbarTarget = null,
   // A title block on the toolbar's left, so a card's heading, its search and
   // the column menu share one row. Additive and default-off.
   toolbarLead = null,
@@ -182,9 +184,47 @@ export default function DataTable({
     onSelectionChange(next);
   };
 
+  const toolsRight = (
+    <div className="dt-tools-right">
+      {toolbarExtra}
+      <div className="dt-cols" ref={colsRef}>
+        <button
+          type="button"
+          className="dt-tool"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-expanded={menuOpen}
+          aria-label="Column visibility"
+        >
+          <Columns3 size={13} />
+          {toolbarTarget ? <span>Columns</span> : null}
+        </button>
+        {menuOpen ? (
+          <div className="dt-cols-menu" role="menu">
+            {columns
+              .filter((c) => c.key !== 'actions')
+              .map((c) => (
+                <label key={c.key} className="dt-cols-item">
+                  {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- named by the wrapping <label>'s {c.label} text, which the rule cannot see */}
+                  <input
+                    type="checkbox"
+                    checked={!hidden.has(c.key)}
+                    onChange={() => toggleColumn(c.key)}
+                  />
+                  {c.label}
+                </label>
+              ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <div className={`dt dt--${density} ${className}`.trim()}>
-      {body == null ? (
+      {body == null && toolbarTarget ? (
+        <ToolbarPortal target={toolbarTarget}>{toolsRight}</ToolbarPortal>
+      ) : null}
+      {body == null && (!toolbarTarget || toolbarLead || !showFoot) ? (
         <div className="dt-tools">
           {toolbarLead ? <div className="dt-tools-lead">{toolbarLead}</div> : null}
           {showFoot ? null : (
@@ -192,37 +232,7 @@ export default function DataTable({
               {summary}
             </span>
           )}
-          <div className="dt-tools-right">
-            {toolbarExtra}
-            <div className="dt-cols" ref={colsRef}>
-              <button
-                type="button"
-                className="dt-tool"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-expanded={menuOpen}
-                aria-label="Column visibility"
-              >
-                <Columns3 size={13} />
-              </button>
-              {menuOpen ? (
-                <div className="dt-cols-menu" role="menu">
-                  {columns
-                    .filter((c) => c.key !== 'actions')
-                    .map((c) => (
-                      <label key={c.key} className="dt-cols-item">
-                        {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- named by the wrapping <label>'s {c.label} text, which the rule cannot see */}
-                        <input
-                          type="checkbox"
-                          checked={!hidden.has(c.key)}
-                          onChange={() => toggleColumn(c.key)}
-                        />
-                        {c.label}
-                      </label>
-                    ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
+          {!toolbarTarget && toolsRight}
         </div>
       ) : null}
 

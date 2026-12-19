@@ -7,7 +7,8 @@ import { useApi } from '../../../hooks/useApi';
 import { humanDate } from '../mileageDates';
 import { formatKm, formatLitres } from '../../../utils/formatters';
 import { MileageApi } from '../mileageApi';
-import { mapFuelCycleRow, mileageBand, isPlausibleKmPerL } from '../cycleRows';
+import { mileageBand, isPlausibleKmPerL } from '../cycleRows';
+import { fullTankRows } from '../fullTankRows';
 import InfoTip from './InfoTip';
 import { StatusPill } from '../../../components/overview.primitives.jsx';
 import { billCheckView } from '../../../utils/billCheck';
@@ -49,10 +50,10 @@ const COLUMNS = [
   },
   {
     key: 'bills',
-    label: 'Diesel',
+    label: 'Diesel for round',
     align: 'right',
     render: (r) => (
-      <span className="mhub-litres">{formatLitres(r.fuelBills, { decimals: 0 })}</span>
+      <span className="mhub-litres">{formatLitres(r.fuelForRound, { decimals: 0 })}</span>
     ),
   },
   {
@@ -85,10 +86,11 @@ const COLUMNS = [
           <InfoTip
             explanation={{
               title: 'Mileage for this round',
-              text: 'Odometer km between the two full-tank fills, divided by the diesel put in. The engine’s own figure is shown for comparison.',
+              text: 'Odometer km divided by the closing full fill plus diesel top-ups, excluding the opening fill. Register MAIN rows are treated as full tanks. If the round’s diesel total was not supplied, it stays blank rather than using purchases that include the opening fill.',
               lines: [
                 ['Distance', formatKm(r.km)],
-                ['Diesel (bills)', formatLitres(r.fuelBills)],
+                ['Diesel for round', formatLitres(r.fuelForRound)],
+                ['Purchases in window (includes opening fill)', formatLitres(r.fuelBills)],
                 ['Engine burned', formatLitres(r.fuelEcu)],
                 ['Mileage by engine', kmPerL(r.kmPerLEcu)],
                 ['Km seen by tracker', pct(r.kmCoveragePct)],
@@ -128,7 +130,7 @@ const COLUMNS = [
  * and the OIL REPORT register. The endpoint returns every round in the range
  * (newest first, capped at 5,000), so search and paging happen here.
  */
-export default function FuelCyclesList({ range, searchQuery = '' }) {
+export default function FuelCyclesList({ range, searchQuery = '', toolbarTarget = null }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -145,47 +147,59 @@ export default function FuelCyclesList({ range, searchQuery = '' }) {
     (signal) => MileageApi.fuelCycles(range, signal),
     [range.manufacturer, range.from, range.to],
   );
-  const rows = (data?.data?.rows || []).map(mapFuelCycleRow);
+  const rows = fullTankRows(data?.data?.rows || [], range);
   const needle = compact(searchQuery);
   const filtered = needle ? rows.filter((r) => compact(r.vehicleNo).includes(needle)) : rows;
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <OperationalTable
-      charts={() => [
-        {
-          title: 'Billed diesel by truck across full-tank rounds',
-          unit: 'L',
-          points: groupSum(
-            filtered,
-            (row) => row.vehicleNo,
-            (row) => row.fuelBills,
-          ),
-        },
-      ]}
-      columns={COLUMNS}
-      rows={pageRows}
-      rowKey={(r) => r.id}
-      loading={loading && !data}
-      error={error}
-      onRetry={refetch}
-      showing={pageRows.length}
-      total={filtered.length}
-      emptyTitle="No full-tank rounds in these dates"
-      emptyHint="Pick a wider date range."
-      pagination={
-        <EnterprisePagination
-          page={page}
-          totalPages={Math.max(1, Math.ceil(filtered.length / pageSize))}
-          totalItems={filtered.length}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setPage(1);
-          }}
-        />
-      }
-    />
+    <>
+      <p className="mhub-note">
+        Rounds whose closing full fill falls in the selected dates (IST). Opening fills may be
+        earlier. Register MAIN rows are treated as full tanks; their fill type was not recorded.
+      </p>
+      {data?.data?.truncated && (
+        <p className="mhub-note" role="status">
+          The server limited the records returned. This list may not include every full-tank round.
+        </p>
+      )}
+      <OperationalTable
+        toolbarTarget={toolbarTarget}
+        charts={() => [
+          {
+            title: 'Diesel used by truck across full-tank rounds',
+            unit: 'L',
+            points: groupSum(
+              filtered,
+              (row) => row.vehicleNo,
+              (row) => row.fuelForRound,
+            ),
+          },
+        ]}
+        columns={COLUMNS}
+        rows={pageRows}
+        rowKey={(r) => r.id}
+        loading={loading && !data}
+        error={error}
+        onRetry={refetch}
+        showing={pageRows.length}
+        total={filtered.length}
+        emptyTitle="No full-tank rounds in these dates"
+        emptyHint="Pick a wider date range."
+        pagination={
+          <EnterprisePagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(filtered.length / pageSize))}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        }
+      />
+    </>
   );
 }

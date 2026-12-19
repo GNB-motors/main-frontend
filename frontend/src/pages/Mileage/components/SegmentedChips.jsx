@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * One choice out of a few, as a pill group: the chosen pill is raised.
+ * One choice out of a few, as a segmented group: the chosen option is tinted.
  * options: [{ key, label, count? }]; a null count is not shown.
  */
 export default function SegmentedChips({ options, value, onChange, ariaLabel, children }) {

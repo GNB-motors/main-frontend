@@ -123,7 +123,14 @@ export const MileageApi = {
   // Optional from/to bounds match the closing full-tank timestamp, inclusive.
   intervals: (params, signal) => get('/api/mileage/intervals', params, signal, 'intervalsSchema'),
   fuelCycles: (range, signal) =>
-    get('/api/reports/fuel-cycles', rangeToParams(range), signal, 'fuelCyclesSchema'),
+    // This API filters by opening date. Read through the selected end, then
+    // select closing dates in fullTankRows so earlier openers are retained.
+    get(
+      '/api/reports/fuel-cycles',
+      { ...rangeToParams({ ...range, from: null }), basis: 'REGISTER_MAIN' },
+      signal,
+      'fuelCyclesSchema',
+    ),
   billVsTank: (range, params, signal) =>
     get(
       '/api/fuel-comparison/records',
