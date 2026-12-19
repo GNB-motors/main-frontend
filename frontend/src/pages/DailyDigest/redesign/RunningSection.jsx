@@ -48,10 +48,10 @@ function People({ title, items, icon: Icon, emptyReason, loading }) {
  */
 export default function RunningSection({
   fuelTrend,
-  driversLoading = false,
+  // driversLoading = false,
   selectedDay,
-  goodDrivers,
-  needsWord,
+  // goodDrivers,
+  // needsWord,
   picked = [],
   refreshTick = 0,
 }) {
@@ -66,6 +66,7 @@ export default function RunningSection({
       <div className="dr-grid-cards">
         <FuelWeekChart days={days} selectedDay={selectedDay} />
 
+        {/* Temporarily hidden until the backend driver scores are ready.
         <People
           title={t('goodHead')}
           items={goodDrivers}
@@ -80,6 +81,7 @@ export default function RunningSection({
           emptyReason={t('wordEmptyPurpose')}
           loading={driversLoading}
         />
+        */}
         <OdometerVarianceCard day={selectedDay} picked={picked} refreshTick={refreshTick} />
       </div>
     </section>
