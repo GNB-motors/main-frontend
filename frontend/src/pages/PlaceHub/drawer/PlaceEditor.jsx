@@ -17,6 +17,7 @@ export default function PlaceEditor({
   allowHotspot,
   kinds: kindsProp,
   onChange,
+  onBlurField,
   onKind,
   onPick,
   onCancel,
@@ -24,6 +25,7 @@ export default function PlaceEditor({
   polygonHelp = false,
   boundaryOnly = false,
 }) {
+  const touch = (field) => onBlurField?.(field);
   const meta = KIND_META[draft.kind];
   const Icon = KIND_ICON[draft.kind];
   // A caller that knows the kind (the Track map's "Alert zone here") may pin
@@ -94,7 +96,14 @@ export default function PlaceEditor({
         {boundaryOnly ? 'Change the area used to recognise visits to this place.' : meta.hint}
       </p>
 
-      <Field label="Find on map" hint="Search, or click straight on the map.">
+      <Field
+        label="Find on map"
+        hint={
+          draft.shape === 'polygon'
+            ? 'Search to jump to the area, then click each corner on the map.'
+            : 'Search, or click the map to drop the pin.'
+        }
+      >
         <LocationSearch
           isLoaded={isLoaded}
           onPick={pick}
@@ -110,6 +119,7 @@ export default function PlaceEditor({
           title={boundaryOnly ? 'Change the name using Edit place.' : undefined}
           value={draft.name}
           onChange={(e) => onChange({ name: e.target.value })}
+          onBlur={() => touch('name')}
           placeholder={draft.kind === 'WAREHOUSE' ? 'e.g. Dankuni yard' : 'e.g. Tata Steel gate 3'}
           maxLength={200}
         />
@@ -122,6 +132,7 @@ export default function PlaceEditor({
             aria-label="Code"
             value={draft.code}
             onChange={(e) => onChange({ code: e.target.value.toUpperCase() })}
+            onBlur={() => touch('code')}
             maxLength={20}
           />
         </Field>
