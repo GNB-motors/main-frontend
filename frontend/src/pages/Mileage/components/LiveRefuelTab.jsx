@@ -215,6 +215,8 @@ export default function LiveRefuelTab({
   showPriceEstimates = false,
   priceBranchId = null,
   workspaceControls,
+  embedded = false,
+  toolbarTarget = null,
   workspaceStatus,
   onWorkspaceStatusChange,
   onWorkspaceFuelChange,
@@ -226,7 +228,7 @@ export default function LiveRefuelTab({
   const status = REFUEL_CHIPS.some(({ key }) => key === workspaceStatus)
     ? workspaceStatus
     : localStatus;
-  const workspace = Boolean(workspaceControls);
+  const workspace = embedded || Boolean(workspaceControls);
   const [naming, setNaming] = useState(null);
   const [nameNotice, setNameNotice] = useState('');
   const canNamePumps = canEditPlaces(getUserRole());
@@ -360,6 +362,7 @@ export default function LiveRefuelTab({
           aria-label={newestFirst ? 'Newest first' : 'Oldest first'}
         >
           <ArrowUpDown size={15} aria-hidden />
+          {newestFirst ? 'Newest first' : 'Oldest first'}
         </button>
       </div>
     </>
@@ -393,6 +396,7 @@ export default function LiveRefuelTab({
         </p>
       )}
       <OperationalTable
+        toolbarTarget={toolbarTarget}
         viewToolbar={workspaceToolbar}
         pagedChart
         charts={() => [

@@ -1,0 +1,659 @@
+/* Mileage adopts gnb-ui-design without changing standalone report screens. */
+.mileage-hub-page {
+  --rd-ink: var(--ui-ink);
+  --rd-ink-2: var(--ui-ink-3);
+  --rd-ink-3: var(--ui-ink-4);
+  --rd-card: var(--ui-card);
+  --rd-line: var(--ui-line);
+  --rd-line-strong: var(--ui-line-strong);
+  --rd-brand: var(--ui-brand);
+  --rd-brand-tint: var(--ui-brand-wash);
+  --rd-good-ink: var(--ui-ok);
+  --rd-watch-ink: var(--ui-warn-ink);
+  --rd-act-ink: var(--ui-bad-ink);
+  --rd-act: var(--ui-bad);
+  --rd-act-tint: var(--ui-bad-tint);
+  --rd-good: var(--ui-ok);
+  --rd-good-tint: var(--ui-ok-tint);
+  --rd-watch: var(--ui-warn);
+  --rd-watch-tint: var(--ui-warn-tint);
+  --rd-radius: var(--ui-r-card);
+  --ds-primary: var(--ui-brand);
+  --ds-ink: var(--ui-ink);
+  --ds-ink2: var(--ui-ink-3);
+  --ds-surface: var(--ui-card);
+}
+.mileage-hub-page .mhub {
+  min-width: 0;
+  gap: 20px;
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+}
+.mileage-hub-page :is(.mhub-kpis, .tmil-stats) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.mileage-hub-page :is(.mhub-kpi, .tmil-stat) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.mileage-hub-page :is(.mhub-kpi-head, .tmil-stat-head h3) {
+  color: var(--ui-ink);
+  font: 600 13px/1.5 var(--ui-font);
+}
+.mileage-hub-page :is(.mhub-kpi-value, .tmil-figure strong) {
+  color: var(--ui-ink);
+  font: 500 26px/1.1 var(--ui-font-figure);
+  letter-spacing: 0;
+}
+.mileage-hub-page .mhub-kpi .mhub-kpi-value--critical {
+  color: var(--ui-warn-ink);
+}
+.mileage-hub-page .mhub-kpi-value small {
+  font: 400 12.5px var(--ui-font);
+  color: var(--ui-ink-3);
+}
+.mileage-hub-page :is(.mhub-kpi-foot, .tmil-stat-note) {
+  margin-top: auto;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.5 var(--ui-font);
+}
+
+.mileage-hub-page :is(.mhub-field select, .operational-view-switch button):focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.mileage-hub-page .mhub-navigation {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 16px;
+  padding: 4px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.mileage-hub-page .mhub-navigation .mhub-tabs {
+  position: relative;
+  flex: none;
+  align-self: center;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-sunk);
+  box-shadow: none;
+}
+.mileage-hub-page .mhub-navigation .mhub-tabs::after {
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  width: 1px;
+  height: 20px;
+  background: var(--ui-line-strong);
+  content: '';
+  transform: translateY(-50%);
+}
+.mileage-hub-page .mhub-navigation .mhub-tab {
+  min-width: 104px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 6px;
+}
+.mileage-hub-page .mhub-navigation .mhub-tab[aria-selected='true'] {
+  background: var(--ui-card);
+  box-shadow:
+    inset 0 0 0 1px var(--ui-control-edge),
+    0 1px 3px rgba(5, 8, 22, 0.06);
+}
+.mileage-hub-page .mhub-subviews {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+  padding-inline: 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mileage-hub-page .mhub-subviews::-webkit-scrollbar {
+  display: none;
+}
+.mileage-hub-page .mhub-subviews button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink-3);
+  font: 500 12.5px var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mileage-hub-page .mhub-subviews button:hover {
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+.mileage-hub-page .mhub-subviews button[aria-pressed='true'] {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+  font-weight: 600;
+}
+.mileage-hub-page .mhub-subviews button[aria-pressed='true']::after {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ui-brand);
+  content: '';
+}
+.mileage-hub-page .mhub-subviews button svg {
+  flex: none;
+  color: var(--ui-ink-4);
+}
+.mileage-hub-page .mhub-subviews button[aria-pressed='true'] svg {
+  color: var(--ui-brand);
+}
+.mileage-hub-page .mhub-subviews button:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .mileage-hub-page .mhub-navigation {
+    gap: 10px;
+  }
+  .mileage-hub-page .mhub-navigation .mhub-tab {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  .mileage-hub-page .mhub-navigation .mhub-tabs::after {
+    right: -6px;
+  }
+}
+/* One white workspace, one date row, and one shared row of view controls. */
+.mileage-hub-page .mhub-workspace {
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.mileage-hub-page .mhub-filters {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.mileage-hub-page .mhub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.mileage-hub-page .mhub-field {
+  min-width: 0;
+  gap: 6px;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.4 var(--ui-font);
+}
+.mileage-hub-page .mhub-search-field {
+  flex: 1 1 220px;
+}
+.mileage-hub-page :is(.mhub-field select, .mhub-search, .mhub-field [role='combobox']) {
+  min-height: 40px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px var(--ui-font);
+  box-shadow: none;
+}
+.mileage-hub-page .mhub-search {
+  gap: 8px;
+  padding: 0 12px;
+}
+.mileage-hub-page .mhub-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  color: var(--ui-ink);
+  font: 400 13px var(--ui-font);
+}
+.mileage-hub-page .mhub-search-icon {
+  color: var(--ui-ink-4);
+}
+.mileage-hub-page .mhub-field select:not(:disabled) {
+  appearance: none;
+  padding: 0 36px 0 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23747476' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
+}
+.mileage-hub-page .mhub-field select:disabled {
+  cursor: default;
+  background-image: none;
+}
+.mileage-hub-page :is(.mhub-datebar-label, .mhub-range) {
+  color: var(--ui-ink-3);
+  font: 400 12px var(--ui-font);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.mileage-hub-page :is(.mhub-seg, .operational-view-switch) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-line);
+}
+.mileage-hub-page :is(.mhub-seg button, .operational-view-switch button) {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font: 500 12.5px var(--ui-font);
+}
+.mileage-hub-page :is(.mhub-seg button, .operational-view-switch button)[aria-pressed='true'] {
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.mileage-hub-page .mhub-table-actions,
+.mileage-hub-page .fc-header-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.mileage-hub-page .mhub-toolbar .dt-tools-right {
+  margin-inline-start: 0;
+}
+.mileage-hub-page .mhub-toolbar .dt-tool {
+  min-width: 40px;
+  min-height: 40px;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--ui-r-control);
+}
+/* Every segmented control on the page (dates, sensor/cycle, table/chart) is
+   the same rounded rectangle, not a pill, so the toolbars read as one set. */
+.mileage-hub-page :is(.mhub-seg, .operational-view-switch) {
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+}
+.mileage-hub-page :is(.mhub-seg button, .operational-view-switch button) {
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mileage-hub-page :is(.mhub-seg button, .operational-view-switch button):hover {
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+.mileage-hub-page :is(.mhub-seg button, .operational-view-switch button)[aria-pressed='true'] {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-strong);
+  box-shadow: inset 0 0 0 1px var(--ui-brand-tint-2);
+}
+.mileage-hub-page .tmil-pill--ok {
+  color: var(--ui-ok);
+  background: var(--ui-ok-tint);
+}
+.mileage-hub-page .mhub-toolbar > .pshell-btn,
+.mileage-hub-page .mhub-table-actions .pshell-btn {
+  min-height: 40px;
+}
+.mileage-hub-page .mhub-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 20px;
+}
+.mileage-hub-page .mhub-view :is(.pshell--embedded, .pshell-body, .tmil, .tmil-table) {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+.mileage-hub-page .mhub-view :is(.dt, .fc-card, .mc-card) {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-card);
+  box-shadow: none;
+}
+
+/* All table implementations share the same header, row and numeric styles. */
+.mileage-hub-page .mhub-view :is(.dt-table, .fc-table, .mc-table) {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  color: var(--ui-ink);
+  font: 400 13px/1.5 var(--ui-font);
+}
+.mileage-hub-page .mhub-view :is(.dt-table, .fc-table, .mc-table) thead th {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-4);
+  font: 400 12px/1.5 var(--ui-font);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.mileage-hub-page .mhub-view :is(.dt-table, .fc-table, .mc-table) tbody td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ui-divider);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px/1.5 var(--ui-font);
+  vertical-align: middle;
+}
+.mileage-hub-page .mhub-view :is(.dt-table, .fc-table, .mc-table) tbody tr:hover td {
+  background: var(--ui-sunk);
+}
+.mileage-hub-page .mhub-view .mc-row-selected td {
+  background: var(--ui-selected);
+}
+.mileage-hub-page .mhub-view :is(.dt-scroll, .fc-table-wrap, .mc-table-wrapper) {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.mileage-hub-page :is(.num, .fc-mono, .mc-td-right, .mc-th-right) {
+  font-family: var(--ui-font-mono);
+  font-weight: 400;
+}
+.mileage-hub-page
+  .mhub-view
+  :is(.dt-table, .mc-table)
+  :is(td, th):is([style*='text-align: right'], .mc-td-right, .mc-th-right) {
+  font-family: var(--ui-font-mono);
+  white-space: nowrap;
+  text-align: right;
+}
+.mileage-hub-page :is(.mhub-plate, .tmil-plate, .fc-plate-badge) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ui-ink);
+  font: 500 13.5px var(--ui-font-mono);
+}
+.mileage-hub-page :is(button, a).mhub-plate {
+  color: var(--ui-link);
+}
+.mileage-hub-page .fc-table .fc-mono {
+  font-family: var(--ui-font-mono);
+  font-size: 13px;
+  font-weight: 400;
+}
+.mileage-hub-page :is(.mhub-sub, .fc-driver-subline, .fc-duration-chip) {
+  color: var(--ui-ink-4);
+  font: 400 11.5px/1.5 var(--ui-font);
+}
+.mileage-hub-page .mhub-open {
+  color: var(--ui-link);
+  font: 500 13px var(--ui-font);
+}
+.mileage-hub-page :is(.fc-pagination, .fc-pagination__btn, .fc-action-btn) {
+  color: var(--ui-ink-3);
+  font: 400 12px var(--ui-font);
+}
+.mileage-hub-page .fc-pagination {
+  padding: 12px 20px;
+  border-color: var(--ui-line);
+}
+.mileage-hub-page .fc-pagination__btn,
+.mileage-hub-page .fc-action-btn {
+  min-height: 36px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-link);
+}
+.mileage-hub-page .mhub-view :is(.dt-tools, .mc-card-header) {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-card);
+}
+.mileage-hub-page .mhub-view .mc-card-title {
+  color: var(--ui-ink);
+  font: 600 13px var(--ui-font);
+}
+.mileage-hub-page .mhub-view :is(.mc-card-icon, .mc-model-dot) {
+  display: none;
+}
+.mileage-hub-page .mhub-view :is(.mhub-note, .tmil-foot) {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.5 var(--ui-font);
+}
+.mileage-hub-page .mhub-view .mhub-how {
+  padding: 18px 20px;
+  border: 0;
+  border-top: 1px solid var(--ui-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.mileage-hub-page .mhub-view .mhub-how summary {
+  color: var(--ui-ink);
+  font: 500 13px var(--ui-font);
+}
+.mileage-hub-page .mhub-view .mhub-table-skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+.mileage-hub-page .mhub-view-notes {
+  display: grid;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink-3);
+  font: 400 12px/1.5 var(--ui-font);
+}
+.mileage-hub-page .mhub-view-notes .mc-empty-sub {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.mileage-hub-page .operational-view {
+  gap: 0;
+}
+.mileage-hub-page .operational-chart-panel {
+  gap: 20px;
+  padding: 20px;
+}
+.mileage-hub-page .operational-chart {
+  padding: 18px 20px;
+  border-color: var(--ui-card-edge-on-grey);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.mileage-hub-page .operational-chart figcaption {
+  font: 600 13px var(--ui-font);
+}
+.mileage-hub-page .mc-chart-area {
+  padding: 20px;
+}
+.mileage-hub-page .mc-model-mileage-chart .recharts-bar-rectangle path {
+  fill: var(--ui-brand);
+}
+.mileage-hub-page .mhub-model-view .recharts-cartesian-grid line {
+  stroke: var(--ui-line);
+}
+.mileage-hub-page .mhub-model-view .recharts-cartesian-axis-tick text {
+  fill: var(--ui-ink-4);
+  font: 400 11px var(--ui-font-mono);
+}
+.mileage-hub-page :is(.operational-tooltip, .mc-glass-tooltip) {
+  padding: 16px;
+  border: 1px solid var(--ui-tooltip-edge);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-pop);
+  color: var(--ui-ink-3);
+  font: 400 12px/1.4 var(--ui-font);
+  backdrop-filter: none;
+}
+.mileage-hub-page .fc-page-wrapper {
+  min-height: auto;
+  font-family: var(--ui-font);
+  --fc-text-primary: var(--ui-ink);
+  --fc-text-secondary: var(--ui-ink-3);
+  --fc-text-muted: var(--ui-ink-4);
+  --fc-border: var(--ui-line);
+  --fc-bg-subtle: var(--ui-sunk);
+  --fc-primary: var(--ui-brand);
+  --fc-primary-subtle: var(--ui-brand-wash);
+  --fc-success: var(--ui-ok);
+  --fc-success-subtle: var(--ui-ok-tint);
+  --fc-warning: var(--ui-warn-ink);
+  --fc-warning-subtle: var(--ui-warn-tint);
+  --fc-danger: var(--ui-bad-ink);
+  --fc-danger-subtle: var(--ui-bad-tint);
+}
+@media (max-width: 1100px) {
+  .mileage-hub-page :is(.mhub-kpis, .tmil-stats) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Used vs expected: the truck field is a search box and a picker in one,
+   shaped like the other views' search so the toolbar keeps its shape. A click
+   lists every truck; typing narrows that list in place. */
+.mileage-hub-page .mhub-expected-truck {
+  flex: 1 1 220px;
+}
+.mileage-hub-page .mhub-truck-combo {
+  position: relative;
+}
+.mileage-hub-page .mhub-truck-search input[role='combobox'] {
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
+.mileage-hub-page .mhub-truck-search:focus-within {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.mileage-hub-page .mhub-truck-matches {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  display: grid;
+  max-height: 288px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(15, 23, 42, 0.12));
+  text-align: left;
+}
+.mileage-hub-page .mhub-truck-match {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--ui-ink);
+  font: 500 13px var(--ui-font);
+  text-align: left;
+}
+.mileage-hub-page .mhub-truck-match[aria-selected='true'] {
+  background: var(--ui-sunk);
+}
+.mileage-hub-page .mhub-truck-match.is-chosen {
+  background: var(--ui-selected);
+  color: var(--ui-brand-deep);
+}
+.mileage-hub-page .mhub-truck-plate {
+  font-family: var(--ui-font-mono);
+}
+.mileage-hub-page .mhub-truck-model {
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.mileage-hub-page .mhub-truck-none {
+  padding: 8px 10px;
+  color: var(--ui-ink-3);
+  font: 400 13px var(--ui-font);
+}
+.mileage-hub-page .mhub-expected-view .dt-empty {
+  padding: 0;
+}
+.mileage-hub-page .mhub-expected-view .es {
+  gap: 6px;
+  padding: 16px 20px;
+}
+.mileage-hub-page .mhub-expected-view .es-art {
+  margin-bottom: 0;
+}
+.mileage-hub-page .mhub-expected-view .es-art svg {
+  width: 48px;
+  height: 48px;
+}
+.mileage-hub-page .mhub-empty-truck {
+  width: min(320px, 100%);
+}
+/* Inside the empty state the table's scroll box would clip a floating list,
+   so the matches sit in the flow and the empty state grows to hold them. */
+.mileage-hub-page .mhub-empty-truck .mhub-truck-matches {
+  position: static;
+  margin-top: 4px;
+}
+.mileage-hub-page .mhub-expected-view .operational-chart-panel:has(.mhub-expected-empty) {
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .mileage-hub-page :is(.mhub-kpis, .tmil-stats) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mileage-hub-page :is(.mhub-filters, .mhub-toolbar) {
+    padding: 16px;
+  }
+  .mileage-hub-page .mhub-datebar .mhub-seg {
+    width: 100%;
+    border-radius: var(--ui-r-control);
+  }
+  .mileage-hub-page .mhub-toolbar > .mhub-field {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .mileage-hub-page .mhub-toolbar .operational-view-switch {
+    margin-inline-start: 0;
+  }
+}

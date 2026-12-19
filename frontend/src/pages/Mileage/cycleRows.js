@@ -47,6 +47,9 @@ export function mapFuelCycleRow(r) {
     closeOdo: num(r.close?.odo),
     km: num(r.km?.odo),
     fuelBills: num(r.fuel?.bills),
+    // This is the live interval's closing fill + diesel top-ups. Window
+    // purchases include the opening fill and are not the mileage denominator.
+    fuelForRound: num(r.slipFuelL),
     fuelEcu: num(r.fuel?.ecu),
     tankDelta: num(r.fuel?.tankDelta),
     kmPerLTankToTank: num(r.mileage?.tankToTank),

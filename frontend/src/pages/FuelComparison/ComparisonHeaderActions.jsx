@@ -20,7 +20,7 @@ const ComparisonHeaderActions = ({
       aria-label="Sync comparisons"
     >
       <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />
-      <span>{isSyncing ? 'Auditing…' : 'Sync Live'}</span>
+      <span>{isSyncing ? 'Auditing…' : 'Sync live'}</span>
     </button>
 
     <ExportButton

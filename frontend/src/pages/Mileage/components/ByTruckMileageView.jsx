@@ -45,7 +45,12 @@ const matches = (row, needle) => {
  * the page falls back to the old model comparison, so the owner never gets a
  * dead screen for a feature that is still on its way.
  */
-export default function ByTruckMileageView({ range, searchQuery = '', onOpenCycles = null }) {
+export default function ByTruckMileageView({
+  range,
+  searchQuery = '',
+  onOpenCycles = null,
+  toolbarTarget = null,
+}) {
   const { data, loading, error, refetch } = useApi(
     (signal) => MileageService.getMileage({ groupBy: 'truck', ...rangeToParams(range) }, signal),
     [range.from, range.to, range.manufacturer],
@@ -185,6 +190,7 @@ export default function ByTruckMileageView({ range, searchQuery = '', onOpenCycl
 
   return (
     <OperationalTable
+      toolbarTarget={toolbarTarget}
       charts={() => [
         {
           title: 'Mileage vs each truck’s usual',

@@ -14,7 +14,7 @@ import { ModelTooltip } from './modelComparisonCells';
 
 /** Bar chart of average mileage per model — click a bar to select that model. */
 const ModelAverageBarChart = ({ data, selectedModel, onSelectModel }) => (
-  <div className="mc-card">
+  <div className="mc-card mc-model-mileage-chart">
     <div className="mc-card-header">
       <div className="mc-card-icon" style={{ background: 'rgba(59,130,246,0.10)' }}>
         <BarChart2 size={16} color="#3B82F6" />

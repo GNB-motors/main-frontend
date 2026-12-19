@@ -371,15 +371,15 @@ describe('DigestRedesign', () => {
 
     const runSection = within(screen.getByRole('region', { name: 'Running, fuel and drivers' }));
     expect(
-      runSection.getByText(
+      runSection.queryByText(
         'Drivers who saved diesel and drove steadily on this day will appear here once trips are checked.',
       ),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
-      runSection.getByText(
+      runSection.queryByText(
         'Drivers or trucks flagged for extra diesel, long idling, or driving alerts on this day will appear here.',
       ),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
 
     expect(await screen.findByText('Fleet health')).toBeInTheDocument();
     expect(screen.getByText('Marks lost')).toBeInTheDocument();
@@ -411,8 +411,8 @@ describe('DigestRedesign', () => {
 
     expect(screen.getByLabelText('Loading tasks…')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByLabelText('Loading truck status…')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByLabelText('Who drove well')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByLabelText('Who needs a word')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('heading', { name: 'Who drove well' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Who needs a word' })).not.toBeInTheDocument();
   });
 
   it('shows Not counted instead of full marks when no vehicle documents are uploaded', async () => {

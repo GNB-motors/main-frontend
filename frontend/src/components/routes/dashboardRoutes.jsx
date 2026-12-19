@@ -246,7 +246,7 @@ const dashboardRoutes = (
     <Route path="/mileage-tracking/:id" element={<MileageIntervalDetailPage />} />
     <Route
       path="/fuel-comparison"
-      element={<RedirectWithState to="/mileage?tab=reconciliation&view=ecu" />}
+      element={<RedirectWithState to="/mileage?tab=live&subtab=ecu" />}
     />
     <Route path="/adblue-tracking" element={<RedirectWithState to="/def-ledger" />} />
     <Route path="/adblue-tracking/new" element={<RedirectWithState to="/def-ledger/log" />} />

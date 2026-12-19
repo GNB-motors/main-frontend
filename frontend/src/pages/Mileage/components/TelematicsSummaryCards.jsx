@@ -3,6 +3,7 @@ import { DASH } from '@/utils/redesign/format';
 import telematicsRows from '../telematicsRows';
 import telematicsSummary from '../telematicsSummary';
 import './telematicsMileage.css';
+import ViewKpiBar from './ViewKpiBar';
 
 const n = (v) => (v == null ? DASH : Number(v).toLocaleString('en-IN'));
 const pct = (share) => (share == null ? DASH : `${Math.round(share * 100)}%`);
@@ -43,7 +44,16 @@ export default function TelematicsSummaryCards({ vehicles, manufacturer = '', lo
       </div>
     );
   }
-  if (!summary) return null;
+  if (!summary)
+    return (
+      <ViewKpiBar
+        items={['Fleet mileage', 'Distance', 'Loaded vs empty', 'Trucks now'].map((label) => ({
+          label,
+          value: DASH,
+          note: 'Could not load this view’s figures',
+        }))}
+      />
+    );
   const split = summary.split;
   const total = split ? split.loadedKm + split.emptyKm + split.otherKm : 0;
   const width = (v) => `${total > 0 ? Math.min(100, (v / total) * 100) : 0}%`;

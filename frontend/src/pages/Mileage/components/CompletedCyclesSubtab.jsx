@@ -10,6 +10,8 @@ import { formatINR, formatKm, formatLitres } from '../../../utils/formatters';
 import { MileageApi } from '../mileageApi';
 import { mapIntervalRow, mileageBand, isPlausibleKmPerL } from '../cycleRows';
 import FuelCyclesList from './FuelCyclesList';
+import { Skeleton } from '../../../components/ui/skeleton';
+import ErrorCard from '../../../components/redesign/ErrorCard';
 import InfoTip from './InfoTip';
 
 const between = (a, b) => `${a ? humanDate(a) : '—'} → ${b ? humanDate(b) : '—'}`;
@@ -87,7 +89,7 @@ const COLUMNS = [
   },
 ];
 
-function IntervalCycles({ searchQuery = '', range }) {
+function IntervalCycles({ searchQuery = '', range, toolbarTarget = null }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -124,6 +126,7 @@ function IntervalCycles({ searchQuery = '', range }) {
         and diesel are included.
       </p>
       <OperationalTable
+        toolbarTarget={toolbarTarget}
         pagedChart
         charts={() => [
           {
@@ -180,6 +183,7 @@ export default function CompletedCyclesSubtab({
   range,
   searchQuery = '',
   fuelCyclesAllowed = false,
+  toolbarTarget = null,
 }) {
   const probe = useApi(
     // Source detection only: an org with bill-based cycles outside this
@@ -195,18 +199,34 @@ export default function CompletedCyclesSubtab({
         signal,
       ),
     [range.manufacturer],
-    { enabled: fuelCyclesAllowed },
+    { enabled: fuelCyclesAllowed, scopeKey: range.manufacturer || 'ALL' },
   );
   let source = 'intervals';
   if (fuelCyclesAllowed) {
+    if (probe.error) {
+      return (
+        <ErrorCard
+          title="Could not load full-tank rounds"
+          error={probe.error}
+          onRetry={probe.refetch}
+        />
+      );
+    }
     if (probe.loading && !probe.data) {
-      return <p className="mhub-note">Loading full-tank rounds…</p>;
+      return (
+        <div className="mhub-table-skeleton" role="status" aria-label="Loading full-tank rounds">
+          <span className="sr-only">Loading…</span>
+          {[0, 1, 2, 3, 4].map((row) => (
+            <Skeleton key={row} className="h-10 w-full" />
+          ))}
+        </div>
+      );
     }
     source = probe.data?.meta?.total > 0 ? 'intervals' : 'fuelCycles';
   }
   return source === 'fuelCycles' ? (
-    <FuelCyclesList range={range} searchQuery={searchQuery} />
+    <FuelCyclesList range={range} searchQuery={searchQuery} toolbarTarget={toolbarTarget} />
   ) : (
-    <IntervalCycles range={range} searchQuery={searchQuery} />
+    <IntervalCycles range={range} searchQuery={searchQuery} toolbarTarget={toolbarTarget} />
   );
 }
