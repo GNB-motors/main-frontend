@@ -114,6 +114,20 @@ const columns = [
     ),
   },
   {
+    key: 'kmPerL',
+    label: 'Mileage (km/L)',
+    align: 'right',
+    sortable: true,
+    render: (row) => (
+      <div className="tmil-num">
+        <strong>{num(row.kmPerL, 2)}</strong>
+        {row.gpsKmPerL != null ? (
+          <span className="tmil-sub">GPS {num(row.gpsKmPerL, 2)}</span>
+        ) : null}
+      </div>
+    ),
+  },
+  {
     key: 'defConsumedL',
     label: 'DEF used, L',
     align: 'right',
@@ -143,20 +157,6 @@ const columns = [
           />
         </span>
       ),
-  },
-  {
-    key: 'kmPerL',
-    label: 'km/L',
-    align: 'right',
-    sortable: true,
-    render: (row) => (
-      <div className="tmil-num">
-        <strong>{num(row.kmPerL, 2)}</strong>
-        {row.gpsKmPerL != null ? (
-          <span className="tmil-sub">GPS {num(row.gpsKmPerL, 2)}</span>
-        ) : null}
-      </div>
-    ),
   },
 ];
 
@@ -196,7 +196,13 @@ export default function TelematicsMileageView({
           }
           sortBy={sort.sortBy}
           sortOrder={sort.order}
-          onSort={(sortBy, order) => setSort({ sortBy, order })}
+          onSort={(sortBy) =>
+            setSort((prev) =>
+              prev.sortBy === sortBy
+                ? { sortBy, order: prev.order === 'asc' ? 'desc' : 'asc' }
+                : { sortBy, order: 'desc' },
+            )
+          }
           loading={fleet.loading && !fleet.data}
           error={fleet.error}
           onRetry={fleet.refetch}
