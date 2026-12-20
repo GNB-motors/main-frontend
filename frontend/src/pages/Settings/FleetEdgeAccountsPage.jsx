@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { listAccounts, updateAccount, deleteAccount } from '../Profile/FleetEdgeAccountService';
 import { getUserRole } from '../../utils/session.js';
 import { useConfirm } from '../../components/ui/confirmContext';
@@ -20,6 +20,13 @@ import IalertAccountLink from './IalertAccountLink.jsx';
 
 export default function FleetEdgeAccountsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Where "Back" should return to. A caller (e.g. the Intelligence reconnect
+  // CTA) may pass `state.backTo`; otherwise fall back to the Settings page.
+  const backTo =
+    typeof location.state?.backTo === 'string'
+      ? location.state.backTo
+      : '/settings?section=fleet-data';
   const [accounts, setAccounts] = useState([]);
   const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
@@ -98,10 +105,10 @@ export default function FleetEdgeAccountsPage() {
         <span className="inline-flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/settings?section=fleet-data')}
+            onClick={() => navigate(backTo)}
             className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100"
-            title="Back to Settings"
-            aria-label="Back to Settings"
+            title="Back"
+            aria-label="Back"
           >
             <ArrowLeft size={16} />
           </button>
