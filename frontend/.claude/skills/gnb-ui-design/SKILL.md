@@ -1069,6 +1069,17 @@ A live mini-map has a caption below it instead of a head: `padding: 12px 16px`, 
 - Write warnings about the data, not about the user: "Expiry can't be checked until these are uploaded."
 - A "watch" flag such as a suspicious unload says that a person should look, and that it is not proof of wrongdoing.
 
+### 12.1 App language
+
+New pages and redesigns use the language saved in Settings through the existing `LanguageProvider` and `useCopy`. Supply English (`en`), Hinglish (`hinglish`), Hindi (`hi`) and Bengali (`bn`) dictionaries for the interface being built. English examples in this skill describe meaning and layout; put their displayed wording in translation dictionaries.
+
+- Reuse common dictionaries for shared controls and states; keep feature wording beside its feature. Translate headings, navigation, tables, filters, dialogs, validation, notifications, tooltips and accessible names. Resolve configuration labels from keys during render so a saved language change updates an already open page.
+- Keep digits 0–9, Indian number grouping, ₹, unit symbols and IST date semantics. Preserve names, registration numbers, identifiers and user-entered text. Translate display labels without changing API enums, route paths or stored values.
+- Allow Hindi and Bengali font fallback and room for longer labels. Keep all navigation inside its themed panel; bounded navigation scrolls instead of letting its last items spill onto the page background. Check mobile layouts and keyboard access in every supported language.
+- Describe actual translation coverage in Settings. English fallback keeps a page usable but does not make it fully translated. Claim app-wide support only after the route inventory and shared surfaces pass the language checks.
+
+For language work, read [the shared language plan](references/app-language-plan.md). It records the current implementation, migration order and completion checks. Apply these rules to the requested surface; a small UI task does not authorize translating unrelated pages.
+
 ---
 
 ## 13. Do and don't
@@ -1118,5 +1129,7 @@ These are known gaps on the Vehicle Detail page. Don't copy them; fix them when 
 - [ ] Tooltips use `DataTooltip`, open on hover and focus, and flip in the right half.
 - [ ] Everything clickable is a `<button>` or `<a>` with a visible focus ring and an `aria-label` when its text alone isn't enough.
 - [ ] Text is sentence case with `·` separators, and enums are turned into words.
+- [ ] New or redesigned interface text uses shared or feature translation dictionaries in all four app languages, including states and accessible names; keys and placeholders match English.
+- [ ] Saving a language updates the open surface, survives reload and navigation, and preserves numbers and identifiers; Hindi/Bengali text fits without clipped controls or navigation outside its panel.
 - [ ] The layout works at 600px with no sideways scroll except inside tables and KPI strips.
 - [ ] Map: no geocoding per position; live states use the `--rd-*` map tokens.
