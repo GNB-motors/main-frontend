@@ -12,10 +12,10 @@ const SAMPLE = {
 };
 const SAVE = { en: 'Save', hinglish: 'Save karo', hi: 'सेव करें', bn: 'সেভ করুন' };
 const SAVED = {
-  en: 'Saved. Every page now uses this language.',
-  hinglish: 'Save ho gaya. Ab har page isi bhasha mein hai.',
-  hi: 'सेव हो गया। अब हर पेज इसी भाषा में है।',
-  bn: 'সেভ হয়েছে। এখন প্রতিটি পেজ এই ভাষায়।',
+  en: 'Saved. The Daily report now uses this language.',
+  hinglish: 'Save ho gaya. Ab Daily report isi bhasha mein hai.',
+  hi: 'सेव हो गया। अब दैनिक रिपोर्ट इसी भाषा में है।',
+  bn: 'সেভ হয়েছে। এখন দৈনিক রিপোর্ট এই ভাষায়।',
 };
 
 /** Settings › Language: the one place the app language is picked. */
@@ -29,7 +29,7 @@ export function LanguageSetting() {
       <SectionHead
         id="stx-sec-language"
         title="Language · भाषा · ভাষা"
-        desc="Pick the language for every page. You can change it any time. Numbers stay 0–9 and truck numbers stay as written."
+        desc="Pick the language for the Daily report. Other pages currently use English. You can change it any time. Numbers stay 0–9 and truck numbers stay as written."
       />
       <fieldset className="stx-lang-list">
         <legend className="sr-only">App language</legend>
