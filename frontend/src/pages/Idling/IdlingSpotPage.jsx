@@ -12,6 +12,7 @@ import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 import useIdlingData from './useIdlingData.js';
+import keyOnNote from './keyOnNote.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
@@ -88,9 +89,9 @@ export default function IdlingSpotPage() {
         e.durationMin == null ? (
           '—'
         ) : e.durationBasis === 'IGNITION' ? (
-          <span title="This truck sends only its key-on signal, so the engine itself is not measured and no diesel is charged.">
+          <span title={keyOnNote(e).title}>
             {formatDuration(e.durationMin)}
-            <small className="idle-basis">key on, engine not measured</small>
+            <small className="idle-basis">{keyOnNote(e).label}</small>
           </span>
         ) : (
           formatDuration(e.durationMin)

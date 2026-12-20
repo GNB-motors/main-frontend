@@ -1159,6 +1159,70 @@ describe('MileagePage', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('dates=7DAYS');
   });
 
+  it('puts Mileage (km/L) next to Diesel and reverses sort reliably on every click', async () => {
+    useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
+    const original = apiClient.get.getMockImplementation();
+    apiClient.get.mockImplementation((url, options) =>
+      url === '/api/fleet-view/mileage/telematics'
+        ? Promise.resolve({
+            data: {
+              data: {
+                vehicles: [
+                  {
+                    registrationNumber: 'WB11HIGHODO',
+                    manufacturer: 'TATA',
+                    odometerKm: 300,
+                    fuelL: 150,
+                    kmPerL: 2,
+                    hasData: true,
+                  },
+                  {
+                    registrationNumber: 'WB11LOWODO',
+                    manufacturer: 'TATA',
+                    odometerKm: 100,
+                    fuelL: 20,
+                    kmPerL: 5,
+                    hasData: true,
+                  },
+                ],
+              },
+            },
+          })
+        : original(url, options),
+    );
+    renderAt('/mileage?tab=mileage&from=2026-12-07&to=2026-12-07');
+
+    const headerText = () =>
+      within(screen.getByRole('table'))
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent.trim());
+    const plateOrder = () =>
+      Array.from(screen.getByRole('table').querySelectorAll('.tmil-plate')).map(
+        (el) => el.textContent,
+      );
+
+    await screen.findByText('WB11HIGHODO');
+
+    // The mileage column is renamed and sits immediately right of Diesel.
+    const headers = headerText();
+    expect(headers).toContain('Mileage (km/L)');
+    expect(headers.indexOf('Mileage (km/L)')).toBe(headers.indexOf('Diesel, L') + 1);
+
+    // Default order: busiest (highest odometer) first.
+    expect(plateOrder()).toEqual(['WB11HIGHODO', 'WB11LOWODO']);
+
+    const mileageHeader = () => screen.getByRole('button', { name: /Mileage \(km\/L\)/ });
+    // First click sorts by mileage, highest first.
+    fireEvent.click(mileageHeader());
+    await waitFor(() => expect(plateOrder()).toEqual(['WB11LOWODO', 'WB11HIGHODO']));
+    // Second click reverses to lowest first — every click flips, no dead click.
+    fireEvent.click(mileageHeader());
+    await waitFor(() => expect(plateOrder()).toEqual(['WB11HIGHODO', 'WB11LOWODO']));
+    // Third click flips again, proving it never sticks on one direction.
+    fireEvent.click(mileageHeader());
+    await waitFor(() => expect(plateOrder()).toEqual(['WB11LOWODO', 'WB11HIGHODO']));
+  });
+
   it('By truck reads each truck’s mileage and DEF for the hub’s dates', async () => {
     useFeatureFlags.mockReturnValue(flagsFor(['vehicleActivity']));
     apiClient.get.mockImplementation((url, opts) => {
