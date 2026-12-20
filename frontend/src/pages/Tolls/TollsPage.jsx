@@ -1,278 +1,509 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { MapPin, RefreshCw, Route, Search, Truck, Users } from 'lucide-react';
 import PageShell from '../../components/ui/PageShell';
-import EmptyState from '../../components/cluster/EmptyState';
+import ViewKpiBar from '../Mileage/components/ViewKpiBar';
+import HubDateBar from '../Mileage/components/HubDateBar';
+import { presetRange, rangeLabel } from '../Mileage/mileageDates';
+import { useApi } from '../../hooks/useApi';
 import TollsService from '../../services/TollsService';
-import PlazaMasterTab from './PlazaMasterTab';
-import RankingTab from './RankingTab';
-import { completenessLine, crossingMoney, inr } from './tollsView';
+import TollsTable from './TollsTable';
+import { inr } from './tollsView';
+import {
+  PAGE_SIZE,
+  TABS,
+  vehicleKey,
+  crossingRows,
+  ledgerRows,
+  ledgerSummary,
+  filterRows,
+  sortRows,
+  chartsFor,
+} from './tollsWorkspace';
+import { tollDateSelection, tollDateParams } from './tollsDates';
+import '../Mileage/MileagePage.css';
+import '../Mileage/MileageWorkspace.css';
 import './TollsPage.css';
 
-const TABS = [
-  { key: 'plazas', label: 'Plaza master' },
-  { key: 'crossings', label: 'Crossings' },
-  { key: 'report', label: 'Vehicle report' },
-  { key: 'ranking', label: 'Driver ranking' },
+const VIEWS = [
+  { key: 'crossings', label: 'Crossings', icon: Route },
+  { key: 'report', label: 'By truck', icon: Truck },
+  { key: 'ranking', label: 'By driver', icon: Users },
+  { key: 'plazas', label: 'Plaza master', icon: MapPin },
 ];
-const LIMIT = 100;
-const CURRENT_MONTH = () => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(new Date());
-  return `${parts.find((part) => part.type === 'year').value}-${parts.find((part) => part.type === 'month').value}`;
-};
+const messageOf = (feed) =>
+  feed.error?.name === 'TollsReadError' ? feed.error.message : feed.errorInfo.message;
 
 export default function TollsPage() {
-  const [tab, setTab] = useState('plazas');
-  const [month, setMonth] = useState(CURRENT_MONTH);
+  const [params, setParams] = useSearchParams();
+  const [now] = useState(() => new Date());
+  const { preset, range } = tollDateSelection(params, now);
+  const dates = tollDateParams(range);
+  const dateKey = `${range.from}:${range.to}`;
+  const tab = TABS.includes(params.get('view')) ? params.get('view') : 'crossings';
+  const truckScoped = tab === 'crossings' || tab === 'report';
+  const truck = truckScoped ? params.get('truck') || 'all' : 'all';
+  const status = ['Estimate', 'Reconciled', 'Unpriced'].includes(params.get('status'))
+    ? params.get('status')
+    : 'all';
+  const direction = ['ONWARD', 'RETURN', 'UNKNOWN'].includes(params.get('direction'))
+    ? params.get('direction')
+    : 'all';
+  const search = params.get('search') || '';
+  const deferredSearch = useDeferredValue(search);
   const [page, setPage] = useState(1);
-  const [crossingCursors, setCrossingCursors] = useState([null]);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [retry, setRetry] = useState(0);
-  const cursor = tab === 'crossings' ? crossingCursors[page - 1] : null;
+  const [sort, setSort] = useState({ key: null, order: null });
+  const [expanded, setExpanded] = useState(null);
+  const [toolbarTarget, setToolbarTarget] = useState(null);
 
-  // Tabs load independently so a tariff failure cannot hide crossings.
-  // Abort and ignore older responses when the month, page or tab changes.
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    setLoading(true);
-    setError(null);
-    setData(null);
-    const request =
-      tab === 'plazas'
-        ? TollsService.listPlazas({ page, limit: LIMIT }, controller.signal)
-        : tab === 'crossings'
-          ? TollsService.getCrossings(
-              { month, limit: LIMIT, ...(cursor ? { cursor } : {}) },
-              controller.signal,
-            )
-          : TollsService.getReport({ month }, controller.signal);
-    request
-      .then((result) => {
-        if (active) setData(result);
-      })
-      .catch((err) => {
-        if (active && err.name !== 'CanceledError') setError(err.message || 'Could not load tolls');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [tab, month, page, cursor, retry]);
+  const crossings = useApi(
+    (signal) =>
+      TollsService.listAllCrossings(
+        { ...dates, ...(truck !== 'all' ? { vehicleId: truck } : {}) },
+        signal,
+      ),
+    [dateKey, truck],
+    { scopeKey: `${dateKey}:${truck}`, dedupeKey: `tolls:crossings:${dateKey}:${truck}` },
+  );
+  const report = useApi((signal) => TollsService.getReport(dates, signal), [dateKey], {
+    scopeKey: dateKey,
+    dedupeKey: `tolls:report:${dateKey}`,
+  });
+  const tariffs = useApi((signal) => TollsService.listAllPlazas(signal), [], {
+    enabled: tab === 'plazas',
+    scopeKey: 'tariffs',
+    cacheKey: 'tolls:tariffs',
+    cacheMs: 60000,
+    dedupeKey: 'tolls:tariffs',
+  });
 
-  const rows = data?.rows || [];
-  const paginated = tab === 'plazas' || tab === 'crossings';
-  const total = paginated
-    ? data?.total || 0
-    : tab === 'report'
-      ? data?.vehicles?.length || 0
-      : data?.drivers?.length || 0;
-  const footer =
-    loading || error
-      ? null
-      : paginated
-        ? `Showing ${rows.length ? (page - 1) * LIMIT + 1 : 0}–${(page - 1) * LIMIT + rows.length} of ${total}`
-        : completenessLine(
-            tab === 'report' ? data?.vehicles : data?.drivers,
-            tab === 'report' ? 'vehicle' : 'driver group',
-          );
+  const passes = useMemo(
+    () => crossingRows(crossings.error ? [] : crossings.data, report.data),
+    [crossings.data, crossings.error, report.data],
+  );
+  const vehicles = useMemo(
+    () => ledgerRows(report.error ? [] : report.data?.vehicles, 'report'),
+    [report.data, report.error],
+  );
+  const drivers = useMemo(
+    () => ledgerRows(report.error ? [] : report.data?.drivers, 'ranking'),
+    [report.data, report.error],
+  );
+  const selectedVehicles = useMemo(
+    () => (truck === 'all' ? vehicles : vehicles.filter((row) => vehicleKey(row) === truck)),
+    [vehicles, truck],
+  );
+  const summary = useMemo(() => ledgerSummary(selectedVehicles), [selectedVehicles]);
+  const plazas = useMemo(
+    () =>
+      (tariffs.error ? [] : tariffs.data || []).map((row) => ({
+        ...row,
+        id: row.sourceKey,
+        ...Object.fromEntries(
+          ['car', 'lcv', 'bus', 'multiaxle', 'axle_4_6', 'axle_7_plus', 'hcm'].map((group) => [
+            `rate_${group}`,
+            Number.isFinite(row.rates?.[`${group}_single`]) && row.rates[`${group}_single`] > 0
+              ? row.rates[`${group}_single`]
+              : null,
+          ]),
+        ),
+      })),
+    [tariffs.data, tariffs.error],
+  );
+  const truckOptions = useMemo(() => {
+    const options = new Map();
+    for (const row of [...vehicles, ...passes])
+      if (row.vehicleId)
+        options.set(
+          String(row.vehicleId),
+          row.registrationNumber || 'Vehicle without a registration',
+        );
+    if (truck !== 'all' && !options.has(truck)) options.set(truck, 'Selected truck (no records)');
+    return [...options].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [vehicles, passes, truck]);
+  const feed = tab === 'crossings' ? crossings : tab === 'plazas' ? tariffs : report;
+  const source =
+    tab === 'crossings'
+      ? passes
+      : tab === 'report'
+        ? selectedVehicles
+        : tab === 'ranking'
+          ? drivers
+          : plazas;
+  const filtered = useMemo(
+    () =>
+      filterRows(
+        tab === 'report' && status === 'Unpriced'
+          ? source.filter((row) => row.unknownPasses > 0)
+          : source,
+        { search: deferredSearch, ...(tab === 'crossings' ? { status, direction } : {}) },
+      ),
+    [source, deferredSearch, status, direction, tab],
+  );
+  const ordered = useMemo(() => sortRows(filtered, sort), [filtered, sort]);
+  const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const visiblePage = Math.min(page, pages);
+  const rows = ordered.slice((visiblePage - 1) * PAGE_SIZE, visiblePage * PAGE_SIZE);
+  const expandedKeys = useMemo(() => (expanded ? new Set([expanded]) : new Set()), [expanded]);
+  const toggle = useCallback(
+    (row) => setExpanded((value) => (value === row.id ? null : row.id)),
+    [],
+  );
+
+  const update = (changes, { replace = false } = {}) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === '' || value === 'all') next.delete(key);
+      else next.set(key, value);
+    }
+    setPage(1);
+    setExpanded(null);
+    setParams(next, { replace });
+  };
+  const changeTab = (view) => {
+    setSort({ key: null, order: null });
+    update({
+      view: view === 'crossings' ? null : view,
+      search: null,
+      status: null,
+      direction: null,
+    });
+  };
+  const showUnpriced = () => {
+    const hasCrossings = !crossings.error && passes.some((row) => row.status === 'Unpriced');
+    setSort({ key: null, order: null });
+    update({
+      view: !crossings.loading && !hasCrossings && summary.unknownPasses > 0 ? 'report' : null,
+      status: 'Unpriced',
+      direction: null,
+      search: null,
+    });
+  };
+  const refresh = () => {
+    crossings.refetch();
+    report.refetch();
+    if (tab === 'plazas') tariffs.refetch();
+  };
+  const pending = (data) => (data.error ? '—' : '…');
+  const reportReady = !report.loading && !report.error && Boolean(report.data);
+  const crossReady = !crossings.loading && !crossings.error && Boolean(crossings.data);
+  const tableRows = rows;
+  const charts = () => chartsFor(tab, filtered);
+  const extraUnknown =
+    reportReady && crossReady
+      ? Math.max(
+          0,
+          summary.unknownPasses - passes.filter((row) => row.status === 'Unpriced').length,
+        )
+      : 0;
 
   return (
     <PageShell
+      className="ui-design mileage-hub-page tolls-hub-page"
       title="Tolls"
-      count={loading || error ? null : total}
-      subtitle="Published toll tariffs, crossings detected on trips, and toll charges from the expense ledger."
-      filters={
-        <div className="tolls-filters">
-          <div className="tolls-tabs">
-            {TABS.map((item) => (
-              <button
-                key={item.key}
-                className={`tolls-tab${tab === item.key ? ' tolls-tab--on' : ''}`}
-                onClick={() => {
-                  if (item.key === tab) return;
-                  setLoading(true);
-                  setError(null);
-                  setTab(item.key);
-                  setPage(1);
-                  setCrossingCursors([null]);
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {tab !== 'plazas' && (
-            <label className="tolls-window" htmlFor="tolls-month">
-              Month (IST)
-              <input
-                id="tolls-month"
-                aria-label="Toll month"
-                type="month"
-                value={month}
-                onChange={(event) => {
-                  if (event.target.value) {
-                    if (event.target.value === month) return;
-                    setLoading(true);
-                    setError(null);
-                    setMonth(event.target.value);
-                    setPage(1);
-                    setCrossingCursors([null]);
-                  }
-                }}
-              />
-            </label>
-          )}
-        </div>
+      subtitle="Crossings, toll charges and published tariffs in one place."
+      actions={
+        <button
+          type="button"
+          className="pshell-btn"
+          disabled={crossings.loading || report.loading || (tab === 'plazas' && tariffs.loading)}
+          onClick={refresh}
+        >
+          <RefreshCw size={15} aria-hidden /> Refresh
+        </button>
       }
-      footer={footer}
     >
-      {error ? (
-        <div className="tolls-banner tolls-banner--bad" role="alert">
-          {error}{' '}
-          <button className="tolls-link" onClick={() => setRetry((value) => value + 1)}>
-            Retry
-          </button>
+      <div className="mhub">
+        <ViewKpiBar
+          items={[
+            {
+              label: 'Toll crossings',
+              value: crossReady ? passes.length.toLocaleString('en-IN') : pending(crossings),
+              note: crossings.error ? 'Crossings unavailable' : `Detected · ${rangeLabel(range)}`,
+              onClick: () => changeTab('crossings'),
+            },
+            {
+              label: 'Known toll amount',
+              value: reportReady
+                ? summary.charges
+                  ? inr(summary.knownInr)
+                  : '—'
+                : pending(report),
+              note: report.error
+                ? 'Ledger report unavailable'
+                : reportReady && !summary.charges
+                  ? 'No recorded charges in this range'
+                  : `Estimates + accepted bills${summary.unknownPasses ? ' · partial total' : ''}`,
+              onClick: () => changeTab('report'),
+            },
+            {
+              label: 'Trucks with tolls',
+              value: reportReady
+                ? selectedVehicles.filter((row) => row.vehicleId).length.toLocaleString('en-IN')
+                : pending(report),
+              note: report.error ? 'Ledger report unavailable' : 'Trucks with recorded charges',
+              onClick: () => changeTab('report'),
+            },
+            {
+              label: 'Unpriced charges',
+              value: reportReady ? summary.unknownPasses.toLocaleString('en-IN') : pending(report),
+              note: report.error
+                ? 'Ledger report unavailable'
+                : !reportReady
+                  ? 'Reading the ledger…'
+                  : !summary.charges
+                    ? 'No charges in this range'
+                    : summary.unknownPasses
+                      ? 'Amounts still unknown · view charges'
+                      : 'All recorded charges have an amount',
+              critical: reportReady && summary.unknownPasses > 0,
+              onClick: showUnpriced,
+            },
+          ]}
+        />
+        <div className="mhub-navigation">
+          <div
+            className="mhub-tabs tolls-tabs"
+            role="tablist"
+            tabIndex={-1}
+            aria-label="Toll views"
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              const buttons = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+              const index = buttons.indexOf(event.target.closest('[role="tab"]'));
+              if (index < 0) return;
+              event.preventDefault();
+              const target =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? buttons.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) %
+                      buttons.length;
+              buttons[target].focus();
+              buttons[target].click();
+            }}
+          >
+            {VIEWS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  id={`tolls-${item.key}`}
+                  className="mhub-tab"
+                  role="tab"
+                  aria-selected={tab === item.key}
+                  tabIndex={tab === item.key ? 0 : -1}
+                  aria-controls="tolls-workspace"
+                  onClick={() => changeTab(item.key)}
+                >
+                  <Icon size={16} strokeWidth={1.75} aria-hidden />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      ) : loading ? (
-        <div className="tolls-loading">Reading tolls…</div>
-      ) : tab === 'plazas' ? (
-        rows.length ? (
-          <PlazaMasterTab plazas={rows} />
-        ) : (
-          <EmptyState
-            title="No published toll tariffs on file"
-            hint="Imported NHAI and state toll tariffs appear here once loaded."
-          />
-        )
-      ) : tab === 'crossings' ? (
-        <CrossingsTab rows={rows} />
-      ) : tab === 'report' ? (
-        <ReportTab report={data || {}} />
-      ) : (
-        <RankingTab ranking={data} />
-      )}
-      {paginated && !loading && !error && total > LIMIT && (
-        <nav className="tolls-pagination" aria-label="Toll pages">
-          <button
-            className="tolls-tab"
-            disabled={page === 1}
-            onClick={() => {
-              setLoading(true);
-              setPage((value) => value - 1);
-            }}
-          >
-            Previous
-          </button>
-          <span>
-            Page {page} of {Math.ceil(total / LIMIT)}
-          </span>
-          <button
-            className="tolls-tab"
-            disabled={page * LIMIT >= total || (tab === 'crossings' && !data?.nextCursor)}
-            onClick={() => {
-              setLoading(true);
-              if (tab === 'crossings')
-                setCrossingCursors((values) => [...values.slice(0, page), data.nextCursor]);
-              setPage((value) => value + 1);
-            }}
-          >
-            Next
-          </button>
-        </nav>
-      )}
+        <section
+          id="tolls-workspace"
+          role="tabpanel"
+          aria-labelledby={`tolls-${tab}`}
+          className="mhub-workspace"
+        >
+          <div className="mhub-filters tolls-filters">
+            <HubDateBar
+              preset={preset}
+              range={range}
+              onPreset={(key) => {
+                const next = presetRange(key, now);
+                update({ dates: key, from: next.from, to: next.to, month: null });
+              }}
+              onRange={(next) => update({ dates: null, from: next.from, to: next.to, month: null })}
+            />
+            {truckScoped ? (
+              <label className="mhub-field tolls-truck">
+                <span>Truck</span>
+                <select
+                  aria-label="Toll truck"
+                  value={truck}
+                  onChange={(event) => update({ truck: event.target.value })}
+                >
+                  <option value="all">All trucks</option>
+                  {truckOptions.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="tolls-scope">
+                {tab === 'ranking' ? 'Driver totals · all trucks' : 'Published tariff master'}
+              </span>
+            )}
+          </div>
+          <div className="mhub-toolbar" ref={setToolbarTarget} aria-label="Toll table controls">
+            {tab === 'crossings' && (
+              <>
+                <label className="mhub-field">
+                  <span>Crossings</span>
+                  <select
+                    aria-label="Crossing status"
+                    value={status}
+                    onChange={(event) => update({ status: event.target.value })}
+                  >
+                    <option value="all">All crossings</option>
+                    <option value="Estimate">Estimate</option>
+                    <option value="Reconciled">Reconciled</option>
+                    <option value="Unpriced">Unpriced</option>
+                  </select>
+                </label>
+                <label className="mhub-field">
+                  <span>Direction</span>
+                  <select
+                    aria-label="Crossing direction"
+                    value={direction}
+                    onChange={(event) => update({ direction: event.target.value })}
+                  >
+                    <option value="all">Both directions</option>
+                    <option value="ONWARD">Onward</option>
+                    <option value="RETURN">Return</option>
+                    <option value="UNKNOWN">Unknown</option>
+                  </select>
+                </label>
+              </>
+            )}
+            {tab === 'report' && (
+              <label className="mhub-field">
+                <span>Charges</span>
+                <select
+                  aria-label="Ledger coverage"
+                  value={status === 'Unpriced' ? 'Unpriced' : 'all'}
+                  onChange={(event) => update({ status: event.target.value })}
+                >
+                  <option value="all">All trucks</option>
+                  <option value="Unpriced">With unpriced charges</option>
+                </select>
+              </label>
+            )}
+            <label className="mhub-field mhub-search-field">
+              <span>Search records</span>
+              <span className="mhub-search">
+                <Search size={15} className="mhub-search-icon" aria-hidden />
+                <input
+                  type="search"
+                  aria-label="Search toll records"
+                  value={search}
+                  placeholder={
+                    tab === 'crossings'
+                      ? 'Truck number or toll plaza'
+                      : tab === 'plazas'
+                        ? 'Plaza name or state'
+                        : tab === 'report'
+                          ? 'Truck number'
+                          : 'Driver name'
+                  }
+                  onChange={(event) => update({ search: event.target.value }, { replace: true })}
+                />
+              </span>
+            </label>
+          </div>
+          <div className="mhub-view">
+            {feed.error ? (
+              <div className="tolls-error" role="alert">
+                <p>{messageOf(feed)}</p>
+                <button type="button" className="pshell-btn" onClick={feed.refetch}>
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <TollsTable
+                key={tab}
+                tab={tab}
+                onToggle={toggle}
+                toolbarTarget={toolbarTarget}
+                charts={charts}
+                rows={tableRows}
+                expandedKeys={expandedKeys}
+                loading={feed.loading}
+                sortBy={sort.key}
+                sortOrder={sort.order}
+                onSort={(key, order) => {
+                  setSort({ key, order });
+                  setPage(1);
+                }}
+                showing={tableRows.length}
+                total={ordered.length}
+                paginated
+                emptyTitle={
+                  tab === 'plazas'
+                    ? 'No published toll tariffs in this selection'
+                    : 'No toll records in this selection'
+                }
+                emptyHint="Try another date range, truck or search."
+                pagination={
+                  <div className="tolls-pagination">
+                    <span>
+                      Showing {ordered.length ? (visiblePage - 1) * PAGE_SIZE + 1 : 0}–
+                      {Math.min(visiblePage * PAGE_SIZE, ordered.length)} of{' '}
+                      {ordered.length.toLocaleString('en-IN')} records
+                    </span>
+                    <div>
+                      <button
+                        type="button"
+                        className="pshell-btn"
+                        disabled={visiblePage === 1}
+                        onClick={() => {
+                          setPage(visiblePage - 1);
+                          setExpanded(null);
+                        }}
+                      >
+                        Previous
+                      </button>
+                      <span>
+                        Page {visiblePage} of {pages}
+                      </span>
+                      <button
+                        type="button"
+                        className="pshell-btn"
+                        disabled={visiblePage >= pages}
+                        onClick={() => {
+                          setPage(visiblePage + 1);
+                          setExpanded(null);
+                        }}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                }
+              />
+            )}
+          </div>
+          <div className="tolls-footnote">
+            {tab === 'plazas'
+              ? 'Published single-journey tariffs. A dash means no positive tariff is on file for that class.'
+              : tab === 'crossings'
+                ? 'Crossing amounts are estimates. Accepted driver bills replace their linked estimates in the ledger.'
+                : 'Ledger totals include accepted bills and unreconciled estimates. Unpriced charges remain outside the known amount.'}
+            {tab === 'crossings' && status === 'Unpriced' && extraUnknown > 0 && (
+              <span>
+                {' '}
+                Other unpriced ledger charges are included in{' '}
+                <button
+                  type="button"
+                  className="tolls-text-button"
+                  onClick={() => changeTab('report')}
+                >
+                  By truck
+                </button>
+                .
+              </span>
+            )}
+          </div>
+        </section>
+      </div>
     </PageShell>
-  );
-}
-
-function CrossingsTab({ rows }) {
-  if (!rows.length)
-    return (
-      <EmptyState
-        title="No toll crossings in this month"
-        hint="Select the month of the trip. Detected crossings appear even when their tariff is unknown."
-      />
-    );
-  return (
-    <table className="tolls-table">
-      <thead>
-        <tr>
-          <th>Vehicle</th>
-          <th>Plaza</th>
-          <th>Direction</th>
-          <th>When (IST)</th>
-          <th className="num">Crossing estimate</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row._id}>
-            <td>{row.registrationNumber || 'Unassigned vehicle'}</td>
-            <td>{row.plazaName || row.plazaKey || 'Unmapped toll booth'}</td>
-            <td>
-              {row.direction === 'RETURN'
-                ? 'Return'
-                : row.direction === 'ONWARD'
-                  ? 'Onward'
-                  : 'Unknown'}
-            </td>
-            <td>
-              {row.crossedAt
-                ? new Date(row.crossedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
-                : '—'}
-            </td>
-            <td className="num">
-              {crossingMoney(row).text}
-              {row.reconciled && <div className="tolls-sub">Reconciled with a bill</div>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function ReportTab({ report }) {
-  const rows = report.vehicles || [];
-  if (!rows.length)
-    return (
-      <EmptyState
-        title="No toll charges in this window"
-        hint="Toll estimates and accepted bills appear here for the selected month. Unknown amounts remain unpriced."
-      />
-    );
-  return (
-    <table className="tolls-table">
-      <thead>
-        <tr>
-          <th>Vehicle</th>
-          <th className="num">Charges</th>
-          <th className="num">Known amount</th>
-          <th className="num">Unreconciled estimates</th>
-          <th className="num">Unknown</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.vehicleId || 'none'}>
-            <td>{row.registrationNumber || 'Unassigned vehicle'}</td>
-            <td className="num">{row.charges}</td>
-            <td className="num">
-              {inr(row.knownInr)}
-              {!row.complete && <span className="tolls-flag">lower bound</span>}
-            </td>
-            <td className="num">{row.unreconciledEstimates}</td>
-            <td className="num">{row.unknownPasses || '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

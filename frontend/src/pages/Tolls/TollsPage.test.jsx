@@ -1,176 +1,337 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../../utils/axiosConfig';
+import apiMemo from '../../utils/apiMemo';
 import TollsPage from './TollsPage';
 
-// Exercise the real API client adapter and page together: the original defect
-// was a mismatch between the backend envelope and the rendered table.
 vi.mock('../../utils/axiosConfig', () => ({ default: { get: vi.fn() } }));
-
 const ok = (data) => Promise.resolve({ data: { status: 'success', data } });
-const tariff = {
-  sourceKey: 'nhai:123',
-  name: 'Test Published Plaza',
-  state: 'West Bengal',
-  rates: {
-    car_single: 100,
-    bus_single: 200,
-    multiaxle_single: 300,
-    axle_4_6_single: 400,
-    axle_7_plus_single: 0,
+const passes = Array.from({ length: 503 }, (_, i) => ({
+  _id: `pass-${i}`,
+  vehicleId: i % 2 ? 'truck-2' : 'truck-1',
+  driverId: i % 2 ? 'driver-2' : 'driver-1',
+  registrationNumber: i % 2 ? 'WB00TEST02' : 'WB00TEST01',
+  plazaName: i === 502 ? 'Last API Page Plaza' : `Trip Gate ${i}`,
+  plazaKey: i === 502 ? 'last api page' : 'trip gate',
+  direction: i % 2 ? 'RETURN' : 'ONWARD',
+  crossedAt: new Date(Date.parse('2026-12-20T10:00:00Z') - i * 60000).toISOString(),
+  amountInr: i === 502 ? null : 500,
+  unknownReason: i === 502 ? 'NO_PUBLISHED_RATE' : null,
+  reconciled: i === 0,
+  unreconciledEstimate: i !== 0,
+}));
+const vehicles = [
+  {
+    vehicleId: 'truck-1',
+    registrationNumber: 'WB00TEST01',
+    charges: 252,
+    knownInr: 125515,
+    unknownPasses: 1,
+    complete: false,
+    unreconciledEstimates: 251,
+    bySource: { DRIVER_BILL: 1, DETECTED_CROSSING: 251 },
   },
+  {
+    vehicleId: 'truck-2',
+    registrationNumber: 'WB00TEST02',
+    charges: 251,
+    knownInr: 125500,
+    unknownPasses: 0,
+    complete: true,
+    unreconciledEstimates: 251,
+    bySource: { DETECTED_CROSSING: 251 },
+  },
+];
+const drivers = vehicles.map((row, i) => ({
+  ...row,
+  driverId: `driver-${i + 1}`,
+  driverName: `Test Driver ${i + 1}`,
+  trips: row.charges,
+  vehicles: 1,
+}));
+const rates = Array.from({ length: 501 }, (_, i) => ({
+  sourceKey: `nhai:${i + 1}`,
+  name: i === 500 ? 'Last Tariff Page Plaza' : `Published Plaza ${i + 1}`,
+  state: 'West Bengal',
+  rates: { bus_single: 200, multiaxle_single: 300, axle_4_6_single: 400, axle_7_plus_single: 0 },
+}));
+
+function responses(url, { params = {} } = {}) {
+  const hasRows =
+    params.month === '2026-12' || (params.from <= '2026-12-20' && params.to >= '2026-12-20');
+  if (url === '/api/tolls/ledger/crossings') {
+    const scope = hasRows
+      ? passes.filter((row) => !params.vehicleId || row.vehicleId === params.vehicleId)
+      : [];
+    const offset = params.cursor ? 500 : 0;
+    return ok({
+      rows: scope.slice(offset, offset + 500),
+      total: scope.length,
+      nextCursor: scope.length > offset + 500 ? 'next' : null,
+    });
+  }
+  if (url === '/api/tolls/ledger/report')
+    return ok(hasRows ? { vehicles, drivers } : { vehicles: [], drivers: [] });
+  if (url === '/api/toll-data/rates')
+    return ok({
+      records: rates.slice((params.page - 1) * 500, params.page * 500),
+      total: rates.length,
+    });
+  return Promise.reject(new Error(`Unexpected API ${url}`));
+}
+const renderPage = (url = '/tolls') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <TollsPage />
+    </MemoryRouter>,
+  );
+const card = (name) => within(screen.getByRole('region', { name, exact: true }));
+const pickRange = (from, to) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Pick dates' }));
+  fireEvent.change(screen.getByLabelText('From date'), { target: { value: from } });
+  fireEvent.change(screen.getByLabelText('To date'), { target: { value: to } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply', exact: true }));
 };
-const pass = {
-  _id: 'pass-1',
-  registrationNumber: 'WB00TEST01',
-  plazaName: 'Trip Gate',
-  direction: 'RETURN',
-  crossedAt: '2026-12-10T10:00:00Z',
-  amountInr: 500,
-  unreconciledEstimate: true,
-};
-const vehicle = {
-  vehicleId: 'vehicle-1',
-  registrationNumber: 'WB00TEST01',
-  charges: 2,
-  knownInr: 500,
-  unknownPasses: 1,
-  complete: false,
-  unreconciledEstimates: 2,
-};
-const driver = {
-  driverId: 'driver-1',
-  driverName: 'Test Driver',
-  trips: 1,
-  charges: 2,
-  knownInr: 500,
-  unknownPasses: 1,
-  complete: false,
-  unreconciledEstimates: 2,
-};
+const waitForMonth = async () =>
+  expect(await card('Toll crossings').findByText('503')).toBeInTheDocument();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-20T10:00:00Z'));
   vi.clearAllMocks();
-  apiClient.get.mockImplementation((url) => {
-    if (url === '/api/toll-data/rates')
-      return ok({ records: [tariff], total: 1701, page: 1, limit: 100 });
-    if (url === '/api/tolls/ledger/crossings')
-      return ok({
-        rows: [pass, { ...pass, _id: 'pass-2', plazaName: 'Unknown Gate', amountInr: null }],
-        total: 2,
-        page: 1,
-        limit: 100,
-      });
-    if (url === '/api/tolls/ledger/report') return ok({ vehicles: [vehicle], drivers: [driver] });
-    return Promise.reject(new Error(`Unexpected API ${url}`));
-  });
+  apiMemo.clear();
+  apiClient.get.mockImplementation(responses);
 });
 afterEach(() => {
   cleanup();
+  apiMemo.clear();
   vi.useRealTimers();
 });
 
-describe('Tolls reads populated collections', () => {
-  it('renders imported tariff records and allows browsing beyond the first page', async () => {
-    render(<TollsPage />);
-    expect(await screen.findByText('Test Published Plaza')).toBeInTheDocument();
-    expect(screen.getByText('₹400')).toBeInTheDocument();
-    expect(screen.getByText('Showing 1–1 of 1701')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'confirm' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Toll month')).not.toBeInTheDocument();
-    expect(screen.queryByText('₹0')).not.toBeInTheDocument();
-    apiClient.get.mockImplementation(() =>
-      ok({
-        records: [{ ...tariff, sourceKey: 'nhai:456', name: 'Next Page Plaza' }],
-        total: 1701,
-        page: 2,
-        limit: 100,
+describe('approved Tolls workspace with real client response shapes', () => {
+  it('opens Crossings first and uses complete monthly data for the four KPIs', async () => {
+    renderPage();
+    await waitForMonth();
+    expect(screen.getAllByRole('tab')[0]).toHaveTextContent('Crossings');
+    expect(screen.getByRole('tab', { name: 'Crossings', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(card('Known toll amount').getByText('₹2,51,015')).toBeInTheDocument();
+    expect(card('Trucks with tolls').getByText('2')).toBeInTheDocument();
+    expect(card('Unpriced charges').getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1–25 of 503 records')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(26);
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/tolls/ledger/crossings',
+      expect.objectContaining({
+        params: { from: '2026-11-21', to: '2026-12-20', limit: 500, cursor: 'next' },
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Next Page Plaza')).toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenLastCalledWith(
-      '/api/toll-data/rates',
-      expect.objectContaining({ params: { page: 2, limit: 100 } }),
-    );
   });
 
-  it('renders trip crossing names, directions and unknown amounts without relying on legacy plazas', async () => {
-    render(<TollsPage />);
-    await screen.findByText('Test Published Plaza');
-    fireEvent.click(screen.getByRole('button', { name: 'Crossings' }));
-    expect(await screen.findByText('Trip Gate')).toBeInTheDocument();
-    const row = screen.getByText('Unknown Gate').closest('tr');
-    expect(within(row).getByText('unknown')).toBeInTheDocument();
-    expect(screen.getByText('₹500')).toBeInTheDocument();
-    expect(screen.getAllByText('Return')).toHaveLength(2);
-    expect(apiClient.get).toHaveBeenLastCalledWith(
-      '/api/tolls/ledger/crossings',
-      expect.objectContaining({ params: { month: '2026-12', limit: 100 } }),
-    );
+  it('searches across API pages and filters unpriced crossings without changing monthly totals', async () => {
+    renderPage();
+    await waitForMonth();
+    fireEvent.change(screen.getByLabelText('Search toll records'), {
+      target: { value: 'Last API Page Plaza' },
+    });
+    const plaza = await screen.findByText('Last API Page Plaza');
+    expect(within(plaza.closest('tr')).getByText('Unknown')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1–1 of 1 records')).toBeInTheDocument();
+    expect(card('Toll crossings').getByText('503')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unpriced charges', exact: true }));
+    expect(screen.getByLabelText('Search toll records')).toHaveValue('');
+    expect(screen.getByLabelText('Crossing status')).toHaveValue('Unpriced');
+    expect(await screen.findByText('Last API Page Plaza')).toBeInTheDocument();
   });
 
-  it('shows reconciled ledger totals and driver attribution using the actual response fields', async () => {
-    render(<TollsPage />);
-    await screen.findByText('Test Published Plaza');
-    fireEvent.click(screen.getByRole('button', { name: 'Vehicle report' }));
-    expect(await screen.findByText('WB00TEST01')).toBeInTheDocument();
-    expect(screen.getByText('₹500')).toBeInTheDocument();
-    expect(screen.getByText(/1 real pass on 1 vehicle/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Driver ranking' }));
-    expect(await screen.findByText('Test Driver')).toBeInTheDocument();
-    expect(screen.getByText('₹500')).toBeInTheDocument();
-    expect(screen.queryByText(/lane normal/)).not.toBeInTheDocument();
+  it('sorts the full dataset before paging and resets paging on a date range change', async () => {
+    renderPage();
+    await waitForMonth();
+    fireEvent.click(screen.getByRole('button', { name: 'Truck', exact: true }));
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .every((row) => row.textContent.includes('WB00TEST01')),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Next', exact: true }));
+    expect(screen.getByText('Showing 26–50 of 503 records')).toBeInTheDocument();
+    pickRange('2026-11-01', '2026-11-30');
+    expect(await screen.findByText('No toll records in this selection')).toBeInTheDocument();
+    expect(card('Toll crossings').getByText('0')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '30 days', exact: true }));
+    await waitForMonth();
+    expect(screen.getByText('Showing 1–25 of 503 records')).toBeInTheDocument();
   });
 
-  it('keeps crossings accessible when the tariff request fails and does not show a false empty state', async () => {
-    const fallback = apiClient.get.getMockImplementation();
+  it('uses reconciled ledger totals for truck/driver views and applies a truck filter correctly', async () => {
+    renderPage();
+    await waitForMonth();
+    fireEvent.change(screen.getByLabelText('Toll truck'), { target: { value: 'truck-1' } });
+    await waitFor(() => expect(card('Toll crossings').getByText('252')).toBeInTheDocument());
+    expect(card('Known toll amount').getByText('₹1,25,515')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'By truck', exact: true }));
+    expect(screen.getByText('Partial total')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('tab', { name: 'By driver', exact: true }));
+    expect(await screen.findByText('Test Driver 1')).toBeInTheDocument();
+    expect(screen.getByText('Test Driver 2')).toBeInTheDocument();
+    expect(screen.getByText('Driver totals · all trucks')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Toll truck')).not.toBeInTheDocument();
+    expect(card('Known toll amount').getByText('₹2,51,015')).toBeInTheDocument();
+  });
+
+  it('searches the complete national tariff list and keeps absent rates unavailable', async () => {
+    renderPage();
+    await waitForMonth();
+    fireEvent.click(screen.getByRole('tab', { name: 'Plaza master', exact: true }));
+    expect(await screen.findByText('Published Plaza 1')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1–25 of 501 records')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search toll records'), {
+      target: { value: 'Last Tariff Page Plaza' },
+    });
+    expect(await screen.findByText('Last Tariff Page Plaza')).toBeInTheDocument();
+    expect(screen.getByText('₹400')).toBeInTheDocument();
+    expect(screen.queryByText('₹0')).not.toBeInTheDocument();
+  });
+
+  it('retains healthy crossings when tariffs or the ledger report fail', async () => {
     apiClient.get.mockImplementation((url, opts) =>
-      url === '/api/toll-data/rates'
-        ? Promise.reject(new Error('Tariffs unavailable'))
-        : fallback(url, opts),
+      url === '/api/toll-data/rates' || url === '/api/tolls/ledger/report'
+        ? Promise.reject(new Error('Unavailable'))
+        : responses(url, opts),
     );
-    render(<TollsPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Tariffs unavailable');
-    expect(screen.queryByText('No published toll tariffs on file')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Every toll/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Crossings' }));
-    expect(await screen.findByText('Trip Gate')).toBeInTheDocument();
+    renderPage();
+    await waitForMonth();
+    expect(card('Known toll amount').getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('Trip Gate 0')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Plaza master', exact: true }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(
+      screen.queryByText('No published toll tariffs in this selection'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Crossings', exact: true }));
+    expect(await screen.findByText('Trip Gate 0')).toBeInTheDocument();
   });
 
-  it('ignores a late response for an older month', async () => {
-    const fallback = apiClient.get.getMockImplementation();
-    let resolveOld;
-    apiClient.get.mockImplementation((url, opts) => {
-      if (url !== '/api/tolls/ledger/crossings') return fallback(url, opts);
-      if (opts.params.month === '2026-12')
-        return new Promise((resolve) => {
-          resolveOld = resolve;
-        });
-      return ok({ rows: [{ ...pass, plazaName: 'November Gate' }], total: 1 });
-    });
-    render(<TollsPage />);
-    await screen.findByText('Test Published Plaza');
-    fireEvent.click(screen.getByRole('button', { name: 'Crossings' }));
-    await waitFor(() => expect(resolveOld).toBeTypeOf('function'));
-    fireEvent.change(screen.getByLabelText('Toll month'), { target: { value: '2026-11' } });
-    expect(await screen.findByText('November Gate')).toBeInTheDocument();
-    await act(async () => {
-      resolveOld({
-        data: { data: { rows: [{ ...pass, plazaName: 'Old December Gate' }], total: 1 } },
-      });
-    });
-    expect(screen.queryByText('Old December Gate')).not.toBeInTheDocument();
-    expect(screen.getByText('November Gate')).toBeInTheDocument();
-  });
-
-  it('retries a failed request', async () => {
-    apiClient.get.mockRejectedValueOnce(new Error('Temporary failure'));
-    render(<TollsPage />);
+  it('discards a partial crossing range if a later API page fails and supports retry', async () => {
+    apiClient.get.mockImplementation((url, opts) =>
+      url === '/api/tolls/ledger/crossings' && opts.params.cursor
+        ? Promise.reject(new Error('Later page failed'))
+        : responses(url, opts),
+    );
+    renderPage();
     await screen.findByRole('alert');
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('Test Published Plaza')).toBeInTheDocument();
+    expect(card('Toll crossings').getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('Trip Gate 0')).not.toBeInTheDocument();
+    apiClient.get.mockImplementation(responses);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again', exact: true }));
+    await waitForMonth();
+    expect(screen.getByText('Trip Gate 0')).toBeInTheDocument();
+  });
+
+  it('ignores an older date range response after the selection changes', async () => {
+    let resolveOld;
+    apiClient.get.mockImplementation((url, opts) =>
+      url === '/api/tolls/ledger/crossings' && opts.params.from === '2026-11-21'
+        ? new Promise((resolve) => {
+            resolveOld = resolve;
+          })
+        : responses(url, opts),
+    );
+    renderPage();
+    await waitFor(() => expect(resolveOld).toBeTypeOf('function'));
+    pickRange('2026-11-01', '2026-11-30');
+    expect(await screen.findByText('No toll records in this selection')).toBeInTheDocument();
+    await act(async () =>
+      resolveOld({ data: { data: { rows: [passes[0]], total: 1, nextCursor: null } } }),
+    );
+    expect(screen.queryByText('Trip Gate 0')).not.toBeInTheDocument();
+    expect(card('Toll crossings').getByText('0')).toBeInTheDocument();
+  });
+
+  it('opens a month/view URL directly and supports keyboard tabs and crossing details', async () => {
+    renderPage('/tolls?month=2026-12&view=report');
+    expect(await screen.findByText('Partial total')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'By truck', exact: true }), { key: 'Home' });
+    await waitForMonth();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Crossing details for WB00TEST01 at Trip Gate 0' }),
+    );
+    expect(
+      await screen.findByText('The accepted bill replaces this crossing estimate in the ledger'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses Mileage presets and sends the same inclusive dates to crossings and the ledger', async () => {
+    renderPage();
+    await waitForMonth();
+    expect(screen.getByRole('button', { name: '30 days', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    for (const [label, from, to] of [
+      ['Today', '2026-12-20', '2026-12-20'],
+      ['Yesterday', '2026-12-19', '2026-12-19'],
+      ['7 days', '2026-12-14', '2026-12-20'],
+      ['This month', '2026-12-01', '2026-12-20'],
+      ['90 days', '2026-09-22', '2026-12-20'],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: label, exact: true }));
+      await waitFor(() => {
+        expect(apiClient.get).toHaveBeenCalledWith(
+          '/api/tolls/ledger/report',
+          expect.objectContaining({ params: { from, to } }),
+        );
+        expect(apiClient.get).toHaveBeenCalledWith(
+          '/api/tolls/ledger/crossings',
+          expect.objectContaining({ params: { from, to, limit: 500 } }),
+        );
+      });
+      if (label === 'Yesterday') {
+        expect(await screen.findByText('No toll records in this selection')).toBeInTheDocument();
+        expect(card('Known toll amount').getByText('—')).toBeInTheDocument();
+      } else await waitForMonth();
+    }
+  });
+
+  it('allows picking dates years in the past, rejects reversed dates and restores the picked range', async () => {
+    renderPage();
+    await waitForMonth();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick dates' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2021-02-01' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2020-12-31' } });
+    expect(screen.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Start date must be on or before');
+    expect(screen.getByLabelText('From date')).not.toHaveAttribute('min');
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2019-11-25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply', exact: true }));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(
+        '/api/tolls/ledger/report',
+        expect.objectContaining({ params: { from: '2019-11-25', to: '2020-12-31' } }),
+      ),
+    );
+    expect(await screen.findByText('No toll records in this selection')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick dates' }));
+    expect(screen.getByLabelText('From date')).toHaveValue('2019-11-25');
+    expect(screen.getByLabelText('To date')).toHaveValue('2020-12-31');
+  });
+
+  it('restores a historic date and view URL directly', async () => {
+    renderPage('/tolls?from=2021-01-03&to=2021-01-17&view=report');
+    expect(await screen.findByText('No toll records in this selection')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'By truck' })).toHaveAttribute('aria-selected', 'true');
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/tolls/ledger/report',
+      expect.objectContaining({ params: { from: '2021-01-03', to: '2021-01-17' } }),
+    );
+    expect(screen.getByRole('button', { name: 'Pick dates' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

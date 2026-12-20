@@ -31,7 +31,73 @@ async function send(method, path, body) {
   }
 }
 
+const BATCH_SIZE = 500;
+const MAX_CROSSINGS = 25000;
+const MAX_PLAZAS = 5000;
+const readError = (message) => Object.assign(new Error(message), { name: 'TollsReadError' });
+
+/** Complete the selected dates before filtering/sorting. Never publish a partial total. */
+async function listAllCrossings(params = {}, signal) {
+  const rows = new Map();
+  const seen = new Set();
+  let cursor;
+  for (let batch = 0; batch < MAX_CROSSINGS / BATCH_SIZE; batch += 1) {
+    signal?.throwIfAborted?.();
+    if (cursor && seen.has(cursor))
+      throw readError('The crossing list could not be fully loaded. Try again.');
+    if (cursor) seen.add(cursor);
+    const data = await get(
+      '/api/tolls/ledger/crossings',
+      { ...params, limit: BATCH_SIZE, ...(cursor ? { cursor } : {}) },
+      signal,
+    );
+    if (!Array.isArray(data?.rows))
+      throw readError('The crossing list could not be read. Try again.');
+    if (data.total > MAX_CROSSINGS)
+      throw readError(
+        'This range has too many crossings to show together. Choose a truck or fewer dates.',
+      );
+    for (const row of data.rows) {
+      if (!row?._id) throw readError('The crossing list could not be read. Try again.');
+      rows.set(String(row._id), row);
+    }
+    if (rows.size > MAX_CROSSINGS)
+      throw readError(
+        'This range has too many crossings to show together. Choose a truck or fewer dates.',
+      );
+    cursor = data.nextCursor;
+    if (!cursor) return [...rows.values()];
+    if (!data.rows.length)
+      throw readError('The crossing list could not be fully loaded. Try again.');
+  }
+  throw readError(
+    'This range has too many crossings to show together. Choose a truck or fewer dates.',
+  );
+}
+
+/** The published national master is small; load it fully for global search and charts. */
+async function listAllPlazas(signal) {
+  const rows = [];
+  for (let page = 1; page <= MAX_PLAZAS / BATCH_SIZE; page += 1) {
+    signal?.throwIfAborted?.();
+    const data = await get('/api/toll-data/rates', { page, limit: BATCH_SIZE }, signal);
+    if (!Array.isArray(data?.records) || !Number.isFinite(data.total))
+      throw readError('The tariff list could not be read. Try again.');
+    if (data.total > MAX_PLAZAS)
+      throw readError('The tariff list is too large to show together. Please try again later.');
+    rows.push(...data.records);
+    if (rows.length > MAX_PLAZAS)
+      throw readError('The tariff list is too large to show together. Please try again later.');
+    if (rows.length >= data.total) return rows;
+    if (!data.records.length)
+      throw readError('The tariff list could not be fully loaded. Try again.');
+  }
+  throw readError('The tariff list is too large to show together. Please try again later.');
+}
+
 export const TollsService = {
+  listAllCrossings,
+  listAllPlazas,
   // ─── Plaza master ────────────────────────────────────────────────────────────
   /** Published tariffs already imported for trip toll pricing. */
   listPlazas: async (params = {}, signal) => {
