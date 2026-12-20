@@ -44,7 +44,15 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
   // "See all its idling" opens the card's own period, not the page's default.
   const periodFrom = toISTDateString(card.periodFrom);
   const periodTo = toISTDateString(card.periodTo);
-  const lastDay = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  // "See on map" must open the same assessment window, not today: a scorecard
+  // is read for a past period, so a last-24h window shows no route for it.
+  // Build a full-IST-day span [periodFrom 00:00, periodTo 23:59:59]; fall back
+  // to the last 24h only when the card carries no period.
+  const hasPeriod = Boolean(periodFrom && periodTo);
+  const mapFrom = hasPeriod
+    ? `${periodFrom}T00:00:00+05:30`
+    : new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const mapTo = hasPeriod ? `${periodTo}T23:59:59+05:30` : new Date();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -189,7 +197,7 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
             <div className="flex flex-wrap gap-2">
               {!isDriver && card?.id ? (
                 <Link
-                  to={trackLink({ reg: card.id, from: lastDay, to: new Date() })}
+                  to={trackLink({ reg: card.id, from: mapFrom, to: mapTo })}
                   className="inline-flex items-center gap-1.5 rounded-[var(--rd-radius-xs)] border border-[var(--rd-line-strong)] bg-[var(--rd-card)] px-2.5 py-1 text-[13px] font-semibold text-[var(--rd-ink)] no-underline hover:bg-[var(--rd-card-2)]"
                 >
                   <MapPinned size={14} aria-hidden="true" />

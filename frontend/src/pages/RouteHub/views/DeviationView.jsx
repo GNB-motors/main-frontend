@@ -259,31 +259,31 @@ export default function DeviationView({ params, toast, setBadge, go }) {
         legCounts={filters.leg === 'all' && summary ? { all: summary.total, ...summary.byLeg } : {}}
       />
 
-      <div className="split">
-        <OperationalView
-          loading={first}
-          error={list.error}
-          onRetry={list.refetch}
-          chartFooter={pager}
-          charts={() => [
-            {
-              title: 'Estimated extra distance by detour',
-              unit: 'km',
-              positiveTone: 'watch',
-              note: 'Detours on the current page. Select one to see its route and review details.',
-              points: rows.map((row) => ({
-                id: row._id,
-                label: `${row.registrationNumber || 'Truck'} · ${tripLabel(row.trip) || row.corridorLabel || legLabel(row.trip)}`,
-                value: row.extraKmEstimate,
-                details: [
-                  ['Estimated fuel and wear', row.estimatedExtraCostInr, '₹'],
-                  ['Time away', row.durationMin, 'min'],
-                ],
-                onSelect: () => setSelId(row._id),
-              })),
-            },
-          ]}
-        >
+      <OperationalView
+        loading={first}
+        error={list.error}
+        onRetry={list.refetch}
+        chartFooter={pager}
+        charts={() => [
+          {
+            title: 'Estimated extra distance by detour',
+            unit: 'km',
+            positiveTone: 'watch',
+            note: 'Detours on the current page. Select one to see its route and review details.',
+            points: rows.map((row) => ({
+              id: row._id,
+              label: `${row.registrationNumber || 'Truck'} · ${tripLabel(row.trip) || row.corridorLabel || legLabel(row.trip)}`,
+              value: row.extraKmEstimate,
+              details: [
+                ['Estimated fuel and wear', row.estimatedExtraCostInr, '₹'],
+                ['Time away', row.durationMin, 'min'],
+              ],
+              onSelect: () => setSelId(row._id),
+            })),
+          },
+        ]}
+      >
+        <div className="split">
           <DeviationFeed
             selectedChecked={Boolean(detail.data)}
             selectedNotJudged={Boolean(
@@ -301,29 +301,29 @@ export default function DeviationView({ params, toast, setBadge, go }) {
             error={list.error ? list.error?.message || 'Could not load deviation events.' : null}
             pager={pager}
           />
-        </OperationalView>
-        <DeviationDetail
-          row={
-            selected ||
-            (selectedId
-              ? {
-                  _id: selectedId,
-                  registrationNumber: detail.error
-                    ? 'Requested deviation unavailable'
-                    : 'Loading requested deviation…',
-                }
-              : null)
-          }
-          detail={detail.data}
-          loading={detail.loading}
-          error={detail.error}
-          siblings={siblings}
-          onSelect={setSelId}
-          onReview={onReview}
-          reviewBusy={review.loading || !reviewReady}
-          go={go}
-        />
-      </div>
+          <DeviationDetail
+            row={
+              selected ||
+              (selectedId
+                ? {
+                    _id: selectedId,
+                    registrationNumber: detail.error
+                      ? 'Requested deviation unavailable'
+                      : 'Loading requested deviation…',
+                  }
+                : null)
+            }
+            detail={detail.data}
+            loading={detail.loading}
+            error={detail.error}
+            siblings={siblings}
+            onSelect={setSelId}
+            onReview={onReview}
+            reviewBusy={review.loading || !reviewReady}
+            go={go}
+          />
+        </div>
+      </OperationalView>
     </section>
   );
 }

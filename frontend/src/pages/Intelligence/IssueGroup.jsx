@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, MapPin, Phone, PlugZap } from 'lucide-react';
 import Link from '@/components/redesign/FleetLink';
 import ToneBadge from '@/components/redesign/ToneBadge';
@@ -15,6 +16,7 @@ function actionTarget(action) {
 }
 
 export function ActionLink({ action, className = '' }) {
+  const location = useLocation();
   const to = actionTarget(action);
   if (!to) return null;
   const Icon =
@@ -39,8 +41,12 @@ export function ActionLink({ action, className = '' }) {
       </a>
     );
   }
+  // Reconnect opens the FleetEdge Accounts page; tell it to return here, not
+  // to Settings, when the user presses Back.
+  const linkState =
+    action.kind === 'RECONNECT' ? { backTo: `${location.pathname}${location.search}` } : undefined;
   return (
-    <Link to={to} className={`intel-action ${className}`}>
+    <Link to={to} state={linkState} className={`intel-action ${className}`}>
       {content}
     </Link>
   );
