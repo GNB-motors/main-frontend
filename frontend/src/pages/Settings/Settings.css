@@ -122,7 +122,10 @@
 .stx-nav {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   padding: 21px 9px 15px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   font-family:
     'Inter',
     system-ui,
@@ -133,6 +136,7 @@
 .stx-nav-group {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 3px;
 }
 .stx-nav-group + .stx-nav-group {
@@ -868,6 +872,7 @@ button.stx-status:hover {
     gap: 4px;
     padding: 6px;
     overflow-x: auto;
+    overflow-y: hidden;
   }
   .stx-nav-group {
     display: contents;
