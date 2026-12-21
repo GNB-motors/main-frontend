@@ -10,6 +10,10 @@ const BASE = '/api/idling-console';
  * renders as a calm empty state rather than crashing.
  */
 export const IdlingConsoleService = {
+  getPeriod: async (params, { signal } = {}) => {
+    const response = await apiClient.get(`${BASE}/period`, { params, signal });
+    return response.data;
+  },
   /** Currently-open idle segments — durationMin/litres/rupees computed live. */
   getLive: async ({ signal } = {}) => {
     const response = await apiClient.get(`${BASE}/live`, { signal });

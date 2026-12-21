@@ -42,6 +42,13 @@ export function fuelCost(brief) {
     rupees: num(s?.rupees),
     partial: Boolean(s?.partial),
     action: s?.suggestedAction || null,
+    unpricedHours: num(s?.unpricedHours),
+    measuredHours: num(s?.measuredHours),
+    estimatedHours: num(s?.estimatedHours),
+    unpricedIgnitionHours: num(s?.unpricedIgnitionHours),
+    unverifiedHours: num(s?.unverifiedHours),
+    ignitionHours: num(s?.ignitionHours),
+    potentialRupees: num(s?.potentialRupees),
     trucks: (Array.isArray(s?.vehicles) ? s.vehicles : [])
       .filter((v) => v?.registrationNumber)
       .map((v) => ({

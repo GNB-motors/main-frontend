@@ -15,14 +15,14 @@ function rateSource(rate) {
  * with the engine off, so the litres are an upper bound and the copy says so.
  */
 export default function keyOnNote(event) {
-  const rate = event?.keyOnRate;
+  const rate = event?.keyOnRate || event?.consumptionEstimate;
   if (!rate?.litresPerHour || event.litres == null) {
     return {
       label: 'key on, engine not measured',
       title: `${LEAD} No idle burn is known for it yet, so no diesel is charged.`,
     };
   }
-  const minutes = Math.round(Number(event.durationMin) || 0);
+  const minutes = Math.round(Number(event.ignitionMin ?? event.durationMin) || 0);
   const rupees = event.rupees == null ? '' : `, ${inr(event.rupees)}`;
   return {
     label: 'key on, upper bound',

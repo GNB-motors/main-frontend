@@ -3,11 +3,11 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 
-const { getHistory, getLive } = vi.hoisted(() => ({ getHistory: vi.fn(), getLive: vi.fn() }));
+const { getPeriod, getLive } = vi.hoisted(() => ({ getPeriod: vi.fn(), getLive: vi.fn() }));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
-  default: { getHistory, getLive },
+  default: { getPeriod, getLive },
 }));
 // The map pulls in Google Maps; stub it to a marker-count probe.
 vi.mock('../PlaceHub/map/PlacePreviewMap.jsx', () => ({
@@ -22,6 +22,13 @@ const EVENTS = [
     lat: 22.57,
     lng: 88.36,
     durationMin: 45,
+    consumptionBasis: 'PEER_RATE',
+    fuelPricing: {
+      locationSource: 'REGISTRATION_PLATE',
+      regionCode: 'WB',
+      priceDate: '2026-12-01',
+      inrPerL: 90,
+    },
     rupees: 50,
     legitimacy: 'excess',
     zoneName: 'NH-19 shoulder',
@@ -57,7 +64,33 @@ function renderDetail() {
 
 describe('IdlingSpotPage', () => {
   beforeEach(() => {
-    getHistory.mockResolvedValue({ data: EVENTS, meta: { totalPages: 1 } });
+    getPeriod.mockResolvedValue({
+      data: EVENTS,
+      spots: [
+        {
+          id: 'idle:9028:35344',
+          lat: 22.57,
+          lng: 88.36,
+          hours: 1.25,
+          rupees: 90,
+          excessRupees: 90,
+          excessShare: 1,
+          events: 2,
+          trucks: ['WB11A1111', 'WB11B2222'],
+          zoneNames: EVENTS[0].zoneName ? [EVENTS[0].zoneName] : [],
+          lastAt: EVENTS[1].endAt,
+        },
+      ],
+      totals: {
+        hours: 1.25,
+        excessRupees: 90,
+        spots: 1,
+        trucks: 2,
+        measuredHours: 1.25,
+        events: 2,
+      },
+      meta: { complete: true },
+    });
     getLive.mockResolvedValue([]);
   });
   afterEach(cleanup);
@@ -74,13 +107,14 @@ describe('IdlingSpotPage', () => {
     expect(screen.getByText('Excess')).toBeInTheDocument();
     expect(screen.getByText('Refuel')).toBeInTheDocument();
     expect(screen.getByText('Idle events (2)')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Registration state|Matching-truck estimate|Own-rate estimate/),
+    ).toBeNull();
   });
 
   it('says so when the spot is not in the current period', async () => {
-    getHistory.mockResolvedValue({ data: [], meta: { totalPages: 1 } });
+    getPeriod.mockResolvedValue({ data: [], spots: [], totals: {}, meta: { complete: true } });
     renderDetail();
-    await waitFor(() =>
-      expect(screen.getByText(/not in the selected period/)).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(/not in the selected period/)).toBeInTheDocument());
   });
 });

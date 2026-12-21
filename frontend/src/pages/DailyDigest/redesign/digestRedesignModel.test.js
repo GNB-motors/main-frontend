@@ -33,6 +33,42 @@ const BRIEF = {
 };
 
 describe('fuelCost', () => {
+  it('retains costs and coverage without exposing price-source details', () => {
+    const quote = {
+      locationSource: 'REGISTRATION_PLATE',
+      regionCode: 'UP',
+      priceDate: '2026-12-18',
+      inrPerL: 90,
+    };
+    const result = fuelCost({
+      totalRupees: 900,
+      sections: [
+        {
+          key: 'fuelOverModel',
+          rupees: 900,
+          pricingNote: 'Registration-state estimate',
+          vehicles: [
+            { registrationNumber: 'UP64BT2440', rupees: 900, excessL: 10, fuelPricing: quote },
+          ],
+        },
+        {
+          key: 'excessIdling',
+          rupees: null,
+          ignitionHours: 2,
+          potentialRupees: 180,
+          unpricedHours: 1,
+        },
+      ],
+    });
+    expect(result.total).toBe(900);
+    expect(result.parts[0]).not.toHaveProperty('pricingNote');
+    expect(result.parts[0].trucks[0]).not.toHaveProperty('fuelPricing');
+    expect(result.parts[1]).toMatchObject({
+      ignitionHours: 2,
+      potentialRupees: 180,
+      unpricedHours: 1,
+    });
+  });
   it('keeps both parts, the biggest truck first, and the overlap removed once', () => {
     const cost = fuelCost(BRIEF);
     expect(cost.total).toBe(23884.05);
