@@ -155,8 +155,21 @@ const owner = {
         {
           key: 'fuelOverModel',
           rupees: 21960.14,
+          pricingNote:
+            'Some diesel costs use the dated state price inferred from the registration number.',
           vehicles: [
-            { registrationNumber: 'WB11K9162', excessL: 19.11, normalL: 53.1, rupees: 1915.01 },
+            {
+              registrationNumber: 'WB11K9162',
+              excessL: 19.11,
+              normalL: 53.1,
+              rupees: 1915.01,
+              fuelPricing: {
+                locationSource: 'REGISTRATION_PLATE',
+                regionCode: 'WB',
+                priceDate: '2026-12-07',
+                inrPerL: 90,
+              },
+            },
           ],
         },
         {
@@ -219,6 +232,9 @@ describe('DigestRedesign', () => {
     expect(first).toHaveAttribute('aria-expanded', 'true');
     expect(within(truckList).getByText('WB 11 K 9162')).toBeVisible();
     expect(within(truckList).getByText('19.1 L over its normal 53.1 L')).toBeVisible();
+    expect(
+      within(card).queryByText(/registration state|registration number|REGISTRATION_PLATE/i),
+    ).toBeNull();
     expect(summaries).not.toHaveAttribute('data-open');
     fireEvent.click(second);
     expect(first).toHaveAttribute('aria-expanded', 'false');

@@ -65,13 +65,13 @@ export default function IdlingSpotPage() {
 
   const stats = spot
     ? [
-        { key: 'time', label: 'Idle time', value: hoursLabel(spot.hours), tone: 'blue' },
+        { key: 'time', label: 'Excess idle time', value: hoursLabel(spot.hours), tone: 'blue' },
         { key: 'occ', label: 'Occurrences', value: num(spot.events), tone: 'violet' },
         { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
         {
           key: 'waste',
           label: 'Excess waste',
-          value: spot.excessRupees ? inr(spot.excessRupees) : '—',
+          value: spot.excessRupees != null ? inr(spot.excessRupees) : 'Unpriced',
           tone: 'red',
         },
       ]
@@ -90,9 +90,11 @@ export default function IdlingSpotPage() {
           '—'
         ) : e.durationBasis === 'IGNITION' ? (
           <span title={keyOnNote(e).title}>
-            {formatDuration(e.durationMin)}
+            {formatDuration(e.ignitionMin ?? e.durationMin)}
             <small className="idle-basis">{keyOnNote(e).label}</small>
           </span>
+        ) : e.consumptionBasis === 'UNKNOWN' ? (
+          `${formatDuration(e.unverifiedMinutes)} unverified`
         ) : (
           formatDuration(e.durationMin)
         ),
@@ -107,6 +109,19 @@ export default function IdlingSpotPage() {
       ),
     },
     { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+    {
+      key: 'cost',
+      label: 'Diesel cost',
+      align: 'right',
+      render: (e) => (
+        <span>
+          {e.rupees == null ? 'Unpriced' : inr(e.rupees)}
+          {e.durationBasis === 'IGNITION' ? (
+            <small className="idle-basis">Potential cost only</small>
+          ) : null}
+        </span>
+      ),
+    },
   ];
 
   const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
@@ -165,8 +180,9 @@ export default function IdlingSpotPage() {
                   />
                 </div>
                 <p className="idle-split-legend">
-                  {Math.round((spot.excessShare || 0) * 100)}% of the money burned here is excess
-                  idling.
+                  {spot.excessShare == null
+                    ? 'The cost share is unknown because no fuel cost is available.'
+                    : `${Math.round(spot.excessShare * 100)}% of the priced idle cost here is excess idling.`}
                 </p>
               </div>
               <div className="idle-card">
