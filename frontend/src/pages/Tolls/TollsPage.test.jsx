@@ -73,6 +73,80 @@ function responses(url, { params = {} } = {}) {
   }
   if (url === '/api/tolls/ledger/report')
     return ok(hasRows ? { vehicles, drivers } : { vehicles: [], drivers: [] });
+  if (url === '/api/tolls/ledger/plazas')
+    return ok(
+      hasRows
+        ? {
+            rows: [
+              {
+                id: 'place:507f1f77bcf86cd799439011',
+                placeId: '507f1f77bcf86cd799439011',
+                plazaKey: 'dankuni',
+                name: 'Dankuni Toll Plaza',
+                state: 'West Bengal',
+                nhNo: '19',
+                lat: 22.68,
+                lng: 88.29,
+                locationAvailable: true,
+                crossings: 300,
+                trucks: 2,
+                trips: 120,
+                charges: 300,
+                knownInr: 150015,
+                unknownPasses: 1,
+                unreconciledEstimates: 299,
+                acceptedBillInr: 515,
+                estimateInr: 149500,
+                manualInr: 0,
+                lastCrossedAt: '2026-12-20T10:00:00Z',
+              },
+              {
+                id: 'key:legacy gate',
+                placeId: null,
+                plazaKey: 'legacy gate',
+                name: 'Legacy Gate',
+                state: null,
+                nhNo: null,
+                lat: null,
+                lng: null,
+                locationAvailable: false,
+                crossings: 203,
+                trucks: 1,
+                trips: 80,
+                charges: 203,
+                knownInr: 101000,
+                unknownPasses: 0,
+                unreconciledEstimates: 203,
+                acceptedBillInr: 0,
+                estimateInr: 101000,
+                manualInr: 0,
+                lastCrossedAt: '2026-12-19T08:00:00Z',
+              },
+            ],
+            summary: {
+              crossings: 503,
+              trucks: 2,
+              charges: 503,
+              knownInr: 251015,
+              unknownPasses: 1,
+              unreconciledEstimates: 502,
+              acceptedBillInr: 515,
+              estimateInr: 250500,
+              manualInr: 0,
+            },
+          }
+        : {
+            rows: [],
+            summary: {
+              crossings: 0,
+              trucks: 0,
+              charges: 0,
+              knownInr: 0,
+              unknownPasses: 0,
+              unreconciledEstimates: 0,
+            },
+          },
+    );
   if (url === '/api/toll-data/rates')
     return ok({
       records: rates.slice((params.page - 1) * 500, params.page * 500),
@@ -333,5 +407,34 @@ describe('approved Tolls workspace with real client response shapes', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('shows the toll-wise summary tab with Track deep links and unpriced filtering', async () => {
+    renderPage('/tolls?view=tolls');
+    expect(await screen.findByText('Dankuni Toll Plaza')).toBeInTheDocument();
+    expect(card('Toll crossings').getByText('503')).toBeInTheDocument();
+    expect(card('Known toll amount').getByText('₹2,51,015')).toBeInTheDocument();
+    expect(card('Trucks with tolls').getByText('2')).toBeInTheDocument();
+    expect(card('Unpriced charges').getByText('1')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open Dankuni Toll Plaza in Track' });
+    const href = link.getAttribute('href');
+    expect(href).toContain('/live-tracking?');
+    const parsed = new URL(href, 'https://app.gnbedge.in');
+    expect(parsed.searchParams.get('view')).toBe('places');
+    expect(parsed.searchParams.get('placesTab')).toBe('places');
+    expect(parsed.searchParams.get('toll')).toBe('507f1f77bcf86cd799439011');
+    expect(parsed.searchParams.get('tollFrom')).toBe('2026-11-21');
+    expect(parsed.searchParams.get('tollTo')).toBe('2026-12-20');
+    expect(screen.getByText('Location unavailable')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Ledger coverage'), { target: { value: 'Unpriced' } });
+    expect(screen.getByText('Dankuni Toll Plaza')).toBeInTheDocument();
+    expect(screen.queryByText('Legacy Gate')).not.toBeInTheDocument();
+  });
+
+  it('passes the selected truck into the Open in Track link on the By toll tab', async () => {
+    renderPage('/tolls?view=tolls&truck=truck-1');
+    const link = await screen.findByRole('link', { name: 'Open Dankuni Toll Plaza in Track' });
+    const parsed = new URL(link.getAttribute('href'), 'https://app.gnbedge.in');
+    expect(parsed.searchParams.get('tollTruck')).toBe('truck-1');
   });
 });

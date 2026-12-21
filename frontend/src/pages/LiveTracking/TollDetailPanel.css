@@ -1,0 +1,204 @@
+.lt-toll-detail .pd-title h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.lt-toll-dates {
+  margin: 18px 0;
+}
+.lt-toll-detail .mhub-datebar {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  gap: 8px;
+}
+.lt-toll-detail .mhub-datebar-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rd-ink-3);
+}
+.lt-toll-detail .mhub-seg {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 7px;
+  border-color: var(--rd-line);
+}
+.lt-toll-detail .mhub-seg button {
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.lt-toll-detail .mhub-range {
+  font-size: 11px;
+  color: var(--rd-ink-2);
+}
+.lt-toll-zone,
+.lt-toll-help {
+  font-size: 11px;
+  color: var(--rd-ink-3);
+  line-height: 1.5;
+}
+.lt-toll-zone {
+  display: block;
+  margin-top: 5px;
+  text-align: right;
+}
+.lt-toll-truck-scope {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 15px;
+  font-size: 11px;
+  color: var(--rd-ink-3);
+}
+.lt-toll-truck-scope > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lt-toll-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 18px;
+  padding: 13px 0;
+  border-top: 1px solid var(--rd-line);
+  border-bottom: 1px solid var(--rd-line);
+}
+.lt-toll-stats > div {
+  padding-inline: 9px;
+  border-right: 1px solid var(--rd-line);
+}
+.lt-toll-stats > div:first-child {
+  padding-left: 0;
+}
+.lt-toll-stats > div:last-child {
+  border: 0;
+}
+.lt-toll-stats dt {
+  font-size: 10px;
+  color: var(--rd-ink-3);
+}
+.lt-toll-stats dd {
+  font-size: 21px;
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+.lt-toll-money {
+  background: var(--rd-bg);
+  padding: 14px;
+  border: 1px solid var(--rd-line);
+  border-radius: 8px;
+  margin-bottom: 13px;
+}
+.lt-toll-money > div,
+.lt-toll-money dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.lt-toll-money > div span {
+  color: var(--rd-ink-2);
+  font-size: 12px;
+}
+.lt-toll-money > div strong {
+  font-size: 21px;
+  font-weight: 600;
+}
+.lt-toll-money dl {
+  margin: 15px 0 10px;
+  display: grid;
+  gap: 8px;
+  font-size: 11px;
+}
+.lt-toll-money dt {
+  color: var(--rd-ink-3);
+}
+.lt-toll-money dd {
+  margin: 0;
+}
+.lt-toll-money > p {
+  color: var(--rd-ink-3);
+  margin: 8px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.lt-toll-money > .lt-toll-partial {
+  color: var(--rd-warn-ink, #9b6a20);
+  text-align: right;
+}
+.lt-toll-directions {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--rd-ink-3);
+  margin-bottom: 20px;
+}
+.lt-toll-directions b {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--rd-ink-2);
+}
+.lt-toll-trips .pd-section-head > span {
+  font-size: 11px;
+  color: var(--rd-ink-3);
+}
+.lt-toll-trip-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.lt-toll-trip-list > li {
+  border-bottom: 1px solid var(--rd-line);
+  padding: 14px 0;
+}
+.lt-toll-trip-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.lt-toll-trip-title strong {
+  font-weight: 600;
+}
+.lt-toll-trip-title > span {
+  font-size: 10px;
+  color: var(--rd-ink-3);
+}
+.lt-toll-route {
+  font-size: 12px;
+  margin: 8px 0;
+  color: var(--rd-ink-2);
+}
+.lt-toll-trip-list time,
+.lt-toll-driver {
+  display: block;
+  color: var(--rd-ink-3);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.lt-toll-trip-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+}
+.lt-toll-trip-actions > span {
+  color: var(--rd-ink-3);
+}
+.lt-toll-trip-actions .pd-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

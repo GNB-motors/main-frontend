@@ -1,5 +1,5 @@
 export const PAGE_SIZE = 25;
-export const TABS = ['crossings', 'report', 'ranking', 'plazas'];
+export const TABS = ['crossings', 'tolls', 'report', 'ranking', 'plazas'];
 
 export const vehicleKey = (row) => (row.vehicleId ? String(row.vehicleId) : 'unassigned');
 export const statusOf = (row) =>
@@ -71,7 +71,7 @@ export function filterRows(rows, { search = '', status = 'all', direction = 'all
     if (direction !== 'all' && row.direction !== direction) return false;
     return (
       !needle ||
-      `${row.truck || ''} ${row.plaza || ''} ${row.name || ''} ${row.state || ''} ${row.sourceKey || ''}`
+      `${row.truck || ''} ${row.plaza || ''} ${row.name || ''} ${row.state || ''} ${row.nhNo || ''} ${row.sourceKey || ''}`
         .toLowerCase()
         .includes(needle)
     );
@@ -112,7 +112,7 @@ export function chartsFor(tab, rows) {
     ];
   return [
     {
-      title: 'Known toll amount',
+      title: tab === 'tolls' ? 'Known toll amount by plaza' : 'Known toll amount',
       unit: '₹',
       points: rows.map((row) => ({
         label: row.name,

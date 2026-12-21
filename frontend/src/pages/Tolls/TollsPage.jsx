@@ -27,12 +27,14 @@ import './TollsPage.css';
 
 const VIEWS = [
   { key: 'crossings', label: 'Crossings', icon: Route },
+  { key: 'tolls', label: 'By toll', icon: MapPin },
   { key: 'report', label: 'By truck', icon: Truck },
   { key: 'ranking', label: 'By driver', icon: Users },
   { key: 'plazas', label: 'Plaza master', icon: MapPin },
 ];
 const messageOf = (feed) =>
   feed.error?.name === 'TollsReadError' ? feed.error.message : feed.errorInfo.message;
+const EMPTY_ROWS = [];
 
 export default function TollsPage() {
   const [params, setParams] = useSearchParams();
@@ -41,7 +43,7 @@ export default function TollsPage() {
   const dates = tollDateParams(range);
   const dateKey = `${range.from}:${range.to}`;
   const tab = TABS.includes(params.get('view')) ? params.get('view') : 'crossings';
-  const truckScoped = tab === 'crossings' || tab === 'report';
+  const truckScoped = tab === 'crossings' || tab === 'report' || tab === 'tolls';
   const truck = truckScoped ? params.get('truck') || 'all' : 'all';
   const status = ['Estimate', 'Reconciled', 'Unpriced'].includes(params.get('status'))
     ? params.get('status')
@@ -63,7 +65,24 @@ export default function TollsPage() {
         signal,
       ),
     [dateKey, truck],
-    { scopeKey: `${dateKey}:${truck}`, dedupeKey: `tolls:crossings:${dateKey}:${truck}` },
+    {
+      enabled: tab !== 'tolls',
+      scopeKey: `${dateKey}:${truck}`,
+      dedupeKey: `tolls:crossings:${dateKey}:${truck}`,
+    },
+  );
+  const byToll = useApi(
+    (signal) =>
+      TollsService.getPlazaLedger(
+        { ...dates, ...(truck !== 'all' ? { vehicleId: truck } : {}) },
+        signal,
+      ),
+    [dateKey, truck],
+    {
+      enabled: tab === 'tolls',
+      scopeKey: `${dateKey}:${truck}`,
+      dedupeKey: `tolls:plazas:${dateKey}:${truck}`,
+    },
   );
   const report = useApi((signal) => TollsService.getReport(dates, signal), [dateKey], {
     scopeKey: dateKey,
@@ -121,19 +140,33 @@ export default function TollsPage() {
     if (truck !== 'all' && !options.has(truck)) options.set(truck, 'Selected truck (no records)');
     return [...options].sort((a, b) => a[1].localeCompare(b[1]));
   }, [vehicles, passes, truck]);
-  const feed = tab === 'crossings' ? crossings : tab === 'plazas' ? tariffs : report;
-  const source =
+  const feed =
     tab === 'crossings'
-      ? passes
-      : tab === 'report'
-        ? selectedVehicles
-        : tab === 'ranking'
-          ? drivers
-          : plazas;
+      ? crossings
+      : tab === 'tolls'
+        ? byToll
+        : tab === 'plazas'
+          ? tariffs
+          : report;
+  const source = useMemo(
+    () =>
+      tab === 'crossings'
+        ? passes
+        : tab === 'tolls'
+          ? byToll.error
+            ? EMPTY_ROWS
+            : byToll.data?.rows || EMPTY_ROWS
+          : tab === 'report'
+            ? selectedVehicles
+            : tab === 'ranking'
+              ? drivers
+              : plazas,
+    [tab, passes, byToll.error, byToll.data, selectedVehicles, drivers, plazas],
+  );
   const filtered = useMemo(
     () =>
       filterRows(
-        tab === 'report' && status === 'Unpriced'
+        (tab === 'report' || tab === 'tolls') && status === 'Unpriced'
           ? source.filter((row) => row.unknownPasses > 0)
           : source,
         { search: deferredSearch, ...(tab === 'crossings' ? { status, direction } : {}) },
@@ -170,6 +203,10 @@ export default function TollsPage() {
     });
   };
   const showUnpriced = () => {
+    if (tab === 'tolls') {
+      update({ status: 'Unpriced', search: null });
+      return;
+    }
     const hasCrossings = !crossings.error && passes.some((row) => row.status === 'Unpriced');
     setSort({ key: null, order: null });
     update({
@@ -180,13 +217,24 @@ export default function TollsPage() {
     });
   };
   const refresh = () => {
-    crossings.refetch();
+    if (tab === 'tolls') byToll.refetch();
+    else crossings.refetch();
     report.refetch();
     if (tab === 'plazas') tariffs.refetch();
   };
   const pending = (data) => (data.error ? '—' : '…');
-  const reportReady = !report.loading && !report.error && Boolean(report.data);
-  const crossReady = !crossings.loading && !crossings.error && Boolean(crossings.data);
+  const reportReady =
+    tab === 'tolls'
+      ? !byToll.loading && !byToll.error && Boolean(byToll.data)
+      : !report.loading && !report.error && Boolean(report.data);
+  const crossReady =
+    tab === 'tolls'
+      ? reportReady
+      : !crossings.loading && !crossings.error && Boolean(crossings.data);
+  const displayedSummary = tab === 'tolls' ? byToll.data?.summary || {} : summary;
+  const ledgerFeed = tab === 'tolls' ? byToll : report;
+  const crossingFeed = tab === 'tolls' ? byToll : crossings;
+  const cardCrossings = tab === 'tolls' ? byToll.data?.summary.crossings : passes.length;
   const tableRows = rows;
   const charts = () => chartsFor(tab, filtered);
   const extraUnknown =
@@ -206,7 +254,11 @@ export default function TollsPage() {
         <button
           type="button"
           className="pshell-btn"
-          disabled={crossings.loading || report.loading || (tab === 'plazas' && tariffs.loading)}
+          disabled={
+            (tab === 'tolls' ? byToll.loading : crossings.loading) ||
+            report.loading ||
+            (tab === 'plazas' && tariffs.loading)
+          }
           onClick={refresh}
         >
           <RefreshCw size={15} aria-hidden /> Refresh
@@ -218,45 +270,52 @@ export default function TollsPage() {
           items={[
             {
               label: 'Toll crossings',
-              value: crossReady ? passes.length.toLocaleString('en-IN') : pending(crossings),
-              note: crossings.error ? 'Crossings unavailable' : `Detected · ${rangeLabel(range)}`,
+              value: crossReady
+                ? cardCrossings.toLocaleString('en-IN')
+                : pending(tab === 'tolls' ? byToll : crossings),
+              note: crossingFeed.error ? 'Crossings unavailable' : `Detected · ${rangeLabel(range)}`,
               onClick: () => changeTab('crossings'),
             },
             {
               label: 'Known toll amount',
               value: reportReady
-                ? summary.charges
-                  ? inr(summary.knownInr)
+                ? displayedSummary.charges
+                  ? inr(displayedSummary.knownInr)
                   : '—'
-                : pending(report),
-              note: report.error
+                : pending(tab === 'tolls' ? byToll : report),
+              note: ledgerFeed.error
                 ? 'Ledger report unavailable'
-                : reportReady && !summary.charges
+                : reportReady && !displayedSummary.charges
                   ? 'No recorded charges in this range'
-                  : `Estimates + accepted bills${summary.unknownPasses ? ' · partial total' : ''}`,
+                  : `Estimates + accepted bills${displayedSummary.unknownPasses ? ' · partial total' : ''}`,
               onClick: () => changeTab('report'),
             },
             {
               label: 'Trucks with tolls',
               value: reportReady
-                ? selectedVehicles.filter((row) => row.vehicleId).length.toLocaleString('en-IN')
-                : pending(report),
-              note: report.error ? 'Ledger report unavailable' : 'Trucks with recorded charges',
+                ? (tab === 'tolls'
+                    ? displayedSummary.trucks
+                    : selectedVehicles.filter((row) => row.vehicleId).length
+                  ).toLocaleString('en-IN')
+                : pending(tab === 'tolls' ? byToll : report),
+              note: ledgerFeed.error ? 'Ledger report unavailable' : 'Trucks with recorded charges',
               onClick: () => changeTab('report'),
             },
             {
               label: 'Unpriced charges',
-              value: reportReady ? summary.unknownPasses.toLocaleString('en-IN') : pending(report),
-              note: report.error
+              value: reportReady
+                ? displayedSummary.unknownPasses.toLocaleString('en-IN')
+                : pending(tab === 'tolls' ? byToll : report),
+              note: ledgerFeed.error
                 ? 'Ledger report unavailable'
                 : !reportReady
                   ? 'Reading the ledger…'
-                  : !summary.charges
+                  : !displayedSummary.charges
                     ? 'No charges in this range'
-                    : summary.unknownPasses
+                    : displayedSummary.unknownPasses
                       ? 'Amounts still unknown · view charges'
                       : 'All recorded charges have an amount',
-              critical: reportReady && summary.unknownPasses > 0,
+              critical: reportReady && displayedSummary.unknownPasses > 0,
               onClick: showUnpriced,
             },
           ]}
@@ -374,7 +433,7 @@ export default function TollsPage() {
                 </label>
               </>
             )}
-            {tab === 'report' && (
+            {(tab === 'report' || tab === 'tolls') && (
               <label className="mhub-field">
                 <span>Charges</span>
                 <select
@@ -382,7 +441,7 @@ export default function TollsPage() {
                   value={status === 'Unpriced' ? 'Unpriced' : 'all'}
                   onChange={(event) => update({ status: event.target.value })}
                 >
-                  <option value="all">All trucks</option>
+                  <option value="all">{tab === 'tolls' ? 'All tolls' : 'All trucks'}</option>
                   <option value="Unpriced">With unpriced charges</option>
                 </select>
               </label>
@@ -398,7 +457,7 @@ export default function TollsPage() {
                   placeholder={
                     tab === 'crossings'
                       ? 'Truck number or toll plaza'
-                      : tab === 'plazas'
+                      : tab === 'plazas' || tab === 'tolls'
                         ? 'Plaza name or state'
                         : tab === 'report'
                           ? 'Truck number'
@@ -421,6 +480,9 @@ export default function TollsPage() {
               <TollsTable
                 key={tab}
                 tab={tab}
+                trackRange={range}
+                trackTruck={truck}
+                trackPreset={preset}
                 onToggle={toggle}
                 toolbarTarget={toolbarTarget}
                 charts={charts}

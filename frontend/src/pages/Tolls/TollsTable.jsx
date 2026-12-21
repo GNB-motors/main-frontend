@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { tollTrackLink } from './tollTrackLinks';
 import OperationalTable from '../../components/operationalCharts/OperationalView';
 import { inr } from './tollsView';
 
@@ -82,8 +84,77 @@ function CrossingDetail({ row }) {
   );
 }
 
-export default function TollsTable({ tab, onToggle, ...props }) {
+export default function TollsTable({
+  tab,
+  onToggle,
+  trackRange,
+  trackTruck,
+  trackPreset,
+  ...props
+}) {
   const columns = useMemo(() => {
+    if (tab === 'tolls')
+      return [
+        {
+          key: 'name',
+          label: 'Toll plaza',
+          sortable: true,
+          render: (row) => (
+            <>
+              <span className="tolls-primary">{row.name}</span>
+              <div className="mhub-sub">
+                {[row.nhNo ? `NH ${row.nhNo}` : null, row.state].filter(Boolean).join(' · ') ||
+                  'Location not verified'}
+              </div>
+            </>
+          ),
+        },
+        { key: 'crossings', label: 'Crossings', sortable: true, align: 'right' },
+        { key: 'trucks', label: 'Trucks', sortable: true, align: 'right' },
+        { key: 'trips', label: 'Trips', sortable: true, align: 'right' },
+        {
+          key: 'knownInr',
+          label: 'Known toll amount',
+          sortable: true,
+          align: 'right',
+          render: (row) => (
+            <>
+              {row.charges ? inr(row.knownInr) : '—'}
+              {row.unknownPasses > 0 && (
+                <span className="mhub-sub tolls-partial">Partial total</span>
+              )}
+            </>
+          ),
+        },
+        {
+          key: 'unknownPasses',
+          label: 'Unpriced',
+          sortable: true,
+          align: 'right',
+          render: (row) =>
+            row.unknownPasses ? <span className="tolls-unknown">{row.unknownPasses}</span> : '—',
+        },
+        {
+          key: 'lastCrossedAt',
+          label: 'Last crossing · IST',
+          sortable: true,
+          render: (row) => <CrossedAt at={row.lastCrossedAt} />,
+        },
+        {
+          key: 'track',
+          label: 'Track',
+          render: (row) => {
+            const to = tollTrackLink(row, trackRange, trackTruck, trackPreset);
+            return to ? (
+              <Link className="tolls-track-link" aria-label={`Open ${row.name} in Track`} to={to}>
+                Open in Track <ArrowUpRight size={13} aria-hidden />
+              </Link>
+            ) : (
+              <span className="mhub-sub">Location unavailable</span>
+            );
+          },
+        },
+      ];
     if (tab === 'crossings')
       return [
         {
@@ -209,7 +280,7 @@ export default function TollsTable({ tab, onToggle, ...props }) {
       },
       { key: 'manualCharges', label: 'Manual charges', align: 'right', sortable: true },
     ];
-  }, [tab, onToggle]);
+  }, [tab, onToggle, trackRange, trackTruck, trackPreset]);
   return (
     <OperationalTable
       {...props}

@@ -80,6 +80,14 @@
 .tolls-primary {
   font-weight: 500;
 }
+.tolls-track-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-brand);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .tolls-inline {
   margin-left: 10px;
   color: var(--ui-ink-4);

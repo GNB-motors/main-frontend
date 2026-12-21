@@ -98,6 +98,22 @@ async function listAllPlazas(signal) {
 export const TollsService = {
   listAllCrossings,
   listAllPlazas,
+  getPlazaLedger: async (params = {}, signal) => {
+    const data = await get('/api/tolls/ledger/plazas', params, signal);
+    if (!Array.isArray(data?.rows) || !data?.summary)
+      throw readError('The toll report could not be read. Try again.');
+    return data;
+  },
+  getPlazaLedgerDetail: async (placeId, params = {}, signal) => {
+    const data = await get(
+      `/api/tolls/ledger/plazas/${encodeURIComponent(placeId)}`,
+      params,
+      signal,
+    );
+    if (!data?.plaza || !Array.isArray(data?.trips))
+      throw readError('The toll details could not be read. Try again.');
+    return data;
+  },
   // ─── Plaza master ────────────────────────────────────────────────────────────
   /** Published tariffs already imported for trip toll pricing. */
   listPlazas: async (params = {}, signal) => {
