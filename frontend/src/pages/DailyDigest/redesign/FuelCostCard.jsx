@@ -22,7 +22,7 @@ function truckLink(key, reg) {
   const plate = encodeURIComponent(reg);
   return key === 'fuelOverModel'
     ? `/intelligence?tab=fuel&fuelView=drain&vehicle=${plate}`
-    : `/intelligence?tab=idling&idleSubview=instances&vehicle=${plate}`;
+    : `/idling?vehicle=${plate}`;
 }
 
 function TruckList({ part, day, title }) {
@@ -130,6 +130,12 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
                     {PART_WHAT[part.key] ? (
                       <p className="dr-small">{t(PART_WHAT[part.key])}</p>
                     ) : null}
+                    {part.key === 'excessIdling' && part.measuredHours != null ? (
+                      <p className="dr-small">
+                        Cost covers {decimal(part.measuredHours + (part.estimatedHours || 0))} h of
+                        confirmed idling.
+                      </p>
+                    ) : null}
                     {part.trucks.length ? (
                       <button
                         type="button"
@@ -195,6 +201,27 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
     >
       <h2 id="dr-fuel-cost-h">{t('lossTitle')}</h2>
       {body}
+      {cost.parts.map((part) => (
+        <div key={part.key} className="dr-small dr-fuel-coverage">
+          {part.unpricedHours > 0 ? (
+            <p>{decimal(part.unpricedHours)} h of confirmed idling remain unpriced.</p>
+          ) : null}
+          {part.ignitionHours > 0 ? (
+            <p>
+              {decimal(part.ignitionHours)} h key on · potential cost {inr(part.potentialRupees)}.{' '}
+              Engine running is unconfirmed; excluded from the total above.
+              {part.unpricedIgnitionHours > 0
+                ? ` ${decimal(part.unpricedIgnitionHours)} h of key-on time remain unpriced.`
+                : ''}
+            </p>
+          ) : null}
+          {part.unverifiedHours > 0 ? (
+            <p>
+              {decimal(part.unverifiedHours)} h of unverified stop time; no fuel cost calculated.
+            </p>
+          ) : null}
+        </div>
+      ))}
       <MoneyOutBlock money={money} />
     </section>
   );

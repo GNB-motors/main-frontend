@@ -133,7 +133,7 @@ export default function IdlingPage() {
     },
     {
       key: 'hours',
-      label: 'Idle time',
+      label: 'Excess idle time',
       sortable: true,
       align: 'right',
       render: (s) => hoursLabel(s.hours),
@@ -170,8 +170,14 @@ export default function IdlingPage() {
       align: 'right',
       render: (s) => (
         <div className="idle-cell-excess">
-          <strong>{s.excessRupees ? inr(s.excessRupees) : '—'}</strong>
-          <span>{Math.round((s.excessShare || 0) * 100)}% excess</span>
+          <strong>{s.excessRupees != null ? inr(s.excessRupees) : 'Unpriced'}</strong>
+          <span>
+            {s.partial
+              ? `${hoursLabel(s.unpricedHours)} unpriced`
+              : s.excessShare == null
+                ? 'Cost unknown'
+                : `${Math.round(s.excessShare * 100)}% excess`}
+          </span>
         </div>
       ),
     },
@@ -187,19 +193,21 @@ export default function IdlingPage() {
   const kpis = [
     {
       key: 'time',
-      label: 'Idle time',
+      label: 'Excess idle time',
       value: hoursLabel(totals.hours),
       icon: Timer,
       tone: 'blue',
-      hint: 'Total engine-on idling in this period',
+      hint: 'Confirmed engine-on excess idling across the complete selected period',
     },
     {
       key: 'waste',
-      label: 'Fuel wasted',
-      value: totals.excessRupees ? inr(totals.excessRupees) : '—',
+      label: 'Estimated idle cost',
+      value: totals.excessRupees != null ? inr(totals.excessRupees) : 'Unpriced',
       icon: IndianRupee,
       tone: 'red',
-      hint: 'Excess idling, priced where the truck has a measured idle rate',
+      hint: totals.partial
+        ? 'Partial total: some confirmed idle hours remain unpriced'
+        : 'Cost for the confirmed excess idling in this period',
     },
     {
       key: 'spots',
@@ -274,6 +282,31 @@ export default function IdlingPage() {
       }
       kpis={kpis}
     >
+      {!loading && !error ? (
+        <div className="idle-cost-coverage" role="status">
+          <p>
+            Cost covers {hoursLabel(Math.max(0, (totals.hours || 0) - (totals.unpricedHours || 0)))}{' '}
+            of {hoursLabel(totals.hours)} confirmed idling · {hoursLabel(totals.unpricedHours || 0)}{' '}
+            unpriced
+            {totals.partial ? ' · Cost is a partial total.' : ''}
+          </p>
+          {totals.ignitionHours > 0 ? (
+            <p>
+              Key on: {hoursLabel(totals.ignitionHours)} · Potential cost:{' '}
+              {totals.potentialRupees == null ? 'unavailable' : inr(totals.potentialRupees)}. Engine
+              running is unconfirmed; shown separately from idle cost.
+              {totals.unpricedIgnitionHours > 0
+                ? ` ${hoursLabel(totals.unpricedIgnitionHours)} of key-on time remain unpriced.`
+                : ''}
+            </p>
+          ) : null}
+          {totals.unverifiedHours > 0 ? (
+            <p>
+              Unverified stop time: {hoursLabel(totals.unverifiedHours)}. No fuel cost calculated.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <OperationalTable
         tableFooter={
           <ReportFooter
