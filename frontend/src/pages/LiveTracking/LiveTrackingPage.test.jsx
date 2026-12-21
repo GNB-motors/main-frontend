@@ -967,6 +967,384 @@ it('identifies a journey stop then refreshes the same vehicle and range with its
   expect(screen.queryByRole('dialog', { name: 'Identify this place' })).not.toBeInTheDocument();
 });
 
+it('opens a deep-linked toll in the existing Places rail, paginates trips, and clears params on close', async () => {
+  const plazaId = '507f1f77bcf86cd799439011';
+  const prevGet = apiClient.get.getMockImplementation();
+  const baseDetail = {
+    plaza: {
+      placeId: plazaId,
+      name: 'Dankuni Toll Plaza',
+      state: 'West Bengal',
+      nhNo: '19',
+      lat: 22.68,
+      lng: 88.29,
+      crossings: 42,
+      trucks: 7,
+      trips: 12,
+      charges: 42,
+      knownInr: 18500,
+      unknownPasses: 1,
+      acceptedBillInr: 12000,
+      estimateInr: 6500,
+      manualInr: 0,
+      onward: 22,
+      returned: 20,
+      unknownDirection: 0,
+      unattributedCrossings: 0,
+    },
+    totalTrips: 2,
+  };
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      if (config?.params?.cursor === 'page-2') {
+        return Promise.resolve({
+          data: {
+            data: {
+              ...baseDetail,
+              trips: [
+                {
+                  key: 'AUTO_TRIP:507f1f77bcf86cd799439022',
+                  tripId: '507f1f77bcf86cd799439022',
+                  kind: 'AUTO_TRIP',
+                  recordAvailable: true,
+                  registrationNumber: 'WB11TEST02',
+                  fromName: 'Durgapur',
+                  toName: 'Haldia',
+                  crossings: 1,
+                  firstCrossedAt: '2026-12-18T05:00:00Z',
+                  lastCrossedAt: '2026-12-18T05:00:00Z',
+                  trackFrom: '2026-12-18T03:00:00Z',
+                  trackTo: '2026-12-18T09:00:00Z',
+                },
+              ],
+              nextCursor: null,
+            },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          data: {
+            ...baseDetail,
+            trips: [
+              {
+                key: 'AUTO_TRIP:507f1f77bcf86cd799439021',
+                tripId: '507f1f77bcf86cd799439021',
+                kind: 'AUTO_TRIP',
+                recordAvailable: true,
+                registrationNumber: 'WB11TEST01',
+                fromName: 'Kolkata',
+                toName: 'Asansol',
+                crossings: 2,
+                firstCrossedAt: '2026-12-19T10:00:00Z',
+                lastCrossedAt: '2026-12-19T14:00:00Z',
+                trackFrom: '2026-12-19T08:00:00Z',
+                trackTo: '2026-12-19T18:00:00Z',
+              },
+            ],
+            nextCursor: 'page-2',
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  let loc;
+  function Probe() {
+    loc = useLocation();
+    return null;
+  }
+  const view = render(
+    <MemoryRouter
+      initialEntries={[
+        `/live-tracking?view=places&placesTab=places&toll=${plazaId}&tollFrom=2026-12-01&tollTo=2026-12-20&tollTruck=truck-1`,
+      ]}
+    >
+      <Probe />
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    expect(await screen.findByRole('region', { name: 'Toll details' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dankuni Toll Plaza' })).toBeInTheDocument();
+    expect(await screen.findByText('WB11TEST01')).toBeInTheDocument();
+    expect(screen.getByText('Selected truck only')).toBeInTheDocument();
+    expect(seen.map.selectedTollId).toBe(plazaId);
+    expect(seen.map.tollPlazas.some((p) => p.id === plazaId)).toBe(true);
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/api/tolls/ledger/plazas/${plazaId}`,
+      expect.objectContaining({
+        params: { from: '2026-12-01', to: '2026-12-20', vehicleId: 'truck-1', limit: 10 },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more trips' }));
+    expect(await screen.findByText('WB11TEST02')).toBeInTheDocument();
+    expect(screen.getByText('WB11TEST01')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All places' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+    const params = new URLSearchParams(loc.search);
+    expect(params.get('view')).toBe('places');
+    expect(params.get('toll')).toBeNull();
+    expect(params.get('tollFrom')).toBeNull();
+    expect(params.get('tollTruck')).toBeNull();
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
+});
+
+it('selects a toll when clicked on the map and clears it on Escape', async () => {
+  const plazaId = '507f1f77bcf86cd799439099';
+  const prevGet = apiClient.get.getMockImplementation();
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      return Promise.resolve({
+        data: {
+          data: {
+            plaza: {
+              placeId: plazaId,
+              name: 'Palsit Toll Plaza',
+              state: 'West Bengal',
+              nhNo: '19',
+              lat: 23.22,
+              lng: 87.98,
+              crossings: 5,
+              trucks: 2,
+              trips: 3,
+              charges: 5,
+              knownInr: 2200,
+              unknownPasses: 0,
+              acceptedBillInr: 2200,
+              estimateInr: 0,
+              manualInr: 0,
+              onward: 3,
+              returned: 2,
+              unknownDirection: 0,
+              unattributedCrossings: 0,
+            },
+            totalTrips: 0,
+            trips: [],
+            nextCursor: null,
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  const view = render(
+    <MemoryRouter initialEntries={['/live-tracking?view=places&placesTab=places']}>
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
+    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
+});
+
+it('opens a deep-linked toll in the existing Places rail, paginates trips, and clears params on close', async () => {
+  const plazaId = '507f1f77bcf86cd799439011';
+  const prevGet = apiClient.get.getMockImplementation();
+  const baseDetail = {
+    plaza: {
+      placeId: plazaId,
+      name: 'Dankuni Toll Plaza',
+      state: 'West Bengal',
+      nhNo: '19',
+      lat: 22.68,
+      lng: 88.29,
+      crossings: 42,
+      trucks: 7,
+      trips: 12,
+      charges: 42,
+      knownInr: 18500,
+      unknownPasses: 1,
+      acceptedBillInr: 12000,
+      estimateInr: 6500,
+      manualInr: 0,
+      onward: 22,
+      returned: 20,
+      unknownDirection: 0,
+      unattributedCrossings: 0,
+    },
+    totalTrips: 2,
+  };
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      if (config?.params?.cursor === 'page-2') {
+        return Promise.resolve({
+          data: {
+            data: {
+              ...baseDetail,
+              trips: [
+                {
+                  key: 'AUTO_TRIP:507f1f77bcf86cd799439022',
+                  tripId: '507f1f77bcf86cd799439022',
+                  kind: 'AUTO_TRIP',
+                  recordAvailable: true,
+                  registrationNumber: 'WB11TEST02',
+                  fromName: 'Durgapur',
+                  toName: 'Haldia',
+                  crossings: 1,
+                  firstCrossedAt: '2026-12-18T05:00:00Z',
+                  lastCrossedAt: '2026-12-18T05:00:00Z',
+                  trackFrom: '2026-12-18T03:00:00Z',
+                  trackTo: '2026-12-18T09:00:00Z',
+                },
+              ],
+              nextCursor: null,
+            },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          data: {
+            ...baseDetail,
+            trips: [
+              {
+                key: 'AUTO_TRIP:507f1f77bcf86cd799439021',
+                tripId: '507f1f77bcf86cd799439021',
+                kind: 'AUTO_TRIP',
+                recordAvailable: true,
+                registrationNumber: 'WB11TEST01',
+                fromName: 'Kolkata',
+                toName: 'Asansol',
+                crossings: 2,
+                firstCrossedAt: '2026-12-19T10:00:00Z',
+                lastCrossedAt: '2026-12-19T14:00:00Z',
+                trackFrom: '2026-12-19T08:00:00Z',
+                trackTo: '2026-12-19T18:00:00Z',
+              },
+            ],
+            nextCursor: 'page-2',
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  let loc;
+  function Probe() {
+    loc = useLocation();
+    return null;
+  }
+  const view = render(
+    <MemoryRouter
+      initialEntries={[
+        `/live-tracking?view=places&placesTab=places&toll=${plazaId}&tollFrom=2026-12-01&tollTo=2026-12-20&tollTruck=truck-1`,
+      ]}
+    >
+      <Probe />
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    expect(await screen.findByRole('region', { name: 'Toll details' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dankuni Toll Plaza' })).toBeInTheDocument();
+    expect(await screen.findByText('WB11TEST01')).toBeInTheDocument();
+    expect(screen.getByText('Selected truck only')).toBeInTheDocument();
+    expect(seen.map.selectedTollId).toBe(plazaId);
+    expect(seen.map.tollPlazas.some((p) => p.id === plazaId)).toBe(true);
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/api/tolls/ledger/plazas/${plazaId}`,
+      expect.objectContaining({
+        params: { from: '2026-12-01', to: '2026-12-20', vehicleId: 'truck-1', limit: 10 },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more trips' }));
+    expect(await screen.findByText('WB11TEST02')).toBeInTheDocument();
+    expect(screen.getByText('WB11TEST01')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All places' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+    const params = new URLSearchParams(loc.search);
+    expect(params.get('view')).toBe('places');
+    expect(params.get('toll')).toBeNull();
+    expect(params.get('tollFrom')).toBeNull();
+    expect(params.get('tollTruck')).toBeNull();
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
+});
+
+it('selects a toll when clicked on the map and clears it on Escape', async () => {
+  const plazaId = '507f1f77bcf86cd799439099';
+  const prevGet = apiClient.get.getMockImplementation();
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      return Promise.resolve({
+        data: {
+          data: {
+            plaza: {
+              placeId: plazaId,
+              name: 'Palsit Toll Plaza',
+              state: 'West Bengal',
+              nhNo: '19',
+              lat: 23.22,
+              lng: 87.98,
+              crossings: 5,
+              trucks: 2,
+              trips: 3,
+              charges: 5,
+              knownInr: 2200,
+              unknownPasses: 0,
+              acceptedBillInr: 2200,
+              estimateInr: 0,
+              manualInr: 0,
+              onward: 3,
+              returned: 2,
+              unknownDirection: 0,
+              unattributedCrossings: 0,
+            },
+            totalTrips: 0,
+            trips: [],
+            nextCursor: null,
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  const view = render(
+    <MemoryRouter initialEntries={['/live-tracking?view=places&placesTab=places']}>
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
+    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
+});
+
 it('opens named journey landmarks in a details modal', async () => {
   fleetViewService.getVehicleTrack.mockResolvedValueOnce({
     points: [],
@@ -1061,4 +1439,193 @@ it('identifies a moving GPS location then refreshes the same vehicle and range w
   expect(Date.parse(range.from)).toBe(Date.parse('2026-11-03T00:00:00Z'));
   expect(Date.parse(range.to)).toBe(Date.parse('2026-11-04T00:00:00Z'));
   expect(screen.queryByRole('dialog', { name: 'Identify this place' })).not.toBeInTheDocument();
+});
+
+it('opens a deep-linked toll in the existing Places rail, paginates trips, and clears params on close', async () => {
+  const plazaId = '507f1f77bcf86cd799439011';
+  const prevGet = apiClient.get.getMockImplementation();
+  const baseDetail = {
+    plaza: {
+      placeId: plazaId,
+      name: 'Dankuni Toll Plaza',
+      state: 'West Bengal',
+      nhNo: '19',
+      lat: 22.68,
+      lng: 88.29,
+      crossings: 42,
+      trucks: 7,
+      trips: 12,
+      charges: 42,
+      knownInr: 18500,
+      unknownPasses: 1,
+      acceptedBillInr: 12000,
+      estimateInr: 6500,
+      manualInr: 0,
+      onward: 22,
+      returned: 20,
+      unknownDirection: 0,
+      unattributedCrossings: 0,
+    },
+    totalTrips: 2,
+  };
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      if (config?.params?.cursor === 'page-2') {
+        return Promise.resolve({
+          data: {
+            data: {
+              ...baseDetail,
+              trips: [
+                {
+                  key: 'AUTO_TRIP:507f1f77bcf86cd799439022',
+                  tripId: '507f1f77bcf86cd799439022',
+                  kind: 'AUTO_TRIP',
+                  recordAvailable: true,
+                  registrationNumber: 'WB11TEST02',
+                  fromName: 'Durgapur',
+                  toName: 'Haldia',
+                  crossings: 1,
+                  firstCrossedAt: '2026-12-18T05:00:00Z',
+                  lastCrossedAt: '2026-12-18T05:00:00Z',
+                  trackFrom: '2026-12-18T03:00:00Z',
+                  trackTo: '2026-12-18T09:00:00Z',
+                },
+              ],
+              nextCursor: null,
+            },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          data: {
+            ...baseDetail,
+            trips: [
+              {
+                key: 'AUTO_TRIP:507f1f77bcf86cd799439021',
+                tripId: '507f1f77bcf86cd799439021',
+                kind: 'AUTO_TRIP',
+                recordAvailable: true,
+                registrationNumber: 'WB11TEST01',
+                fromName: 'Kolkata',
+                toName: 'Asansol',
+                crossings: 2,
+                firstCrossedAt: '2026-12-19T10:00:00Z',
+                lastCrossedAt: '2026-12-19T14:00:00Z',
+                trackFrom: '2026-12-19T08:00:00Z',
+                trackTo: '2026-12-19T18:00:00Z',
+              },
+            ],
+            nextCursor: 'page-2',
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  let loc;
+  function Probe() {
+    loc = useLocation();
+    return null;
+  }
+  const view = render(
+    <MemoryRouter
+      initialEntries={[
+        `/live-tracking?view=places&placesTab=places&toll=${plazaId}&tollFrom=2026-12-01&tollTo=2026-12-20&tollTruck=truck-1`,
+      ]}
+    >
+      <Probe />
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    expect(await screen.findByRole('region', { name: 'Toll details' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dankuni Toll Plaza' })).toBeInTheDocument();
+    expect(await screen.findByText('WB11TEST01')).toBeInTheDocument();
+    expect(screen.getByText('Selected truck only')).toBeInTheDocument();
+    expect(seen.map.selectedTollId).toBe(plazaId);
+    expect(seen.map.tollPlazas.some((p) => p.id === plazaId)).toBe(true);
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/api/tolls/ledger/plazas/${plazaId}`,
+      expect.objectContaining({
+        params: { from: '2026-12-01', to: '2026-12-20', vehicleId: 'truck-1', limit: 10 },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more trips' }));
+    expect(await screen.findByText('WB11TEST02')).toBeInTheDocument();
+    expect(screen.getByText('WB11TEST01')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All places' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+    const params = new URLSearchParams(loc.search);
+    expect(params.get('view')).toBe('places');
+    expect(params.get('toll')).toBeNull();
+    expect(params.get('tollFrom')).toBeNull();
+    expect(params.get('tollTruck')).toBeNull();
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
+});
+
+it('selects a toll when clicked on the map and clears it on Escape', async () => {
+  const plazaId = '507f1f77bcf86cd799439099';
+  const prevGet = apiClient.get.getMockImplementation();
+  apiClient.get.mockImplementation((url, config) => {
+    if (url === `/api/tolls/ledger/plazas/${plazaId}`) {
+      return Promise.resolve({
+        data: {
+          data: {
+            plaza: {
+              placeId: plazaId,
+              name: 'Palsit Toll Plaza',
+              state: 'West Bengal',
+              nhNo: '19',
+              lat: 23.22,
+              lng: 87.98,
+              crossings: 5,
+              trucks: 2,
+              trips: 3,
+              charges: 5,
+              knownInr: 2200,
+              unknownPasses: 0,
+              acceptedBillInr: 2200,
+              estimateInr: 0,
+              manualInr: 0,
+              onward: 3,
+              returned: 2,
+              unknownDirection: 0,
+              unattributedCrossings: 0,
+            },
+            totalTrips: 0,
+            trips: [],
+            nextCursor: null,
+          },
+        },
+      });
+    }
+    return prevGet ? prevGet(url, config) : pending();
+  });
+
+  const view = render(
+    <MemoryRouter initialEntries={['/live-tracking?view=places&placesTab=places']}>
+      <LiveTrackingPage />
+    </MemoryRouter>,
+  );
+  try {
+    await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
+    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Toll details' })).not.toBeInTheDocument(),
+    );
+  } finally {
+    view.unmount();
+    apiClient.get.mockImplementation(prevGet || pending);
+  }
 });

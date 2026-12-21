@@ -57,7 +57,9 @@ export function moneyCell(row) {
     return {
       text: 'unknown',
       tone: 'unknown',
-      reason: row.unknownReason ? UNKNOWN_REASON_TEXT[row.unknownReason] || row.unknownReason : null,
+      reason: row.unknownReason
+        ? UNKNOWN_REASON_TEXT[row.unknownReason] || row.unknownReason
+        : null,
     };
   }
   if (row.unreconciledEstimate) {
@@ -84,18 +86,20 @@ export function reconciliationCell(row) {
 }
 
 /** The one-line footer a report needs: is this total the cost, or a lower bound? */
-export function completenessLine(vehicles) {
+export function completenessLine(vehicles, entity = 'vehicle') {
+  if (!vehicles?.length) return 'No toll charges in this window.';
   const incomplete = (vehicles || []).filter((v) => !v.complete);
-  if (!incomplete.length) return 'Every toll on these vehicles has a known amount.';
+  if (!incomplete.length) return 'Every recorded toll charge has a known amount.';
   const passes = incomplete.reduce((s, v) => s + (v.unknownPasses || 0), 0);
-  return `${passes} real pass${passes === 1 ? '' : 'es'} on ${incomplete.length} vehicle${
+  return `${passes} real pass${passes === 1 ? '' : 'es'} on ${incomplete.length} ${entity}${
     incomplete.length === 1 ? '' : 's'
   } have no amount on file — these totals are lower bounds, not the cost.`;
 }
 
 /** A driver's extra against the lane's normal, or an honest "no normal to compare". */
 export function extraVsLane(row) {
-  if (row.extraVsLaneInr == null) return { text: 'no lane with a normal to compare', tone: 'muted' };
+  if (row.extraVsLaneInr == null)
+    return { text: 'no lane with a normal to compare', tone: 'muted' };
   if (Math.abs(row.extraVsLaneInr) < 1) return { text: 'at the lane normal', tone: 'ok' };
   return {
     text: `${inr(Math.abs(row.extraVsLaneInr))} ${row.extraVsLaneInr > 0 ? 'above' : 'below'} the lane normal`,
@@ -107,7 +111,12 @@ export function extraVsLane(row) {
 export function agreementLine(plaza) {
   return {
     agreement: AGREEMENT_TEXT[plaza.agreement] || plaza.agreement,
-    review: plaza.review === 'CONFIRMED' ? 'confirmed' : plaza.review === 'REJECTED' ? 'rejected' : 'candidate',
+    review:
+      plaza.review === 'CONFIRMED'
+        ? 'confirmed'
+        : plaza.review === 'REJECTED'
+          ? 'rejected'
+          : 'candidate',
     gate: GATE_STATE_TEXT[plaza.gateState] || plaza.gateState,
     sides: (plaza.gateSides || []).join(' / ') || null,
   };

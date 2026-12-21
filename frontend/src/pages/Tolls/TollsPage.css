@@ -1,171 +1,235 @@
-.tolls-filters {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.tolls-tabs {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--ds-panel-2, rgba(127, 127, 127, 0.08));
-}
-
-.tolls-tab {
-  border: 0;
+/* Tolls uses the approved Mileage workspace and its shared table chassis. */
+.tolls-hub-page.pshell {
   background: transparent;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
-  cursor: pointer;
-  color: var(--ds-ink2);
 }
-
-.tolls-tab--on {
-  background: var(--ds-surface, #fff);
-  color: var(--ds-ink);
-  font-weight: 600;
+.tolls-hub-page .pshell-body {
+  padding: 0;
+  background: transparent;
 }
-
-.tolls-window {
+.tolls-hub-page .mhub-navigation .mhub-tabs::after {
+  display: none;
+}
+.tolls-hub-page .mhub-navigation .tolls-tabs {
+  background: transparent;
+  gap: 6px;
+  padding: 2px;
+}
+.tolls-hub-page .mhub-navigation .mhub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  justify-content: center;
+  color: var(--ui-ink-3);
+}
+.tolls-hub-page .mhub-navigation .mhub-tab[aria-selected='true'] {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
+  box-shadow: inset 0 0 0 1px var(--ui-brand-tint-2);
+}
+.tolls-hub-page .mhub-workspace .tolls-filters {
+  grid-template-columns: minmax(0, 1fr) 240px;
+  align-items: center;
+}
+.tolls-hub-page .mhub-field {
+  display: flex;
+  flex-direction: column;
+}
+.tolls-hub-page .mhub-field.tolls-truck {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.tolls-hub-page .mhub-toolbar .mhub-field select {
+  min-width: 155px;
+}
+.tolls-hub-page .mhub-search-field {
+  min-width: 200px;
+}
+.tolls-hub-page
+  .mhub-toolbar
+  :is(.operational-view-controls, .operational-view-switch, .dt-tools-right) {
+  align-self: flex-end;
+}
+.tolls-hub-page .mhub-toolbar .operational-view-switch {
+  height: 40px;
+}
+.tolls-hub-page .mhub-toolbar .dt-tools-right {
+  margin-left: 0;
+}
+.tolls-hub-page .mhub-view .dt-tools {
+  display: none;
+}
+.tolls-hub-page .mhub-kpi-head {
+  min-height: 20px;
+}
+.tolls-hub-page .mhub-kpi-link {
+  text-decoration: none;
+}
+.tolls-hub-page .mhub-kpi-link:hover {
+  color: var(--ui-brand);
+}
+.tolls-hub-page .mhub-kpi-value {
+  overflow-wrap: anywhere;
+}
+.tolls-scope {
+  justify-self: end;
+  color: var(--ui-ink-3);
+  font: 400 12px var(--ui-font);
+}
+.tolls-primary {
+  font-weight: 500;
+}
+.tolls-track-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-brand);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tolls-inline {
+  margin-left: 10px;
+  color: var(--ui-ink-4);
+  font-size: 12px;
+}
+.tolls-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ui-ink-3);
+}
+.tolls-direction svg {
+  color: var(--ui-ink-4);
+}
+.tolls-return {
+  transform: rotate(180deg);
+}
+.tolls-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: var(--ds-ink2);
-}
-
-.tolls-window input {
-  border: 1px solid var(--ds-border, rgba(127, 127, 127, 0.3));
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 12px;
-  background: var(--ds-surface, #fff);
-  color: var(--ds-ink);
-}
-
-.tolls-banner {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  background: rgba(80, 140, 255, 0.1);
-  color: var(--ds-ink);
-}
-
-.tolls-banner--bad {
-  background: rgba(214, 74, 74, 0.12);
-  color: var(--ds-ink);
-}
-
-.tolls-loading {
-  padding: 24px 0;
-  font-size: 13px;
-  color: var(--ds-ink2);
-}
-
-.tolls-lede {
-  margin: 0 0 12px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ds-ink2);
-  max-width: 78ch;
-}
-
-.tolls-h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-family: var(--font-display);
-  color: var(--ds-ink);
-}
-
-.tolls-subblock + .tolls-subblock {
-  margin-top: 24px;
-}
-
-.tolls-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.tolls-table th {
-  text-align: left;
-  font-weight: 600;
-  color: var(--ds-ink2);
-  font-size: 12px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--ds-border, rgba(127, 127, 127, 0.22));
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
-
-.tolls-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--ds-border, rgba(127, 127, 127, 0.12));
-  vertical-align: top;
+.tolls-status--estimate {
+  background: var(--ui-sunk);
+  color: var(--ui-ink-3);
 }
-
-.tolls-table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.tolls-status--reconciled {
+  background: var(--ui-ok-tint);
+  color: var(--ui-ok);
 }
-
-.tolls-strong {
-  font-weight: 600;
-  color: var(--ds-ink);
+.tolls-status--unpriced {
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
 }
-
-.tolls-sub {
-  font-size: 11px;
-  color: var(--ds-ink2);
-  margin-top: 2px;
+.tolls-unknown {
+  color: var(--ui-warn-ink);
 }
-
-.tolls-muted {
-  color: var(--ds-ink2);
-  font-style: italic;
+.tolls-hub-page .tolls-partial {
+  display: block;
+  color: var(--ui-warn-ink);
 }
-
-.tolls-ok {
-  color: #2e7d52;
+.tolls-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink-3);
+  font: 400 12px var(--ui-font);
 }
-
-.tolls-warn {
-  color: #a8641b;
+.tolls-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
-
-.tolls-bad {
-  color: #b03a3a;
+.tolls-pagination .pshell-btn {
+  min-height: 32px;
+  padding: 5px 11px;
 }
-
-.tolls-flag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  background: rgba(168, 100, 27, 0.16);
-  color: #a8641b;
+.tolls-footnote {
+  padding: 12px 20px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink-4);
+  font: 400 11.5px/1.5 var(--ui-font);
 }
-
-.tolls-link {
-  margin-top: 4px;
+.tolls-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 25px;
+  padding: 14px 0;
+}
+.tolls-detail > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tolls-detail span {
+  color: var(--ui-ink-4);
+  font-size: 11.5px;
+}
+.tolls-detail strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.tolls-error {
+  padding: 24px 20px;
+  color: var(--ui-ink-3);
+  font: 400 13px/1.5 var(--ui-font);
+}
+.tolls-error p {
+  margin-bottom: 12px;
+}
+.tolls-text-button {
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0;
-  font-size: 12px;
-  color: var(--ds-accent, #3b6fd4);
+  font: inherit;
+  color: var(--ui-link);
   cursor: pointer;
   text-decoration: underline;
 }
-
-.tolls-link:disabled {
-  opacity: 0.5;
-  cursor: default;
+@media (max-width: 1000px) {
+  .tolls-hub-page .mhub-workspace .tolls-filters {
+    grid-template-columns: 1fr;
+  }
+  .tolls-hub-page .mhub-navigation .mhub-tab {
+    min-width: 116px;
+  }
+  .tolls-scope {
+    justify-self: start;
+  }
+}
+@media (max-width: 600px) {
+  .tolls-hub-page .mhub-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .tolls-hub-page .mhub-kpi {
+    padding: 16px;
+  }
+  .tolls-hub-page .mhub-kpi-value {
+    font-size: 23px;
+  }
+  .tolls-hub-page .mhub-kpi[aria-label='Known toll amount'] .mhub-kpi-value {
+    font-size: clamp(16px, 4.5vw, 23px);
+  }
+  .tolls-hub-page .mhub-view .dt-table {
+    min-width: 850px;
+  }
+  .tolls-hub-page .mhub-navigation {
+    overflow-x: auto;
+  }
+  .tolls-hub-page .mhub-navigation .mhub-tab {
+    min-width: 108px;
+  }
+  .tolls-hub-page .mhub-datebar {
+    gap: 8px;
+  }
 }

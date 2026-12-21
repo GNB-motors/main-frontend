@@ -36,6 +36,10 @@ import useTrackPlaces from './useTrackPlaces.js';
 import RoutesListView from './RoutesListView.jsx';
 import PlacesListView from './PlacesListView.jsx';
 import PlaceDetailPanel from './PlaceDetailPanel.jsx';
+import TollDetailPanel from './TollDetailPanel.jsx';
+import useTollPlazaDetail from './useTollPlazaDetail';
+import { clearTollParams, tollSelection } from '../Tolls/tollTrackLinks';
+import { presetRange } from '../Mileage/mileageDates';
 import usePlaceLists from './placeLists/usePlaceLists.js';
 import SavedListsView from './placeLists/SavedListsView.jsx';
 import { savedPins as savedPinsOf } from './placeLists/placeListsModel.js';
@@ -106,6 +110,9 @@ const LiveTrackingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [historyMap, setHistoryMap] = useState(null);
+  const [tollMap, setTollMap] = useState(null);
+  const [tollToday] = useState(() => new Date());
+  const tollFocus = useRef(null);
   const confirm = useConfirm();
   const fenceRequest = useRef(0);
   const [editingPlace, setEditingPlace] = useState(null);
@@ -264,6 +271,10 @@ const LiveTrackingPage = () => {
   const statusCards = useStatusCards(counts);
 
   const handleToggleLayer = (key) => {
+    if (key === 'tolls' && layerSelection.tolls)
+      setSearchParams((current) => clearTollParams(new URLSearchParams(current)), {
+        replace: true,
+      });
     // "Our places" is the fleet's own confirmed places, which the Track page
     // already has; the rest come from the map places endpoint. It is a real
     // layer like any other, so it also flips in `layerSelection` — otherwise the
@@ -340,6 +351,13 @@ const LiveTrackingPage = () => {
     showToast,
     onMapClick: handleMapClick,
   });
+  const handleMapLoaded = useCallback(
+    (map) => {
+      onMapLoad(map);
+      setTollMap(map);
+    },
+    [onMapLoad],
+  );
 
   const returnToFleet = () => {
     trackMode.setIsPlaying(false);
@@ -410,6 +428,7 @@ const LiveTrackingPage = () => {
 
   // Places layer (Place Hub's confirmed places) — off until the user turns it on.
   const trackPlaces = useTrackPlaces();
+  const selectTrackPlace = trackPlaces.selectPlace;
   const placesTabParam = searchParams.get('placesTab');
   const placesTab =
     placesTabParam === 'routes' ? 'routes' : placesTabParam === 'saved' ? 'saved' : 'places';
@@ -427,6 +446,7 @@ const LiveTrackingPage = () => {
         (current) => {
           const next = new URLSearchParams(current);
           next.set('placesTab', tab);
+          if (tab !== 'places') clearTollParams(next);
           return next;
         },
         { replace: true },
@@ -496,6 +516,46 @@ const LiveTrackingPage = () => {
     [isPlacesView, placesTab, selectedRoute, routes.sites, routeDetail],
   );
   const showPlaceLayers = isPlacesView && !isVehiclePlaces && placesTab === 'places';
+  const canViewTollLedger =
+    isEnabled('tolls') && ['OWNER', 'MANAGER', 'SUPER_ADMIN'].includes(getUserRole());
+  const tollState = tollSelection(searchParams, tollToday);
+  const selectedTollId = showPlaceLayers && canViewTollLedger ? tollState.placeId : null;
+  const tollDetail = useTollPlazaDetail(selectedTollId, tollState.range, tollState.vehicleId);
+  const selectedToll = useMemo(() => {
+    const record = tollDetail.data?.plaza;
+    if (record && record.placeId === selectedTollId)
+      return { ...record, id: record.placeId, visited: record.crossings > 0 };
+    return tolls.plazas.find((plaza) => plaza.id === selectedTollId) || null;
+  }, [tollDetail.data, tolls.plazas, selectedTollId]);
+  const tollMapPlazas = useMemo(
+    () =>
+      selectedToll &&
+      Number.isFinite(selectedToll.lat) &&
+      Number.isFinite(selectedToll.lng) &&
+      !tolls.plazas.some((p) => p.id === selectedTollId)
+        ? [...tolls.plazas, selectedToll]
+        : tolls.plazas,
+    [selectedToll, tolls.plazas, selectedTollId],
+  );
+  const closeToll = useCallback(
+    () =>
+      setSearchParams((current) => clearTollParams(new URLSearchParams(current)), {
+        replace: true,
+      }),
+    [setSearchParams],
+  );
+  useEffect(() => {
+    if (!selectedTollId) return;
+    setIsRailOpen(true);
+    setRailTab('places');
+    // A deep link enables the existing toll layer, preserving the visited/all toggle.
+    setLayerSelection((current) => {
+      if (current.tolls) return current;
+      const next = { ...current, tolls: true };
+      writeLayerSelection(next);
+      return next;
+    });
+  }, [selectedTollId]);
   const showMapPills = mapPillsShown({ isPlacesView, isVehiclePlaces, placesTab, zoom: mapZoom });
 
   // The plates that have a destination on the way — only those trucks get the
@@ -561,7 +621,10 @@ const LiveTrackingPage = () => {
         if (isTrackMode) next.set('at', toIso(trackMode.playheadTime));
       }
       if (view === 'places') next.set('view', 'places');
-      else next.delete('view');
+      else {
+        next.delete('view');
+        clearTollParams(next);
+      }
       return next;
     });
     setTimeout(triggerMapResize, 240);
@@ -605,7 +668,51 @@ const LiveTrackingPage = () => {
     [mapRef],
   );
 
+  useEffect(() => {
+    if (!selectedTollId) {
+      tollFocus.current = null;
+      return;
+    }
+    if (
+      !tollMap ||
+      !selectedToll ||
+      !Number.isFinite(selectedToll.lat) ||
+      !Number.isFinite(selectedToll.lng)
+    )
+      return;
+    if (tollFocus.current?.id === selectedTollId && tollFocus.current?.map === tollMap) return;
+    focusPlace(selectedToll);
+    tollFocus.current = { id: selectedTollId, map: tollMap };
+  }, [selectedTollId, selectedToll, tollMap, focusPlace]);
+
+  const pickToll = useCallback(
+    (plaza) => {
+      selectTrackPlace(null);
+      setReviewSite(null);
+      setOpenRouteId(null);
+      setMapClick(null);
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.set('view', 'places');
+        next.set('placesTab', 'places');
+        next.set('toll', plaza.id);
+        return next;
+      });
+    },
+    [selectTrackPlace, setSearchParams],
+  );
+  const changeTollRange = (range, preset = null) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('tollFrom', range.from);
+      next.set('tollTo', range.to);
+      if (preset) next.set('tollDates', preset);
+      else next.delete('tollDates');
+      return next;
+    });
+
   const pickPlace = (place) => {
+    closeToll();
     fenceRequest.current += 1;
     setReviewSite(null);
     trackPlaces.show();
@@ -629,6 +736,7 @@ const LiveTrackingPage = () => {
   };
 
   const selectPlaceFromMap = (id) => {
+    closeToll();
     setReviewSite(null);
     setPlacesTab('places');
     setOpenRouteId(null);
@@ -1079,13 +1187,23 @@ const LiveTrackingPage = () => {
       else if (placeDraft) setPlaceDraft(null);
       else if (reviewSite) setReviewSite(null);
       else if (openRouteId) closeRoute();
+      else if (selectedTollId) closeToll();
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
-  }, [savingDraft, zoneDraft, placeDraft, reviewSite, openRouteId, closeZoneDraft, closeRoute]);
-  const selectTrackPlace = trackPlaces.selectPlace;
+  }, [
+    savingDraft,
+    zoneDraft,
+    placeDraft,
+    reviewSite,
+    openRouteId,
+    closeZoneDraft,
+    closeRoute,
+    selectedTollId,
+    closeToll,
+  ]);
   const handleRoutePick = useCallback(
     (id) => {
       if (!routeOverviewCamera.current && mapRef.current) {
@@ -1298,7 +1416,7 @@ const LiveTrackingPage = () => {
               isLoaded={isLoaded}
               loadError={loadError}
               mapZoom={mapZoom}
-              onMapLoad={onMapLoad}
+              onMapLoad={handleMapLoaded}
               onMapIdle={onMapIdle}
               mapRef={mapRef}
               mapOptions={mapOptions}
@@ -1358,7 +1476,9 @@ const LiveTrackingPage = () => {
               trackReplay={isTrackMode}
               placesPanelOpen={isPlacesView && !isVehiclePlaces && placesPanelOpen}
               reviewItems={showPlaceLayers && layerSelection.reviewQueue ? reviewQueue.items : []}
-              tollPlazas={showPlaceLayers && layerSelection.tolls ? tolls.plazas : []}
+              tollPlazas={showPlaceLayers && layerSelection.tolls ? tollMapPlazas : []}
+              selectedTollId={selectedTollId}
+              onSelectToll={canViewTollLedger ? pickToll : undefined}
               selectedReviewId={reviewSite?._id ?? null}
               onSelectReviewSite={selectReviewSite}
               idlingRows={showPlaceLayers && layerSelection.idling ? idlingRows : []}
@@ -1857,6 +1977,24 @@ const LiveTrackingPage = () => {
                         />
                       )}
                     </>
+                  ) : selectedTollId ? (
+                    <TollDetailPanel
+                      query={tollDetail}
+                      fallback={selectedToll}
+                      preset={tollState.preset}
+                      range={tollState.range}
+                      vehicleId={tollState.vehicleId}
+                      onPreset={(key) => changeTollRange(presetRange(key, tollToday), key)}
+                      onRange={changeTollRange}
+                      onClose={closeToll}
+                      onClearTruck={() =>
+                        setSearchParams((current) => {
+                          const next = new URLSearchParams(current);
+                          next.delete('tollTruck');
+                          return next;
+                        })
+                      }
+                    />
                   ) : isPlacesView && !isVehiclePlaces && placesTab === 'saved' ? (
                     <SavedListsView
                       placeLists={placeLists}

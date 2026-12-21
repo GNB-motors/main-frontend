@@ -67,6 +67,8 @@ export default function LiveMapCanvas({
   isHabitualHaltsVisible,
   segmentByTrip,
   tollPlazas = [],
+  selectedTollId = null,
+  onSelectToll,
   places = [],
   extraPlaces = [],
   savedPins = [],
@@ -376,7 +378,13 @@ export default function LiveMapCanvas({
 
           {/* The landmark layers (pumps, dhabas, hospitals…) — under the
               fleet too, so a truck is never hidden by a pin. */}
-          <TollLayer plazas={tollPlazas} interactive markerIcon={tollMarkerIcon} />
+          <TollLayer
+            plazas={tollPlazas}
+            interactive
+            markerIcon={tollMarkerIcon}
+            selectedId={selectedTollId}
+            onSelect={onSelectToll}
+          />
           <MapPlacesLayer places={extraPlaces} selectedId={selectedPlaceId} zoom={mapZoom} />
 
           {/* The places saved in the org's lists — in the colour of their list. */}
