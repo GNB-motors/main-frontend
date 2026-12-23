@@ -98,6 +98,747 @@
 .idle-back:hover {
   text-decoration: underline;
 }
+
+/* ---- Mileage-style Idling layout (gnb-ui-design tokens) ---- */
+.idle-ml {
+  min-height: 100%;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--ui-font, Inter, -apple-system, sans-serif);
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.idle-ml-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ui-ink-3, #5d5d5e);
+}
+
+.idle-ml-live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-brand, #4469f0);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--ui-shadow-card, 0 2px 4px rgba(30, 34, 56, 0.08));
+  transition: background 0.15s ease;
+}
+
+.idle-ml-live-btn:hover {
+  background: var(--ui-brand-strong, #2646be);
+}
+
+.idle-ml-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+
+/* 4 KPI cards matching Diesel & Mileage */
+.idle-ml-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1024px) {
+  .idle-ml-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .idle-ml-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.idle-ml-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 132px;
+  padding: 18px 20px;
+  background: var(--ui-card, #ffffff);
+  border: 1px solid var(--ui-card-edge-on-grey, #dce1e8);
+  border-radius: var(--ui-r-card, 12px);
+  box-shadow: var(
+    --ui-shadow-card,
+    0 2px 4px rgba(30, 34, 56, 0.08),
+    0 1px 2px rgba(30, 34, 56, 0.04)
+  );
+}
+
+.idle-ml-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.idle-ml-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-kpi-alert {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-bad-ink, #bb2626);
+  white-space: nowrap;
+}
+
+.idle-ml-kpi-valrow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.idle-ml-kpi-val {
+  font-family: var(--ui-font-figure, 'DM Sans', sans-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  color: var(--ui-ink, #121214);
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-ml-kpi-unit {
+  font-size: 13px;
+  color: var(--ui-ink-3, #5d5d5e);
+}
+
+.idle-ml-kpi-bar {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ui-line, #ececee);
+}
+
+.idle-ml-kpi-bar-excess {
+  height: 100%;
+  background: var(--ui-brand, #4469f0);
+}
+
+.idle-ml-kpi-bar-rest {
+  height: 100%;
+  background: var(--ui-line-strong, #dfdfe2);
+}
+
+.idle-ml-kpi-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-ink-3, #5d5d5e);
+}
+
+/* Main white filter + table card matching Mileage */
+.idle-ml-card {
+  background: var(--ui-card, #ffffff);
+  border: 1px solid var(--ui-card-edge-on-grey, #dce1e8);
+  border-radius: var(--ui-r-card, 12px);
+  box-shadow: var(
+    --ui-shadow-card,
+    0 2px 4px rgba(30, 34, 56, 0.08),
+    0 1px 2px rgba(30, 34, 56, 0.04)
+  );
+  overflow: hidden;
+}
+
+.idle-ml-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-line, #ececee);
+}
+
+.idle-ml-bar-left,
+.idle-ml-bar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.idle-ml-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-line, #ececee);
+}
+
+.idle-ml-search-row .rpt-search {
+  flex: 1 1 260px;
+  max-width: 480px;
+}
+
+.idle-ml-table-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-count {
+  font-weight: 500;
+  color: var(--ui-ink-3, #5d5d5e);
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-ml-card .dt-scroll {
+  min-height: 360px;
+}
+
+.idle-ml-card .rpt-date-display {
+  display: none;
+}
+
+.idle-ml-footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--ui-line, #ececee);
+}
+
+.idle-ml-bar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.idle-ml-mini-bar {
+  display: block;
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ui-line, #ececee);
+}
+
+.idle-ml-mini-bar > b {
+  display: block;
+  height: 100%;
+  background: var(--ui-brand, #4469f0);
+}
+
+/* ---- Exact Mileage-style Dates & Search/View toolbar ---- */
+.idle-ml-dates-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-line, #ececee);
+}
+
+.idle-ml-dates-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.idle-ml-row-label {
+  font-size: 12.5px;
+  color: var(--ui-ink-3, #5d5d5e);
+  white-space: nowrap;
+}
+
+.idle-ml-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ui-control-edge, #dce1ee);
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-card, #ffffff);
+}
+
+.idle-ml-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--ui-font, Inter, -apple-system, sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-ink-2, #2e2e30);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.idle-ml-seg-btn:hover {
+  background: var(--ui-sunk, #f8f8fb);
+}
+
+.idle-ml-seg-btn.is-on {
+  background: var(--ui-brand-wash, #eef1ff);
+  color: var(--ui-link, #2a4fd6);
+  font-weight: 600;
+  border-color: rgba(68, 105, 240, 0.28);
+}
+
+.idle-ml-dates-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.idle-ml-range-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-ink, #121214);
+  white-space: nowrap;
+}
+
+.idle-ml-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.idle-ml-select {
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--ui-control-edge, #dce1ee);
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-card, #ffffff);
+  color: var(--ui-ink, #121214);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.idle-ml-custom-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--ui-sunk, #f8f8fb);
+  border-bottom: 1px solid var(--ui-line, #ececee);
+  font-size: 12px;
+  color: var(--ui-ink-3, #5d5d5e);
+}
+
+.idle-ml-custom-dates input[type='date'] {
+  padding: 5px 10px;
+  border: 1px solid var(--ui-control-edge, #dce1ee);
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-card, #ffffff);
+  color: var(--ui-ink, #121214);
+  font-size: 12.5px;
+}
+
+.idle-ml-controls-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-line, #ececee);
+}
+
+.idle-ml-controls-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 960px) {
+  .idle-ml-controls-row {
+    flex-wrap: wrap;
+  }
+}
+
+.idle-ml-controls-row .rpt-field,
+.idle-ml-controls-row .rpt-picker,
+.idle-ml-controls-row .rpt-control {
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+  font-size: 0;
+  line-height: 0;
+  height: 36px;
+}
+
+.idle-ml-controls-row .rpt-field > *,
+.idle-ml-controls-row .rpt-picker > * {
+  width: 100%;
+  font-size: 13px;
+  line-height: normal;
+}
+
+.idle-ml-controls-row .rpt-field button,
+.idle-ml-controls-row .rpt-field select,
+.idle-ml-controls-row .rpt-field input,
+.idle-ml-controls-row [role='combobox'] {
+  height: 36px !important;
+  min-height: 36px !important;
+  box-sizing: border-box;
+  margin: 0;
+  font-size: 13px;
+}
+
+.idle-ml-controls-row .idle-ml-seg {
+  height: 36px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.idle-ml-controls-row .idle-ml-col-wrap {
+  flex-shrink: 0;
+}
+
+.idle-ml-search-box {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.idle-ml-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ui-ink-4, #747476);
+  pointer-events: none;
+}
+
+.idle-ml-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--ui-control-edge, #dce1ee);
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-card, #ffffff);
+  color: var(--ui-ink, #121214);
+  font-size: 13px;
+}
+
+.idle-ml-search-input::placeholder {
+  color: var(--ui-ink-5, #93939a);
+}
+
+.idle-ml-search-input:focus {
+  outline: none;
+  border-color: var(--ui-brand, #4469f0);
+  box-shadow: 0 0 0 3px var(--ui-brand-tint, rgba(47, 88, 238, 0.1));
+}
+
+.idle-ml-col-wrap {
+  position: relative;
+}
+
+.idle-ml-col-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-control-edge, #dce1ee);
+  border-radius: var(--ui-r-control, 8px);
+  background: var(--ui-card, #ffffff);
+  color: var(--ui-ink-2, #2e2e30);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.idle-ml-col-btn:hover {
+  background: var(--ui-sunk, #f8f8fb);
+}
+
+.idle-ml-col-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 180px;
+  padding: 8px;
+  border: 1px solid var(--ui-tooltip-edge, #dde3ee);
+  border-radius: var(--ui-r-card, 12px);
+  background: var(--ui-card, #ffffff);
+  box-shadow: var(--ui-shadow-pop, 0 6px 24px rgba(30, 34, 56, 0.12));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.idle-ml-col-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ui-ink-2, #2e2e30);
+  cursor: pointer;
+}
+
+.idle-ml-col-item:hover {
+  background: var(--ui-sunk, #f8f8fb);
+}
+
+.idle-ml-col-item input {
+  accent-color: var(--ui-brand, #4469f0);
+}
+
+/* ---- Chart View inside main white card ---- */
+.idle-ml-chart-wrap {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idle-ml-chart-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.idle-ml-chart-row:hover {
+  background: var(--ui-sunk, #f8f8fb);
+}
+
+.idle-ml-chart-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-ink, #121214);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.idle-ml-chart-track {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--ui-line, #ececee);
+  overflow: hidden;
+}
+
+.idle-ml-chart-track > b {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--ui-brand, #4469f0);
+}
+
+.idle-ml-chart-val {
+  font-family: var(--ui-font-mono, 'DM Mono', monospace);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ui-ink-2, #2e2e30);
+}
+
+/* ---- Exact Mileage screenshot table design ---- */
+.idle-ml-table-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-count {
+  font-weight: 500;
+  color: var(--ui-ink-3, #5d5d5e);
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-ml-card .dt-scroll {
+  min-height: 360px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.idle-ml-card .dt-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ui-card, #ffffff);
+}
+
+.idle-ml-card .dt-table thead th {
+  background: var(--ui-sunk, #f8f8fb) !important;
+  color: var(--ui-ink-4, #747476) !important;
+  font-family: var(--ui-font, Inter, -apple-system, sans-serif) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  padding: 10px 20px !important;
+  border-top: 1px solid var(--ui-line, #ececee) !important;
+  border-bottom: 1px solid var(--ui-line, #ececee) !important;
+  white-space: nowrap;
+}
+
+.idle-ml-card .dt-table thead th button,
+.idle-ml-card .dt-table thead th .dt-sort-btn {
+  color: inherit;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.idle-ml-card .dt-table thead th[aria-sort='ascending'],
+.idle-ml-card .dt-table thead th[aria-sort='descending'] {
+  color: var(--ui-link, #2a4fd6) !important;
+}
+
+.idle-ml-card .dt-table tbody td {
+  background: var(--ui-card, #ffffff);
+  padding: 14px 20px !important;
+  border-bottom: 1px solid var(--ui-divider, #f3f3f6) !important;
+  vertical-align: middle;
+  font-size: 13px;
+  color: var(--ui-ink, #121214);
+}
+
+.idle-ml-card .dt-table tbody tr:hover td {
+  background: var(--ui-sunk, #f8f8fb) !important;
+}
+
+.idle-ml-card .dt-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.idle-ml-primary {
+  font-family: var(--ui-font-mono, 'DM Mono', monospace);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-ink, #121214);
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-ml-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--ui-font, Inter, -apple-system, sans-serif);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ui-ink-4, #747476);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.idle-ml-num-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.idle-ml-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--ui-r-pill, 999px);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.idle-ml-pill--info {
+  background: var(--ui-brand-wash, #eef1ff);
+  color: var(--ui-brand-deep, #213ea7);
+}
+
+.idle-ml-pill--warn {
+  background: var(--ui-warn-tint, #fff5df);
+  color: var(--ui-warn-ink, #a65c00);
+}
+
+.idle-ml-dist-bar {
+  display: flex;
+  width: 112px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ui-line-strong, #dfdfe2);
+  margin-bottom: 5px;
+}
+
+.idle-ml-dist-bar > b {
+  display: block;
+  height: 100%;
+  background: var(--ui-brand, #4469f0);
+}
+
+.idle-ml-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 120px;
+}
 .idle-detail-status {
   margin-top: 24px;
   padding: 24px;

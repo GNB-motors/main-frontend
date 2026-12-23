@@ -43,16 +43,34 @@ export default function ReviewActions({ site, answer }) {
     <div className="pi-answer">
       <p className="pi-answer-q">{question}</p>
       {site.status === 'PROPOSED' ? (
-        <div className="pi-answer-row" style={{ marginBottom: 10 }}>
+        <form
+          className="pi-answer-row"
+          style={{ marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (busy || !name.trim()) return;
+            pick(hint?.siteType || current || 'OTHER');
+          }}
+        >
           <input
             className="pi-name"
+            style={{ flex: 1, minWidth: 0 }}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Give it a name (optional)"
             aria-label="Place name"
             maxLength={200}
           />
-        </div>
+          <button
+            type="submit"
+            className="pi-btn-yes"
+            disabled={busy || !name.trim()}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+            Submit
+          </button>
+        </form>
       ) : null}
       <div className="pi-answer-row">
         {site.status === 'PROPOSED' && hint ? (

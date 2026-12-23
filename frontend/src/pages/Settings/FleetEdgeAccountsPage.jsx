@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Info, Pencil, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { listAccounts, updateAccount, deleteAccount } from '../Profile/FleetEdgeAccountService';
 import { getUserRole } from '../../utils/session.js';
@@ -17,6 +17,7 @@ import { useApi } from '../../hooks/useApi';
 import { canViewIalertAccounts, ialertStatusForAccount } from './ialertAccountsModel.js';
 import { fetchIalertStatus } from './ialertStatusApi.js';
 import IalertAccountLink from './IalertAccountLink.jsx';
+import FleetEdgeConnectGuideModal from './FleetEdgeConnectGuideModal.jsx';
 
 export default function FleetEdgeAccountsPage() {
   const navigate = useNavigate();
@@ -106,6 +107,15 @@ export default function FleetEdgeAccountsPage() {
             <ArrowLeft size={16} />
           </button>
           <span>FleetEdge Accounts</span>
+          <button
+            type="button"
+            onClick={() => setModal({ kind: 'guide' })}
+            aria-label="How to connect or reconnect account"
+            title="How to connect or reconnect account"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 transition hover:border-blue-500 hover:bg-blue-50 hover:text-blue-600"
+          >
+            <Info size={13} />
+          </button>
         </span>
       }
       subtitle="Manage the FleetEdge and WheelsEye accounts supplying data to this organisation"
@@ -244,6 +254,7 @@ export default function FleetEdgeAccountsPage() {
           />
         </Modal>
       )}
+      {modal?.kind === 'guide' && <FleetEdgeConnectGuideModal onClose={closeModal} />}
     </PageShell>
   );
 }

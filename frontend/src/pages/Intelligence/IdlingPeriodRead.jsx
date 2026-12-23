@@ -1,8 +1,15 @@
 import { toISTDateString } from '../../utils/dateUtils';
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { formatInr, formatNumber } from '@/utils/redesign/format';
-import './reportCardsReference.css';
-import '../Vehicle360/panels/overview/referenceOverview.css';
+import './idlingMileageStyle.css';
 
 export default function IdlingPeriodRead({
   live,
@@ -26,6 +33,12 @@ export default function IdlingPeriodRead({
     historyReady && stops.every((row) => hasNumber(row.durationMin))
       ? stops.reduce((sum, row) => sum + Number(row.durationMin), 0) / 60
       : null;
+  const excessHours =
+    historyReady && excess.every((row) => hasNumber(row.durationMin))
+      ? excess.reduce((sum, row) => sum + Number(row.durationMin), 0) / 60
+      : 0;
+  const excessPct =
+    hours && hours > 0 ? Math.min(100, Math.max(0, Math.round((excessHours / hours) * 100))) : 0;
   const cost =
     historyReady && excess.every((row) => hasNumber(row.rupees))
       ? excess.reduce((sum, row) => sum + Number(row.rupees), 0)
@@ -45,15 +58,76 @@ export default function IdlingPeriodRead({
   const trucks = [...truckHours.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const days = [...dayHours.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([day, hours]) => ({ day, hours: Number(hours.toFixed(2)) }));
+    .map(([day, h]) => ({ day, hours: Number(h.toFixed(2)) }));
+
+  const kpis = [
+    {
+      label: 'Idling now',
+      value: liveReady ? formatNumber(live.length) : '—',
+      unit: liveReady ? 'trucks' : '',
+      note: 'Current live activity',
+      onClick: onLive,
+    },
+    {
+      label: 'Idle stops',
+      value: historyReady ? formatNumber(stops.length) : '—',
+      unit: '',
+      note: truncated
+        ? 'Loaded records · incomplete'
+        : runningKnown && open.length
+          ? `Selected period · ${formatNumber(open.length)} still going`
+          : 'Selected period',
+      onClick: onHistory,
+    },
+    {
+      label: 'Idle hours',
+      value: hours == null ? '—' : `${formatNumber(hours, { digits: 1 })} h`,
+      unit: hours != null && stops.length ? `${excessPct}% excess` : '',
+      bar: hours != null && hours > 0 ? excessPct : null,
+      note: 'Selected period · recorded engine-on stops',
+      onClick: onHistory,
+    },
+    {
+      label: 'Excess idling',
+      value: cost == null ? '—' : formatInr(cost),
+      unit: '',
+      alert:
+        excess.length > 0
+          ? `${formatNumber(excess.length)} excess ${excess.length === 1 ? 'stop' : 'stops'}`
+          : '',
+      note: 'Estimated cost · finished stops',
+      onClick: onHistory,
+    },
+  ];
+
   return (
-    <section
-      className="intel-assessment-briefing"
-      aria-label="Idling period read"
-      aria-busy={loading}
-    >
-      <div className="intel-assessment-brief-copy">
-        <span>✧ Period read</span>
+    <section className="idl-period-read" aria-label="Idling period read" aria-busy={loading}>
+      <div className="idl-kpi-grid">
+        {kpis.map((item) => (
+          <button type="button" key={item.label} className="idl-kpi-card" onClick={item.onClick}>
+            <div className="idl-kpi-head">
+              <span className="idl-kpi-label">{item.label}</span>
+              {item.alert ? <span className="idl-kpi-alert">{item.alert}</span> : null}
+            </div>
+            <div className="idl-kpi-value-row">
+              <strong className="idl-kpi-value">{item.value}</strong>
+              {item.unit ? <span className="idl-kpi-unit">{item.unit}</span> : null}
+            </div>
+            {item.bar != null ? (
+              <span className="idl-kpi-bar" aria-hidden="true">
+                <span
+                  className="idl-kpi-bar-fill idl-kpi-bar-fill--excess"
+                  style={{ width: `${item.bar}%` }}
+                />
+                <span className="idl-kpi-bar-fill" style={{ width: `${100 - item.bar}%` }} />
+              </span>
+            ) : null}
+            <small className="idl-kpi-note">{item.note}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="idl-summary-strip">
         <p>
           {loading ? (
             'Loading recorded idling activity…'
@@ -61,7 +135,7 @@ export default function IdlingPeriodRead({
             <>
               {liveReady ? (
                 <>
-                  <button type="button" onClick={onLive}>
+                  <button type="button" className="idl-summary-link" onClick={onLive}>
                     {formatNumber(live.length)} trucks are idling now
                   </button>
                   .{' '}
@@ -71,7 +145,7 @@ export default function IdlingPeriodRead({
               )}
               {historyReady ? (
                 <>
-                  <button type="button" onClick={onHistory}>
+                  <button type="button" className="idl-summary-link" onClick={onHistory}>
                     {formatNumber(stops.length)} idle stops
                   </button>{' '}
                   in the selected period
@@ -86,76 +160,60 @@ export default function IdlingPeriodRead({
             </>
           )}
         </p>
-        <small>
-          Idle stops follow the selected dates and include stops still going.
-          {runningKnown ? '' : ' Stops still going could not be loaded, so they are left out.'}{' '}
-          Excess-idling cost is an estimate from finished stops.
+        <span className="idl-summary-meta">
+          {runningKnown ? '' : 'Stops still going could not be loaded. '}
           {truncated
-            ? ' Only the first 500 history records are loaded; period totals are incomplete.'
-            : ''}
-        </small>
+            ? 'First 500 history records loaded; totals incomplete.'
+            : 'Includes open stops in range.'}
+        </span>
       </div>
-      <div className="intel-assessment-brief-kpis">
-        {[
-          [
-            'Idling now',
-            liveReady ? formatNumber(live.length) : '—',
-            'Current live activity',
-            onLive,
-          ],
-          [
-            'Idle stops',
-            historyReady ? formatNumber(stops.length) : '—',
-            truncated ? 'Loaded records · incomplete' : 'Selected period',
-            onHistory,
-          ],
-          [
-            'Idle hours',
-            hours == null ? '—' : `${formatNumber(hours, { digits: 1 })} h`,
-            'Selected period',
-            onHistory,
-          ],
-          [
-            'Excess idling',
-            cost == null ? '—' : formatInr(cost),
-            'Estimated cost · finished stops',
-            onHistory,
-          ],
-        ].map(([label, value, note, onClick]) => (
-          <button type="button" key={label} onClick={onClick}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <small>{note}</small>
-          </button>
-        ))}
-      </div>
+
       {trucks.length || days.length ? (
-        <div className="intel-idle-charts">
+        <div className="idl-charts-grid">
           {trucks.length ? (
-            <figure className="intel-idle-chart" aria-label="Recorded idle hours by truck">
+            <figure className="idl-chart-card" aria-label="Recorded idle hours by truck">
               <figcaption>Recorded idle hours · top {trucks.length} trucks</figcaption>
-              {trucks.map(([truck, value]) => (
-                <div className="intel-idle-bar" key={truck}>
-                  <span className="intel-idle-bar-label">{truck}</span>
-                  <i aria-hidden="true">
-                    <b style={{ width: `${(100 * value) / (trucks[0][1] || 1)}%` }} />
-                  </i>
-                  <span className="intel-idle-bar-value">
-                    {formatNumber(value, { digits: 1 })} h
-                  </span>
-                </div>
-              ))}
+              <div className="idl-bar-list">
+                {trucks.map(([truck, value]) => (
+                  <div className="idl-bar-row" key={truck}>
+                    <span className="idl-bar-label">{truck}</span>
+                    <i className="idl-bar-track" aria-hidden="true">
+                      <b style={{ width: `${(100 * value) / (trucks[0][1] || 1)}%` }} />
+                    </i>
+                    <span className="idl-bar-val">{formatNumber(value, { digits: 1 })} h</span>
+                  </div>
+                ))}
+              </div>
             </figure>
           ) : null}
           {days.length ? (
-            <figure className="intel-idle-chart" aria-label="Recorded idle hours by day">
+            <figure className="idl-chart-card" aria-label="Recorded idle hours by day">
               <figcaption>Recorded idle hours by day</figcaption>
-              <ResponsiveContainer width="100%" height={140}>
-                <LineChart data={days}>
-                  <XAxis dataKey="day" tickFormatter={(day) => day.slice(5)} />
-                  <YAxis unit=" h" />
+              <ResponsiveContainer width="100%" height={170}>
+                <LineChart data={days} margin={{ top: 6, right: 12, left: -12, bottom: 0 }}>
+                  <CartesianGrid stroke="#ececee" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="day"
+                    tickFormatter={(day) => day.slice(5)}
+                    tick={{ fill: '#747476', fontSize: 11 }}
+                    axisLine={{ stroke: '#ececee' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    unit=" h"
+                    tick={{ fill: '#747476', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <Tooltip />
-                  <Line dataKey="hours" stroke="#315be1" isAnimationActive={false} />
+                  <Line
+                    dataKey="hours"
+                    stroke="#4469f0"
+                    strokeWidth={2}
+                    dot={{ r: 3, fill: '#4469f0' }}
+                    activeDot={{ r: 5 }}
+                    isAnimationActive={false}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </figure>
