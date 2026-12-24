@@ -20,6 +20,7 @@ import InstancesTab from './InstancesTab';
 import IdlingPeriodRead from './IdlingPeriodRead';
 import { useVisibleInterval } from '@/hooks/useVisibleInterval';
 import './drivingReference.css';
+import './idlingMileageStyle.css';
 import RiskMapCanvas from './RiskMapCanvas';
 import '../PlaceHub/PlaceHub.css';
 import './IntelligencePage.css';
@@ -185,10 +186,10 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
   const selectedKind = selectedId?.startsWith('live:') ? 'live' : 'idleSpot';
 
   return (
-    <div className="intel-driving-tab intel-idling-tab">
-      {vehicle ? <p className="intel-subtitle">Idling for {vehicle}</p> : null}
+    <div className="intel-driving-tab intel-idling-tab idl-page">
+      {vehicle ? <p className="idl-filter-note">Idling for {vehicle}</p> : null}
       {driver ? (
-        <p role="status">
+        <p className="idl-filter-note" role="status">
           Idling for the selected driver · only events with a recorded driver or an assignment
           covering the whole idle are included.
         </p>
@@ -209,32 +210,31 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
           }}
         />
       ) : null}
-      <IntelligenceViewSwitcher label="Idling views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subView === 'map'}
-          className="intel-segment"
-          onClick={() => setSubView('map')}
-        >
-          <MapPin size={14} aria-hidden="true" />
-          Live & spots map
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subView === 'instances'}
-          className="intel-segment"
-          onClick={() => setSubView('instances')}
-        >
-          <Timer size={14} aria-hidden="true" />
-          Idle moments log
-        </button>
-      </IntelligenceViewSwitcher>
-
-      {subView === 'instances' ? (
-        <>
-          <label className="intel-idle-short-toggle">
+      <div className="idl-viewbar">
+        <IntelligenceViewSwitcher label="Idling views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subView === 'map'}
+            className="intel-segment"
+            onClick={() => setSubView('map')}
+          >
+            <MapPin size={14} aria-hidden="true" />
+            Live & spots map
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subView === 'instances'}
+            className="intel-segment"
+            onClick={() => setSubView('instances')}
+          >
+            <Timer size={14} aria-hidden="true" />
+            Idle moments log
+          </button>
+        </IntelligenceViewSwitcher>
+        {subView === 'instances' ? (
+          <label className="idl-short-toggle">
             <input
               type="checkbox"
               aria-label="Include short stops"
@@ -250,6 +250,11 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
                   : 'Only stops at or over your idle limit.'}
             </small>
           </label>
+        ) : null}
+      </div>
+
+      {subView === 'instances' ? (
+        <div className="idl-surface idl-surface--pad">
           <InstancesTab
             kind="idle"
             from={from}
@@ -258,69 +263,72 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
             driver={driver}
             includeShort={idleShort === '1'}
           />
-        </>
+        </div>
       ) : (
-        <IntelligenceMapWorkspace
-          label="Idling map and activity"
-          hasDetail={Boolean(selectedItem)}
-          loading={loading}
-        >
-          <div className="ph-side">
-            {driver && errors['driver assignments'] ? (
-              <div role="alert">
-                <p>
-                  Could not load driver assignments. Idling totals for this driver are unavailable.
-                </p>
-                <button type="button" onClick={loadData}>
-                  Retry driver idling
-                </button>
-              </div>
-            ) : (
-              <IdlingPanel
-                loading={loading}
-                view={view}
-                onView={setView}
-                live={filteredLive}
-                showSummary={false}
-                liveTotals={liveTotals}
-                spots={filteredSpots}
-                historyTotals={historyTotals}
-                historyLabel={from || to ? 'selected period' : '7 days'}
-                truncated={truncated}
-                idleSetting={idleSetting}
-                errors={errors}
+        <div className="idl-surface">
+          <IntelligenceMapWorkspace
+            label="Idling map and activity"
+            hasDetail={Boolean(selectedItem)}
+            loading={loading}
+          >
+            <div className="ph-side">
+              {driver && errors['driver assignments'] ? (
+                <div role="alert">
+                  <p>
+                    Could not load driver assignments. Idling totals for this driver are
+                    unavailable.
+                  </p>
+                  <button type="button" onClick={loadData}>
+                    Retry driver idling
+                  </button>
+                </div>
+              ) : (
+                <IdlingPanel
+                  loading={loading}
+                  view={view}
+                  onView={setView}
+                  live={filteredLive}
+                  showSummary={false}
+                  liveTotals={liveTotals}
+                  spots={filteredSpots}
+                  historyTotals={historyTotals}
+                  historyLabel={from || to ? 'selected period' : '7 days'}
+                  truncated={truncated}
+                  idleSetting={idleSetting}
+                  errors={errors}
+                  selectedId={selectedId}
+                  onPickLive={(item) => setSelectedId(`live:${item._id}`)}
+                  onPickSpot={(item) => setSelectedId(item.id)}
+                />
+              )}
+            </div>
+            <div className="ph-map-wrap">
+              <RiskMapCanvas
+                key={vehicle || driver || 'fleet'}
+                type="idling"
+                idleLive={filteredLive}
+                idleSpots={filteredSpots}
                 selectedId={selectedId}
-                onPickLive={(item) => setSelectedId(`live:${item._id}`)}
-                onPickSpot={(item) => setSelectedId(item.id)}
+                onSelect={setSelectedId}
+                isDark={isDark}
               />
-            )}
-          </div>
-          <div className="ph-map-wrap">
-            <RiskMapCanvas
-              key={vehicle || driver || 'fleet'}
-              type="idling"
-              idleLive={filteredLive}
-              idleSpots={filteredSpots}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              isDark={isDark}
-            />
-          </div>
-          {selectedItem &&
-            (selectedKind === 'live' ? (
-              <LiveIdleDetail
-                event={selectedItem}
-                canEdit={false}
-                onClose={() => setSelectedId(null)}
-              />
-            ) : (
-              <IdleSpotDetail
-                spot={selectedItem}
-                canEdit={false}
-                onClose={() => setSelectedId(null)}
-              />
-            ))}
-        </IntelligenceMapWorkspace>
+            </div>
+            {selectedItem &&
+              (selectedKind === 'live' ? (
+                <LiveIdleDetail
+                  event={selectedItem}
+                  canEdit={false}
+                  onClose={() => setSelectedId(null)}
+                />
+              ) : (
+                <IdleSpotDetail
+                  spot={selectedItem}
+                  canEdit={false}
+                  onClose={() => setSelectedId(null)}
+                />
+              ))}
+          </IntelligenceMapWorkspace>
+        </div>
       )}
     </div>
   );
