@@ -1129,6 +1129,12 @@ describe('MileagePage', () => {
     expect(telematicsReads()[0][1].params).toEqual({
       from: '2026-12-06T18:30:00.000Z',
       to: '2026-12-07T18:29:59.999Z',
+      manufacturer: 'ASHOK LEYLAND',
+      page: 1,
+      limit: 15,
+      sortBy: 'odometerKm',
+      order: 'desc',
+      chart: true,
     });
     expect(apiClient.get).not.toHaveBeenCalledWith(
       '/api/owner-report/fuel-trend',
@@ -1466,10 +1472,8 @@ describe('manufacturer scope in the mileage hub', () => {
 
     await waitFor(() => expect(trigger).toHaveTextContent('2 manufacturers selected'));
     await waitFor(() => {
-      const makes = feedCalls()
-        .slice(-2)
-        .map(([, options]) => options.params.manufacturer);
-      expect(makes).toEqual(expect.arrayContaining(['ASHOK LEYLAND', 'TATA']));
+      const makes = feedCalls().map(([, options]) => options.params.manufacturer);
+      expect(makes).toContain('ASHOK LEYLAND,TATA');
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Mileage' }));
     expect(screen.getByRole('combobox', { name: 'Breakdown by manufacturer' })).toHaveValue(

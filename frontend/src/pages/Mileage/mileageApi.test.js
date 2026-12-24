@@ -31,27 +31,32 @@ it('asks for the exact selected IST month, rather than a days count anchored to 
   });
 });
 
-it('merges selected makes before paginating and totals the whole selection', async () => {
-  const rowsByMake = {
-    TATA: ['11', '09', '07'],
-    EICHER: ['12', '10', '08'],
+it('requests multiple selected makes in one backend call instead of client fan-out', async () => {
+  apiClient.get.mockClear();
+  const response = {
+    data: [
+      { id: '10', at: '2026-12-10T01:00:00Z' },
+      { id: '09', at: '2026-12-09T01:00:00Z' },
+    ],
+    meta: { total: 6, flagged: 2, totalSpendInr: 200, totalPages: 3, page: 2, limit: 2 },
   };
-  apiClient.get.mockImplementation((_, { params }) =>
-    Promise.resolve({
-      data: {
-        data: rowsByMake[params.manufacturer].slice(0, params.limit).map((day) => ({
-          id: day,
-          at: `2026-12-${day}T01:00:00Z`,
-        })),
-        meta: { total: 3, flagged: 1, totalSpendInr: 100 },
-      },
-    }),
-  );
+  apiClient.get.mockResolvedValue({ data: response });
 
   const result = await MileageApi.unifiedFeed(
     { from: '2026-12-01', to: '2026-12-12', manufacturers: 'EICHER,TATA' },
     { page: 2, limit: 2 },
   );
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+  expect(apiClient.get).toHaveBeenCalledWith('/api/fuel-logs/unified', {
+    params: {
+      from: '2026-11-30T18:30:00.000Z',
+      to: '2026-12-12T18:29:59.999Z',
+      manufacturer: 'EICHER,TATA',
+      page: 2,
+      limit: 2,
+    },
+    signal: undefined,
+  });
   expect(result.data.map((row) => row.id)).toEqual(['10', '09']);
   expect(result.meta).toMatchObject({ total: 6, flagged: 2, totalSpendInr: 200, totalPages: 3 });
 });

@@ -165,44 +165,63 @@ export default function TelematicsMileageView({
   range,
   fleet,
   searchQuery = '',
+  sort: controlledSort,
+  onSort: onControlledSort,
+  page: controlledPage,
+  onPageChange: onControlledPageChange,
   toolbarTarget = null,
 }) {
-  const [sort, setSort] = useState({ sortBy: 'odometerKm', order: 'desc' });
-  const scoped = telematicsRows(fleet.data?.vehicles, { manufacturer: range.manufacturer });
-  const rows = telematicsRows(scoped, { search: searchQuery, ...sort });
-  const [page, setPage] = useState(1);
+  const [localSort, setLocalSort] = useState({ sortBy: 'odometerKm', order: 'desc' });
+  const [localPage, setLocalPage] = useState(1);
+  const sort = controlledSort || localSort;
+  const setSort = onControlledSort || setLocalSort;
+  const page = controlledPage ?? localPage;
+  const setPage = onControlledPageChange || setLocalPage;
+  const serverPaged = Boolean(fleet.data?.meta);
+  const rawRows = fleet.data?.vehicles;
+  const scoped = serverPaged
+    ? rawRows || []
+    : telematicsRows(rawRows, { manufacturer: range.manufacturer });
+  const rows = serverPaged ? scoped : telematicsRows(scoped, { search: searchQuery, ...sort });
   const scope = JSON.stringify([range.from, range.to, range.manufacturer, searchQuery, sort]);
   const [currentScope, setCurrentScope] = useState(scope);
   if (currentScope !== scope) {
     setCurrentScope(scope);
-    setPage(1);
+    if (!serverPaged) setPage(1);
   }
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const activePage = Math.min(page, totalPages);
-  const pageRows = rows.slice((activePage - 1) * pageSize, activePage * pageSize);
+  const totalItems = serverPaged ? fleet.data.meta.total ?? rows.length : rows.length;
+  const totalPages = serverPaged
+    ? fleet.data.meta.totalPages || 1
+    : Math.max(1, Math.ceil(rows.length / pageSize));
+  const activePage = serverPaged ? fleet.data.meta.page || page : Math.min(page, totalPages);
+  const pageRows = serverPaged
+    ? rows
+    : rows.slice((activePage - 1) * pageSize, activePage * pageSize);
+  const chartRows = fleet.data?.chart || rows;
   return (
     <div className="ui-design tmil">
       <div className="tmil-table">
         <OperationalTable
           toolbarTarget={toolbarTarget}
-          chartView={<TelematicsCharts rows={rows} />}
+          chartView={<TelematicsCharts rows={chartRows} />}
           columns={columns}
           rows={pageRows}
           rowKey={(row) => row.registrationNumber}
           toolbarLead={
             <p className="tmil-table-title">
-              Trucks <span>{rows.length}</span>
+              Trucks <span>{totalItems}</span>
             </p>
           }
           sortBy={sort.sortBy}
           sortOrder={sort.order}
-          onSort={(sortBy) =>
-            setSort((prev) =>
-              prev.sortBy === sortBy
-                ? { sortBy, order: prev.order === 'asc' ? 'desc' : 'asc' }
-                : { sortBy, order: 'desc' },
-            )
-          }
+          onSort={(sortBy) => {
+            const next =
+              sort.sortBy === sortBy
+                ? { sortBy, order: sort.order === 'asc' ? 'desc' : 'asc' }
+                : { sortBy, order: 'desc' };
+            setSort(next);
+            if (serverPaged) setPage(1);
+          }}
           loading={fleet.loading && !fleet.data}
           error={fleet.error}
           onRetry={fleet.refetch}
@@ -212,7 +231,7 @@ export default function TelematicsMileageView({
               page={activePage}
               pageSize={pageSize}
               totalPages={totalPages}
-              totalItems={rows.length}
+              totalItems={totalItems}
               onPageChange={setPage}
             />
           }

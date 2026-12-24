@@ -109,6 +109,7 @@ function IntervalCycles({ searchQuery = '', range, toolbarTarget = null }) {
           page,
           limit: pageSize,
           status: 'COMPLETED',
+          compact: true,
           search: searchQuery || undefined,
         },
         signal,
@@ -192,8 +193,7 @@ export default function CompletedCyclesSubtab({
       MileageApi.intervals(
         {
           ...(range.manufacturer ? { manufacturer: range.manufacturer } : {}),
-          page: 1,
-          limit: 1,
+          probe: true,
           status: 'COMPLETED',
         },
         signal,

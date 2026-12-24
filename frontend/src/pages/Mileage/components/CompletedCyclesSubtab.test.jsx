@@ -47,6 +47,7 @@ it('sends IST date bounds on every list page and resets pagination when dates ch
         manufacturer: 'TATA',
         search: 'WB11',
         status: 'COMPLETED',
+        compact: true,
         page: 1,
         limit: 10,
       },
@@ -94,8 +95,8 @@ it('cancels the old date request and ignores its late rows', async () => {
 it('keeps bill-cycle source selection when that source has no completions in the selected dates', async () => {
   apiClient.get.mockImplementation((_url, { params }) =>
     Promise.resolve(
-      params.limit === 1
-        ? payload('WB11HISTORIC', 1)
+      params.probe
+        ? { data: { status: 'success', data: [], meta: { exists: true, total: 1 } } }
         : { data: { status: 'success', data: [], meta: { total: 0, totalPages: 0 } } },
     ),
   );

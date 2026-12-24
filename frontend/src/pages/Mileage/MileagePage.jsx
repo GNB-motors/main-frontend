@@ -282,21 +282,54 @@ export default function MileagePage() {
   const { preset, range: dateRange } = hubRangeFromParams(searchParams);
   const range = { ...dateRange, manufacturer: detailMake };
   const summaryRange = manufacturers ? { ...dateRange, manufacturer: '', manufacturers } : range;
+  const search = searchParams.get('search') || '';
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  useEffect(() => {
+    if (!search) {
+      setDebouncedSearch('');
+      return undefined;
+    }
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+  // Clearing search (e.g. clicking a KPI card) takes effect immediately without a stale request.
+  const effectiveSearch = search ? debouncedSearch : '';
+  const deferredSearch = useDeferredValue(effectiveSearch);
+  const [telematicsSort, setTelematicsSort] = useState({ sortBy: 'odometerKm', order: 'desc' });
+  const [telematicsPage, setTelematicsPage] = useState(1);
+  const telematicsScopeKey = JSON.stringify([
+    dateRange.from,
+    dateRange.to,
+    range.manufacturer,
+    effectiveSearch,
+    telematicsSort,
+  ]);
+  const [prevTelematicsScope, setPrevTelematicsScope] = useState(telematicsScopeKey);
+  if (prevTelematicsScope !== telematicsScopeKey) {
+    setPrevTelematicsScope(telematicsScopeKey);
+    setTelematicsPage(1);
+  }
   const telematicsOpen = activeTab === 'mileage' && activeSubview === 'vehicles' && telematics;
-  // One read for the top figures and the table while Telematics is open.
+  // Bumped after a bill is edited or deleted so the list and tiles refetch.
+  const [refreshKey, setRefreshKey] = useState(0);
+  // Backend-paged telematics read (with full-scope fleet summary + chart data).
   const telematicsFleet = useTelematicsMileage(range, {
     enabled: ready && telematicsOpen,
     branchId,
+    refreshKey,
+    query: {
+      page: telematicsPage,
+      limit: 15,
+      sortBy: telematicsSort.sortBy,
+      order: telematicsSort.order,
+      search: effectiveSearch || undefined,
+      chart: true,
+    },
   });
-  const search = searchParams.get('search') || '';
-  const deferredSearch = useDeferredValue(search);
-
   const [drawerDetail, setDrawerDetail] = useState(null);
   useEffect(() => setDrawerDetail(null), [manufacturers, detailMake]);
   // The truck whose fill-to-fill cycles the drawer is showing.
   const [cyclesTruck, setCyclesTruck] = useState(null);
-  // Bumped after a bill is edited or deleted so the list and tiles refetch.
-  const [refreshKey, setRefreshKey] = useState(0);
   // The photo bill dialog (F11). The by-hand form is still there.
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [billPhotoOpen, setBillPhotoOpen] = useState(false);
@@ -448,6 +481,7 @@ export default function MileagePage() {
               {viewHasKpis ? null : telematicsOpen ? (
                 <TelematicsSummaryCards
                   vehicles={telematicsFleet.data?.vehicles}
+                  summary={telematicsFleet.data?.summary}
                   manufacturer={range.manufacturer}
                   loading={telematicsFleet.loading}
                 />
@@ -628,6 +662,10 @@ export default function MileagePage() {
                         range={range}
                         fleet={telematicsFleet}
                         searchQuery={deferredSearch}
+                        sort={telematicsSort}
+                        onSort={setTelematicsSort}
+                        page={telematicsPage}
+                        onPageChange={setTelematicsPage}
                       />
                     ) : (
                       <ByTruckMileageView

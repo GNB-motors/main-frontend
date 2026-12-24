@@ -21,69 +21,19 @@ const makesOf = (range) => range.manufacturers?.split(',') ?? [];
 const feedPage = (range, params, signal) =>
   get(
     '/api/fuel-logs/unified',
-    { ...rangeToParams(range), ...params },
+    {
+      ...rangeToParams({
+        ...range,
+        manufacturer: range.manufacturers || range.manufacturer || '',
+      }),
+      ...params,
+    },
     signal,
     'unifiedFeedSchema',
   );
 
-const feedTotals = [
-  'total',
-  'verified',
-  'unverified',
-  'slipOnly',
-  'flagged',
-  'sensorGlitch',
-  'totalSpendInr',
-  'totalLitres',
-  'unassessed',
-];
-
 async function unifiedFeed(range, params, signal) {
-  const makes = makesOf(range);
-  if (!makes.length) return feedPage(range, params, signal);
-
-  // The API accepts one manufacturer. Merge sorted prefixes before taking the
-  // requested page so a busy make cannot crowd out another make's newer rows.
-  const { page = 1, limit = 20 } = params;
-  const end = page * limit;
-  const batchSize = Math.min(end, 200);
-  const groups = await Promise.all(
-    makes.map(async (manufacturer) => {
-      const scope = { ...range, manufacturer };
-      const first = await feedPage(scope, { ...params, page: 1, limit: batchSize }, signal);
-      const rows = [...(first?.data ?? [])];
-      const pagesNeeded = Math.ceil(Math.min(end, first?.meta?.total ?? rows.length) / batchSize);
-      for (let nextPage = 2; nextPage <= pagesNeeded; nextPage++) {
-        const next = await feedPage(scope, { ...params, page: nextPage, limit: batchSize }, signal);
-        rows.push(...(next?.data ?? []));
-      }
-      return { rows, meta: first?.meta ?? {} };
-    }),
-  );
-  const direction = params.sort === 'asc' ? 1 : -1;
-  const rows = groups.flatMap((group) => group.rows);
-  rows.sort(
-    (left, right) =>
-      direction *
-      (Date.parse(left.at) - Date.parse(right.at) ||
-        String(left.id).localeCompare(String(right.id))),
-  );
-  const meta = Object.fromEntries(
-    feedTotals.map((key) => [
-      key,
-      groups.reduce((total, group) => total + (Number(group.meta[key]) || 0), 0),
-    ]),
-  );
-  return {
-    data: rows.slice(end - limit, end),
-    meta: {
-      ...meta,
-      page,
-      limit,
-      totalPages: Math.ceil(meta.total / limit) || 1,
-      truncated: groups.some((group) => group.meta.truncated),
-    },
-  };
+  return feedPage(range, params, signal);
 }
 
 const modelForMake = (range) =>
@@ -147,10 +97,17 @@ export const MileageApi = {
    * GET /api/fleet-view/mileage/telematics — every truck's odometer km, GPS km,
    * litres and km/L for the exact IST range, in one read.
    */
-  telematicsMileage: (range, signal) =>
+  telematicsMileage: (range, signal, query = {}) =>
     get(
       '/api/fleet-view/mileage/telematics',
-      rangeToParams({ from: range.from, to: range.to }),
+      {
+        ...rangeToParams({
+          from: range.from,
+          to: range.to,
+          manufacturer: range.manufacturers || range.manufacturer || '',
+        }),
+        ...query,
+      },
       signal,
       'telematicsMileageSchema',
     ).then((body) => body?.data ?? body),

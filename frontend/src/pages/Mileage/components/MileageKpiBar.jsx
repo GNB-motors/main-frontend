@@ -34,7 +34,8 @@ export default function MileageKpiBar({
 }) {
   const scope = JSON.stringify([range.manufacturers || range.manufacturer, range.from, range.to]);
   const feed = useApi(
-    (signal) => MileageApi.unifiedFeed(range, { fuelType: 'DIESEL', limit: 1 }, signal),
+    (signal) =>
+      MileageApi.unifiedFeed(range, { fuelType: 'DIESEL', summaryOnly: true, limit: 1 }, signal),
     [range.manufacturers || range.manufacturer, range.from, range.to, refreshKey],
     { scopeKey: scope },
   );
