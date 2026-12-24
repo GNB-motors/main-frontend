@@ -158,6 +158,9 @@ export const ReportsService = {
     }
   },
 
+  /** Finished trips, one row each (the Trip Report). */
+  getTrips: (params = {}, signal) =>
+    ReportsService._getTripReport('/api/reports/trips', params, signal),
   getNonBusiness: (params = {}, signal) =>
     ReportsService._getTripReport('/api/reports/non-business', params, signal),
   getRunningCost: (params = {}, signal) =>

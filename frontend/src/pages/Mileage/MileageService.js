@@ -40,7 +40,7 @@ export const MileageService = {
    * `groupBy` is 'truck' for one row per truck and 'cycle' for one row per
    * fill-to-fill cycle; `vehicle` narrows the cycles to a single truck.
    *
-   * @param {object} query - { groupBy, vehicle, from, to, manufacturer }
+   * @param {object} query - { groupBy, vehicle, from, to, manufacturer, telemetry }
    * @param {AbortSignal} signal - aborts the request when the page moves on
    */
   getMileage: async (query = {}, signal) => {
@@ -50,6 +50,7 @@ export const MileageService = {
       from: query.from,
       to: query.to,
       manufacturer: query.manufacturer,
+      telemetry: query.telemetry ? true : undefined,
     });
     try {
       const res = await apiClient.get('/api/fleet-view/mileage', { params, signal });

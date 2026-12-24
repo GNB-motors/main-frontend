@@ -335,11 +335,21 @@ describe('OwnerReportPanel', () => {
   });
 
   it('separates day events from open queues without a misleading combined total', async () => {
+    let resolveReport;
+    fleetViewService.getOwnerReport.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveReport = resolve;
+      }),
+    );
     renderPanel();
     expect(await screen.findByRole('heading', { name: 'Needs attention' })).toBeTruthy();
+    const loadingCard = screen.getByRole('region', { name: 'Needs attention' });
+    expect(within(loadingCard).getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    await act(async () => resolveReport(REPORT));
+    // generatedAt remounts the card. Wait in the live document before retaining it.
+    await screen.findByText('Possible fuel loss');
     const card = screen.getByRole('region', { name: 'Needs attention' });
-    // The heading can paint before the report's rows; wait for the rows.
-    expect(await within(card).findByText('Possible fuel loss')).toBeTruthy();
+    expect(within(card).getByText('Possible fuel loss')).toBeTruthy();
     expect(within(card).getByRole('link', { name: 'Review SOS and breakdowns' })).toBeTruthy();
     expect(within(card).getByText('Still open now')).toBeTruthy();
     expect(within(card).getByText('No bills to approve right now.')).toBeTruthy();
@@ -432,29 +442,22 @@ describe('OwnerReportPanel', () => {
     expect(screen.queryByText('-100.0%')).toBeNull();
   });
 
-  it('keeps both cards visible when no variance or attention items are available', async () => {
+  it('keeps both driver cards visible when no driver scores are available', async () => {
     renderPanel();
 
-    await screen.findByRole('heading', { name: 'Odometer variance' });
+    await screen.findByRole('heading', { name: 'Who drove well' });
     expect(screen.getByRole('heading', { name: 'Who needs a word' })).toBeInTheDocument();
     expect(screen.getAllByText('No one this time')).toHaveLength(2);
   });
 
-  it('lists odometer variance rows when there are any', async () => {
+  it('names the drivers who drove well when there are any', async () => {
     renderPanel('2026-11-04', {
-      odometerVariance: [
-        {
-          id: 'WB11F0162',
-          name: 'WB11F0162',
-          grade: 'EXCELLENT',
-          score: '+120 km',
-        },
-      ],
+      goodDrivers: [{ id: 'drv-1', name: 'Ramesh Yadav', grade: 'EXCELLENT', score: 92 }],
       needsAttention: [],
     });
 
-    await waitFor(() => expect(screen.getByText('WB11F0162')).toBeTruthy());
-    expect(screen.getByText('+120 km')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Ramesh Yadav')).toBeTruthy());
+    expect(screen.getByText('92')).toBeTruthy();
     expect(screen.getAllByText('No one this time')).toHaveLength(1);
   });
 

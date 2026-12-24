@@ -6,6 +6,7 @@ import { formatDuration } from '../../utils/redesign/format';
 import { legLabel, reportedActivity } from './vehiclePanelModel';
 import VehicleLocation from './VehicleLocation.jsx';
 import { formatAgoText } from './minutesAgoFormat.js';
+import { activityDuration } from './vehicleCardReadings';
 
 /**
  * VehicleNowCard — what is this truck doing right now?
@@ -14,7 +15,12 @@ import { formatAgoText } from './minutesAgoFormat.js';
  * with this truck's usual stay, and where it is. When we know the trip, the
  * trip sits in the same card, so the owner reads one story.
  */
-export default function VehicleNowCard({ now, vehicle = null, onOpenPlace = null }) {
+export default function VehicleNowCard({
+  now,
+  vehicle = null,
+  onOpenPlace = null,
+  compact = false,
+}) {
   const activity = now?.activity ?? null;
   const place = now?.place ?? null;
   const trip = now?.trip ?? null;
@@ -24,21 +30,27 @@ export default function VehicleNowCard({ now, vehicle = null, onOpenPlace = null
   if (!activity) {
     const reported = reportedActivity(vehicle);
     if (!reported) return null;
-    const ago = vehicle?.ago != null ? formatAgoText(vehicle.ago) : null;
+    const ago = !compact && vehicle?.ago != null ? formatAgoText(vehicle.ago) : null;
+    const locationTitle = reported.lastSeen ? 'Last known location' : 'Location';
+    const title =
+      activityDuration(vehicle) || (compact ? locationTitle : `Now · ${reported.title}`);
     return (
-      <SectionCard
-        icon={Activity}
-        tone={reported.tone}
-        title={`Now · ${reported.title}`}
-        meta={ago}
-      >
-        <div className="text-[13px] text-[var(--rd-ink-2)]">
-          {reported.lastSeen ? (
+      <section className="vehicle-current">
+        <div className="vehicle-current-heading">
+          <h3>{title}</h3>
+          {ago ? <small>{ago}</small> : null}
+        </div>
+        <div className="vehicle-current-location">
+          {reported.lastSeen && !compact ? (
             <span className="mb-0.5 block text-[12px] text-[var(--rd-ink-3)]">Last seen</span>
           ) : null}
-          <VehicleLocation vehicle={vehicle} fallback="Away from your named places" />
+          <VehicleLocation
+            vehicle={vehicle}
+            fallback="Location not named"
+            showPlaceDetails={false}
+          />
         </div>
-      </SectionCard>
+      </section>
     );
   }
 

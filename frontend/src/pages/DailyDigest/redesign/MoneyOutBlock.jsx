@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
 import { count, inr } from './drFormat';
@@ -25,17 +27,20 @@ export default function MoneyOutBlock({ money }) {
       key: 'tolls',
       label: t('tolls'),
       value: inr(money.tollInr),
+      missing: money.tollCount === 0 ? t('noTollCrossings') : null,
       lines: [
-        money.tollCount != null
+        money.tollCount > 0
           ? t('tollCount', { n: count(money.tollCount), u: count(money.tollUnknownCount ?? 0) })
-          : null,
+          : money.tollCount === 0 && money.tollInr != null
+            ? t('noTollCrossings')
+            : null,
       ],
     },
     {
       key: 'expenses',
       label: t('expensesPending'),
-      value: count(money.expensePendingCount ?? 0),
-      lines: [t('advances', { n: count(money.advanceCount ?? 0) })],
+      value: count(money.expensePendingCount),
+      lines: [money.advanceCount > 0 ? t('advances', { n: count(money.advanceCount) }) : null],
     },
   ];
 
@@ -43,17 +48,35 @@ export default function MoneyOutBlock({ money }) {
     <div className="dr-money">
       <h3>{t('spentTitle')}</h3>
       <div className="dr-money-grid">
-        {tiles.map((tile) => (
-          <div key={tile.key} className="dr-tile">
-            <span className="dr-tile-label">{tile.label}</span>
-            <strong className="dr-tile-value">{tile.value}</strong>
-            {tile.lines.filter(Boolean).map((line) => (
-              <span key={line} className="dr-small">
-                {line}
+        {tiles.map((tile) => {
+          const body = (
+            <>
+              <span className="dr-tile-label">{tile.label}</span>
+              {tile.value === '—' ? (
+                <span className="dr-tile-missing">{tile.missing || t('notCounted')}</span>
+              ) : (
+                <strong className="dr-tile-value">{tile.value}</strong>
+              )}
+              {tile.lines.filter(Boolean).map((line) => (
+                <span key={line} className="dr-small">
+                  {line}
+                </span>
+              ))}
+            </>
+          );
+          return tile.key === 'expenses' ? (
+            <Link key={tile.key} to="/erp/bill-approvals" className="dr-tile dr-tile-link">
+              {body}
+              <span className="dr-go dr-go--tile" aria-hidden="true">
+                <ArrowUpRight size={14} strokeWidth={2.25} />
               </span>
-            ))}
-          </div>
-        ))}
+            </Link>
+          ) : (
+            <div key={tile.key} className="dr-tile">
+              {body}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

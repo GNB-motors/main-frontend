@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, MapPin, Phone, PlugZap } from 'lucide-react';
 import Link from '@/components/redesign/FleetLink';
 import ToneBadge from '@/components/redesign/ToneBadge';
@@ -14,7 +15,8 @@ function actionTarget(action) {
   return null;
 }
 
-function ActionLink({ action, className = '' }) {
+export function ActionLink({ action, className = '' }) {
+  const location = useLocation();
   const to = actionTarget(action);
   if (!to) return null;
   const Icon =
@@ -39,8 +41,12 @@ function ActionLink({ action, className = '' }) {
       </a>
     );
   }
+  // Reconnect opens the FleetEdge Accounts page; tell it to return here, not
+  // to Settings, when the user presses Back.
+  const linkState =
+    action.kind === 'RECONNECT' ? { backTo: `${location.pathname}${location.search}` } : undefined;
   return (
-    <Link to={to} className={`intel-action ${className}`}>
+    <Link to={to} state={linkState} className={`intel-action ${className}`}>
       {content}
     </Link>
   );
@@ -193,6 +199,79 @@ export default function IssueGroup({ group, to }) {
       else next.add(id);
       return next;
     });
+  const meaningBlock = (
+    <div className="intel-issue-meaning">
+      <span>What it means</span>
+      <p>
+        {MEANINGS[group.kind] ||
+          'Review each record’s measurements and evidence before confirming the cause.'}
+      </p>
+    </div>
+  );
+  const adviceBlock = group.advice ? (
+    <p className="intel-issue-advice">
+      <span>What to do</span>
+      <span>{step ? `${step.replace(/[.!?]+$/, '')}.` : group.advice}</span>
+    </p>
+  ) : null;
+  const actionBlock =
+    group.sharedAction && actionTarget(group.action) ? (
+      <div className="intel-issue-card-actions">
+        <ActionLink action={group.action} className="intel-action--primary" />
+      </div>
+    ) : null;
+  const recordsBlock = (
+    <div className="intel-issue-records">
+      <div
+        className="intel-table-wrap intel-issue-scroll"
+        role="region"
+        aria-label={`${group.label} records`}
+      >
+        <table className="intel-table intel-reference-issue-table">
+          <thead>
+            <tr>
+              <th className="intel-col-chevron">
+                <span className="sr-only">Open</span>
+              </th>
+              <th>{group.isAccount ? 'Account' : 'Truck'}</th>
+              <th>Evidence in the last 14 days</th>
+              <th className="intel-num">{metric?.label || 'Occurrences'}</th>
+              <th className="intel-num">{group.lastLabel || 'Last seen'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((issue) => {
+              const subject = group.isAccount
+                ? issue.accountName || 'Account name unavailable'
+                : issue.registrationNumber || issue.accountName || issue.title;
+              const open = openIds.has(issue.key);
+              return (
+                <IssueRecord
+                  key={issue.key}
+                  issue={issue}
+                  subject={subject}
+                  open={open}
+                  onToggle={() => toggle(issue.key)}
+                  metric={metric}
+                  columns={columns}
+                  endDay={endDay}
+                  sharedAdvice={Boolean(group.advice)}
+                />
+              );
+            })}
+            {!rows.length ? (
+              <tr>
+                <td colSpan={5} className="intel-issue-no-results">
+                  No records in this selection.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
   return (
     <section className="intel-issue-group" aria-labelledby={headingId} data-tone={group.severity}>
       <div className="intel-issue-summary">
@@ -218,77 +297,14 @@ export default function IssueGroup({ group, to }) {
             ) : null}
           </span>
         </header>
-        <div className="intel-issue-meaning">
-          <span>What it means</span>
-          <p>
-            {MEANINGS[group.kind] ||
-              'Review each record’s measurements and evidence before confirming the cause.'}
-          </p>
-        </div>
-        {group.advice ? (
-          <p className="intel-issue-advice">
-            <span>What to do</span>
-            <span>{step ? `${step.replace(/[.!?]+$/, '')}.` : group.advice}</span>
-          </p>
-        ) : null}
-        {group.sharedAction && actionTarget(group.action) ? (
-          <div className="intel-issue-card-actions">
-            <ActionLink action={group.action} className="intel-action--primary" />
-          </div>
-        ) : null}
+        {meaningBlock}
+        {adviceBlock}
+        {actionBlock}
         <small className="intel-issue-method">
           Recorded days count the evidence returned. Other days do not confirm that checks passed.
         </small>
       </div>
-      <div className="intel-issue-records">
-        <div
-          className="intel-table-wrap intel-issue-scroll"
-          role="region"
-          aria-label={`${group.label} records`}
-        >
-          <table className="intel-table intel-reference-issue-table">
-            <thead>
-              <tr>
-                <th className="intel-col-chevron">
-                  <span className="sr-only">Open</span>
-                </th>
-                <th>{group.isAccount ? 'Account' : 'Truck'}</th>
-                <th>Evidence in the last 14 days</th>
-                <th className="intel-num">{metric?.label || 'Occurrences'}</th>
-                <th className="intel-num">{group.lastLabel || 'Last seen'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((issue) => {
-                const subject = group.isAccount
-                  ? issue.accountName || 'Account name unavailable'
-                  : issue.registrationNumber || issue.accountName || issue.title;
-                const open = openIds.has(issue.key);
-                return (
-                  <IssueRecord
-                    key={issue.key}
-                    issue={issue}
-                    subject={subject}
-                    open={open}
-                    onToggle={() => toggle(issue.key)}
-                    metric={metric}
-                    columns={columns}
-                    endDay={endDay}
-                    sharedAdvice={Boolean(group.advice)}
-                  />
-                );
-              })}
-              {!rows.length ? (
-                <tr>
-                  <td colSpan={5} className="intel-issue-no-results">
-                    No records in this selection.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {recordsBlock}
     </section>
   );
 }

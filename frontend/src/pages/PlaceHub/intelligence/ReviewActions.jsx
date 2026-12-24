@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Check, X, Pencil, Loader2 } from 'lucide-react';
+import { Check, X, Pencil, Loader2, Undo2 } from 'lucide-react';
 import TypeChips from './TypeChips';
 // Own styles: Track's place panel renders this without Place Hub's page CSS.
 import './placeIntelligence.css';
+import { canReopen } from './model/siteSummary.js';
 import { aType, effectiveType, suggestion, typeLabel } from './model/siteType.js';
 
 /**
@@ -109,6 +110,17 @@ export default function ReviewActions({ site, answer }) {
             title="A GPS blip, a traffic jam or somewhere trucks never really stop"
           >
             <X size={14} /> Not a real place
+          </button>
+        ) : null}
+        {canReopen(site) ? (
+          <button
+            type="button"
+            className="pi-btn-quiet"
+            disabled={busy}
+            onClick={() => answer.reopen(site)}
+            title="Saved by mistake? It goes back to the review list. Nothing is deleted."
+          >
+            <Undo2 size={14} /> Put back for review
           </button>
         ) : null}
       </div>

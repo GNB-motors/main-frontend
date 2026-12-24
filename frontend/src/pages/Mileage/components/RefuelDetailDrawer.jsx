@@ -214,6 +214,23 @@ export default function RefuelDetailDrawer({ detail, onClose, canEdit = false, o
                       ? 'None (gauge jump)'
                       : formatLitres(sensor.litres)}
                   </Row>
+                  {detail.estimate && (
+                    <>
+                      <Row label="Estimated diesel rate">
+                        <span className="mhub-estimate-value">
+                          {formatINR(detail.estimate.rate, { decimals: 2 })}/L
+                        </span>
+                      </Row>
+                      <Row label="Estimated fill cost">
+                        <span className="mhub-estimate-value">
+                          {formatINR(detail.estimate.amount, { decimals: 2 })}
+                        </span>
+                      </Row>
+                      <p className="mhub-note">
+                        Tank litres at the Daily Digest diesel price for this fill.
+                      </p>
+                    </>
+                  )}
                   <Row label="Seen at">{sensor.at ? humanDateTime(sensor.at) : null}</Row>
                   <Row label="Where">
                     {sensor.pumpName ||

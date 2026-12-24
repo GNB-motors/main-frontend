@@ -7,7 +7,7 @@ import '../Vehicle360/panels/overview/referenceOverview.css';
 import './reportCardsReference.css';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import DataTable from '@/components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { formatDuration, formatNumber } from '@/utils/redesign/format';
 import { useApi } from '@/hooks/useApi';
 import useUrlFilter from '@/hooks/useUrlFilter';
@@ -435,7 +435,23 @@ export default function ReportCardsTab({
               setPage(1);
             }}
           />
-          <DataTable
+          <OperationalTable
+            charts={() => [
+              {
+                title:
+                  subject === 'driver'
+                    ? 'Recorded deliveries by driver'
+                    : 'Truck performance scores',
+                unit: subject === 'driver' ? 'trips' : 'points',
+                points: rows.map((card) => ({
+                  id: card.id,
+                  label: card.name,
+                  value:
+                    subject === 'driver' ? card.assignmentCoverage?.completedTrips : card.score,
+                  onSelect: () => setOpenCard(card),
+                })),
+              },
+            ]}
             className="intel-assessments-table"
             columns={columns}
             rows={rows.slice((currentPage - 1) * 25, currentPage * 25)}

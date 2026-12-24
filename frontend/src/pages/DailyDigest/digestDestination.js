@@ -17,7 +17,9 @@ export function digestDestination(to, day, days = 1) {
       url.searchParams.set('idleView', 'spots');
   }
   if (
-    !['/mileage', '/auto-trips', '/intelligence', '/khata-ledger'].includes(url.pathname) &&
+    !['/mileage', '/auto-trips', '/intelligence', '/khata-ledger', '/idling'].includes(
+      url.pathname,
+    ) &&
     !(
       url.pathname === '/vehicles/dashboard' &&
       url.searchParams.get('docFilter') === 'EXPIRING_SOON'

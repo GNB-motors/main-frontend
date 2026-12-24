@@ -21,9 +21,15 @@ function icon(visited) {
  * Toll plazas: solid where this org's trucks have been, hollow for the rest (shown only with the
  * "All tolls" toggle). Clicking one opens what is known about it.
  */
-const TollLayer = memo(function TollLayer({ plazas, interactive, markerIcon = icon }) {
+const TollLayer = memo(function TollLayer({
+  plazas,
+  interactive,
+  markerIcon = icon,
+  onSelect,
+  selectedId,
+}) {
   const [openId, setOpenId] = useState(null);
-  const open = plazas.find((p) => p.id === openId) || null;
+  const open = (!onSelect && plazas.find((p) => p.id === openId)) || null;
   return (
     <>
       {plazas.map((p) => (
@@ -33,8 +39,8 @@ const TollLayer = memo(function TollLayer({ plazas, interactive, markerIcon = ic
           icon={markerIcon(p.visited)}
           title={p.name || 'Toll Plaza'}
           clickable={interactive}
-          onClick={() => setOpenId(p.id)}
-          zIndex={p.visited ? 2 : 1}
+          onClick={() => (onSelect ? onSelect(p) : setOpenId(p.id))}
+          zIndex={p.id === selectedId ? 4 : p.visited ? 2 : 1}
         />
       ))}
       {open ? (

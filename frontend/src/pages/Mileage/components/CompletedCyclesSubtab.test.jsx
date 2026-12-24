@@ -111,3 +111,10 @@ it('keeps bill-cycle source selection when that source has no completions in the
   });
   expect(screen.queryByText('WB11HISTORIC')).not.toBeInTheDocument();
 });
+
+it('reports a failed source probe instead of silently switching to register data', async () => {
+  apiClient.get.mockRejectedValue({ response: { status: 500, data: { message: 'Unavailable' } } });
+  render(view(range, true));
+  expect(await screen.findByText('Could not load full-tank rounds')).toBeInTheDocument();
+  expect(apiClient.get.mock.calls.some(([url]) => url === '/api/reports/fuel-cycles')).toBe(false);
+});

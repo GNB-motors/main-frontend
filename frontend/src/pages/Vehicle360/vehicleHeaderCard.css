@@ -188,7 +188,19 @@
   overflow: hidden;
   border: 1px solid #dbe1e9;
   border-radius: 12px;
-  background: radial-gradient(ellipse at 52% 45%, #fcfdff 0, #edf1f6 78%);
+  background: radial-gradient(ellipse at 49% 42%, #e8e9e7, #c7ccd0 76%, #b8bfc5);
+}
+.vhmodel:fullscreen {
+  display: grid;
+  grid-template-rows: auto minmax(140px, 1fr) auto auto;
+  align-content: stretch;
+  background: #fff;
+  padding: clamp(10px, 2vw, 24px);
+  overflow: auto;
+}
+.vhmodel:fullscreen .vhmodel-canvas {
+  height: 100%;
+  min-height: 0;
 }
 .vhmodel-canvas {
   height: clamp(190px, 32vw, 350px);

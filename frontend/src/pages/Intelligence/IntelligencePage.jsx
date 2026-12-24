@@ -64,8 +64,7 @@ const FLEET_ONLY_TABS = ['runs', 'places'];
  * the task, its period and its evidence are the first thing on the screen
  * (screen review S14).
  */
-const DRIVING_TASK_TABS =
-  INTELLIGENCE_SECTIONS.find((section) => section.id === 'driving')?.tabs ?? [];
+const DRIVING_TASK_TABS = ['overspeed', 'cruise', 'detours'];
 /** The performance tables; they cover the whole fleet and own their window. */
 const PERFORMANCE_TABS = ['perfVehicles', 'perfDrivers', 'leaderboards'];
 
@@ -302,7 +301,7 @@ export default function IntelligencePage() {
     !driver && !issuesLoading && !issuesError && issues && !issues.held
       ? issueCounts(selectIssueRows(issues.items, { vehicle, kind })).act
       : null;
-  const active = resolveIntelligenceTab(requested, actCount);
+  const active = resolveIntelligenceTab(requested);
   const section = sectionOfTab(active);
   const activeTab = tabById(active);
   const openTab = (tab) => updateParams({ tab, kind: null });
@@ -385,7 +384,7 @@ export default function IntelligencePage() {
                 }}
               >
                 {entry.label}
-                {entry.id === 'issues' && actCount ? (
+                {entry.id === 'needs' && actCount ? (
                   <span className="intel-section-count" aria-label={`${actCount} need you`}>
                     {actCount}
                   </span>
@@ -452,7 +451,7 @@ export default function IntelligencePage() {
               <div
                 className="intel-assessment-view-switch"
                 role="tablist"
-                aria-label="Trucks & drivers views"
+                aria-label={`${section.label} views`}
               >
                 {section.tabs.map((id) => {
                   const tab = tabById(id);

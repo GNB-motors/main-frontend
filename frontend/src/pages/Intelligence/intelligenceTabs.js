@@ -38,13 +38,13 @@ export const INTELLIGENCE_TABS = [
   },
   {
     id: 'vehicles',
-    label: 'Truck scores',
+    label: 'Scorecards',
     hint: 'Which trucks are doing well or slipping, and why.',
     icon: Truck,
   },
   {
     id: 'drivers',
-    label: 'Driver scores',
+    label: 'Scorecards',
     hint: 'Which drivers are doing well or slipping, and why.',
     icon: Users,
   },
@@ -107,13 +107,13 @@ export const INTELLIGENCE_TABS = [
   // cannot be compared says so instead of showing a zero.
   {
     id: 'perfVehicles',
-    label: 'Truck measurements',
+    label: 'Measurements',
     hint: 'Per-truck km/L, idling and gear use, each number with its source.',
     icon: Gauge,
   },
   {
     id: 'perfDrivers',
-    label: 'Driver measurements',
+    label: 'Measurements',
     hint: 'Driver DNA and road pace, each number with its source.',
     icon: Users,
   },
@@ -128,22 +128,22 @@ export const INTELLIGENCE_TABS = [
 /**
  * The sections the tabs sit in.
  *
- * Eleven tabs in one row overflowed the page, so the page shows the
+ * All the tabs in one row overflowed the page, so the page shows the
  * sections first and the tabs of the open section underneath. Every tab is
  * in exactly one section, so every tab stays two clicks away at most.
+ *
+ * The sections are by subject, so the three views of a truck (scorecards,
+ * measurements, driving DNA) sit together under Trucks instead of scattering
+ * across "Trucks & drivers", "Performance" and their own tab, and the same
+ * for drivers. Each section holds at most four tabs, so the view switch stays
+ * a readable segmented control rather than overflowing.
  */
 export const INTELLIGENCE_SECTIONS = [
-  { id: 'issues', label: 'Issues', tabs: ['issues'] },
-  { id: 'coverage', label: 'What we know', tabs: ['coverage'] },
-  { id: 'people', label: 'Trucks & drivers', tabs: ['vehicles', 'drivers', 'drivingDna'] },
-  { id: 'driving', label: 'Driving', tabs: ['overspeed', 'cruise', 'detours'] },
-  { id: 'fuel', label: 'Fuel & DEF', tabs: ['mileage'] },
-  { id: 'runs', label: 'Runs & places', tabs: ['runs', 'places'] },
-  {
-    id: 'performance',
-    label: 'Performance',
-    tabs: ['perfVehicles', 'perfDrivers', 'leaderboards'],
-  },
+  { id: 'needs', label: 'Needs attention', tabs: ['issues'] },
+  { id: 'trucks', label: 'Trucks', tabs: ['vehicles', 'perfVehicles', 'drivingDna'] },
+  { id: 'drivers', label: 'Drivers', tabs: ['drivers', 'perfDrivers', 'leaderboards'] },
+  { id: 'driving', label: 'Driving', tabs: ['overspeed', 'cruise', 'detours', 'mileage'] },
+  { id: 'trips', label: 'Trips & data', tabs: ['runs', 'places', 'coverage'] },
 ];
 
 /**
@@ -179,11 +179,8 @@ export function tabById(tabId) {
   return INTELLIGENCE_TABS.find((tab) => tab.id === tabId) ?? null;
 }
 
-/** The tab that opens when the URL does not name one and nothing needs you. */
+/** The tab that opens when the URL does not name one. */
 export const DEFAULT_INTELLIGENCE_TAB = 'issues';
-
-/** The tab that opens when the URL does not name one and no issue needs you. */
-export const DEFAULT_INTELLIGENCE_TAB_WHEN_CLEAR = 'vehicles';
 
 /** The tab whose content lists instances from /api/intelligence/instances. */
 export const INSTANCE_TABS = {
@@ -197,14 +194,11 @@ export const INSTANCE_TABS = {
 /**
  * The tab to show for a URL.
  *
- * An unknown or missing tab falls back to the first one, so a stale link
- * never lands on a blank page. `actCount` is the number of open issues that
- * need the owner; when it is not known yet (null) the Issues tab is shown,
- * and when it is known the page opens on the problems if there are any.
+ * An unknown or missing tab falls back to Needs attention, so the landing
+ * view is the same every visit (not one that flips with the issue count) and
+ * a stale link never lands on a blank page.
  */
-export function resolveIntelligenceTab(requested, actCount = null) {
+export function resolveIntelligenceTab(requested) {
   const found = INTELLIGENCE_TABS.find((tab) => tab.id === requested);
-  if (found) return found.id;
-  if (actCount === null || actCount === undefined) return DEFAULT_INTELLIGENCE_TAB;
-  return actCount > 0 ? DEFAULT_INTELLIGENCE_TAB : DEFAULT_INTELLIGENCE_TAB_WHEN_CLEAR;
+  return found ? found.id : DEFAULT_INTELLIGENCE_TAB;
 }

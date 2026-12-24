@@ -1,7 +1,7 @@
 import OpsPill from '../shared/OpsPill';
 import './tripDetail.css';
 
-const BASIS_TONE = { Actual: 'ok', Estimated: 'info', Unknown: 'neutral' };
+const BASIS_TONE = { Actual: 'ok', Estimated: 'info', 'At least': 'warn', Unknown: 'neutral' };
 
 /** One P&L line: label, its basis, the amount (dashed when estimated), and why when unknown. */
 export default function PnlRow({ label, line, total = false }) {
@@ -9,6 +9,7 @@ export default function PnlRow({ label, line, total = false }) {
     'tdx-amount',
     line.unknown && 'is-unknown',
     line.estimated && 'is-estimated',
+    line.partial && 'is-partial',
     line.negative && 'is-bad',
   ]
     .filter(Boolean)
@@ -20,7 +21,7 @@ export default function PnlRow({ label, line, total = false }) {
         {line.basisText}
       </OpsPill>
       <span className={cls}>{line.text}</span>
-      {line.why && (line.unknown || line.estimated) ? (
+      {line.why && (line.unknown || line.estimated || line.partial) ? (
         <span className="tdx-why">{line.why}</span>
       ) : null}
     </div>

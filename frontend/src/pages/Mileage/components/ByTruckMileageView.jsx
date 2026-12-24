@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { difference } from '@/components/operationalCharts/chartData';
 import ErrorCard from '../../../components/redesign/ErrorCard';
 import HeldCard from '../../../components/redesign/HeldCard';
 import InfoTip from '../../../components/redesign/InfoTip';
@@ -44,18 +45,21 @@ const matches = (row, needle) => {
  * the page falls back to the old model comparison, so the owner never gets a
  * dead screen for a feature that is still on its way.
  */
-export default function ByTruckMileageView({ range, searchQuery = '', onOpenCycles = null }) {
+export default function ByTruckMileageView({
+  range,
+  searchQuery = '',
+  onOpenCycles = null,
+  toolbarTarget = null,
+}) {
   const { data, loading, error, refetch } = useApi(
-    (signal) =>
-      MileageService.getMileage(
-        { groupBy: 'truck', ...rangeToParams(range) },
-        signal,
-      ),
+    (signal) => MileageService.getMileage({ groupBy: 'truck', ...rangeToParams(range) }, signal),
     [range.from, range.to, range.manufacturer],
   );
 
   const rows = useMemo(() => {
-    const needle = String(searchQuery || '').trim().toLowerCase();
+    const needle = String(searchQuery || '')
+      .trim()
+      .toLowerCase();
     return rowsOf(data).filter((row) => matches(row, needle));
   }, [data, searchQuery]);
 
@@ -157,9 +161,7 @@ export default function ByTruckMileageView({ range, searchQuery = '', onOpenCycl
           const tone = defPctTone(t.defPctOfDiesel, t.defBand);
           return (
             <span className="inline-flex items-center gap-1.5">
-              <span className={`num ${tone ? INK[tone] : ''}`}>
-                {formatPct(t.defPctOfDiesel)}
-              </span>
+              <span className={`num ${tone ? INK[tone] : ''}`}>{formatPct(t.defPctOfDiesel)}</span>
               <InfoTip text={DEF_PCT_COPY} label="What DEF % of diesel means" />
             </span>
           );
@@ -187,7 +189,28 @@ export default function ByTruckMileageView({ range, searchQuery = '', onOpenCycl
   }
 
   return (
-    <DataTable
+    <OperationalTable
+      toolbarTarget={toolbarTarget}
+      charts={() => [
+        {
+          title: 'Mileage vs each truck’s usual',
+          unit: 'km/L',
+          signed: true,
+          positiveTone: 'good',
+          negativeTone: 'bad',
+          positive: 'Higher mileage',
+          negative: 'Lower mileage',
+          points: rows.map((row) => ({
+            label: row.registrationNumber,
+            value: difference(row.kmPerL, row.usualKmPerL),
+            details: [
+              ['Actual', row.kmPerL, 'km/L'],
+              ['Usual', row.usualKmPerL, 'km/L'],
+            ],
+            onSelect: onOpenCycles ? () => onOpenCycles(row) : undefined,
+          })),
+        },
+      ]}
       columns={columns}
       rows={rows}
       rowKey={(t, i) => t.registrationNumber ?? i}

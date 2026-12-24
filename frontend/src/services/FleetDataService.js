@@ -74,8 +74,16 @@ export const FleetDataService = {
   getVehicleOverview: (registrationNumber, signal) =>
     get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}/overview`, {}, signal),
 
-  getVehicleUsage: (registrationNumber, params = {}, signal) =>
-    get(`/api/vehicle-profile/${encodeURIComponent(registrationNumber)}/usage`, params, signal),
+  /**
+   * Trucks whose odometer ran further than the road explains, for the whole
+   * fleet in one read. `to` is exclusive; the period is at most 31 days.
+   */
+  getFleetOdometerVariance: async ({ from, to }, signal) =>
+    parseSafe(
+      'OdometerVarianceSchema',
+      () => import('../schemas/odometerVariance.schema.js'),
+      await get('/api/vehicle-profile/fleet/odometer-variance', { from, to }, signal),
+    ),
 
   /**
    * The whole vehicle screen in one read: profile, health and overview.

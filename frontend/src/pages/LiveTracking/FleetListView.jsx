@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Fuel } from 'lucide-react';
+import { Droplet, Fuel, Gauge, Route, Zap } from 'lucide-react';
 import VehicleRefuelDialog from './VehicleRefuelDialog.jsx';
 import useRefuelAdvisories from './useRefuelAdvisories.js';
 import { refuelState } from './refuelState.js';
@@ -13,11 +13,13 @@ import VehicleLocation from './VehicleLocation.jsx';
 import TrackLoadError from './TrackLoadError.jsx';
 import AlertBadge from './AlertBadge.jsx';
 import { plateKey } from './trackIdlingModel.js';
-import { modelLabel } from './vehiclePanelModel.js';
+import { fuelTileValues, modelLabel } from './vehiclePanelModel.js';
 import { formatFuelValue, fuelUnitTitle } from '../../utils/liveView.js';
 import { sortFleet } from './fleetSortModel.js';
 import { alertsForVehicle } from './trackAlertsModel';
 import { trackAlertView } from './trackAlertPresentation';
+import { DASH, formatKm } from '../../utils/redesign/format';
+import { activityDuration, cardSpeed, isWheelsEye, todayReadings } from './vehicleCardReadings';
 
 const SKEL_CARD_COUNT = 6;
 
@@ -48,7 +50,7 @@ export default function FleetListView({
   );
 
   return (
-    <div className="railview">
+    <div className="railview railview--fleet">
       <div className="fhead">
         <div className="ftitle">
           <h2>Fleet</h2>
@@ -100,6 +102,18 @@ export default function FleetListView({
             const isSel = v.id === selectedId;
             const vehicleAlerts = alertsForVehicle(alerts, v.plate);
             const fuelState = refuelState(advisoriesByPlate.get(plateKey(v.plate)), refuel);
+            const speed = cardSpeed(v);
+            const activity = activityDuration(v);
+            const today = todayReadings(v);
+            const wheelsEye = isWheelsEye(v);
+            const fuel = fuelTileValues(v.readings).main;
+            const fuelUnit = { litres: 'L', pct: '%' };
+            const fuelReading = wheelsEye
+              ? null
+              : fuel
+                ? { value: fuel.value, unit: fuelUnit[fuel.kind] ?? null }
+                : v.fuelReading;
+            const vehicleModel = [v.manufacturer, modelLabel(v.model)].filter(Boolean).join(' · ');
 
             return (
               <article
@@ -123,59 +137,62 @@ export default function FleetListView({
                         registrationNumber={v.plate}
                       />
                     </div>
-                    <div className="vc-vin">
-                      {v.manufacturer || 'Manufacturer unknown'}
-                      {modelLabel(v.model) ? ` · ${modelLabel(v.model)}` : ''}
-                    </div>
-                    <div className="vc-vin">VIN: {v.vin || '—'}</div>
-                    {v.inVehicleList === false ? (
-                      <p className="vc-unlisted">
-                        Not in your Vehicles list.{' '}
-                        <button
-                          type="button"
-                          className="vc-add-btn"
-                          onClick={() => setDialog({ kind: 'add', plate: v.plate })}
-                        >
-                          Add to Vehicles
-                        </button>
-                      </p>
-                    ) : null}
+                    {vehicleModel ? <div className="vc-make">{vehicleModel}</div> : null}
                     {vehicleAlerts.length ? (
                       <p className="vc-alert-reason">{trackAlertView(vehicleAlerts[0]).title}</p>
                     ) : null}
                   </div>
                   <span className="vc-state">
                     <i />
-                    {v.neverReported ? 'No telemetry' : s.label}
+                    {v.neverReported ? 'No GPS updates' : s.label}
                   </span>
                 </div>
 
                 {/* Current location (real position) */}
                 <div className="vc-loc">
-                  <VehicleLocation vehicle={v} />
+                  <VehicleLocation vehicle={v} showPlaceDetails={false} />
                 </div>
 
-                {/* Card Meta Footer */}
                 <div className="vc-meta">
-                  <span>
-                    {Number.isFinite(v.speed) ? `${Math.round(v.speed)} km/h` : 'Speed unknown'}
-                  </span>
-                  {v.fuelReading != null ? (
-                    <span
-                      title={
-                        fuelUnitTitle(v.fuelReading) || `Fuel ${formatFuelValue(v.fuelReading)}`
-                      }
-                    >
-                      {renderIconSvg('fuel', 13)}
-                      <b>{formatFuelValue(v.fuelReading)}</b>
-                    </span>
-                  ) : null}
-                  {v.ignition && v.ignition !== '—' ? (
+                  <div className="vc-metric vc-speed">
                     <span>
-                      {renderIconSvg('zap', 13)}
-                      {v.ignition}
+                      <Gauge size={13} aria-hidden="true" />
+                      Speed
                     </span>
-                  ) : null}
+                    <b title={speed.estimated ? 'GPS estimate' : undefined}>
+                      {speed.estimated ? '≈ ' : ''}
+                      {speed.text}
+                      {speed.estimated ? <span className="sr-only"> GPS estimate</span> : null}
+                    </b>
+                  </div>
+                  <div className="vc-metric">
+                    <span>
+                      <Route size={13} aria-hidden="true" />
+                      Today
+                    </span>
+                    <b>
+                      {today.distanceKm == null
+                        ? DASH
+                        : `${today.distanceEstimated ? '≈ ' : ''}${formatKm(today.distanceKm, { digits: 1 })}`}
+                    </b>
+                  </div>
+                  <div
+                    className="vc-metric vc-fuel"
+                    title={
+                      wheelsEye
+                        ? 'WheelsEye doesn’t send fuel data'
+                        : fuelUnitTitle(fuelReading) || undefined
+                    }
+                  >
+                    <span>
+                      <Droplet size={13} aria-hidden="true" />
+                      Fuel
+                    </span>
+                    <b>{formatFuelValue(fuelReading)}</b>
+                    {wheelsEye ? (
+                      <span className="sr-only">WheelsEye doesn’t send fuel data</span>
+                    ) : null}
+                  </div>
                   {canViewRefuel ? (
                     <button
                       type="button"
@@ -189,14 +206,29 @@ export default function FleetListView({
                       <Fuel size={14} aria-hidden="true" />
                     </button>
                   ) : null}
-                  <span className="sp" />
-                  <span>
-                    {v.neverReported
-                      ? 'No telemetry received'
-                      : v.ago != null
-                        ? formatAgoText(v.ago)
-                        : '—'}
-                  </span>
+                </div>
+                <div className="vc-activity">
+                  <div className="vc-activity-info">
+                    {v.ignition === 'ON' || v.ignition === 'OFF' ? (
+                      <span className="vc-engine" data-engine={v.ignition}>
+                        <Zap size={12} aria-hidden="true" />
+                        {v.ignition === 'ON' ? 'Engine on' : 'Engine off'}
+                      </span>
+                    ) : null}
+                    <span className="vc-last-update">
+                      {activity ||
+                        (v.ago != null ? `Updated ${formatAgoText(v.ago)}` : 'No update yet')}
+                    </span>
+                  </div>
+                  {v.inVehicleList === false ? (
+                    <button
+                      type="button"
+                      className="vc-add-btn"
+                      onClick={() => setDialog({ kind: 'add', plate: v.plate })}
+                    >
+                      Add to Vehicles
+                    </button>
+                  ) : null}
                 </div>
               </article>
             );

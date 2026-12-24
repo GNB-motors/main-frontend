@@ -49,6 +49,14 @@ vi.mock('../../services/FleetDataService', () => ({
   default: {
     getFleetAlertSummary: vi.fn(async () => ({})),
     getDriverLeaderboard: vi.fn(async () => ({ drivers: [] })),
+    getFleetOdometerVariance: vi.fn(async () => ({
+      from: '',
+      to: '',
+      vehiclesInScope: 0,
+      vehiclesWithWindows: 0,
+      truncated: false,
+      rows: [],
+    })),
   },
 }));
 vi.mock('../Profile/VehicleService.js', () => ({

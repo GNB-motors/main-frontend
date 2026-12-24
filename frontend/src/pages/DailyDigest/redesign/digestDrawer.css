@@ -1,0 +1,115 @@
+/* ==========================================================
+   GNB Daily Digest — fuel truck drawer and its table.
+   Split from digestDesign.css (400-line cap); same --b ramp.
+   ========================================================== */
+
+/* ---------- drawer (bottom snap) ---------- */
+.dr-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -12px;
+  padding-block: 0;
+  border-block-width: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s ease,
+    margin-top 0.22s ease,
+    padding-block 0.22s ease,
+    visibility 0s linear 0.22s;
+}
+
+.dr-drawer[data-open] {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  padding-block: 12px;
+  border-block-width: 1px;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.22s ease,
+    margin-top 0.22s ease,
+    padding-block 0.22s ease,
+    visibility 0s linear 0s;
+}
+
+.dr-drawer > .dr-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dr-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--dr-line);
+}
+
+.dr-drawer-head strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dr-ink);
+}
+
+.dr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dr-table th {
+  height: auto;
+  background: none;
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--dr-line);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dr-faint);
+  white-space: nowrap;
+}
+
+.dr-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--dr-line);
+  color: var(--dr-muted);
+  vertical-align: baseline;
+}
+
+.dr-table tr {
+  border: 0;
+}
+
+.dr-table tbody tr:hover {
+  background: color-mix(in srgb, var(--b) 4%, transparent);
+}
+
+.dr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dr-table .dr-num {
+  text-align: right;
+  font-family: var(--ui-font-mono);
+  font-weight: 400;
+  color: var(--dr-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dr-table .dr-plate {
+  font-size: 12px;
+}
+
+.dr-table .dr-where {
+  color: var(--dr-ink);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-drawer,
+  .dr-drawer > .dr-drawer-inner {
+    transition: none;
+  }
+}

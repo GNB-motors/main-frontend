@@ -38,12 +38,14 @@ describe('the Intelligence tabs', () => {
     });
   });
 
-  it('gives score cards and measured performance tables distinct names', () => {
+  it('names score cards and measured performance tables for their section', () => {
     const labels = new Map(INTELLIGENCE_TABS.map((tab) => [tab.id, tab.label]));
-    expect(labels.get('vehicles')).toBe('Truck scores');
-    expect(labels.get('drivers')).toBe('Driver scores');
-    expect(labels.get('perfVehicles')).toBe('Truck measurements');
-    expect(labels.get('perfDrivers')).toBe('Driver measurements');
+    // The subject (truck vs driver) comes from the section, so within a
+    // section the views only need to say scorecards vs measurements.
+    expect(labels.get('vehicles')).toBe('Scorecards');
+    expect(labels.get('drivers')).toBe('Scorecards');
+    expect(labels.get('perfVehicles')).toBe('Measurements');
+    expect(labels.get('perfDrivers')).toBe('Measurements');
   });
 
   it('puts every tab in exactly one section or on its own page, so none is dropped', () => {
@@ -54,8 +56,10 @@ describe('the Intelligence tabs', () => {
     expect([...placed].sort()).toEqual(INTELLIGENCE_TABS.map((tab) => tab.id).sort());
     expect(new Set(placed).size).toBe(placed.length);
     expect(sectionOfTab('overspeed').id).toBe('driving');
-    expect(sectionOfTab('mileage').id).toBe('fuel');
-    expect(sectionOfTab('nope').id).toBe('issues');
+    expect(sectionOfTab('mileage').id).toBe('driving');
+    expect(sectionOfTab('perfVehicles').id).toBe('trucks');
+    expect(sectionOfTab('leaderboards').id).toBe('drivers');
+    expect(sectionOfTab('nope').id).toBe('needs');
   });
 
   it('sends links to the moved tabs to their Fuel Management pages with every filter', () => {
@@ -81,24 +85,17 @@ describe('the Intelligence tabs', () => {
 
 describe('resolveIntelligenceTab', () => {
   it('keeps a tab the URL asked for', () => {
-    expect(resolveIntelligenceTab('mileage', 0)).toBe('mileage');
+    expect(resolveIntelligenceTab('mileage')).toBe('mileage');
   });
 
-  it('opens on the issues when something needs the owner', () => {
-    expect(resolveIntelligenceTab(null, 2)).toBe('issues');
-  });
-
-  it('opens on the trucks when nothing needs the owner', () => {
-    expect(resolveIntelligenceTab(null, 0)).toBe('vehicles');
-  });
-
-  it('waits on the issues while the count is still unknown', () => {
-    expect(resolveIntelligenceTab(null, null)).toBe('issues');
+  it('always lands on Needs attention when the URL names no tab', () => {
+    // A fixed landing, so the first screen is the same every visit instead of
+    // flipping between Issues and the trucks with the open-issue count.
+    expect(resolveIntelligenceTab(null)).toBe('issues');
+    expect(resolveIntelligenceTab(undefined)).toBe('issues');
   });
 
   it('never lands on a tab that does not exist', () => {
-    expect(INTELLIGENCE_TABS.some((tab) => tab.id === resolveIntelligenceTab('nope', 0))).toBe(
-      true,
-    );
+    expect(INTELLIGENCE_TABS.some((tab) => tab.id === resolveIntelligenceTab('nope'))).toBe(true);
   });
 });

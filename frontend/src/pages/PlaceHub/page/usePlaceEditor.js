@@ -22,16 +22,26 @@ export default function usePlaceEditor({
 }) {
   const [draft, setDraft] = useState(null);
   const [showErrors, setShowErrors] = useState(false);
+  const [touched, setTouched] = useState({});
   const [saving, setSaving] = useState(false);
-  const draftErrors = useMemo(
-    () => (draft && showErrors ? validateDraft(draft) : {}),
-    [draft, showErrors],
-  );
+  // Show a field's error once that field has been blurred (touched) or the user
+  // has tried to save — never while they are still typing their first value.
+  const draftErrors = useMemo(() => {
+    if (!draft) return {};
+    const all = validateDraft(draft);
+    if (showErrors) return all;
+    return Object.fromEntries(Object.entries(all).filter(([field]) => touched[field]));
+  }, [draft, showErrors, touched]);
+
+  const markTouched = useCallback((field) => {
+    setTouched((t) => (t[field] ? t : { ...t, [field]: true }));
+  }, []);
 
   const startAdd = useCallback(
     (kind, seed = {}) => {
       setDraft(newDraft(kind, seed));
       setShowErrors(false);
+      setTouched({});
       if (seed.center) focusOn(seed.center.lat, seed.center.lng, 16);
     },
     [focusOn],
@@ -43,6 +53,7 @@ export default function usePlaceEditor({
       if (!next) return;
       setDraft(next);
       setShowErrors(false);
+      setTouched({});
       focusOn(item.lat, item.lng, 15);
     },
     [focusOn],
@@ -79,11 +90,13 @@ export default function usePlaceEditor({
       return newDraft(kind, { name: d.name, center });
     });
     setShowErrors(false);
+    setTouched({});
   };
 
   const cancelDraft = () => {
     setDraft(null);
     setShowErrors(false);
+    setTouched({});
   };
 
   const save = async () => {
@@ -114,6 +127,7 @@ export default function usePlaceEditor({
       toast.success(editing ? 'Changes saved' : `${KIND_META[kind].label} added`);
       setDraft(null);
       setShowErrors(false);
+      setTouched({});
       if (kind === 'HOTSPOT') {
         await loadFuel();
         if (tab !== 'fuel') setTab('fuel');
@@ -180,6 +194,7 @@ export default function usePlaceEditor({
     changeDraft,
     changeDraftFromMap,
     changeKind,
+    markTouched,
     cancelDraft,
     save,
     removePlace,

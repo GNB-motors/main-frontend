@@ -1,3 +1,5 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
+import { dailyGaps, dated, groupSum } from '@/components/operationalCharts/chartData';
 import { Link } from 'react-router-dom';
 import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import useApi from '../../../hooks/useApi';
@@ -209,43 +211,65 @@ export default function FuelPanel({
                 </Link>
               </div>
             ) : (
-              <div className="vfuel-table-wrap">
-                <table className="vfuel-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Fuel / location</th>
-                      <th>Litres</th>
-                      <th>Rate</th>
-                      <th>Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map((log, index) => (
-                      <tr key={log.id || index}>
-                        <td>{validDate(log.refuelTime) ? formatDateIST(log.refuelTime) : '—'}</td>
-                        <td>
-                          {log.fuelType || 'Not specified'}
-                          <small>{log.location || 'Location not recorded'}</small>
-                        </td>
-                        <td>
-                          {numeric(log.litres) != null ? formatLitres(Number(log.litres)) : '—'}
-                        </td>
-                        <td>
-                          {numeric(log.rate) != null
-                            ? formatINR(Number(log.rate), { decimals: 2 })
-                            : '—'}
-                        </td>
-                        <td>
-                          {numeric(log.totalAmount) != null
-                            ? formatINR(Number(log.totalAmount))
-                            : '—'}
-                        </td>
+              <OperationalView
+                charts={() => [
+                  {
+                    type: 'area',
+                    title: 'Daily spend on recent fuel entries',
+                    unit: '₹',
+                    note: 'Based on the recent diesel and AdBlue entries shown for this truck.',
+                    points: dailyGaps(
+                      dated(
+                        groupSum(
+                          logs,
+                          (log) => toISTDateString(log.refuelTime),
+                          (log) => log.totalAmount,
+                        ),
+                        (row) => row.label,
+                        (row) => row.value,
+                      ),
+                    ),
+                  },
+                ]}
+              >
+                <div className="vfuel-table-wrap">
+                  <table className="vfuel-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Fuel / location</th>
+                        <th>Litres</th>
+                        <th>Rate</th>
+                        <th>Amount</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {logs.map((log, index) => (
+                        <tr key={log.id || index}>
+                          <td>{validDate(log.refuelTime) ? formatDateIST(log.refuelTime) : '—'}</td>
+                          <td>
+                            {log.fuelType || 'Not specified'}
+                            <small>{log.location || 'Location not recorded'}</small>
+                          </td>
+                          <td>
+                            {numeric(log.litres) != null ? formatLitres(Number(log.litres)) : '—'}
+                          </td>
+                          <td>
+                            {numeric(log.rate) != null
+                              ? formatINR(Number(log.rate), { decimals: 2 })
+                              : '—'}
+                          </td>
+                          <td>
+                            {numeric(log.totalAmount) != null
+                              ? formatINR(Number(log.totalAmount))
+                              : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </OperationalView>
             )}
           </section>
         </div>

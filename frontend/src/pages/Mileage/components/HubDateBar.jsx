@@ -1,61 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { CalendarDays } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { HUB_DATE_PRESETS, rangeLabel } from '../mileageDates';
 import SegmentedChips from './SegmentedChips';
 
-const CUSTOM = 'CUSTOM';
-
-/**
- * The hub's one date filter: quick dates, or "Pick dates" for any from–to.
- * `preset` is the quick choice in force, null when the range was picked.
- */
 export default function HubDateBar({ preset, range, onPreset, onRange }) {
-  const [picking, setPicking] = useState(false);
-  const [draft, setDraft] = useState(range);
-  const [problem, setProblem] = useState('');
-  const open = picking || !preset;
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({ from: range.from, to: range.to });
+  const valid = Boolean(draft.from && draft.to && draft.from <= draft.to);
 
-  useEffect(() => {
-    setDraft(range);
-  }, [range]);
-
-  const choose = (key) => {
-    if (key === CUSTOM) {
-      setDraft(range);
-      setProblem('');
-      setPicking(true);
-      return;
-    }
-    setPicking(false);
-    onPreset(key);
+  const openChange = (next) => {
+    if (next) setDraft({ from: range.from, to: range.to });
+    setOpen(next);
   };
 
-  const handleFromChange = (newFrom) => {
-    const next = { ...draft, from: newFrom };
-    setDraft(next);
-    if (newFrom && next.to && newFrom <= next.to) {
-      setProblem('');
-      onRange({ from: newFrom, to: next.to });
-    }
-  };
-
-  const handleToChange = (newTo) => {
-    const next = { ...draft, to: newTo };
-    setDraft(next);
-    if (next.from && newTo && next.from <= newTo) {
-      setProblem('');
-      onRange({ from: next.from, to: newTo });
-    }
-  };
-
-  const apply = (e) => {
-    e.preventDefault();
-    if (!draft.from || !draft.to || draft.from > draft.to) {
-      setProblem('Pick a start date on or before the end date.');
-      return;
-    }
-    setProblem('');
-    setPicking(false);
+  const apply = (event) => {
+    event.preventDefault();
+    if (!valid) return;
     onRange(draft);
+    setOpen(false);
   };
 
   return (
@@ -63,45 +26,67 @@ export default function HubDateBar({ preset, range, onPreset, onRange }) {
       <span className="mhub-datebar-label">Dates</span>
       <SegmentedChips
         ariaLabel="Quick dates"
-        options={[...HUB_DATE_PRESETS, { key: CUSTOM, label: 'Pick dates' }]}
-        value={open ? CUSTOM : preset}
-        onChange={choose}
-      />
+        options={HUB_DATE_PRESETS}
+        value={preset}
+        onChange={(key) => {
+          setOpen(false);
+          onPreset(key);
+        }}
+      >
+        <Popover open={open} onOpenChange={openChange}>
+          <PopoverTrigger className="mhub-seg-chip mhub-date-trigger" aria-pressed={!preset}>
+            <CalendarDays size={15} aria-hidden="true" />
+            Pick dates
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            collisionPadding={8}
+            className="mhub-date-popover"
+            aria-label="Pick dates"
+          >
+            <form className="mhub-custom" onSubmit={apply}>
+              <div className="mhub-custom-dates">
+                <label className="mhub-field">
+                  <span>From date</span>
+                  <input
+                    type="date"
+                    aria-label="From date"
+                    required
+                    value={draft.from}
+                    onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+                  />
+                </label>
+                <label className="mhub-field">
+                  <span>To date</span>
+                  <input
+                    type="date"
+                    aria-label="To date"
+                    required
+                    value={draft.to}
+                    onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+                  />
+                </label>
+              </div>
+              {draft.from && draft.to && !valid && (
+                <p className="mhub-custom-problem" role="alert">
+                  Start date must be on or before the end date.
+                </p>
+              )}
+              <div className="mhub-custom-actions">
+                <button type="button" className="pshell-btn" onClick={() => setOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="pshell-btn pshell-btn--primary" disabled={!valid}>
+                  Apply
+                </button>
+              </div>
+            </form>
+          </PopoverContent>
+        </Popover>
+      </SegmentedChips>
       <span className="mhub-range">
-        Showing <b>{rangeLabel(range)}</b>
+        <b>{rangeLabel(range)}</b>
       </span>
-      <form className={`mhub-custom${open ? ' open' : ''}`} onSubmit={apply}>
-        <label htmlFor="hub-from">
-          From
-          <input
-            id="hub-from"
-            aria-label="From date"
-            type="date"
-            value={draft.from || ''}
-            max={draft.to || undefined}
-            onChange={(e) => handleFromChange(e.target.value)}
-          />
-        </label>
-        <label htmlFor="hub-to">
-          To
-          <input
-            id="hub-to"
-            aria-label="To date"
-            type="date"
-            value={draft.to || ''}
-            min={draft.from || undefined}
-            onChange={(e) => handleToChange(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="pshell-btn pshell-btn--primary">
-          Show these dates
-        </button>
-        {problem && (
-          <span className="mhub-custom-problem" role="alert">
-            {problem}
-          </span>
-        )}
-      </form>
     </section>
   );
 }

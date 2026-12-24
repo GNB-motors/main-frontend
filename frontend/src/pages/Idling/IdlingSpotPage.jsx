@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
-import DataTable from '@/components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
+import { idleTrend } from '@/components/operationalCharts/chartData';
 import { inr, num } from '@/utils/formatMoney';
 import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
@@ -11,6 +12,7 @@ import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 import useIdlingData from './useIdlingData.js';
+import keyOnNote from './keyOnNote.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
@@ -63,13 +65,13 @@ export default function IdlingSpotPage() {
 
   const stats = spot
     ? [
-        { key: 'time', label: 'Idle time', value: hoursLabel(spot.hours), tone: 'blue' },
+        { key: 'time', label: 'Excess idle time', value: hoursLabel(spot.hours), tone: 'blue' },
         { key: 'occ', label: 'Occurrences', value: num(spot.events), tone: 'violet' },
         { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
         {
           key: 'waste',
           label: 'Excess waste',
-          value: spot.excessRupees ? inr(spot.excessRupees) : '—',
+          value: spot.excessRupees != null ? inr(spot.excessRupees) : 'Unpriced',
           tone: 'red',
         },
       ]
@@ -83,7 +85,19 @@ export default function IdlingSpotPage() {
       key: 'duration',
       label: 'Duration',
       align: 'right',
-      render: (e) => (e.durationMin != null ? formatDuration(e.durationMin) : '—'),
+      render: (e) =>
+        e.durationMin == null ? (
+          '—'
+        ) : e.durationBasis === 'IGNITION' ? (
+          <span title={keyOnNote(e).title}>
+            {formatDuration(e.ignitionMin ?? e.durationMin)}
+            <small className="idle-basis">{keyOnNote(e).label}</small>
+          </span>
+        ) : e.consumptionBasis === 'UNKNOWN' ? (
+          `${formatDuration(e.unverifiedMinutes)} unverified`
+        ) : (
+          formatDuration(e.durationMin)
+        ),
     },
     {
       key: 'class',
@@ -95,6 +109,19 @@ export default function IdlingSpotPage() {
       ),
     },
     { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+    {
+      key: 'cost',
+      label: 'Diesel cost',
+      align: 'right',
+      render: (e) => (
+        <span>
+          {e.rupees == null ? 'Unpriced' : inr(e.rupees)}
+          {e.durationBasis === 'IGNITION' ? (
+            <small className="idle-basis">Potential cost only</small>
+          ) : null}
+        </span>
+      ),
+    },
   ];
 
   const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
@@ -153,8 +180,9 @@ export default function IdlingSpotPage() {
                   />
                 </div>
                 <p className="idle-split-legend">
-                  {Math.round((spot.excessShare || 0) * 100)}% of the money burned here is excess
-                  idling.
+                  {spot.excessShare == null
+                    ? 'The cost share is unknown because no fuel cost is available.'
+                    : `${Math.round(spot.excessShare * 100)}% of the priced idle cost here is excess idling.`}
                 </p>
               </div>
               <div className="idle-card">
@@ -172,7 +200,8 @@ export default function IdlingSpotPage() {
 
           <section className="idle-events">
             <h2 className="idle-section-title">Idle events ({num(events.length)})</h2>
-            <DataTable
+            <OperationalTable
+              charts={() => [idleTrend(events)]}
               columns={columns}
               rows={pageRows}
               rowKey={(e) => e._id}

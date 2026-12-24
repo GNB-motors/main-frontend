@@ -34,6 +34,28 @@ describe('manufacturer fleet scope', () => {
     expect(result.current.filteredVehicles).toHaveLength(4);
     expect(result.current.manufacturers).toEqual(['Tata', 'Ashok Leyland', 'Volvo', 'Eicher']);
   });
+  it('does not surface a make chip for a live WheelsEye-fed truck whose master make has no own feed', () => {
+    const { result } = renderHook(() =>
+      useFleetVehicles({
+        rawPositions: [
+          {
+            registrationNumber: 'UP64AT2159',
+            latitude: 25,
+            longitude: 84,
+            speed: 10,
+            provider: 'WHEELSEYE',
+          },
+        ],
+        vehiclesMeta: { UP64AT2159: { manufacturer: 'Mahindra' } },
+        filter: 'all',
+        searchQuery: '',
+        selectedId: null,
+      }),
+    );
+    // The Mahindra truck is tracked via WheelsEye, so it lives in the WheelsEye
+    // bucket; no permanently-empty 'Mahindra' chip should appear beside it.
+    expect(result.current.manufacturers).toEqual(['WheelsEye']);
+  });
   it('keeps counts, map, search and selected vehicle within the manufacturer scope', () => {
     const { result } = renderHook(() =>
       useFleet({ selectedManufacturers: ['Tata'], selectedId: 'live-A1', searchQuery: '5555' }),

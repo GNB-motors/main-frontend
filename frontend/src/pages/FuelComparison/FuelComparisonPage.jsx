@@ -23,7 +23,12 @@ const LIMIT = 20;
  * `range` ({ from, to } calendar days): the /mileage hub's shared dates. When
  * given, the page follows it and hides its own date controls.
  */
-const FuelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
+const FuelComparisonPage = ({
+  embedded = false,
+  range: hubRange = null,
+  kpiTarget = null,
+  toolbarTarget = null,
+}) => {
   const manufacturer = hubRange?.manufacturer || '';
   const role = getUserRole();
   const themeColors = useMemo(() => getThemeCSS(role), [role]);
@@ -317,18 +322,22 @@ const FuelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
         subtitle="CAN-bus telematics audit reconciling driver fuel bills against engine consumption"
         count={total}
         actions={
-          <ComparisonHeaderActions
-            handleSyncPipeline={handleSyncPipeline}
-            isSyncing={isSyncing}
-            exportRows={exportRows}
-            exportColumns={exportColumns}
-            activeTab={activeTab}
-            records={records}
-          />
+          !embedded && (
+            <ComparisonHeaderActions
+              handleSyncPipeline={handleSyncPipeline}
+              isSyncing={isSyncing}
+              exportRows={exportRows}
+              exportColumns={exportColumns}
+              activeTab={activeTab}
+              records={records}
+            />
+          )
         }
       >
         {/* Compact KPI Strip */}
         <ComparisonKpiStrip
+          embedded={embedded}
+          kpiTarget={kpiTarget}
           kpiMetrics={kpiMetrics}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -337,6 +346,18 @@ const FuelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
 
         {/* Unified Toolbar: Status Tabs + Inline Filters */}
         <ComparisonToolbar
+          embedded={embedded}
+          toolbarTarget={toolbarTarget}
+          actions={
+            <ComparisonHeaderActions
+              handleSyncPipeline={handleSyncPipeline}
+              isSyncing={isSyncing}
+              exportRows={exportRows}
+              exportColumns={exportColumns}
+              activeTab={activeTab}
+              records={records}
+            />
+          }
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           setPage={setPage}
@@ -361,6 +382,8 @@ const FuelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
 
         {/* Compact Table (NO horizontal scroll, NO checkboxes) */}
         <ComparisonTable
+          embedded={embedded}
+          toolbarTarget={toolbarTarget}
           activeTab={activeTab}
           records={records}
           total={total}

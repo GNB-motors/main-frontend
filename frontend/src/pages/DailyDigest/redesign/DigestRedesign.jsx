@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import useCopy from '../../../i18n/useCopy';
-import FleetDataService from '../../../services/FleetDataService';
 import { istDayString } from '../../../utils/dateUtils';
 import { attentionGroups, sectionsById } from '../briefingModel';
 import { buildOverview } from '../fleetOverviewModel';
@@ -20,17 +19,10 @@ import RunningSection from './RunningSection';
 import PlansSection from './PlansSection';
 import './digestRedesign.css';
 import './digestRedesignParts.css';
+import './digestDesign.css';
+import './digestDrawer.css';
 
 const NO_GROUPS = { dark: [], stuck: [], stuckCount: 0, neverReported: [], feeds: [] };
-
-function shiftDay(dayStr, deltaDays) {
-  const [y, m, d] = String(dayStr || '')
-    .split('-')
-    .map(Number);
-  if (!y || !m || !d) return dayStr;
-  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-  return dt.toISOString().slice(0, 10);
-}
 
 /**
  * The redesigned Daily report. It reads exactly what the current page reads
@@ -42,6 +34,7 @@ export default function DigestRedesign({
   onDateChange,
   report,
   owner,
+  live,
   fleet,
   fuelTrend,
   onRefresh,
@@ -50,7 +43,6 @@ export default function DigestRedesign({
 }) {
   const { t, lang } = useCopy(DIGEST_COPY);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [odometerVariance, setOdometerVariance] = useState([]);
   const today = istDayString(new Date());
   const isToday = date === today;
 
@@ -69,72 +61,11 @@ export default function DigestRedesign({
     () => truckOptions([...(fleet?.vehicles || []).map((v) => v.plate), ...picked]),
     [fleet?.vehicles, picked],
   );
-  const variancePlates = useMemo(
-    () =>
-      (picked.length ? picked : (fleet?.vehicles || []).map((v) => v.plate).filter(Boolean)).slice(
-        0,
-        20,
-      ),
-    [fleet?.vehicles, picked],
-  );
-
-  useEffect(() => {
-    if (!date || !variancePlates.length) {
-      setOdometerVariance([]);
-      return undefined;
-    }
-    const controller = new AbortController();
-    const from = shiftDay(date, -13);
-
-    (async () => {
-      const rows = [];
-      for (let i = 0; i < variancePlates.length; i += 4) {
-        if (controller.signal.aborted) return;
-        const batch = variancePlates.slice(i, i + 4);
-        const results = await Promise.all(
-          batch.map((plate) =>
-            FleetDataService.getVehicleUsage(plate, { from, to: date }, controller.signal)
-              .then((res) => ({ plate, res }))
-              .catch(() => null),
-          ),
-        );
-        for (const item of results) {
-          const truth = item?.res?.truth;
-          if (
-            !truth ||
-            !(truth.windows > 0) ||
-            truth.odometerKm == null ||
-            truth.groundKm == null
-          ) {
-            continue;
-          }
-          const variance = truth.unexplainedKm ?? truth.gapKm ?? truth.odometerKm - truth.groundKm;
-          const roundedVar = Math.round(variance);
-          rows.push({
-            id: item.plate,
-            name: item.plate,
-            headline: `Odo ${Math.round(truth.odometerKm).toLocaleString('en-IN')} km · Ground ${Math.round(truth.groundKm).toLocaleString('en-IN')} km`,
-            score: `${roundedVar > 0 ? '+' : ''}${roundedVar.toLocaleString('en-IN')} km`,
-            absVar: Math.abs(roundedVar),
-            from,
-            to: date,
-            usage: item.res,
-            toUrl: `/vehicles/${encodeURIComponent(item.plate)}?tab=mileage`,
-          });
-        }
-      }
-      if (!controller.signal.aborted) {
-        rows.sort((a, b) => b.absVar - a.absVar);
-        setOdometerVariance(rows);
-      }
-    })();
-
-    return () => controller.abort();
-  }, [date, refreshTick, variancePlates]);
   const untracked = (Array.isArray(sections) ? sections : []).filter(
     (s) => ['moneyIn', 'people'].includes(s.id) && sectionState(s) === 'empty',
   );
   const reportLoading = owner.report$.loading && !owner.report$.data;
+  const liveLoading = Boolean(live?.isLoading && !fleet?.vehicles?.length);
   const refreshing = report.loading || owner.report$.loading || owner.brief$.loading;
   const held = digest?.held === true;
   const reportError = report.error && report.error.status !== 404;
@@ -186,7 +117,7 @@ export default function DigestRedesign({
           day={date}
         />
 
-        <div className="dr-grid2">
+        <div className="dr-grid2 dr-overview-grid">
           <FuelCostCard
             cost={fuelCost(brief)}
             brief$={owner.brief$}
@@ -195,13 +126,22 @@ export default function DigestRedesign({
             day={date}
           />
           <AttentionGrid rows={attentionRows(byId.exceptions)} loading={reportLoading} day={date} />
-          <WaitingCard rows={waitingRows(digest)} loading={report.loading && !report.data} />
+        </div>
+        <div className="dr-grid2 dr-work-grid">
+          <WaitingCard
+            rows={waitingRows(digest)}
+            loading={report.loading && !report.data}
+            error={Boolean(reportError || held)}
+            onRetry={report.refetch}
+          />
           <TrucksCard
             groups={groups}
             health={byId.dataHealth?.numbers || {}}
             vehicles={fleet?.vehicles}
             picked={picked}
-            loading={reportLoading}
+            loading={reportLoading || liveLoading}
+            liveError={Boolean(live?.error)}
+            onRetryLive={live?.refresh}
           />
         </div>
 
@@ -219,14 +159,11 @@ export default function DigestRedesign({
 
         <RunningSection
           fuelTrend={fuelTrend}
+          driversLoading={Boolean(report.loading && !report.data)}
           selectedDay={date}
-          odometerVariance={
-            odometerVariance.length
-              ? odometerVariance
-              : Array.isArray(digest?.odometerVariance)
-                ? digest.odometerVariance
-                : []
-          }
+          goodDrivers={Array.isArray(digest?.goodDrivers) ? digest.goodDrivers : []}
+          picked={picked}
+          refreshTick={refreshTick}
           needsWord={(Array.isArray(digest?.needsAttention) ? digest.needsAttention : []).map(
             (s) => ({
               ...s,

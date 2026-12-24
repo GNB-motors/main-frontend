@@ -13,6 +13,39 @@ import {
 } from 'lucide-react';
 import { formatDateRange, fmtLitres, fmtDuration } from './formatIST';
 import ErrorCard from '../../components/redesign/ErrorCard';
+import DataTable from '../../components/ui/DataTable';
+import EnterprisePagination from '../../components/ui/EnterprisePagination';
+
+function comparisonValues(rec) {
+  const reg = rec.vehicleId?.registrationNumber || rec.vehicleNumber || '—';
+  const driver = rec.driverId
+    ? `${rec.driverId.firstName || ''} ${rec.driverId.lastName || ''}`.trim()
+    : null;
+
+  // A figure the backend did not send stays unknown (null) — it is
+  // never shown as 0 and never coloured as a variance.
+  const hasBilled = rec.billFuelConsumed != null && Number.isFinite(Number(rec.billFuelConsumed));
+  const hasTelematics =
+    rec.status !== 'NO_DATA' &&
+    rec.fleetEdgeFuelConsumed != null &&
+    Number.isFinite(Number(rec.fleetEdgeFuelConsumed));
+  const billedL = hasBilled ? Number(rec.billFuelConsumed) : null;
+  const telematicsL = hasTelematics ? Number(rec.fleetEdgeFuelConsumed) : null;
+  const diffL = hasBilled && hasTelematics ? -(rec.variance ?? 0) : null;
+  const diffPct =
+    hasBilled && hasTelematics && rec.variancePercent != null ? -(rec.variancePercent ?? 0) : null;
+  const varianceTone =
+    diffL == null ? '' : diffL < -0.01 ? 'is-over' : Math.abs(diffL) <= 5 ? 'is-clean' : 'is-under';
+
+  let durationStr = '';
+  if (rec.fromDate && rec.toDate) {
+    const ms = new Date(rec.toDate) - new Date(rec.fromDate);
+    if (ms > 0) durationStr = fmtDuration(ms / (1000 * 60));
+  }
+
+  const isReview = rec.status === 'PENDING_REVIEW' || rec.needsAction;
+  return { reg, driver, billedL, telematicsL, diffL, diffPct, varianceTone, durationStr, isReview };
+}
 
 const ComparisonTable = ({
   activeTab,
@@ -30,7 +63,155 @@ const ComparisonTable = ({
   onSelectRow,
   onReview,
   onResetFilters,
+  embedded = false,
+  toolbarTarget = null,
 }) => {
+  if (embedded) {
+    const rows = records.map((record) => ({
+      ...record,
+      readings: comparisonValues(record),
+      original: record,
+    }));
+    const columns = [
+      {
+        key: 'vehicle',
+        label: 'Truck',
+        render: (row) => (
+          <span className="mhub-cell">
+            <span className="mhub-plate">{row.readings.reg}</span>
+            <span className="mhub-sub">{row.readings.driver || 'Driver not assigned'}</span>
+          </span>
+        ),
+      },
+      {
+        key: 'window',
+        label: 'Interval',
+        render: (row) => (
+          <span className="mhub-cell">
+            <span>{formatDateRange(row.fromDate, row.toDate)}</span>
+            {row.readings.durationStr && (
+              <span className="mhub-sub">{row.readings.durationStr}</span>
+            )}
+          </span>
+        ),
+      },
+      {
+        key: 'billed',
+        label: 'On bills',
+        align: 'right',
+        render: (row) => (row.readings.billedL == null ? '—' : fmtLitres(row.readings.billedL)),
+      },
+      {
+        key: 'engine',
+        label: 'Engine diesel',
+        align: 'right',
+        render: (row) =>
+          row.readings.telematicsL == null ? '—' : fmtLitres(row.readings.telematicsL),
+      },
+      {
+        key: 'variance',
+        label: 'Difference',
+        align: 'right',
+        render: (row) => (
+          <span className="mhub-cell">
+            <span>
+              {row.readings.diffL == null
+                ? '—'
+                : `${row.readings.diffL > 0 ? '+' : ''}${row.readings.diffL.toFixed(1)} L`}
+            </span>
+            {row.readings.diffPct != null && (
+              <span className="mhub-sub">
+                {row.readings.diffPct > 0 ? '+' : ''}
+                {row.readings.diffPct.toFixed(1)}%
+              </span>
+            )}
+          </span>
+        ),
+      },
+      {
+        key: 'result',
+        label: 'Result',
+        render: (row) => (
+          <span className="mhub-cell">
+            {row.isFlagged ? (
+              <span className="tmil-pill tmil-pill--bad" title={row.flagReason}>
+                Flagged
+              </span>
+            ) : row.readings.isReview ? (
+              <span className="tmil-pill tmil-pill--warn" title={row.reviewReason}>
+                Needs review
+              </span>
+            ) : row.status === 'NO_DATA' ? (
+              <span className="tmil-pill">No engine reading</span>
+            ) : (
+              <span className="tmil-pill tmil-pill--ok">Clean</span>
+            )}
+            {row.isOdometerFlagged ? (
+              <span className="mhub-sub" title={row.odometerFlagReason}>
+                Odometer mismatch
+              </span>
+            ) : row.readings.isReview ? (
+              <span className="mhub-sub">Check odometer</span>
+            ) : row.ocrOdometerReading != null ? (
+              <span className="mhub-sub">Odometer verified</span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        key: 'actions',
+        label: 'Action',
+        render: (row) => (
+          <button
+            type="button"
+            className="pshell-btn"
+            onKeyDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (row.readings.isReview) onReview?.(row.original);
+              else onSelectRow?.(row.original);
+            }}
+            aria-label={`${row.readings.isReview ? 'Review' : 'Audit'} ${row.readings.reg}`}
+          >
+            {row.readings.isReview ? (
+              <>
+                <PencilLine size={13} aria-hidden="true" /> Review
+              </>
+            ) : (
+              <>
+                <Eye size={13} aria-hidden="true" /> Audit
+              </>
+            )}
+          </button>
+        ),
+      },
+    ];
+    return (
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row._id}
+        toolbarTarget={toolbarTarget}
+        loading={isLoading}
+        error={error}
+        onRetry={onRetry}
+        onRowClick={(row) => onSelectRow?.(row.original)}
+        showing={rows.length}
+        total={total}
+        emptyTitle="No comparison intervals match these filters"
+        emptyHint="Pick a wider date range or clear the search and status filters."
+        pagination={
+          <EnterprisePagination
+            page={page}
+            pageSize={limit}
+            totalPages={Math.max(1, totalPages)}
+            totalItems={total ?? undefined}
+            onPageChange={onPageChange}
+          />
+        }
+      />
+    );
+  }
   return (
     <div className="fc-card">
       <div className="fc-table-wrap">
@@ -125,45 +306,31 @@ const ComparisonTable = ({
 
             {!isLoading &&
               records.map((rec) => {
-                const reg = rec.vehicleId?.registrationNumber || rec.vehicleNumber || '—';
-                const driver = rec.driverId
-                  ? `${rec.driverId.firstName || ''} ${rec.driverId.lastName || ''}`.trim()
-                  : null;
-
-                // A figure the backend did not send stays unknown (null) — it is
-                // never shown as 0 and never coloured as a variance.
-                const hasBilled =
-                  rec.billFuelConsumed != null && Number.isFinite(Number(rec.billFuelConsumed));
-                const hasTelematics =
-                  rec.status !== 'NO_DATA' &&
-                  rec.fleetEdgeFuelConsumed != null &&
-                  Number.isFinite(Number(rec.fleetEdgeFuelConsumed));
-                const billedL = hasBilled ? Number(rec.billFuelConsumed) : null;
-                const telematicsL = hasTelematics ? Number(rec.fleetEdgeFuelConsumed) : null;
-                const diffL = hasBilled && hasTelematics ? -(rec.variance ?? 0) : null;
-                const diffPct =
-                  hasBilled && hasTelematics && rec.variancePercent != null
-                    ? -(rec.variancePercent ?? 0)
-                    : null;
-                const varianceTone =
-                  diffL == null
-                    ? ''
-                    : diffL < -0.01
-                      ? 'is-over'
-                      : Math.abs(diffL) <= 5
-                        ? 'is-clean'
-                        : 'is-under';
-
-                let durationStr = '';
-                if (rec.fromDate && rec.toDate) {
-                  const ms = new Date(rec.toDate) - new Date(rec.fromDate);
-                  if (ms > 0) durationStr = fmtDuration(ms / (1000 * 60));
-                }
-
-                const isReview = rec.status === 'PENDING_REVIEW' || rec.needsAction;
+                const {
+                  reg,
+                  driver,
+                  billedL,
+                  telematicsL,
+                  diffL,
+                  diffPct,
+                  varianceTone,
+                  durationStr,
+                  isReview,
+                } = comparisonValues(rec);
 
                 return (
-                  <tr key={rec._id} className="fc-table__row" onClick={() => onSelectRow?.(rec)}>
+                  <tr
+                    key={rec._id}
+                    className="fc-table__row"
+                    tabIndex={onSelectRow ? 0 : undefined}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onSelectRow?.(rec);
+                      }
+                    }}
+                    onClick={() => onSelectRow?.(rec)}
+                  >
                     {/* Vehicle & Driver */}
                     {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- a table cell, not a control; the rule reads <td> as a gridcell and stops before the text inside */}
                     <td>

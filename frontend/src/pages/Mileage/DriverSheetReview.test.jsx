@@ -65,7 +65,7 @@ describe('driver sheet review', () => {
     await waitFor(() =>
       expect(PhotoImportService.getDriverSheetSuggestions).toHaveBeenCalledTimes(2),
     );
-    expect(screen.queryByText('WB25V8040')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('WB25V8040')).not.toBeInTheDocument());
   });
 
   it('confirms all missing rows without including a conflict', async () => {
@@ -76,7 +76,9 @@ describe('driver sheet review', () => {
     });
     render(<DriverSheetReview open onOpenChange={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm all missing' }));
+    const confirmAll = await screen.findByRole('button', { name: 'Confirm all missing' });
+    await waitFor(() => expect(confirmAll).toBeEnabled());
+    fireEvent.click(confirmAll);
 
     await waitFor(() =>
       expect(PhotoImportService.confirmDriverSheetSuggestions).toHaveBeenCalledWith(['s1']),

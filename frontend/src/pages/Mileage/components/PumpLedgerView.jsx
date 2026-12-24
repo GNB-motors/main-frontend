@@ -8,6 +8,7 @@ import { formatINR, formatInrCompact, formatLitres, formatNum } from '../../../u
 import { PUMP_MIN_FILLS, mapPumpRow, pumpLedgerSummary } from '../pumpRows';
 import { MileageApi } from '../mileageApi';
 import InfoTip from './InfoTip';
+import ViewKpiBar from './ViewKpiBar';
 
 const barColour = (p) =>
   p.status === 'INSUFFICIENT_DATA'
@@ -113,24 +114,17 @@ const columns = (price) => [
   },
 ];
 
-const Tile = ({ label, value, valueClass = '', sub }) => (
-  <section className="mhub-kpi" aria-label={label}>
-    <div className="mhub-kpi-head">
-      <span>{label}</span>
-    </div>
-    <div className={`mhub-kpi-value ${valueClass}`}>{value}</div>
-    <div className="mhub-kpi-foot">
-      <span>{sub}</span>
-    </div>
-  </section>
-);
-
 /**
  * Pump honesty — GET /api/fuel-integrity/pump-ledger: per pump, litres billed
  * against what reached the tank over bills matched to a tank rise, with a
  * verdict once the pump has enough fills.
  */
-export default function PumpLedgerView({ range, searchQuery = '' }) {
+export default function PumpLedgerView({
+  range,
+  searchQuery = '',
+  kpiTarget = null,
+  toolbarTarget = null,
+}) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -146,6 +140,7 @@ export default function PumpLedgerView({ range, searchQuery = '' }) {
   const { data, loading, error, refetch } = useApi(
     (signal) => MileageApi.pumpLedger(range, signal),
     [range.manufacturer, range.from, range.to],
+    { scopeKey: JSON.stringify([range.manufacturer, range.from, range.to]) },
   );
 
   const rows = (data?.pumps || []).map(mapPumpRow);
@@ -167,36 +162,39 @@ export default function PumpLedgerView({ range, searchQuery = '' }) {
 
   return (
     <div className="mhub">
-      <div className="mhub-kpis">
-        <Tile
-          label="Fills checked"
-          value={ready ? formatNum(summary.fills) : dash}
-          sub={ready ? `${formatNum(summary.pumps)} pumps` : ' '}
-        />
-        <Tile
-          label="Diesel not delivered"
-          value={ready ? formatLitres(summary.shortfallLitres, { decimals: 0 }) : dash}
-          sub="Billed but never reached the tank"
-        />
-        <Tile
-          label="Estimated ₹ exposure"
-          valueClass="mhub-kpi-value--critical"
-          value={ready ? formatInrCompact(summary.lossInr) : dash}
-          sub={
-            data?.fuelPriceInrPerL != null
-              ? `At ${formatINR(data.fuelPriceInrPerL, { decimals: 2 })} a litre`
-              : 'At the diesel price'
-          }
-        />
-        <Tile
-          label="Pumps to avoid"
-          valueClass={avoid > 0 ? 'mhub-kpi-value--critical' : ''}
-          value={ready ? formatNum(avoid) : dash}
-          sub="Often or always short"
-        />
-      </div>
+      <ViewKpiBar
+        target={kpiTarget}
+        items={[
+          {
+            label: 'Fills checked',
+            value: ready ? formatNum(summary.fills) : dash,
+            note: ready ? `${formatNum(summary.pumps)} pumps` : ' ',
+          },
+          {
+            label: 'Diesel not delivered',
+            value: ready ? formatLitres(summary.shortfallLitres, { decimals: 0 }) : dash,
+            note: 'Billed but never reached the tank',
+          },
+          {
+            label: 'Estimated ₹ exposure',
+            value: ready ? formatInrCompact(summary.lossInr) : dash,
+            critical: true,
+            note:
+              data?.fuelPriceInrPerL != null
+                ? `At ${formatINR(data.fuelPriceInrPerL, { decimals: 2 })} a litre`
+                : 'At the diesel price',
+          },
+          {
+            label: 'Pumps to avoid',
+            value: ready ? formatNum(avoid) : dash,
+            critical: avoid > 0,
+            note: 'Often or always short',
+          },
+        ]}
+      />
 
       <DataTable
+        toolbarTarget={toolbarTarget}
         columns={columns(data?.fuelPriceInrPerL)}
         rows={pageRows}
         rowKey={(p) => p.id}

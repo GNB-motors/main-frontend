@@ -167,10 +167,11 @@ describe('IntelligencePage', () => {
       screen.getByText(/What your trucks and drivers did, and what needs you/),
     ).toBeInTheDocument();
     const sections = {
-      Issues: [],
-      'Trucks & drivers': ['Truck scores', 'Driver scores', 'Driving DNA'],
-      Driving: ['Overspeed', 'Cruise & gears', 'Detours'],
-      'Runs & places': ['Loaded & empty runs', 'Places'],
+      'Needs attention': [],
+      Trucks: ['Scorecards', 'Measurements', 'Driving DNA'],
+      Drivers: ['Scorecards', 'Measurements', 'Leaderboards'],
+      Driving: ['Overspeed', 'Cruise & gears', 'Detours', 'Mileage & DEF'],
+      'Trips & data': ['Loaded & empty runs', 'Places', 'What we know'],
     };
     for (const [section, tabs] of Object.entries(sections)) {
       fireEvent.click(await screen.findByRole('tab', { name: section }));
@@ -178,7 +179,8 @@ describe('IntelligencePage', () => {
         expect(await screen.findByRole('tab', { name: label })).toBeInTheDocument();
       }
     }
-    fireEvent.click(screen.getByRole('tab', { name: 'Fuel & DEF' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Driving' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Mileage & DEF' }));
     expect(await screen.findByRole('tabpanel', { name: 'Mileage & DEF' })).toBeInTheDocument();
     await waitFor(() => expect(IntelligenceService.getMileage).toHaveBeenCalled());
   });
@@ -187,10 +189,7 @@ describe('IntelligencePage', () => {
     renderPage('/mileage-def?vehicle=WB11G0762&from=2026-11-23&to=2026-11-24');
 
     expect(await screen.findByRole('tabpanel', { name: 'Mileage & DEF' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Fuel & DEF' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('tab', { name: 'Driving' })).toHaveAttribute('aria-selected', 'true');
     await waitFor(() =>
       expect(IntelligenceService.getMileage).toHaveBeenCalledWith(
         expect.objectContaining({ vehicle: 'WB11G0762', from: '2026-11-23', to: '2026-11-24' }),
@@ -284,7 +283,7 @@ describe('IntelligencePage', () => {
         'Needs you1',
       ),
     );
-    expect(screen.getByRole('tab', { name: /Issues 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Needs attention 1/ })).toBeInTheDocument();
     const briefing = await screen.findByRole('region', { name: 'Issues briefing' });
     expect(within(briefing).getByRole('button', { name: /^Watch/ })).toHaveTextContent('Watch1');
     expect(within(briefing).getByRole('button', { name: /^Needs you/ })).toHaveTextContent(
@@ -328,17 +327,17 @@ describe('IntelligencePage', () => {
         expect.objectContaining({ from: expect.any(String), to: expect.any(String) }),
       ),
     );
-    expect(await screen.findByRole('tab', { name: /Issues/ })).toHaveAttribute(
+    expect(await screen.findByRole('tab', { name: /Needs attention/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
   });
 
-  it('opens on the trucks when nothing needs the owner', async () => {
+  it('still opens on Needs attention when nothing needs the owner', async () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: 'Truck scores' })).toHaveAttribute(
+      expect(screen.getByRole('tab', { name: /Needs attention/ })).toHaveAttribute(
         'aria-selected',
         'true',
       ),
@@ -395,7 +394,7 @@ describe('IntelligencePage', () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Runs & places' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Trips & data' }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('tab=runs'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
@@ -406,6 +405,7 @@ describe('IntelligencePage', () => {
 
   it('loads the catalogue only inside its separate table tab', async () => {
     renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Trips & data' }));
     await screen.findByRole('tab', { name: 'What we know' });
     expect(IntelligenceService.getHome).not.toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: 'What we know' })).not.toBeInTheDocument();
@@ -439,6 +439,6 @@ describe('IntelligencePage', () => {
     );
     renderPage('/intelligence?tab=coverage');
     expect(await screen.findByText('Not available yet')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Issues' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Needs attention/ })).toBeInTheDocument();
   });
 });

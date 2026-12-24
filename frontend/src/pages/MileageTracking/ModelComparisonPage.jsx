@@ -1,12 +1,14 @@
-import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
+import ViewToggle from '@/components/operationalCharts/ViewToggle';
 import ManufacturerFilter from '../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../hooks/useManufacturerFilter';
 import { useState, useEffect, useMemo } from 'react';
-import { Car, FileText, Gauge, Fuel } from 'lucide-react';
+import { Car, FileText, Gauge, Fuel, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useApi } from '../../hooks/useApi';
-import PageShell from '../../components/ui/PageShell';
-import FilterBar from '../../components/ui/FilterBar';
+import ToolbarPortal from '../../components/ui/ToolbarPortal';
+import EmptyState from '../../components/cluster/EmptyState';
+import ErrorCard from '../../components/redesign/ErrorCard';
+import { Skeleton } from '../../components/ui/skeleton';
 import ExportButton from '../../components/ui/ExportButton';
 import ReportDataNotice from '../../components/ui/ReportDataNotice';
 import { toStartOfDayIso, toEndOfDayIso } from '../Reports/reports/mileageIntervalReportUtils';
@@ -27,7 +29,7 @@ import {
   methodNoteOf,
   modelSummaryExportRows,
 } from './modelComparisonLogic';
-import { KpiCard } from './modelComparisonCells';
+import ViewKpiBar from '../Mileage/components/ViewKpiBar';
 import ModelAverageBarChart from './ModelAverageBarChart';
 import VehiclePerformanceChart from './VehiclePerformanceChart';
 import ModelSummaryTable from './ModelSummaryTable';
@@ -46,9 +48,15 @@ const MIN_CYCLE_SELECT_OPTIONS = MIN_CYCLE_OPTIONS.map((n) => ({
  * Not embedded, it is the Reports page's Model Comparison report and uses the
  * shared ReportFrame layout.
  */
-const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
+const ModelComparisonPage = ({
+  embedded = false,
+  range: hubRange = null,
+  kpiTarget = null,
+  toolbarTarget = null,
+}) => {
   const { manufacturer: urlManufacturer, setManufacturer } = useManufacturerFilter();
   const manufacturer = hubRange?.manufacturer ?? urlManufacturer;
+  const [viewMode, setViewMode] = useState('table');
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState(null);
   const [selectedModel, setSelectedModel] = useState(null);
@@ -81,6 +89,7 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     data: comparisonResponse,
     loading: isLoading,
     error: comparisonError,
+    refetch: refetchComparison,
   } = useApi(
     (signal) =>
       MileageTrackingService.getModelComparison(params, {
@@ -88,7 +97,7 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
       }),
     [JSON.stringify(params)],
     {
-      scopeKey: manufacturer,
+      scopeKey: JSON.stringify(params),
     },
   );
   useEffect(() => {
@@ -172,35 +181,42 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
       </p>
     </div>
   );
-  const renderCharts = ({ showExport }) => (
+  const renderCharts = ({ showExport, showControls = true }) => (
     <>
-      <ModelAverageBarChart
-        data={models}
-        selectedModel={activeModel}
-        onSelectModel={setSelectedModel}
-      />
+      {showControls && <ViewToggle mode={viewMode} onChange={setViewMode} />}
+      {viewMode === 'chart' ? (
+        <>
+          <ModelAverageBarChart
+            data={models}
+            selectedModel={activeModel}
+            onSelectModel={setSelectedModel}
+          />
 
-      <VehiclePerformanceChart
-        selectedModel={activeModel}
-        selectedModelData={selectedModelData}
-        allVehicleChartData={allVehicleChartData}
-        vehicleChartData={vehicleChartData}
-        vehicleOptions={vehicleOptions}
-        selectedVehicles={selectedVehicles}
-        atRiskCount={atRiskCount}
-        onToggleVehicle={handleVehicleToggle}
-        onRemoveVehicle={(vehicleNumber) =>
-          setSelectedVehicles(selectedVehicles.filter((v) => v !== vehicleNumber))
-        }
-      />
-
-      <ModelSummaryTable
-        data={models}
-        selectedModel={activeModel}
-        maxAvg={maxAvg}
-        onSelectModel={setSelectedModel}
-        showExport={showExport}
-      />
+          <VehiclePerformanceChart
+            selectedModel={activeModel}
+            selectedModelData={selectedModelData}
+            allVehicleChartData={allVehicleChartData}
+            vehicleChartData={vehicleChartData}
+            vehicleOptions={vehicleOptions}
+            selectedVehicles={selectedVehicles}
+            atRiskCount={atRiskCount}
+            onToggleVehicle={handleVehicleToggle}
+            onRemoveVehicle={(vehicleNumber) =>
+              setSelectedVehicles(selectedVehicles.filter((v) => v !== vehicleNumber))
+            }
+          />
+        </>
+      ) : (
+        <ModelSummaryTable
+          embedded={embedded}
+          toolbarTarget={toolbarTarget}
+          data={models}
+          selectedModel={activeModel}
+          maxAvg={maxAvg}
+          onSelectModel={setSelectedModel}
+          showExport={showExport}
+        />
+      )}
     </>
   );
   const dataNotice = meta ? (
@@ -348,106 +364,106 @@ const ModelComparisonPage = ({ embedded = false, range: hubRange = null }) => {
     );
   }
   return (
-    <PageShell
-      embedded={embedded}
-      title="Model Comparison"
-      subtitle="Average mileage performance by vehicle model"
-      filters={
-        <FilterBar
-          from={range.from}
-          to={range.to}
-          onRangeChange={
-            hubRange
-              ? null
-              : (patch) =>
-                  setRange((prev) => ({
-                    ...prev,
-                    ...patch,
-                  }))
-          }
-          activeCount={activeFilters}
-          onClear={() => {
-            setRange({
-              from: '',
-              to: '',
-            });
-            setMinCycles(1);
+    <div className="mhub mhub-model-view">
+      <ToolbarPortal target={toolbarTarget} className="mhub-toolbar">
+        <label className="mhub-field mhub-search-field">
+          <span>Search records</span>
+          <span className="mhub-search">
+            <Search size={15} className="mhub-search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search model"
+              placeholder="Model name"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </span>
+        </label>
+        <label className="mhub-field">
+          <span>Min cycles per truck</span>
+          <select value={minCycles} onChange={(event) => setMinCycles(Number(event.target.value))}>
+            {MIN_CYCLE_OPTIONS.map((count) => (
+              <option key={count} value={count}>
+                {count}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ExportButton
+          rows={modelSummaryExportRows(models)}
+          columns={MODEL_SUMMARY_EXPORT_COLUMNS}
+          filename="model-comparison"
+          buttonClass="pshell-btn"
+          disabled={!models.length}
+          meta={{
+            filters: [
+              ...exportFilterMeta({ manufacturer, ...range, entityLabel: query || null }),
+              { label: 'Min cycles per vehicle', value: minCycles },
+            ],
           }}
-          right={
-            <div className="date-input-group">
-              <label htmlFor="model-comparison-min-cycles">Min cycles per vehicle</label>
-              <SearchableSelect
-                value={String(minCycles)}
-                onValueChange={(v) => setMinCycles(Number(v))}
-                id="model-comparison-min-cycles"
-                className="h-9 w-[90px] text-sm"
-              >
-                {MIN_CYCLE_OPTIONS.map((n) => (
-                  <option key={n} value={String(n)}>
-                    {n}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </div>
-          }
         />
-      }
-    >
+        <ViewToggle mode={viewMode} onChange={setViewMode} />
+      </ToolbarPortal>
+      <ViewKpiBar
+        target={kpiTarget}
+        items={[
+          {
+            label: 'Models tracked',
+            value: comparisonError ? '—' : isLoading && !data.length ? '…' : models.length,
+            note: 'Models in the selected dates',
+          },
+          {
+            label: 'Best average mileage',
+            value: comparisonError
+              ? '—'
+              : isLoading && !data.length
+                ? '…'
+                : bestModel
+                  ? `${bestModel.avgMileage} km/L`
+                  : '—',
+            note: 'From eligible completed cycles',
+          },
+          {
+            label: 'Cycles used',
+            value: comparisonError ? '—' : isLoading && !data.length ? '…' : totalRecords,
+            note: 'Eligible completed cycles',
+          },
+          {
+            label: 'Trucks covered',
+            value: comparisonError ? '—' : isLoading && !data.length ? '…' : totalVehicles,
+            note: 'Trucks with eligible cycles',
+          },
+        ]}
+      />
+      {isLoading && !data.length ? (
+        <div className="mhub-table-skeleton" role="status" aria-label="Loading model comparison">
+          <span className="sr-only">Loading…</span>
+          {[0, 1, 2, 3, 4].map((row) => (
+            <Skeleton key={row} className="h-10 w-full" />
+          ))}
+        </div>
+      ) : comparisonError ? (
+        <ErrorCard error={comparisonError} onRetry={refetchComparison} />
+      ) : data.length === 0 ? (
+        <EmptyState
+          title="No completed cycles to compare"
+          hint="Model comparisons appear once trucks complete full-tank cycles. Pick a wider date range."
+        />
+      ) : models.length === 0 ? (
+        <EmptyState
+          title="No model matches this search"
+          hint="Try another model name or clear the search."
+        />
+      ) : (
+        renderCharts({ showExport: false, showControls: false })
+      )}
       {meta ? (
-        <div
-          style={{
-            display: 'grid',
-            gap: 8,
-            marginBottom: 16,
-          }}
-        >
+        <div className="mhub-view-notes">
           {dataNotice}
           {methodNoteText}
         </div>
       ) : null}
-      {isLoading && !data.length ? (
-        loadingState
-      ) : data.length === 0 ? (
-        emptyState
-      ) : (
-        <>
-          <div className="mc-kpi-row">
-            <KpiCard
-              icon={Car}
-              label="Models Tracked"
-              value={models.length}
-              iconBg="rgba(59,130,246,0.10)"
-              iconColor="#3B82F6"
-            />
-            <KpiCard
-              icon={Gauge}
-              label="Best Avg Mileage"
-              value={bestModel ? `${bestModel.avgMileage} km/L` : '—'}
-              iconBg="rgba(16,185,129,0.10)"
-              iconColor="#10B981"
-            />
-            <KpiCard
-              icon={FileText}
-              label="Cycles Used"
-              value={totalRecords}
-              iconBg="rgba(99,102,241,0.10)"
-              iconColor="#6366F1"
-            />
-            <KpiCard
-              icon={Fuel}
-              label="Total Vehicles"
-              value={totalVehicles}
-              iconBg="rgba(245,158,11,0.10)"
-              iconColor="#F59E0B"
-            />
-          </div>
-
-          {renderCharts({
-            showExport: true,
-          })}
-        </>
-      )}
-    </PageShell>
+    </div>
   );
 };
 export default ModelComparisonPage;

@@ -1,3 +1,5 @@
+import { CircleAlert } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
 import { healthParts } from './digestRedesignModel';
@@ -20,13 +22,15 @@ export default function FleetHealthCard({ health }) {
   const parts = healthParts(health);
 
   const valueOf = (p) => {
+    if (p.unmeasured) return t('hvUnmeasured');
     const v = p.value;
     if (!v) return p.detail || '—';
     if (p.key === 'utilization') return t('hvEmpty', { pct: decimal(v.pct) });
     if (p.key === 'mileage') return t('hvKmpl', { v: decimal(v.kmpl), target: decimal(v.target) });
     return t('hvTrucks', { n: count(v.n), total: count(v.total) });
   };
-  const sum = `100 − ${parts.map((p) => decimal(p.lost ?? 0)).join(' − ')} = ${count(health.score)}`;
+  const counted = parts.filter((p) => !p.unmeasured);
+  const sum = `100 − ${counted.map((p) => decimal(p.lost ?? 0)).join(' − ')} = ${count(health.score)}`;
 
   return (
     <div className="dr-card dr-health">
@@ -34,12 +38,18 @@ export default function FleetHealthCard({ health }) {
         <h3>{t('healthTitle')}</h3>
         <p className="dr-huge">
           {count(health.score)}
-          <span className="dr-muted" style={{ fontSize: 14 }}>
+          <span className="dr-muted" style={{ fontSize: 13 }}>
             {' '}
             / 100
           </span>
         </p>
         {health.grade ? <span className="dr-tag">{t('grade', { g: health.grade })}</span> : null}
+        {!health.grade && health.measuredPct != null ? (
+          <p className="dr-health-alert">
+            <CircleAlert size={15} aria-hidden="true" />
+            {t('hNoGrade', { pct: count(health.measuredPct) })}
+          </p>
+        ) : null}
         <p className="dr-muted">{t('hHow')}</p>
       </div>
 
@@ -55,15 +65,24 @@ export default function FleetHealthCard({ health }) {
             <span>
               <strong>{t(`hp_${p.key}`)}</strong>
               <span className="dr-small">{t(`hw_${p.key}`)}</span>
+              {p.missing ? (
+                <span className="dr-health-alert">
+                  <CircleAlert size={15} aria-hidden="true" />
+                  {t('hDocsMissing', { n: count(p.missing.n), total: count(p.missing.total) })}
+                  <Link to="/vehicles/dashboard?docFilter=MISSING_ANY">{t('hDocsAdd')}</Link>
+                </span>
+              ) : null}
             </span>
             <span className="dr-health-value">{valueOf(p)}</span>
             <span className="dr-bar" aria-hidden="true">
               <span style={{ width: `${p.left * 100}%`, background: 'var(--b700)' }} />
             </span>
             <span className="dr-health-lost">
-              {p.lost > 0
-                ? t('lostOf', { n: decimal(p.lost), max: count(p.weight) })
-                : t('lostNone', { max: count(p.weight) })}
+              {p.unmeasured
+                ? t('hNotCounted')
+                : p.lost > 0
+                  ? t('lostOf', { n: decimal(p.lost), max: count(p.weight) })
+                  : t('lostNone', { max: count(p.weight) })}
             </span>
           </div>
         ))}

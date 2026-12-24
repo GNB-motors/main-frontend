@@ -1,7 +1,11 @@
 import React from 'react';
-import DataTable from '../../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import { useApi } from '../../../hooks/useApi';
 import { MileageApi } from '../mileageApi';
+import ViewKpiBar from './ViewKpiBar';
+import EmptyState from '../../../components/cluster/EmptyState';
+import ErrorCard from '../../../components/redesign/ErrorCard';
+import { Skeleton } from '../../../components/ui/skeleton';
 import {
   DASH,
   UNIT_TEXT,
@@ -83,75 +87,92 @@ const RANKING_COLUMNS = [
   },
 ];
 
-const TILE = ({ label, value, unit, foot, reason }) => (
-  <div className="mhub-kpi">
-    <div className="mhub-kpi-head">{label}</div>
-    <div className="mhub-kpi-value">
-      {value}
-      {unit ? <small>{unit}</small> : null}
-    </div>
-    <div className="mhub-kpi-foot">
-      {reason ? <span className="mhub-reason">{reason}</span> : foot ? <span>{foot}</span> : null}
-    </div>
-  </div>
-);
-
-export default function FleetRollupView({ range }) {
+export default function FleetRollupView({ range, kpiTarget = null, toolbarTarget = null }) {
   const scopeKey = JSON.stringify([range.manufacturer, range.from, range.to]);
   const rollup = useApi(
     (signal) => MileageApi.rollup(range, signal),
     [range.manufacturer, range.from, range.to],
     { scopeKey },
   );
+  const result = rollup.data?.kmPerLitre;
+  const headline = fleetHeadline(result);
+  const ecu = ecuCrossCheck(result);
+  const ready = Boolean(result) && !rollup.error;
+  const pending = rollup.loading ? '…' : DASH;
+  const unavailable = rollup.error
+    ? 'Could not load fleet mileage'
+    : 'No fleet mileage result for these dates';
+  return (
+    <>
+      <ViewKpiBar
+        target={kpiTarget}
+        items={[
+          {
+            label: 'Fleet km/L',
+            value: ready ? headline.text : pending,
+            note: ready ? headline.reason || headline.foot : unavailable,
+          },
+          {
+            label: 'Engine (ECU) km/L',
+            value: ready ? ecu.text : pending,
+            note: ready ? ecu.reason || ecu.over : unavailable,
+          },
+          {
+            label: 'Bill vs engine',
+            value: ready ? ecu.gapText : pending,
+            note: ready ? ecu.gapReason || ecu.pctText : unavailable,
+          },
+          {
+            label: 'Trucks ranked',
+            value: ready ? (result.fleet?.vehiclesPublished ?? DASH) : pending,
+            note: ready ? headline.trucks : unavailable,
+          },
+        ]}
+      />
+      <FleetRollupContent range={range} rollup={rollup} toolbarTarget={toolbarTarget} />
+    </>
+  );
+}
 
+function FleetRollupContent({ range, rollup, toolbarTarget }) {
   const data = rollup.data || null;
   const kmPerLitre = data?.kmPerLitre || null;
 
   if (rollup.error) {
     return (
-      <div className="mhub">
-        <div className="mhub-box">
-          <h3>Fleet mileage</h3>
-          <p className="mhub-reason">Couldn&rsquo;t load the fleet mileage roll-up.</p>
-          <div className="mhub-actions">
-            <button type="button" className="pshell-btn" onClick={rollup.refetch}>
-              Retry
-            </button>
-          </div>
-        </div>
-      </div>
+      <ErrorCard
+        title="Couldn’t load the fleet mileage"
+        error={rollup.error}
+        onRetry={rollup.refetch}
+      />
     );
   }
 
   if (!data) {
     return (
-      <div className="mhub" aria-busy="true" aria-label="Loading the fleet mileage roll-up">
-        <div className="mhub-kpis">
-          {[0, 1, 2].map((tile) => (
-            <div className="mhub-kpi" key={tile}>
-              <div className="mhub-kpi-head">&nbsp;</div>
-              <div className="mhub-kpi-value">&nbsp;</div>
-            </div>
-          ))}
-        </div>
+      <div
+        className="mhub-table-skeleton"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading the fleet mileage roll-up"
+      >
+        <span className="sr-only">Loading…</span>
+        {[0, 1, 2, 3, 4].map((row) => (
+          <Skeleton key={row} className="h-10 w-full" />
+        ))}
       </div>
     );
   }
 
   if (!kmPerLitre) {
     return (
-      <div className="mhub">
-        <div className="mhub-box">
-          <h3>Fleet mileage</h3>
-          <p className="mhub-reason">
-            No fleet mileage result was returned for these dates. Try refreshing.
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        title="No fleet mileage result for these dates"
+        hint="A mileage figure appears once eligible full-tank cycles are completed."
+      />
     );
   }
 
-  const headline = fleetHeadline(kmPerLitre);
   const ecu = ecuCrossCheck(kmPerLitre);
   const groups = groupCards(kmPerLitre);
   const rows = rankingRows(kmPerLitre);
@@ -162,29 +183,44 @@ export default function FleetRollupView({ range }) {
 
   return (
     <div className="mhub">
-      <div className="mhub-kpis">
-        <TILE
-          label="Fleet km/L"
-          value={headline.text}
-          foot={headline.foot}
-          reason={headline.reason}
-        />
-        <TILE label="Engine (ECU) km/L" value={ecu.text} foot={ecu.over} reason={ecu.reason} />
-        <TILE
-          label="Bill vs engine"
-          value={ecu.gapText}
-          foot={ecu.pctText}
-          reason={ecu.gapReason}
-        />
-      </div>
+      <OperationalTable
+        toolbarTarget={toolbarTarget}
+        charts={() => [
+          {
+            title: 'Truck mileage vs expected',
+            unit: '%',
+            signed: true,
+            positiveTone: 'good',
+            negativeTone: 'bad',
+            positive: 'Higher mileage',
+            negative: 'Lower mileage',
+            points: rows.map((row) => ({
+              label: row.registrationNumber,
+              value: row.variancePct,
+              details: [
+                ['Duty', row.duty],
+                ['Mileage', row.kmPerL, 'km/L'],
+                ['Expected', row.expectedKmPerL, 'km/L'],
+              ],
+            })),
+          },
+        ]}
+        columns={RANKING_COLUMNS}
+        rows={rows}
+        rowKey={(r) => r.registrationNumber}
+        loading={Boolean(rollup.loading) && rows.length === 0}
+        error={null}
+        showing={rows.length}
+        total={rows.length}
+        emptyTitle="No truck has cleared the evidence gate yet"
+        emptyHint="The gate is learned per duty group, from this org’s own trucks."
+      />
 
-      {headline.trucks ? <p className="mhub-note">{headline.trucks}</p> : null}
-
-      <div className="mhub-box">
-        <h3>
-          How this is measured
-          <span className="mhub-dim">{win || ''}</span>
-        </h3>
+      {range?.manufacturer && (
+        <p className="mhub-note">Fleet breakdown covers all manufacturers.</p>
+      )}
+      <details className="mhub-box mhub-how">
+        <summary>How this is measured {win && <span className="mhub-dim">{win}</span>}</summary>
         <div className="mhub-kv">
           <span>Unit</span>
           <span>{UNIT_TEXT}</span>
@@ -225,69 +261,55 @@ export default function FleetRollupView({ range }) {
             {gate.learnedAt ? ` · learned ${gate.learnedAt}` : ''}
           </span>
         </div>
-        {range?.manufacturer ? (
-          <p className="mhub-reason">
-            This roll-up covers the whole fleet — the manufacturer filter does not narrow it.
-          </p>
-        ) : null}
-      </div>
+      </details>
+
+      <details className="mhub-box mhub-how">
+        <summary>Duty groups and excluded trucks</summary>
+        <div className="mhub-cols">
+          {groups.map((group) => (
+            <div className="mhub-box" key={group.key}>
+              <h3>{group.label}</h3>
+              <div className="mhub-kv">
+                <span>km/L</span>
+                <span>{group.text}</span>
+              </div>
+              {group.reason ? <p className="mhub-reason">{group.reason}</p> : null}
+              <div className="mhub-kv">
+                <span>Trucks counted</span>
+                <span>
+                  {group.vehiclesCounted ?? DASH} of {group.vehicles ?? DASH}
+                </span>
+              </div>
+              <div className="mhub-kv">
+                <span>Cycles</span>
+                <span>{group.cycles ?? DASH}</span>
+              </div>
+              <div className="mhub-kv">
+                <span>Distance / diesel</span>
+                <span>
+                  {group.km ?? DASH} km · {group.litres ?? DASH} L
+                </span>
+              </div>
+              {!group.ranked && group.excludeNote ? (
+                <p className="mhub-reason">{group.excludeNote}</p>
+              ) : null}
+              {group.excluded.length ? (
+                <ul className="mhub-list">
+                  {group.excluded.map((t) => (
+                    <li key={t.registrationNumber}>
+                      <span className="mhub-plate">{t.registrationNumber}</span> {t.reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </details>
 
       <div className="mhub-cols">
-        {groups.map((group) => (
-          <div className="mhub-box" key={group.key}>
-            <h3>{group.label}</h3>
-            <div className="mhub-kv">
-              <span>km/L</span>
-              <span>{group.text}</span>
-            </div>
-            {group.reason ? <p className="mhub-reason">{group.reason}</p> : null}
-            <div className="mhub-kv">
-              <span>Trucks counted</span>
-              <span>
-                {group.vehiclesCounted ?? DASH} of {group.vehicles ?? DASH}
-              </span>
-            </div>
-            <div className="mhub-kv">
-              <span>Cycles</span>
-              <span>{group.cycles ?? DASH}</span>
-            </div>
-            <div className="mhub-kv">
-              <span>Distance / diesel</span>
-              <span>
-                {group.km ?? DASH} km · {group.litres ?? DASH} L
-              </span>
-            </div>
-            {!group.ranked && group.excludeNote ? (
-              <p className="mhub-reason">{group.excludeNote}</p>
-            ) : null}
-            {group.excluded.length ? (
-              <ul className="mhub-list">
-                {group.excluded.map((t) => (
-                  <li key={t.registrationNumber}>
-                    <span className="mhub-plate">{t.registrationNumber}</span> {t.reason}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ))}
-      </div>
-
-      <DataTable
-        columns={RANKING_COLUMNS}
-        rows={rows}
-        rowKey={(r) => r.registrationNumber}
-        loading={Boolean(rollup.loading) && rows.length === 0}
-        error={null}
-        showing={rows.length}
-        total={rows.length}
-        emptyTitle="No truck has cleared the evidence gate yet"
-        emptyHint="The gate is learned per duty group, from this org’s own trucks."
-      />
-
-      <div className="mhub-cols">
-        <div className="mhub-box">
-          <h3>Held back</h3>
+        <details className="mhub-box mhub-how">
+          <summary>Held back</summary>
           {withheld.length ? (
             <ul className="mhub-list">
               {withheld.map((t) => (
@@ -301,9 +323,9 @@ export default function FleetRollupView({ range }) {
               Every truck in this window cleared its duty group&rsquo;s evidence gate.
             </p>
           )}
-        </div>
-        <div className="mhub-box">
-          <h3>What the gate asks for</h3>
+        </details>
+        <details className="mhub-box mhub-how">
+          <summary>What the gate asks for</summary>
           {gate.rows.length ? (
             gate.rows.map((row) => (
               <div className="mhub-kv" key={row.key}>
@@ -319,7 +341,7 @@ export default function FleetRollupView({ range }) {
               No evidence bar has been learned yet, so no truck is published and none is held back.
             </p>
           )}
-        </div>
+        </details>
       </div>
     </div>
   );

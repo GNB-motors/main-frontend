@@ -1,5 +1,6 @@
 import { Fuel, Radio, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { fmtLitres } from './formatIST.js';
+import ViewKpiBar from '../Mileage/components/ViewKpiBar';
 
 /**
  * Billed vs telematics totals and the flagged / clean / review cards that toggle
@@ -9,7 +10,14 @@ import { fmtLitres } from './formatIST.js';
  * come from the audit-wide sync status. A value nobody measured is shown as "—"
  * with the reason beside it — never as 0.
  */
-const ComparisonKpiStrip = ({ kpiMetrics, activeTab, setActiveTab, loadError = null }) => {
+const ComparisonKpiStrip = ({
+  kpiMetrics,
+  activeTab,
+  setActiveTab,
+  loadError = null,
+  embedded = false,
+  kpiTarget = null,
+}) => {
   const loaded = kpiMetrics.loadedCount;
   const litresNote =
     loadError != null
@@ -25,6 +33,38 @@ const ComparisonKpiStrip = ({ kpiMetrics, activeTab, setActiveTab, loadError = n
   const litresValue = (value) => (value == null ? '—' : fmtLitres(value));
   const countValue = (value) => (value == null ? '—' : value);
   const countNote = (value) => (value == null ? 'Audit totals unavailable' : 'whole audit');
+
+  if (embedded) {
+    return (
+      <ViewKpiBar
+        target={kpiTarget}
+        items={[
+          { label: 'Billed diesel', value: litresValue(kpiMetrics.totalBilled), note: litresNote },
+          {
+            label: 'Engine diesel',
+            value: litresValue(kpiMetrics.totalTelematics),
+            note: telematicsNote,
+          },
+          {
+            label: 'Flagged comparisons',
+            value: countValue(kpiMetrics.flaggedCount),
+            note: countNote(kpiMetrics.flaggedCount),
+            critical: kpiMetrics.flaggedCount > 0,
+            pressed: activeTab === 'flagged',
+            onClick: () => setActiveTab(activeTab === 'flagged' ? 'all' : 'flagged'),
+          },
+          {
+            label: 'Needs review',
+            value: countValue(kpiMetrics.pendingCount),
+            note: countNote(kpiMetrics.pendingCount),
+            critical: kpiMetrics.pendingCount > 0,
+            pressed: activeTab === 'review',
+            onClick: () => setActiveTab(activeTab === 'review' ? 'all' : 'review'),
+          },
+        ]}
+      />
+    );
+  }
 
   return (
     <div className="fc-kpi-grid">

@@ -1,12 +1,21 @@
+import { fmtDayTime as tripDay } from './autoTripFormat';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, ChevronDown, Plus, Search, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronDown,
+  FileText,
+  Plus,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import { getUserRole } from '../../utils/session';
-import DataTable from '../../components/ui/DataTable';
+import OperationalTable from '@/components/operationalCharts/OperationalView';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import { useApi } from '../../hooks/useApi';
 import TripPlanService from '../../services/TripPlanService';
@@ -516,6 +525,12 @@ export default function AutoTripsPage() {
           />
         </div>
       ) : null}
+      {isEnabled('reports') ? (
+        <Link className="atx-tool" to="/reports?report=trips">
+          <FileText size={14} aria-hidden="true" />
+          Trip report
+        </Link>
+      ) : null}
       <Link className="atx-tool" to="/approvals?type=trips">
         <ShieldCheck size={14} aria-hidden="true" />
         Trip approvals
@@ -672,7 +687,25 @@ export default function AutoTripsPage() {
             />
           </section>
         ) : (
-          <DataTable
+          <OperationalTable
+            pagedChart
+            charts={() => [
+              {
+                title: 'Distance by trip',
+                unit: 'km',
+                note: 'Trips on the current page. Open trips show distance so far where available.',
+                points: items.map((trip) => ({
+                  id: trip._id,
+                  label: `${trip.registrationNumber || 'Trip'} · ${trip.pickup?.departedAt ? tripDay(trip.pickup.departedAt) : trip.status || ''}`,
+                  value: trip.measurement?.totalKm,
+                  details: [
+                    ['Loaded', trip.measurement?.loadedKm, 'km'],
+                    ['Empty', trip.measurement?.emptyKm, 'km'],
+                  ],
+                  onSelect: () => navigate(tripDetailHref(trip._id, searchParams)),
+                })),
+              },
+            ]}
             className="atx-table"
             columns={columns}
             rows={items}

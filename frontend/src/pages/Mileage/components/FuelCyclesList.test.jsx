@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../mileageApi', () => ({
@@ -13,6 +13,8 @@ const range = { from: '2026-10-01', to: '2026-11-01' };
 
 const cycle = (extra = {}) => ({
   _id: 'c1',
+  fullBasis: 'SLIP',
+  slipFuelL: 400,
   registrationNumber: 'WB11J8562',
   open: { source: 'BILL', at: '2026-10-01T04:00:00Z', odo: 100000 },
   close: { source: 'BILL', at: '2026-10-04T04:00:00Z', odo: 101200 },
@@ -48,29 +50,39 @@ describe('Mileage → the register fuel cycles', () => {
     expect(screen.getByText('from register rows')).toBeInTheDocument();
   });
 
-  it('says nothing about the basis on the old backend', async () => {
-    const { container } = renderList();
-
-    await screen.findByText('3.00 km/L');
-    expect(container.textContent).not.toContain('from slips');
-    expect(container.textContent).not.toContain('from register rows');
-    expect(container.textContent).not.toContain('undefined');
+  it('excludes rows whose full-tank basis is unknown', async () => {
+    MileageApi.fuelCycles.mockResolvedValue({ data: { rows: [cycle({ fullBasis: null })] } });
+    renderList();
+    expect(await screen.findByText('No full-tank rounds in these dates')).toBeInTheDocument();
+    expect(screen.queryByText('WB11J8562')).not.toBeInTheDocument();
   });
 
-  it('says why there is no km/L when the fill type was not recorded', async () => {
+  it('excludes records flagged with an unknown fill type', async () => {
     MileageApi.fuelCycles.mockResolvedValue({
-      data: {
-        rows: [
-          cycle({
-            flags: ['FILL_TYPE_UNKNOWN'],
-            mileage: { tankToTank: null, ecu: null },
-          }),
-        ],
-      },
+      data: { rows: [cycle({ flags: ['FILL_TYPE_UNKNOWN'] })] },
     });
     renderList();
+    expect(await screen.findByText('No full-tank rounds in these dates')).toBeInTheDocument();
+  });
 
-    expect(await screen.findByText('fill type not recorded')).toBeInTheDocument();
+  it('shows the round diesel without counting the opening fill again', async () => {
+    MileageApi.fuelCycles.mockResolvedValue({
+      data: { rows: [cycle({ fuel: { bills: 700, ecu: 380 } })] },
+    });
+    renderList();
+    const row = (await screen.findByText('WB11J8562')).closest('tr');
+    expect(within(row).getByText('400 L')).toBeInTheDocument();
+    expect(within(row).queryByText('700 L')).not.toBeInTheDocument();
+  });
+
+  it('keeps a missing register-round diesel total blank and labels the full-tank assumption', async () => {
+    MileageApi.fuelCycles.mockResolvedValue({
+      data: { rows: [cycle({ fullBasis: 'REGISTER_MAIN', slipFuelL: null })] },
+    });
+    renderList();
+    const row = (await screen.findByText('WB11J8562')).closest('tr');
+    expect(within(row).getByText('—')).toBeInTheDocument();
+    expect(screen.getByText(/Register MAIN rows are treated as full tanks/)).toBeInTheDocument();
   });
 
   it('says what was not measured, in plain words', async () => {
@@ -79,7 +91,9 @@ describe('Mileage → the register fuel cycles', () => {
     });
     renderList();
 
-    expect(await screen.findByText('not assessed yet · ledger covers part of this cycle')).toBeInTheDocument();
+    expect(
+      await screen.findByText('not assessed yet · ledger covers part of this cycle'),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/GAP_NOT_ASSESSED/)).not.toBeInTheDocument();
   });
 });

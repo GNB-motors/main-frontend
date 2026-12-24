@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatInr, formatNumber } from '@/utils/redesign/format';
+import { idlingDuration } from '../Idling/idlingDuration';
 import './idlingMileageStyle.css';
 
 export default function IdlingPeriodRead({
@@ -33,12 +34,8 @@ export default function IdlingPeriodRead({
     historyReady && stops.every((row) => hasNumber(row.durationMin))
       ? stops.reduce((sum, row) => sum + Number(row.durationMin), 0) / 60
       : null;
-  const excessHours =
-    historyReady && excess.every((row) => hasNumber(row.durationMin))
-      ? excess.reduce((sum, row) => sum + Number(row.durationMin), 0) / 60
-      : 0;
-  const excessPct =
-    hours && hours > 0 ? Math.min(100, Math.max(0, Math.round((excessHours / hours) * 100))) : 0;
+  const duration = historyReady ? idlingDuration(stops) : null;
+  const excessPct = duration?.excessShare == null ? null : Math.round(duration.excessShare * 100);
   const cost =
     historyReady && excess.every((row) => hasNumber(row.rupees))
       ? excess.reduce((sum, row) => sum + Number(row.rupees), 0)
@@ -82,8 +79,8 @@ export default function IdlingPeriodRead({
     {
       label: 'Idle hours',
       value: hours == null ? '—' : `${formatNumber(hours, { digits: 1 })} h`,
-      unit: hours != null && stops.length ? `${excessPct}% excess` : '',
-      bar: hours != null && hours > 0 ? excessPct : null,
+      unit: excessPct != null ? `${excessPct}% excess` : '',
+      bar: excessPct,
       note: 'Selected period · recorded engine-on stops',
       onClick: onHistory,
     },

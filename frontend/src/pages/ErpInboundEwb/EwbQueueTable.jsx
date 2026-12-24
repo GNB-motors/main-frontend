@@ -1,3 +1,13 @@
+import {
+  canExtend,
+  canReject,
+  partiesText,
+  pulledText,
+  rejectCountdownText,
+  roleChips,
+  transporterText,
+} from './ewbActions';
+
 const STATUS_TONE = {
   SUGGESTED: 'info',
   UNMATCHED: 'warning',
@@ -14,7 +24,16 @@ const formatDate = (value) =>
       })
     : '—';
 
-const EwbQueueTable = ({ rows, tripsById, openReview, handleIgnore }) => (
+const EwbQueueTable = ({
+  rows,
+  tripsById,
+  openReview,
+  handleIgnore,
+  onAccept,
+  onExtend,
+  onReject,
+  busyId,
+}) => (
   <div className="erp-table-scroll">
     <table className="erp-table">
       <thead>
@@ -31,6 +50,11 @@ const EwbQueueTable = ({ rows, tripsById, openReview, handleIgnore }) => (
       <tbody>
         {rows.map((r) => {
           const trip = tripsById[r.matchedTripId];
+          const chips = roleChips(r);
+          const countdown = rejectCountdownText(r.rejectBy);
+          const showReject = canReject(r);
+          const showExtend = canExtend(r);
+          const busy = busyId === r._id;
           return (
             <tr key={r._id}>
               <td>
@@ -49,6 +73,20 @@ const EwbQueueTable = ({ rows, tripsById, openReview, handleIgnore }) => (
                 {r.sourceInvoiceNumber && (
                   <div className="erp-cell-muted">{r.sourceInvoiceNumber}</div>
                 )}
+                {partiesText(r) ? <div className="erp-cell-muted">{partiesText(r)}</div> : null}
+                {transporterText(r) ? (
+                  <div className="erp-cell-muted">{transporterText(r)}</div>
+                ) : null}
+                {pulledText(r) ? <div className="erp-cell-muted">{pulledText(r)}</div> : null}
+                {chips.length ? (
+                  <div className="erp-cell-muted">
+                    {chips.map((chip) => (
+                      <span key={chip.key} className="erp-badge info">
+                        {chip.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </td>
               <td>
                 <div className="erp-cell-strong">{r.material || '—'}</div>
@@ -72,6 +110,7 @@ const EwbQueueTable = ({ rows, tripsById, openReview, handleIgnore }) => (
                 <span className={`erp-badge ${STATUS_TONE[r.matchStatus] || 'neutral'}`}>
                   {r.matchStatus}
                 </span>
+                {countdown ? <div className="erp-cell-muted">{countdown}</div> : null}
               </td>
               <td>
                 <div className="erp-actions">
@@ -87,6 +126,33 @@ const EwbQueueTable = ({ rows, tripsById, openReview, handleIgnore }) => (
                       </button>
                     </>
                   )}
+                  {showExtend ? (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => onExtend(r)}
+                      disabled={busy}
+                    >
+                      Extend
+                    </button>
+                  ) : null}
+                  {showReject ? (
+                    <>
+                      <button
+                        className="btn btn-secondary"
+                        onClick={() => onReject(r)}
+                        disabled={busy}
+                      >
+                        Reject
+                      </button>
+                      <button
+                        className="btn btn-secondary"
+                        onClick={() => onAccept(r)}
+                        disabled={busy}
+                      >
+                        Accept
+                      </button>
+                    </>
+                  ) : null}
                 </div>
               </td>
             </tr>

@@ -2,6 +2,7 @@ import apiClient from '../../utils/axiosConfig';
 import ApiError from '../../errors/ApiError';
 import { getVehicleList } from '../../services/vehicleListService';
 import { parseSafe } from '../../schemas/validate';
+import { MileageService } from './MileageService';
 import { rangeToParams } from './mileageDates';
 import { MileageTrackingService } from '../MileageTracking/MileageTrackingService';
 
@@ -16,6 +17,97 @@ const get = (url, params, signal, schema) =>
     .get(url, { params, signal })
     .then((res) => parseSafe(schema, hubSchemas, res.data ?? null));
 
+const makesOf = (range) => range.manufacturers?.split(',') ?? [];
+const feedPage = (range, params, signal) =>
+  get(
+    '/api/fuel-logs/unified',
+    { ...rangeToParams(range), ...params },
+    signal,
+    'unifiedFeedSchema',
+  );
+
+const feedTotals = [
+  'total',
+  'verified',
+  'unverified',
+  'slipOnly',
+  'flagged',
+  'sensorGlitch',
+  'totalSpendInr',
+  'totalLitres',
+  'unassessed',
+];
+
+async function unifiedFeed(range, params, signal) {
+  const makes = makesOf(range);
+  if (!makes.length) return feedPage(range, params, signal);
+
+  // The API accepts one manufacturer. Merge sorted prefixes before taking the
+  // requested page so a busy make cannot crowd out another make's newer rows.
+  const { page = 1, limit = 20 } = params;
+  const end = page * limit;
+  const batchSize = Math.min(end, 200);
+  const groups = await Promise.all(
+    makes.map(async (manufacturer) => {
+      const scope = { ...range, manufacturer };
+      const first = await feedPage(scope, { ...params, page: 1, limit: batchSize }, signal);
+      const rows = [...(first?.data ?? [])];
+      const pagesNeeded = Math.ceil(Math.min(end, first?.meta?.total ?? rows.length) / batchSize);
+      for (let nextPage = 2; nextPage <= pagesNeeded; nextPage++) {
+        const next = await feedPage(scope, { ...params, page: nextPage, limit: batchSize }, signal);
+        rows.push(...(next?.data ?? []));
+      }
+      return { rows, meta: first?.meta ?? {} };
+    }),
+  );
+  const direction = params.sort === 'asc' ? 1 : -1;
+  const rows = groups.flatMap((group) => group.rows);
+  rows.sort(
+    (left, right) =>
+      direction *
+      (Date.parse(left.at) - Date.parse(right.at) ||
+        String(left.id).localeCompare(String(right.id))),
+  );
+  const meta = Object.fromEntries(
+    feedTotals.map((key) => [
+      key,
+      groups.reduce((total, group) => total + (Number(group.meta[key]) || 0), 0),
+    ]),
+  );
+  return {
+    data: rows.slice(end - limit, end),
+    meta: {
+      ...meta,
+      page,
+      limit,
+      totalPages: Math.ceil(meta.total / limit) || 1,
+      truncated: groups.some((group) => group.meta.truncated),
+    },
+  };
+}
+
+const modelForMake = (range) =>
+  MileageTrackingService.getModelComparison(rangeToParams(range)).then((data) =>
+    parseSafe('modelComparisonSchema', hubSchemas, data ?? null),
+  );
+
+async function modelComparison(range) {
+  const makes = makesOf(range);
+  if (!makes.length) return modelForMake(range);
+  const groups = await Promise.all(
+    makes.map((manufacturer) => modelForMake({ ...range, manufacturer })),
+  );
+  return {
+    data: groups.flatMap((group) => group?.data ?? []),
+    meta: {
+      excludedCycleCount: groups.reduce(
+        (sum, group) => sum + (group?.meta?.excludedCycleCount ?? 0),
+        0,
+      ),
+    },
+  };
+}
+
 export const MileageApi = {
   pumpOptions: (refuelId, signal) =>
     apiClient
@@ -25,23 +117,20 @@ export const MileageApi = {
     apiClient
       .post(`/api/fuel-logs/${encodeURIComponent(refuelId)}/pump`, body)
       .then((res) => res.data.data),
-  unifiedFeed: (range, params, signal) =>
-    get(
-      '/api/fuel-logs/unified',
-      { ...rangeToParams(range), ...params },
-      signal,
-      'unifiedFeedSchema',
-    ),
-  // Shares the By-model view's call (see MileageTrackingService), so the hub
-  // never runs this slow read twice at once.
-  modelComparison: (range) =>
-    MileageTrackingService.getModelComparison(rangeToParams(range)).then((data) =>
-      parseSafe('modelComparisonSchema', hubSchemas, data ?? null),
-    ),
+  unifiedFeed,
+  // Shares the By-model view's per-manufacturer request.
+  modelComparison,
   // Optional from/to bounds match the closing full-tank timestamp, inclusive.
   intervals: (params, signal) => get('/api/mileage/intervals', params, signal, 'intervalsSchema'),
   fuelCycles: (range, signal) =>
-    get('/api/reports/fuel-cycles', rangeToParams(range), signal, 'fuelCyclesSchema'),
+    // This API filters by opening date. Read through the selected end, then
+    // select closing dates in fullTankRows so earlier openers are retained.
+    get(
+      '/api/reports/fuel-cycles',
+      { ...rangeToParams({ ...range, from: null }), basis: 'REGISTER_MAIN' },
+      signal,
+      'fuelCyclesSchema',
+    ),
   billVsTank: (range, params, signal) =>
     get(
       '/api/fuel-comparison/records',
@@ -54,6 +143,17 @@ export const MileageApi = {
   deleteBill: (id, { signal } = {}) =>
     apiClient.delete(`/api/mileage/fuel-log/${id}`, { signal }).then((res) => res.data),
   vehicles: (signal) => getVehicleList({ signal }),
+  /**
+   * GET /api/fleet-view/mileage/telematics — every truck's odometer km, GPS km,
+   * litres and km/L for the exact IST range, in one read.
+   */
+  telematicsMileage: (range, signal) =>
+    get(
+      '/api/fleet-view/mileage/telematics',
+      rangeToParams({ from: range.from, to: range.to }),
+      signal,
+      'telematicsMileageSchema',
+    ).then((body) => body?.data ?? body),
   expected: (range, vehicleId, signal) =>
     get(
       '/api/fuel-model/expected',

@@ -17,6 +17,13 @@ import TripDashboardService from '../ErpTrips/TripDashboardService';
 import PageShell from '../../components/Erp/PageShell';
 import EwbQueueTable from './EwbQueueTable';
 import ConfirmEwbModal from './ConfirmEwbModal';
+import GstApi, {
+  ACCEPT_STATUS_WORDS,
+  EXTEND_STATUS_WORDS,
+  REJECT_STATUS_WORDS,
+  statusText,
+} from '../GstPosition/GstPositionService';
+import RejectDialog from '../Papers/RejectDialog';
 import '../../styles/erp.css';
 
 /** EWB quantity units are messy (KLR/MTS/...); collapse to the CN enum. */
@@ -45,6 +52,12 @@ const InboundEwbPage = () => {
   const [active, setActive] = useState(null);
   const [form, setForm] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  // The GST side of a bill: accept it, extend it, or reject it with a reason.
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectBusy, setRejectBusy] = useState(false);
+  const [rejectError, setRejectError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const tripsById = useMemo(() => {
     const map = {};
@@ -123,6 +136,58 @@ const InboundEwbPage = () => {
       fetchQueue(statusFilter);
     } catch (err) {
       toast.error(err.message);
+    }
+  };
+
+  const handleAccept = async (ewb) => {
+    setBusyId(ewb._id);
+    try {
+      const res = await GstApi.acceptEwb(ewb._id);
+      toast.success(statusText(res.status, res.message, ACCEPT_STATUS_WORDS));
+      fetchQueue(statusFilter);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleExtend = async (ewb) => {
+    setBusyId(ewb._id);
+    try {
+      const res = await GstApi.extendEwb(ewb._id);
+      const text = statusText(res.status, res.message, EXTEND_STATUS_WORDS);
+      if (res.status === 'OK') toast.success(text);
+      else toast.warn(text);
+      fetchQueue(statusFilter);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /** A rejection is never a one-click act: the reason is asked for first. */
+  const handleReject = (ewb) => {
+    setRejectError(null);
+    setRejectTarget(ewb);
+  };
+
+  const confirmReject = async (reason) => {
+    if (!rejectTarget) return;
+    setRejectBusy(true);
+    setRejectError(null);
+    try {
+      const res = await GstApi.rejectEwb(rejectTarget._id, reason);
+      const text = statusText(res.status, res.message, REJECT_STATUS_WORDS);
+      if (res.status === 'OK') toast.success(text);
+      else toast.warn(text);
+      setRejectTarget(null);
+      fetchQueue(statusFilter);
+    } catch (err) {
+      setRejectError(err.message);
+    } finally {
+      setRejectBusy(false);
     }
   };
 
@@ -209,6 +274,10 @@ const InboundEwbPage = () => {
             tripsById={tripsById}
             openReview={openReview}
             handleIgnore={handleIgnore}
+            onAccept={handleAccept}
+            onExtend={handleExtend}
+            onReject={handleReject}
+            busyId={busyId}
           />
         )}
       </div>
@@ -224,6 +293,15 @@ const InboundEwbPage = () => {
           submitting={submitting}
         />
       )}
+
+      <RejectDialog
+        open={Boolean(rejectTarget)}
+        subject={rejectTarget?.ewbNumber}
+        busy={rejectBusy}
+        error={rejectError}
+        onCancel={() => setRejectTarget(null)}
+        onConfirm={confirmReject}
+      />
     </PageShell>
   );
 };

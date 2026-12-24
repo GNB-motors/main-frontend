@@ -1,3 +1,4 @@
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { useState } from 'react';
 import { useApi } from '../../../hooks/useApi';
 import TripOpsService from '../../../services/TripOpsService';
@@ -69,45 +70,65 @@ export default function DowntimeStatsTab() {
           </OpsEmpty>
         </div>
       ) : (
-        <div className="tops-table-wrap">
-          <table className="tops-table">
-            <thead>
-              <tr>
-                <th>{group.head}</th>
-                <th className="is-num">Episodes</th>
-                <th className="is-num">Closed</th>
-                <th className="is-num">Open</th>
-                <th className="is-num">Usual (p50)</th>
-                <th className="is-num">Most (p80)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const p50 = percentileText(row, 'p50Hours');
-                const p80 = percentileText(row, 'p80Hours');
-                return (
-                  <tr key={row.key}>
-                    <td>
-                      <div className="dtx-cell-stack">
-                        <span>{row.label || row.key || '—'}</span>
-                        {p50.why ? <small>Not enough history yet · {p50.why}</small> : null}
-                      </div>
-                    </td>
-                    <td className="is-num">{row.episodes ?? '—'}</td>
-                    <td className="is-num">{row.closed ?? '—'}</td>
-                    <td className="is-num">{row.open ?? '—'}</td>
-                    <td className="is-num" title={p50.why || undefined}>
-                      {p50.text}
-                    </td>
-                    <td className="is-num" title={p80.why || undefined}>
-                      {p80.text}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <OperationalView
+          charts={() => [
+            {
+              title: 'Repair duration (p80) by ' + group.id,
+              unit: 'h',
+              positiveTone: 'watch',
+              note: 'Estimated time most repairs finish within. Open repairs contribute at least the time already elapsed.',
+              points: rows.map((row) => ({
+                label: row.label || row.key,
+                value: row.p80Hours,
+                details: [
+                  ['Usual repair (p50)', row.p50Hours, 'h'],
+                  ['Closed episodes', row.closed],
+                  ['Open episodes', row.open],
+                ],
+              })),
+            },
+          ]}
+        >
+          <div className="tops-table-wrap">
+            <table className="tops-table">
+              <thead>
+                <tr>
+                  <th>{group.head}</th>
+                  <th className="is-num">Episodes</th>
+                  <th className="is-num">Closed</th>
+                  <th className="is-num">Open</th>
+                  <th className="is-num">Usual (p50)</th>
+                  <th className="is-num">Most (p80)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const p50 = percentileText(row, 'p50Hours');
+                  const p80 = percentileText(row, 'p80Hours');
+                  return (
+                    <tr key={row.key}>
+                      <td>
+                        <div className="dtx-cell-stack">
+                          <span>{row.label || row.key || '—'}</span>
+                          {p50.why ? <small>Not enough history yet · {p50.why}</small> : null}
+                        </div>
+                      </td>
+                      <td className="is-num">{row.episodes ?? '—'}</td>
+                      <td className="is-num">{row.closed ?? '—'}</td>
+                      <td className="is-num">{row.open ?? '—'}</td>
+                      <td className="is-num" title={p50.why || undefined}>
+                        {p50.text}
+                      </td>
+                      <td className="is-num" title={p80.why || undefined}>
+                        {p80.text}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </OperationalView>
       )}
     </OpsCard>
   );

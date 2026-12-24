@@ -38,7 +38,9 @@ export default function FuelRiskTab({ from, to, vehicle = '', driver = '' }) {
     });
   }, [initialHotspot, navigate, location.pathname, location.search]);
 
-  const [source, setSource] = useUrlFilter('fuelSource', 'all', ['all', 'network', 'own']);
+  // Default to the org's own fleet hotspots ("Your fleet"), not the network-wide
+  // "All" view; the owner cares about their own trucks first.
+  const [source, setSource] = useUrlFilter('fuelSource', 'own', ['all', 'network', 'own']);
 
   const hotspotRead = useApi((signal) => listHotspots({ signal }), []);
   const mapScope = JSON.stringify([from, to, vehicle, driver]);
