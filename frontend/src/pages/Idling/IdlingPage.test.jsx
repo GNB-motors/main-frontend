@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const { getPeriod, getLive } = vi.hoisted(() => ({ getPeriod: vi.fn(), getLive: vi.fn() }));
@@ -137,5 +137,114 @@ describe('IdlingPage', () => {
       expect.objectContaining({ from: expect.stringContaining('+05:30') }),
       expect.anything(),
     );
+  });
+
+  it('shows a duration split even when the excess stop has no fuel price', async () => {
+    getPeriod.mockResolvedValueOnce({
+      data: [
+        { ...EVENTS[0], durationMin: 60, rupees: null },
+        { ...EVENTS[1], durationMin: 60, legitimacy: 'legit', rupees: 100 },
+      ],
+      spots: [
+        {
+          id: 'idle:9028:35344',
+          lat: 22.57,
+          lng: 88.36,
+          hours: 1,
+          excessRupees: null,
+          excessShare: null,
+          events: 2,
+          trucks: ['WB11A1111'],
+          zoneNames: ['Mixed spot'],
+          partial: true,
+          unpricedHours: 1,
+        },
+      ],
+      totals: {
+        hours: 1,
+        excessRupees: null,
+        spots: 1,
+        trucks: 1,
+        partial: true,
+        unpricedHours: 1,
+      },
+    });
+    renderPage();
+    expect(await screen.findByText('50% excess · 50% normal')).toBeInTheDocument();
+    expect(screen.getByText('50% excess')).toBeInTheDocument();
+    expect(screen.queryByText(/100% normal/)).toBeNull();
+    expect(
+      within(screen.getByRole('row', { name: /Mixed spot/ })).getByText('Unpriced'),
+    ).toBeInTheDocument();
+  });
+
+  it('sorts excess waste by money and the distribution by duration share', async () => {
+    getPeriod.mockResolvedValueOnce({
+      data: [
+        { ...EVENTS[0], lat: 22, lng: 88, durationMin: 60, rupees: 1000 },
+        { ...EVENTS[0], lat: 22, lng: 88, durationMin: 1140, legitimacy: 'legit', rupees: 0 },
+        { ...EVENTS[1], lat: 23, lng: 88, durationMin: 60, rupees: 10 },
+      ],
+      spots: [
+        {
+          id: 'idle:8800:35200',
+          hours: 1,
+          excessRupees: 1000,
+          events: 2,
+          trucks: [],
+          zoneNames: ['Expensive older'],
+          lastAt: '2026-12-01',
+        },
+        {
+          id: 'idle:9200:35200',
+          hours: 1,
+          excessRupees: 10,
+          events: 1,
+          trucks: [],
+          zoneNames: ['Cheap newer'],
+          lastAt: '2026-12-02',
+        },
+      ],
+      totals: { hours: 2, excessRupees: 1010, spots: 2, trucks: 2 },
+    });
+    renderPage();
+    await screen.findByText('Cheap newer');
+    const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    // The default descending sort cycles through none, then ascending.
+    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    expect(rows()[0]).toHaveTextContent('Cheap newer');
+    expect(rows()[1]).toHaveTextContent('Expensive older');
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · normal' }));
+    expect(rows()[0]).toHaveTextContent('Expensive older');
+    expect(rows()[0]).toHaveTextContent('5% excess');
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · normal' }));
+    expect(rows()[0]).toHaveTextContent('Cheap newer');
+  });
+
+  it('shows chart loading, an API failure and retry before a successful empty result', async () => {
+    let reject;
+    getPeriod.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, fail) => {
+          reject = fail;
+        }),
+    );
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Chart View' }));
+    expect(screen.getByText('Loading chart data…')).toBeInTheDocument();
+    reject(new Error('history unavailable'));
+    expect(await screen.findByText('Could not load chart data.')).toBeInTheDocument();
+    expect(screen.queryByText('No idling recorded for this period and filter.')).toBeNull();
+    getPeriod.mockResolvedValueOnce({
+      data: [],
+      spots: [],
+      totals: { hours: 0, spots: 0, trucks: 0, excessRupees: 0 },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findAllByText('No idling recorded for this period and filter.'),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('Could not load chart data.')).toBeNull();
   });
 });

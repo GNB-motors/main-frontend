@@ -6,6 +6,7 @@ import LanguageContext from '../../../contexts/languageContext';
 import { languageOf } from '../../../i18n/languages';
 import DigestRedesign from './DigestRedesign';
 import OwnerValueService from '../../../services/OwnerValueService';
+import FleetDataService from '../../../services/FleetDataService';
 
 vi.mock('../../../services/FleetDataService', () => ({
   default: {
@@ -183,7 +184,7 @@ const owner = {
 };
 
 /** The page holds the truck pick (in its URL); here a small holder stands in for it. */
-function WithPick({ lang }) {
+function WithPick({ lang, vehicles = [{ plate: 'WB11K9162' }, { plate: 'WB11J7362' }] }) {
   const [picked, setPicked] = useState([]);
   return (
     <LanguageContext.Provider value={{ lang, language: languageOf(lang), setLanguage: vi.fn() }}>
@@ -193,7 +194,7 @@ function WithPick({ lang }) {
           onDateChange={vi.fn()}
           report={{ data: { payload: { story: [] } }, loading: false, refetch: vi.fn() }}
           owner={owner}
-          fleet={{ vehicles: [{ plate: 'WB11K9162' }, { plate: 'WB11J7362' }], fleetCounts: null }}
+          fleet={{ vehicles, fleetCounts: null }}
           fuelTrend={[]}
           onRefresh={vi.fn()}
           picked={picked}
@@ -209,6 +210,23 @@ function renderPage(lang = 'en') {
 }
 
 describe('DigestRedesign', () => {
+  it('includes a variance truck beyond the first 20 fleet entries over the full selected IST day', async () => {
+    const vehicles = Array.from({ length: 21 }, (_, index) => ({ plate: `WB11A${1000 + index}` }));
+    FleetDataService.getFleetOdometerVariance.mockClear();
+    FleetDataService.getFleetOdometerVariance.mockResolvedValueOnce({
+      vehiclesInScope: 21,
+      vehiclesWithWindows: 21,
+      rows: [{ registrationNumber: 'WB11A1020', odometerKm: 1324, unexplainedKm: 197 }],
+    });
+    render(<WithPick lang="en" vehicles={vehicles} />);
+    expect(await screen.findByRole('button', { name: /WB 11 A 1020.*197 km/ })).toBeInTheDocument();
+    expect(FleetDataService.getFleetOdometerVariance).toHaveBeenCalledTimes(1);
+    expect(FleetDataService.getFleetOdometerVariance).toHaveBeenCalledWith(
+      { from: '2026-11-23T18:30:00.000Z', to: '2026-12-07T18:30:00.000Z' },
+      expect.anything(),
+    );
+  });
+
   it('draws the day with the real numbers', async () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Daily report' })).toBeInTheDocument();

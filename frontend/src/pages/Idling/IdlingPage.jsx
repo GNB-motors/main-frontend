@@ -1,34 +1,41 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { IndianRupee, MapPin, Timer, Truck } from 'lucide-react';
+import { Calendar, Columns3, Search } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
-import OperationalTable from '@/components/operationalCharts/OperationalView';
+import DataTable from '@/components/ui/DataTable';
+import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { idleTrend } from '@/components/operationalCharts/chartData';
-import { idleCellKey } from '../PlaceHub/model/idleSpots';
 import CellHint from '@/components/ui/CellHint';
 import { inr, num } from '@/utils/formatMoney';
 import { formatIst } from '@/utils/redesign/format';
-import ReportFrame, {
-  ReportDateRange,
-  ReportFooter,
-  ReportKpis,
-  ReportSearch,
-  ReportSelect,
-} from '../Reports/reports/ReportFrame';
+import { ReportFooter } from '../Reports/reports/ReportFrame';
 import { VehiclePicker } from '../Reports/reports/ReportEntityPicker';
-import { presetRange, rangeLabel } from '../Mileage/mileageDates';
+import { HUB_DATE_PRESETS, presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import useIdlingData from './useIdlingData.js';
+import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
+import { idlingDuration } from './idlingDuration.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
 
 const DURATION_OPTIONS = [
-  { value: 'all', label: 'Any idle time' },
+  { value: 'all', label: 'All idle durations' },
   { value: '0.5', label: '≥ 30 min' },
   { value: '2', label: '≥ 2 h' },
   { value: '8', label: '≥ 8 h' },
 ];
+
+const ALL_COLUMN_KEYS = ['location', 'hours', 'events', 'trucks', 'durationShare', 'excessRupees'];
+
+const COLUMN_LABELS = {
+  location: 'Location',
+  trucks: 'Vehicles',
+  hours: 'Excess idle time',
+  durationShare: 'Excess · normal',
+  events: 'Occurrences',
+  excessRupees: 'Excess waste',
+};
 
 /** The spot's display name: a known zone, else a plain "unnamed area". */
 function spotName(spot) {
@@ -51,9 +58,17 @@ const SORTERS = {
   hours: (a, b) => a.hours - b.hours,
   events: (a, b) => a.events - b.events,
   trucks: (a, b) => a.trucks.length - b.trucks.length,
-  excessRupees: (a, b) => a.excessRupees - b.excessRupees || a.rupees - b.rupees,
-  lastAt: (a, b) => new Date(a.lastAt || 0) - new Date(b.lastAt || 0),
+  excessRupees: (a, b) => a.excessRupees - b.excessRupees,
+  durationShare: (a, b) => a.durationShare - b.durationShare,
 };
+
+function durationLabel(duration) {
+  if (duration.excessShare == null) return 'Duration split unavailable';
+  const excess = Math.round(duration.excessShare * 100);
+  const normal = Math.round(duration.normalShare * 100);
+  const unknown = Math.round(duration.unknownShare * 100);
+  return `${excess}% excess · ${normal}% normal${duration.unknownShare > 0 ? ` · ${unknown}% unclassified` : ''}`;
+}
 
 export default function IdlingPage() {
   useFullPageLayout();
@@ -65,6 +80,7 @@ export default function IdlingPage() {
   const paramFrom = searchParams.get('from') || '';
   const paramTo = searchParams.get('to') || '';
   const hasRange = Boolean(dates || paramFrom || paramTo);
+  const activePreset = dates || (!paramFrom && !paramTo ? '7DAYS' : '');
   const from = hasRange ? paramFrom : fallback.from;
   const to = hasRange ? paramTo : fallback.to;
   const vehicle = searchParams.get('vehicle') || '';
@@ -74,12 +90,41 @@ export default function IdlingPage() {
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('excessRupees');
   const [sortOrder, setSortOrder] = useState('desc');
+  const [viewToolbar, setViewToolbar] = useState(null);
+  const [pickOpen, setPickOpen] = useState(false);
+  const [colMenuOpen, setColMenuOpen] = useState(false);
+  const [hiddenCols, setHiddenCols] = useState(() => new Set());
+  const colMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!colMenuOpen) return undefined;
+    const onDown = (e) => {
+      if (colMenuRef.current && !colMenuRef.current.contains(e.target)) {
+        setColMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [colMenuOpen]);
 
   const { history, spots, totals, loading, error, truncated, reload } = useIdlingData({
     from,
     to,
     vehicle,
   });
+  const duration = useMemo(() => idlingDuration(history), [history]);
+  const timedSpots = useMemo(() => {
+    const eventsBySpot = new Map();
+    for (const event of history) {
+      const id = idleCellKey(event.lat, event.lng);
+      if (!eventsBySpot.has(id)) eventsBySpot.set(id, []);
+      eventsBySpot.get(id).push(event);
+    }
+    return spots.map((spot) => {
+      const duration = idlingDuration(eventsBySpot.get(spot.id) || []);
+      return { ...spot, duration, durationShare: duration.excessShare };
+    });
+  }, [history, spots]);
 
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
@@ -91,20 +136,34 @@ export default function IdlingPage() {
     setPage(1);
   };
 
+  const applyPreset = (key) => {
+    const r = presetRange(key);
+    setPickOpen(false);
+    updateParams({ dates: key, from: r.from, to: r.to });
+  };
+
   const visibleSpots = useMemo(() => {
     const minHours = dur === 'all' ? 0 : Number(dur) || 0;
-    const filtered = spots.filter((s) => s.hours >= minHours && matchesSearch(s, q));
+    const filtered = timedSpots.filter((s) => s.hours >= minHours && matchesSearch(s, q));
     const sorter = SORTERS[sortBy] || SORTERS.excessRupees;
     const dir = sortOrder === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => sorter(a, b) * dir);
-  }, [spots, dur, q, sortBy, sortOrder]);
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'excessRupees' || sortBy === 'durationShare') {
+        if (a[sortBy] == null) return b[sortBy] == null ? 0 : 1;
+        if (b[sortBy] == null) return -1;
+      }
+      return sorter(a, b) * dir;
+    });
+  }, [timedSpots, dur, q, sortBy, sortOrder]);
+
+  const excessPct = duration.excessShare == null ? null : Math.round(duration.excessShare * 100);
 
   const totalPages = Math.max(1, Math.ceil(visibleSpots.length / PAGE_SIZE));
   const pageRows = visibleSpots.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const onSort = (key, order) => {
-    setSortBy(order ? key : 'excessRupees');
-    setSortOrder(order || 'desc');
+    setSortBy(order ? key : '');
+    setSortOrder(order);
   };
 
   const openSpot = (spot) => {
@@ -119,7 +178,16 @@ export default function IdlingPage() {
     navigate(`/idling/spot/${encodeURIComponent(spot.id)}${suffix ? `?${suffix}` : ''}`);
   };
 
-  const columns = [
+  const toggleCol = (key) => {
+    setHiddenCols((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else if (ALL_COLUMN_KEYS.length - next.size > 1) next.add(key);
+      return next;
+    });
+  };
+
+  const allColumns = [
     {
       key: 'location',
       label: 'Location',
@@ -127,41 +195,88 @@ export default function IdlingPage() {
       render: (s) => (
         <div className="idle-cell-location">
           <strong>{spotName(s)}</strong>
-          <span>{coordsLabel(s.lat, s.lng)}</span>
+          <span className="idle-ml-sub">{coordsLabel(s.lat, s.lng)}</span>
         </div>
       ),
+    },
+    {
+      key: 'trucks',
+      label: 'Vehicles',
+      sortable: true,
+      render: (s) => {
+        const pct = s.durationShare == null ? null : Math.round(s.durationShare * 100);
+        const isHigh = pct >= 50;
+        return (
+          <div>
+            <span
+              className={`idle-ml-pill ${isHigh ? 'idle-ml-pill--warn' : 'idle-ml-pill--info'}`}
+            >
+              {s.trucks.length
+                ? s.trucks.length === 1
+                  ? s.trucks[0]
+                  : `${s.trucks[0]} +${s.trucks.length - 1}`
+                : 'No vehicle'}
+            </span>
+            <span className="idle-ml-sub">
+              {s.trucks.length > 1 ? (
+                <CellHint
+                  label={`Vehicles (${s.trucks.length})`}
+                  details={s.trucks}
+                  ariaLabel={`${s.trucks.length} vehicles: ${s.trucks.join(', ')}`}
+                >
+                  {`${s.trucks.length} trucks recorded`}
+                </CellHint>
+              ) : s.trucks.length === 1 ? (
+                '1 truck recorded'
+              ) : (
+                '—'
+              )}
+            </span>
+          </div>
+        );
+      },
     },
     {
       key: 'hours',
       label: 'Excess idle time',
       sortable: true,
       align: 'right',
-      render: (s) => hoursLabel(s.hours),
+      render: (s) => (
+        <div className="idle-ml-num-stack">
+          <strong className="idle-ml-primary">{hoursLabel(s.hours)}</strong>
+          <span className="idle-ml-sub">{`${num(s.events)} ${s.events === 1 ? 'event' : 'events'}`}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'durationShare',
+      label: 'Excess · normal',
+      sortable: true,
+      render: (s) => {
+        const pct = s.durationShare == null ? null : Math.round(s.durationShare * 100);
+        return (
+          <div className="idle-ml-bar-wrap">
+            {pct != null ? (
+              <span className="idle-ml-dist-bar" aria-hidden="true">
+                <b style={{ width: `${pct}%` }} />
+              </span>
+            ) : null}
+            <span className="idle-ml-sub">{durationLabel(s.duration)}</span>
+          </div>
+        );
+      },
     },
     {
       key: 'events',
       label: 'Occurrences',
       sortable: true,
       align: 'right',
-      render: (s) => num(s.events),
-    },
-    {
-      key: 'trucks',
-      label: 'Vehicles',
-      sortable: true,
-      align: 'right',
-      render: (s) =>
-        s.trucks.length ? (
-          <CellHint
-            label={`Vehicles (${s.trucks.length})`}
-            details={s.trucks}
-            ariaLabel={`${s.trucks.length} vehicles: ${s.trucks.join(', ')}`}
-          >
-            {s.trucks.length === 1 ? s.trucks[0] : `${s.trucks[0]} +${s.trucks.length - 1}`}
-          </CellHint>
-        ) : (
-          '—'
-        ),
+      render: (s) => (
+        <div className="idle-ml-num-stack">
+          <strong className="idle-ml-primary">{num(s.events)}</strong>
+          <span className="idle-ml-sub">recorded stops</span>
+        </div>
+      ),
     },
     {
       key: 'excessRupees',
@@ -169,119 +284,107 @@ export default function IdlingPage() {
       sortable: true,
       align: 'right',
       render: (s) => (
-        <div className="idle-cell-excess">
-          <strong>{s.excessRupees != null ? inr(s.excessRupees) : 'Unpriced'}</strong>
-          <span>
-            {s.partial
-              ? `${hoursLabel(s.unpricedHours)} unpriced`
-              : s.excessShare == null
-                ? 'Cost unknown'
-                : `${Math.round(s.excessShare * 100)}% excess`}
-          </span>
+        <div className="idle-ml-num-stack">
+          <strong className="idle-ml-primary">
+            {s.excessRupees != null ? inr(s.excessRupees) : 'Unpriced'}
+          </strong>
+          {s.partial ? (
+            <span className="idle-ml-sub">{hoursLabel(s.unpricedHours)} unpriced</span>
+          ) : null}
+          <span className="idle-ml-sub">{s.lastAt ? formatIst(s.lastAt) : '—'}</span>
         </div>
       ),
     },
-    {
-      key: 'lastAt',
-      label: 'Last idle',
-      sortable: true,
-      align: 'right',
-      render: (s) => (s.lastAt ? formatIst(s.lastAt) : '—'),
-    },
   ];
 
-  const kpis = [
-    {
-      key: 'time',
-      label: 'Excess idle time',
-      value: hoursLabel(totals.hours),
-      icon: Timer,
-      tone: 'blue',
-      hint: 'Confirmed engine-on excess idling across the complete selected period',
-    },
-    {
-      key: 'waste',
-      label: 'Estimated idle cost',
-      value: totals.excessRupees != null ? inr(totals.excessRupees) : 'Unpriced',
-      icon: IndianRupee,
-      tone: 'red',
-      hint: totals.partial
-        ? 'Partial total: some confirmed idle hours remain unpriced'
-        : 'Cost for the confirmed excess idling in this period',
-    },
-    {
-      key: 'spots',
-      label: 'Idling spots',
-      value: num(totals.spots),
-      icon: MapPin,
-      tone: 'violet',
-      hint: 'Distinct locations (~250 m) where trucks idled',
-    },
-    {
-      key: 'trucks',
-      label: 'Trucks idling',
-      value: num(totals.trucks),
-      icon: Truck,
-      tone: 'teal',
-      hint: 'Vehicles with at least one idle in this period',
-    },
-  ];
-
+  const columns = allColumns.filter((c) => !hiddenCols.has(c.key));
   const activeFilters = (vehicle ? 1 : 0) + (q ? 1 : 0) + (dur !== 'all' ? 1 : 0);
 
   return (
-    <ReportFrame
-      className="idle-report"
-      layout="inline"
-      title="Idling"
-      subtitle={`Where your fleet idles · ${rangeLabel({ from, to })}`}
-      filters={
-        <>
-          <ReportDateRange
-            from={from}
-            to={to}
-            dates={dates}
-            onChange={(r) => updateParams({ from: r.from, to: r.to, dates: r.dates })}
-          />
-          <VehiclePicker
-            value={vehicle || 'all'}
-            valueLabel={vehicle}
-            onChange={(_id, row) => updateParams({ vehicle: row?.label || '' })}
-          />
-          <ReportSelect
-            label="Min idle time"
-            value={dur}
-            onChange={(value) => updateParams({ dur: value === 'all' ? '' : value })}
-            options={DURATION_OPTIONS}
-            width={150}
-          />
-          <ReportSearch
-            value={q}
-            onChange={(value) => updateParams({ q: value })}
-            placeholder="Search place or vehicle"
-          />
-        </>
-      }
-      notice={
-        totals.liveCount || truncated ? (
-          <div className="idle-notice-row">
+    <div className="idle-ml rpt">
+      {/* Header matching Diesel & Mileage */}
+      <header className="idle-ml-header">
+        <div>
+          <h1 className="idle-ml-title">Idling</h1>
+          <p className="idle-ml-subtitle">{`Where your fleet idles · ${rangeLabel({ from, to })}`}</p>
+        </div>
+        {totals.liveCount ? (
+          <a href="/live-tracking" className="idle-ml-live-btn">
+            <span className="idle-ml-live-dot" aria-hidden="true" />
+            {totals.liveCount} {totals.liveCount === 1 ? 'truck' : 'trucks'} idling now →
+          </a>
+        ) : null}
+      </header>
+
+      {/* 4 KPI cards matching Diesel & Mileage */}
+      <section className="idle-ml-kpis" aria-label="Idling summary">
+        <div className="idle-ml-kpi">
+          <div className="idle-ml-kpi-head">
+            <span className="idle-ml-kpi-label">Excess idle time</span>
+          </div>
+          <div className="idle-ml-kpi-valrow">
+            <strong className="idle-ml-kpi-val">{hoursLabel(totals.hours)}</strong>
+            <span className="idle-ml-kpi-unit">engine-on</span>
+          </div>
+          <small className="idle-ml-kpi-note">
+            Confirmed engine-on excess idling in this period
+          </small>
+        </div>
+
+        <div className="idle-ml-kpi">
+          <div className="idle-ml-kpi-head">
+            <span className="idle-ml-kpi-label">Estimated idle cost</span>
+          </div>
+          <div className="idle-ml-kpi-valrow">
+            <strong className="idle-ml-kpi-val">
+              {totals.excessRupees != null ? inr(totals.excessRupees) : 'Unpriced'}
+            </strong>
+            <span className="idle-ml-kpi-unit">estimated</span>
+          </div>
+          <small className="idle-ml-kpi-note">
+            {totals.partial
+              ? 'Partial total: some confirmed idle hours remain unpriced'
+              : 'Cost for confirmed excess idling in this period'}
+          </small>
+        </div>
+
+        <div className="idle-ml-kpi">
+          <div className="idle-ml-kpi-head">
+            <span className="idle-ml-kpi-label">Idling spots</span>
+          </div>
+          <div className="idle-ml-kpi-valrow">
+            <strong className="idle-ml-kpi-val">{num(totals.spots)}</strong>
+            <span className="idle-ml-kpi-unit">
+              {excessPct == null ? 'Duration split unavailable' : `${excessPct}% excess`}
+            </span>
+          </div>
+          {excessPct != null ? (
+            <span className="idle-ml-kpi-bar" aria-hidden="true">
+              <span className="idle-ml-kpi-bar-excess" style={{ width: `${excessPct}%` }} />
+              <span
+                className="idle-ml-kpi-bar-rest"
+                style={{ width: `${Math.round(duration.normalShare * 100)}%` }}
+              />
+            </span>
+          ) : null}
+          <small className="idle-ml-kpi-note">Distinct locations (~250 m) where trucks idled</small>
+        </div>
+
+        <div className="idle-ml-kpi">
+          <div className="idle-ml-kpi-head">
+            <span className="idle-ml-kpi-label">Trucks idling</span>
             {totals.liveCount ? (
-              <a href="/live-tracking" className="idle-live-strip">
-                <span className="idle-live-dot" aria-hidden="true" />
-                {totals.liveCount} {totals.liveCount === 1 ? 'truck' : 'trucks'} idling right now →
-              </a>
-            ) : null}
-            {truncated ? (
-              <span className="idle-trunc">
-                Showing the most recent idles only — narrow the dates or pick a vehicle to see the
-                rest.
-              </span>
+              <span className="idle-ml-kpi-alert">{`${totals.liveCount} idling now`}</span>
             ) : null}
           </div>
-        ) : null
-      }
-      kpis={kpis}
-    >
+          <div className="idle-ml-kpi-valrow">
+            <strong className="idle-ml-kpi-val">{num(totals.trucks)}</strong>
+            <span className="idle-ml-kpi-unit">trucks</span>
+          </div>
+          <small className="idle-ml-kpi-note">Vehicles with at least one idle in this period</small>
+        </div>
+      </section>
+
       {!loading && !error ? (
         <div className="idle-cost-coverage" role="status">
           <p>
@@ -307,52 +410,202 @@ export default function IdlingPage() {
           ) : null}
         </div>
       ) : null}
-      <OperationalTable
-        tableFooter={
-          <ReportFooter
-            summary={`${visibleSpots.length} ${visibleSpots.length === 1 ? 'spot' : 'spots'}`}
-            page={page}
-            totalPages={totalPages}
-            onPage={setPage}
+
+      {/* Main white card: exact Mileage Dates row + Search/View/Columns row + Table/Chart */}
+      <section className="idle-ml-card">
+        {/* Row 1: Dates */}
+        <div className="idle-ml-dates-row">
+          <div className="idle-ml-dates-left">
+            <span className="idle-ml-row-label">Dates</span>
+            <div className="idle-ml-seg" role="group" aria-label="Date presets">
+              {HUB_DATE_PRESETS.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  aria-pressed={activePreset === preset.key}
+                  className={`idle-ml-seg-btn${activePreset === preset.key ? ' is-on' : ''}`}
+                  onClick={() => applyPreset(preset.key)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={pickOpen}
+                className={`idle-ml-seg-btn${pickOpen ? ' is-on' : ''}`}
+                onClick={() => setPickOpen((o) => !o)}
+              >
+                <Calendar size={13} aria-hidden="true" />
+                Pick dates
+              </button>
+            </div>
+          </div>
+
+          <div className="idle-ml-dates-right">
+            <span className="idle-ml-range-text">{rangeLabel({ from, to })}</span>
+            <div className="idle-ml-select-wrap">
+              <span className="idle-ml-row-label">Min idle</span>
+              <select
+                aria-label="Min idle time"
+                className="idle-ml-select"
+                value={dur}
+                onChange={(e) =>
+                  updateParams({ dur: e.target.value === 'all' ? '' : e.target.value })
+                }
+              >
+                {DURATION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {pickOpen ? (
+          <div className="idle-ml-custom-dates">
+            <label>
+              From{' '}
+              <input
+                type="date"
+                aria-label="From"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => updateParams({ dates: '', from: e.target.value })}
+              />
+            </label>
+            <label>
+              To{' '}
+              <input
+                type="date"
+                aria-label="To"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => updateParams({ dates: '', to: e.target.value })}
+              />
+            </label>
+          </div>
+        ) : null}
+
+        {/* Row 2: Search records + Vehicle + Table/Chart View + Columns */}
+        <div className="idle-ml-controls-block">
+          <span className="idle-ml-row-label">Search records</span>
+          <div className="idle-ml-controls-row">
+            <div className="idle-ml-search-box">
+              <Search size={14} className="idle-ml-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="idle-ml-search-input"
+                value={q}
+                onChange={(e) => updateParams({ q: e.target.value })}
+                placeholder="Truck number or place"
+                aria-label="Search place or vehicle"
+              />
+            </div>
+
+            <VehiclePicker
+              value={vehicle || 'all'}
+              valueLabel={vehicle}
+              onChange={(_id, row) => updateParams({ vehicle: row?.label || '' })}
+            />
+
+            <div ref={setViewToolbar} />
+
+            <div className="idle-ml-col-wrap" ref={colMenuRef}>
+              <button
+                type="button"
+                className="idle-ml-col-btn"
+                aria-expanded={colMenuOpen}
+                onClick={() => setColMenuOpen((o) => !o)}
+              >
+                <Columns3 size={14} aria-hidden="true" />
+                Columns
+              </button>
+              {colMenuOpen ? (
+                <div className="idle-ml-col-menu" role="menu">
+                  {ALL_COLUMN_KEYS.map((key) => (
+                    <label key={key} className="idle-ml-col-item">
+                      <input
+                        type="checkbox"
+                        aria-label={COLUMN_LABELS[key]}
+                        checked={!hiddenCols.has(key)}
+                        onChange={() => toggleCol(key)}
+                      />
+                      <span>{COLUMN_LABELS[key]}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+          {truncated ? (
+            <span className="idle-trunc">
+              Showing the most recent idles only — narrow the dates or pick a vehicle to see the
+              rest.
+            </span>
+          ) : null}
+        </div>
+
+        <div className="idle-ml-table-head">
+          <span>Spots</span>
+          <span className="idle-ml-count">{visibleSpots.length}</span>
+        </div>
+
+        <OperationalView
+          toolbarTarget={viewToolbar}
+          loading={loading}
+          error={error}
+          onRetry={reload}
+          emptyTitle="No idling recorded for this period and filter."
+          charts={() => {
+            const ids = new Set(visibleSpots.map((spot) => spot.id));
+            return [
+              idleTrend(history.filter((event) => ids.has(idleCellKey(event.lat, event.lng)))),
+              {
+                title: 'Excess idle hours by location',
+                unit: 'h',
+                points: visibleSpots.map((spot) => ({
+                  id: spot.id,
+                  label: `${spotName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
+                  value: spot.hours,
+                  onSelect: () => openSpot(spot),
+                  details: [
+                    ['Occurrences', spot.events],
+                    ['Estimated excess cost', spot.excessRupees, '₹'],
+                  ],
+                })),
+              },
+            ];
+          }}
+        >
+          <DataTable
+            columns={columns.map((c) => ({ ...c, sortKey: c.key }))}
+            rows={pageRows}
+            rowKey={(s) => s.id}
+            loading={loading}
+            error={error}
+            onRetry={reload}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onSort={onSort}
+            activeFilters={activeFilters}
+            showing={pageRows.length}
+            total={visibleSpots.length}
+            onRowClick={openSpot}
+            emptyTitle="No idling recorded"
+            emptyHint="No engine-on stops were found for this period and filter."
           />
-        }
-        charts={() => {
-          const shownIds = new Set(visibleSpots.map((spot) => spot.id));
-          const events = history.filter((event) => shownIds.has(idleCellKey(event.lat, event.lng)));
-          return [
-            idleTrend(events, truncated ? 'Based on the most recent loaded stops. ' : ''),
-            {
-              title: 'Idle hours by location',
-              unit: 'h',
-              points: visibleSpots.map((spot) => ({
-                id: spot.id,
-                label: `${spotName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
-                value: spot.hours,
-                onSelect: () => openSpot(spot),
-                details: [
-                  ['Occurrences', spot.events],
-                  ['Estimated excess cost', spot.excessRupees > 0 ? spot.excessRupees : null, '₹'],
-                ],
-              })),
-            },
-          ];
-        }}
-        columns={columns.map((c) => ({ ...c, sortKey: c.key }))}
-        rows={pageRows}
-        rowKey={(s) => s.id}
-        loading={loading}
-        error={error}
-        onRetry={reload}
-        sortBy={sortBy}
-        sortOrder={sortOrder}
-        onSort={onSort}
-        activeFilters={activeFilters}
-        showing={pageRows.length}
-        total={visibleSpots.length}
-        onRowClick={openSpot}
-        emptyTitle="No idling recorded"
-        emptyHint="No engine-on stops were found for this period and filter."
-      />
-    </ReportFrame>
+          <div className="idle-ml-footer">
+            <ReportFooter
+              summary={`${visibleSpots.length} ${visibleSpots.length === 1 ? 'spot' : 'spots'}`}
+              page={page}
+              totalPages={totalPages}
+              onPage={setPage}
+            />
+          </div>
+        </OperationalView>
+      </section>
+    </div>
   );
 }
