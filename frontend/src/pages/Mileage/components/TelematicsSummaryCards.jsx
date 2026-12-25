@@ -28,8 +28,14 @@ function Stat({ title, aside, figure, unit, children }) {
  * The hub's top figures while the Telematics view is open: fleet km/L,
  * distance, loaded share and trucks now, for the picked make.
  */
-export default function TelematicsSummaryCards({ vehicles, manufacturer = '', loading }) {
-  const summary = vehicles ? telematicsSummary(telematicsRows(vehicles, { manufacturer })) : null;
+export default function TelematicsSummaryCards({
+  vehicles,
+  summary: serverSummary = null,
+  manufacturer = '',
+  loading,
+}) {
+  const summary =
+    serverSummary || (vehicles ? telematicsSummary(telematicsRows(vehicles, { manufacturer })) : null);
   if (loading && !summary) {
     return (
       <div className="tmil-stats" role="status" aria-busy="true">
