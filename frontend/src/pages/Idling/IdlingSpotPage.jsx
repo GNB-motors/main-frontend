@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
@@ -11,6 +11,7 @@ import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
 import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
+import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
 import './Idling.css';
@@ -18,10 +19,6 @@ import './Idling.css';
 const PAGE_SIZE = 25;
 
 const CLASS_LABEL = { excess: 'Excess', refuel: 'Refuel', legit: 'At a place' };
-
-function spotName(spot) {
-  return spot?.zoneNames?.[0] || 'Unnamed area';
-}
 
 export default function IdlingSpotPage() {
   useFullPageLayout();
@@ -38,10 +35,38 @@ export default function IdlingSpotPage() {
   const vehicle = searchParams.get('vehicle') || '';
 
   const [page, setPage] = useState(1);
+  const [resolvedPlace, setResolvedPlace] = useState(null);
 
   const { spots, history, loading, error, reload } = useIdlingData({ from, to, vehicle });
 
   const spot = useMemo(() => spots.find((s) => s.id === spotId) || null, [spots, spotId]);
+
+  useEffect(() => {
+    if (
+      !spot ||
+      spot.zoneNames?.[0] ||
+      !Number.isFinite(Number(spot.lat)) ||
+      !Number.isFinite(Number(spot.lng))
+    ) {
+      setResolvedPlace(null);
+      return undefined;
+    }
+    let alive = true;
+    resolvePlace(spot.lat, spot.lng)
+      .then((place) => {
+        if (!alive) return;
+        const label = place?.source === 'UNMAPPED' ? null : place?.label;
+        setResolvedPlace(label ? { label, sub: place?.sub || null } : null);
+      })
+      .catch(() => {
+        if (alive) setResolvedPlace(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [spot]);
+
+  const displayName = spot?.zoneNames?.[0] || resolvedPlace?.label || 'Unnamed area';
   const events = useMemo(
     () =>
       history
@@ -54,14 +79,14 @@ export default function IdlingSpotPage() {
 
   const mapPoints = useMemo(() => {
     if (!spot) return [];
-    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: spotName(spot) }];
+    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: displayName }];
     events.forEach((e) => {
       if (Number.isFinite(e.lat) && Number.isFinite(e.lng)) {
         base.push({ id: e._id, lat: e.lat, lng: e.lng });
       }
     });
     return base;
-  }, [spot, events]);
+  }, [spot, events, displayName]);
 
   const stats = spot
     ? [
@@ -108,7 +133,11 @@ export default function IdlingSpotPage() {
         </span>
       ),
     },
-    { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+    {
+      key: 'zone',
+      label: 'Place',
+      render: (e) => e.zoneName || resolvedPlace?.label || '—',
+    },
     {
       key: 'cost',
       label: 'Diesel cost',
@@ -134,9 +163,11 @@ export default function IdlingSpotPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           Back to idling
         </Link>
-        <h1>{spot ? spotName(spot) : 'Idle spot'}</h1>
+        <h1>{spot ? displayName : 'Idle spot'}</h1>
         <p>
-          {spot ? `${coordsLabel(spot.lat, spot.lng)} · ` : ''}
+          {spot
+            ? `${resolvedPlace?.sub ? `${resolvedPlace.sub} · ` : ''}${coordsLabel(spot.lat, spot.lng)} · `
+            : ''}
           {rangeLabel({ from, to })}
         </p>
       </header>
@@ -162,7 +193,7 @@ export default function IdlingSpotPage() {
           <div className="idle-detail-top">
             <div className="idle-detail-map">
               {mapPoints.length ? (
-                <PlacePreviewMap points={mapPoints} label={`Map of ${spotName(spot)}`} />
+                <PlacePreviewMap points={mapPoints} label={`Map of ${displayName}`} />
               ) : null}
             </div>
             <div className="idle-detail-side">
