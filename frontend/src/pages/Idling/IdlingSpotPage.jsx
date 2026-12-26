@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
@@ -7,15 +7,23 @@ import { idleTrend } from '@/components/operationalCharts/chartData';
 import { inr, num } from '@/utils/formatMoney';
 import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
+import PlaceLabel from '@/components/ui/PlaceLabel';
 import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
 import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
+import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
 import { CLASS_LABEL, shortStopsText, spotIdOf, spotName } from './idlingText.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
+
+function coordKeyFor(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
+}
 
 export default function IdlingSpotPage() {
   useFullPageLayout();
@@ -32,6 +40,7 @@ export default function IdlingSpotPage() {
   const vehicle = searchParams.get('vehicle') || '';
 
   const [page, setPage] = useState(1);
+  const [resolved, setResolved] = useState(null);
 
   const { spots, history, limitMin, loading, error, reload } = useIdlingData({ from, to, vehicle });
 
@@ -40,6 +49,35 @@ export default function IdlingSpotPage() {
     () => spots.find((s) => s.id === spotId || s.cellIds?.includes(spotId)) || null,
     [spots, spotId],
   );
+  const spotLat = spot?.lat;
+  const spotLng = spot?.lng;
+  const hasServerName = Boolean(spot?.placeName || spot?.zoneNames?.[0]);
+  const spotCoordKey = spot && !hasServerName ? coordKeyFor(spotLat, spotLng) : null;
+
+  useEffect(() => {
+    if (!spotCoordKey) return undefined;
+    let alive = true;
+    resolvePlace(spotLat, spotLng)
+      .then((place) => {
+        if (!alive) return;
+        const label = place?.source === 'UNMAPPED' ? null : place?.label;
+        setResolved(
+          label ? { key: spotCoordKey, label, sub: place?.sub || null } : { key: spotCoordKey },
+        );
+      })
+      .catch(() => {
+        // Keep the "Unnamed area" fallback when lookup fails.
+        if (alive) setResolved({ key: spotCoordKey });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [spotCoordKey, spotLat, spotLng]);
+
+  const resolvedPlace =
+    spotCoordKey && resolved?.key === spotCoordKey && resolved.label ? resolved : null;
+  const displayName =
+    spot?.placeName || spot?.zoneNames?.[0] || resolvedPlace?.label || spotName(spot);
   const events = useMemo(
     () =>
       history
@@ -52,14 +90,14 @@ export default function IdlingSpotPage() {
 
   const mapPoints = useMemo(() => {
     if (!spot) return [];
-    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: spotName(spot) }];
+    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: displayName }];
     events.forEach((e) => {
       if (Number.isFinite(e.lat) && Number.isFinite(e.lng)) {
         base.push({ id: e._id, lat: e.lat, lng: e.lng });
       }
     });
     return base;
-  }, [spot, events]);
+  }, [spot, events, displayName]);
 
   const stats = spot
     ? [
@@ -106,7 +144,26 @@ export default function IdlingSpotPage() {
         </span>
       ),
     },
-    { key: 'zone', label: 'Place', render: () => spotName(spot) },
+    {
+      key: 'zone',
+      label: 'Place',
+      render: (e) => {
+        const known = e.placeName || e.zoneName || spot?.placeName || spot?.zoneNames?.[0];
+        if (known) return known;
+        if (coordKeyFor(e.lat, e.lng)) {
+          return (
+            <PlaceLabel
+              lat={e.lat}
+              lng={e.lng}
+              showMap={false}
+              showDetails={false}
+              fallbackText="—"
+            />
+          );
+        }
+        return '—';
+      },
+    },
     {
       key: 'cost',
       label: 'Diesel cost',
@@ -141,9 +198,11 @@ export default function IdlingSpotPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           Back to idling
         </Link>
-        <h1>{spot ? spotName(spot) : 'Idle spot'}</h1>
+        <h1>{spot ? displayName : 'Idle spot'}</h1>
         <p>
-          {spot ? `${coordsLabel(spot.lat, spot.lng)} · ` : ''}
+          {spot
+            ? `${resolvedPlace?.sub ? `${resolvedPlace.sub} · ` : ''}${coordsLabel(spot.lat, spot.lng)} · `
+            : ''}
           {rangeLabel({ from, to })}
         </p>
       </header>
@@ -169,7 +228,7 @@ export default function IdlingSpotPage() {
           <div className="idle-detail-top">
             <div className="idle-detail-map">
               {mapPoints.length ? (
-                <PlacePreviewMap points={mapPoints} label={`Map of ${spotName(spot)}`} />
+                <PlacePreviewMap points={mapPoints} label={`Map of ${displayName}`} />
               ) : null}
             </div>
             <div className="idle-detail-side">

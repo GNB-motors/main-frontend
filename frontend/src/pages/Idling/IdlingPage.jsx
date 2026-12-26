@@ -12,6 +12,7 @@ import { ReportFooter } from '../Reports/reports/ReportFrame';
 import { VehiclePicker } from '../Reports/reports/ReportEntityPicker';
 import { HUB_DATE_PRESETS, presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
+import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import { idlingDuration } from './idlingDuration.js';
 import { overLimitText, spotIdOf, spotName } from './idlingText.js';
@@ -38,19 +39,36 @@ const COLUMN_LABELS = {
   excessRupees: 'Excess waste',
 };
 
-function matchesSearch(spot, q) {
+function coordKeyFor(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
+}
+
+function displaySpotName(spot, resolvedNames = {}) {
+  const serverName = spot?.placeName || spot?.zoneNames?.[0];
+  if (serverName) return serverName;
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  return (key && resolvedNames[key]?.label) || spotName(spot);
+}
+
+function matchesSearch(spot, q, resolvedNames = {}) {
   if (!q) return true;
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  const resolved = key ? resolvedNames[key] : null;
   return (
-    spotName(spot).toLowerCase().includes(needle) ||
+    displaySpotName(spot, resolvedNames).toLowerCase().includes(needle) ||
+    (resolved?.sub || '').toLowerCase().includes(needle) ||
     coordsLabel(spot.lat, spot.lng).toLowerCase().includes(needle) ||
     (spot.trucks || []).some((t) => t.toLowerCase().includes(needle))
   );
 }
 
 const SORTERS = {
-  location: (a, b) => spotName(a).localeCompare(spotName(b)),
+  location: (a, b, resolvedNames) =>
+    displaySpotName(a, resolvedNames).localeCompare(displaySpotName(b, resolvedNames)),
   hours: (a, b) => a.hours - b.hours,
   events: (a, b) => a.events - b.events,
   trucks: (a, b) => a.trucks.length - b.trucks.length,
@@ -91,6 +109,8 @@ export default function IdlingPage() {
   const [pickOpen, setPickOpen] = useState(false);
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [hiddenCols, setHiddenCols] = useState(() => new Set());
+  const [resolvedNames, setResolvedNames] = useState({});
+  const settledKeysRef = useRef(new Set());
   const colMenuRef = useRef(null);
 
   useEffect(() => {
@@ -109,6 +129,63 @@ export default function IdlingPage() {
     to,
     vehicle,
   });
+
+  // Fallback client-side lookup for spots the backend did not name yet.
+  // Keyed by rounded coordinate (~11 m) so centroid shifts re-resolve cleanly.
+  useEffect(() => {
+    const pending = new Map();
+    for (const s of spots) {
+      if (s.placeName || s.zoneNames?.[0]) continue;
+      const key = coordKeyFor(s.lat, s.lng);
+      if (!key || settledKeysRef.current.has(key) || pending.has(key)) continue;
+      pending.set(key, { key, lat: s.lat, lng: s.lng });
+    }
+    if (!pending.size) return undefined;
+    let alive = true;
+    Promise.all(
+      [...pending.values()].map(({ key, lat, lng }) =>
+        resolvePlace(lat, lng)
+          .then((place) => {
+            const label = place?.source === 'UNMAPPED' ? null : place?.label;
+            return { key, value: label ? { label, sub: place?.sub || null } : null };
+          })
+          .catch(() => {
+            // Keep "Unnamed area" when lookup fails so the table still renders.
+            return { key, value: null };
+          }),
+      ),
+    ).then((results) => {
+      if (!alive) return;
+      const updates = {};
+      for (const item of results) {
+        settledKeysRef.current.add(item.key);
+        if (item.value) updates[item.key] = item.value;
+      }
+      if (Object.keys(updates).length) {
+        setResolvedNames((prev) => {
+          let changed = false;
+          const next = { ...prev };
+          for (const [key, value] of Object.entries(updates)) {
+            const existing = prev[key];
+            if (!existing || existing.label !== value.label || existing.sub !== value.sub) {
+              next[key] = value;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [spots]);
+
+  const displayName = (spot) => displaySpotName(spot, resolvedNames);
+  const displaySub = (spot) => {
+    const key = coordKeyFor(spot?.lat, spot?.lng);
+    return (key && resolvedNames[key]?.sub) || coordsLabel(spot.lat, spot.lng);
+  };
   const duration = useMemo(() => idlingDuration(history), [history]);
   const timedSpots = useMemo(() => {
     const eventsBySpot = new Map();
@@ -141,7 +218,9 @@ export default function IdlingPage() {
 
   const visibleSpots = useMemo(() => {
     const minHours = dur === 'all' ? 0 : Number(dur) || 0;
-    const filtered = timedSpots.filter((s) => s.hours >= minHours && matchesSearch(s, q));
+    const filtered = timedSpots.filter(
+      (s) => s.hours >= minHours && matchesSearch(s, q, resolvedNames),
+    );
     const sorter = SORTERS[sortBy] || SORTERS.excessRupees;
     const dir = sortOrder === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
@@ -149,9 +228,9 @@ export default function IdlingPage() {
         if (a[sortBy] == null) return b[sortBy] == null ? 0 : 1;
         if (b[sortBy] == null) return -1;
       }
-      return sorter(a, b) * dir;
+      return sorter(a, b, resolvedNames) * dir;
     });
-  }, [timedSpots, dur, q, sortBy, sortOrder]);
+  }, [timedSpots, dur, q, sortBy, sortOrder, resolvedNames]);
 
   const excessPct = duration.excessShare == null ? null : Math.round(duration.excessShare * 100);
 
@@ -191,8 +270,8 @@ export default function IdlingPage() {
       sortable: true,
       render: (s) => (
         <div className="idle-cell-location">
-          <strong>{spotName(s)}</strong>
-          <span className="idle-ml-sub">{coordsLabel(s.lat, s.lng)}</span>
+          <strong>{displayName(s)}</strong>
+          <span className="idle-ml-sub">{displaySub(s)}</span>
         </div>
       ),
     },
@@ -546,7 +625,7 @@ export default function IdlingPage() {
                 unit: 'h',
                 points: visibleSpots.map((spot) => ({
                   id: spot.id,
-                  label: `${spotName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
+                  label: `${displayName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
                   value: spot.hours,
                   onSelect: () => openSpot(spot),
                   details: [
