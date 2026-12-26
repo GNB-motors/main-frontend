@@ -27,6 +27,13 @@ export const livePositionSchema = z
     status: str,
     isStale: bool,
     pulledAt: str,
+    // Per signal: OK | LATE | NOT_BELIEVED | NEVER_SENT (utils/vehicleSignals.js).
+    signals: z.record(z.string(), z.string()).nullish(),
+    // A truck with two GPS boxes: which one this row comes from.
+    gpsBox: z
+      .object({ used: str, notUsed: z.array(z.string()).nullish() })
+      .passthrough()
+      .nullish(),
   })
   .passthrough();
 
