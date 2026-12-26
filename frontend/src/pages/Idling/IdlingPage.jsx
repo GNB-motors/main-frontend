@@ -38,24 +38,36 @@ const COLUMN_LABELS = {
   excessRupees: 'Excess waste',
 };
 
-/** The spot's display name: a known zone, else a plain "unnamed area". */
-function spotName(spot) {
-  return spot.zoneNames?.[0] || 'Unnamed area';
+function coordKeyFor(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
 }
 
-function matchesSearch(spot, q) {
+/** The spot's display name: a known zone, a resolved place, else "Unnamed area". */
+function spotName(spot, resolvedNames = {}) {
+  if (spot?.zoneNames?.[0]) return spot.zoneNames[0];
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  return (key && resolvedNames[key]?.label) || 'Unnamed area';
+}
+
+function matchesSearch(spot, q, resolvedNames = {}) {
   if (!q) return true;
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  const resolved = key ? resolvedNames[key] : null;
   return (
-    spotName(spot).toLowerCase().includes(needle) ||
+    spotName(spot, resolvedNames).toLowerCase().includes(needle) ||
+    (resolved?.sub || '').toLowerCase().includes(needle) ||
     coordsLabel(spot.lat, spot.lng).toLowerCase().includes(needle) ||
     (spot.trucks || []).some((t) => t.toLowerCase().includes(needle))
   );
 }
 
 const SORTERS = {
-  location: (a, b) => spotName(a).localeCompare(spotName(b)),
+  location: (a, b, resolvedNames) =>
+    spotName(a, resolvedNames).localeCompare(spotName(b, resolvedNames)),
   hours: (a, b) => a.hours - b.hours,
   events: (a, b) => a.events - b.events,
   trucks: (a, b) => a.trucks.length - b.trucks.length,
@@ -116,29 +128,50 @@ export default function IdlingPage() {
   });
 
   // Resolve unnamed spots to their nearest named place via batched PlaceService.
+  // Keyed by rounded coordinate (~11 m) so centroid shifts re-resolve cleanly.
+  const settledKeysRef = useRef(new Set());
   useEffect(() => {
-    const unnamed = spots.filter(
-      (s) => !s.zoneNames?.[0] && Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng)),
-    );
-    if (!unnamed.length) return undefined;
+    const pending = new Map();
+    for (const s of spots) {
+      if (s.zoneNames?.[0]) continue;
+      const key = coordKeyFor(s.lat, s.lng);
+      if (!key || settledKeysRef.current.has(key) || pending.has(key)) continue;
+      pending.set(key, { key, lat: s.lat, lng: s.lng });
+    }
+    if (!pending.size) return undefined;
     let alive = true;
     Promise.all(
-      unnamed.map((s) =>
-        resolvePlace(s.lat, s.lng)
+      [...pending.values()].map(({ key, lat, lng }) =>
+        resolvePlace(lat, lng)
           .then((place) => {
             const label = place?.source === 'UNMAPPED' ? null : place?.label;
-            return label ? { id: s.id, label, sub: place?.sub || null } : null;
+            return { key, value: label ? { label, sub: place?.sub || null } : null };
           })
-          .catch(() => null),
+          .catch(() => {
+            // Leave unnamed when lookup fails so the table still renders.
+            return { key, value: null };
+          }),
       ),
     ).then((results) => {
       if (!alive) return;
-      const next = {};
+      const updates = {};
       for (const item of results) {
-        if (item) next[item.id] = item;
+        settledKeysRef.current.add(item.key);
+        if (item.value) updates[item.key] = item.value;
       }
-      if (Object.keys(next).length) {
-        setResolvedNames((prev) => ({ ...prev, ...next }));
+      if (Object.keys(updates).length) {
+        setResolvedNames((prev) => {
+          let changed = false;
+          const next = { ...prev };
+          for (const [key, value] of Object.entries(updates)) {
+            const existing = prev[key];
+            if (!existing || existing.label !== value.label || existing.sub !== value.sub) {
+              next[key] = value;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
       }
     });
     return () => {
@@ -146,9 +179,11 @@ export default function IdlingPage() {
     };
   }, [spots]);
 
-  const displayName = (spot) =>
-    spot.zoneNames?.[0] || resolvedNames[spot.id]?.label || 'Unnamed area';
-  const displaySub = (spot) => resolvedNames[spot.id]?.sub || coordsLabel(spot.lat, spot.lng);
+  const displayName = (spot) => spotName(spot, resolvedNames);
+  const displaySub = (spot) => {
+    const key = coordKeyFor(spot?.lat, spot?.lng);
+    return (key && resolvedNames[key]?.sub) || coordsLabel(spot.lat, spot.lng);
+  };
   const duration = useMemo(() => idlingDuration(history), [history]);
   const timedSpots = useMemo(() => {
     const eventsBySpot = new Map();
@@ -181,32 +216,17 @@ export default function IdlingPage() {
 
   const visibleSpots = useMemo(() => {
     const minHours = dur === 'all' ? 0 : Number(dur) || 0;
-    const filtered = timedSpots.filter((s) => {
-      if (s.hours < minHours) return false;
-      if (!q) return true;
-      const needle = q.trim().toLowerCase();
-      if (!needle) return true;
-      const resolved = resolvedNames[s.id];
-      return (
-        matchesSearch(s, q) ||
-        (resolved?.label || '').toLowerCase().includes(needle) ||
-        (resolved?.sub || '').toLowerCase().includes(needle)
-      );
-    });
-    const sorter =
-      sortBy === 'location'
-        ? (a, b) =>
-            (a.zoneNames?.[0] || resolvedNames[a.id]?.label || 'Unnamed area').localeCompare(
-              b.zoneNames?.[0] || resolvedNames[b.id]?.label || 'Unnamed area',
-            )
-        : SORTERS[sortBy] || SORTERS.excessRupees;
+    const filtered = timedSpots.filter(
+      (s) => s.hours >= minHours && matchesSearch(s, q, resolvedNames),
+    );
+    const sorter = SORTERS[sortBy] || SORTERS.excessRupees;
     const dir = sortOrder === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
       if (sortBy === 'excessRupees' || sortBy === 'durationShare') {
         if (a[sortBy] == null) return b[sortBy] == null ? 0 : 1;
         if (b[sortBy] == null) return -1;
       }
-      return sorter(a, b) * dir;
+      return sorter(a, b, resolvedNames) * dir;
     });
   }, [timedSpots, dur, q, sortBy, sortOrder, resolvedNames]);
 

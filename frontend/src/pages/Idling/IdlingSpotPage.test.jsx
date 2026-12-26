@@ -3,15 +3,26 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 
-const { getPeriod, getLive } = vi.hoisted(() => ({ getPeriod: vi.fn(), getLive: vi.fn() }));
+const { getPeriod, getLive, resolvePlace } = vi.hoisted(() => ({
+  getPeriod: vi.fn(),
+  getLive: vi.fn(),
+  resolvePlace: vi.fn(),
+}));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
   default: { getPeriod, getLive },
 }));
+vi.mock('../../services/PlaceService', () => ({
+  resolvePlace,
+}));
 // The map pulls in Google Maps; stub it to a marker-count probe.
 vi.mock('../PlaceHub/map/PlacePreviewMap.jsx', () => ({
-  default: ({ points }) => <div data-testid="map">map points: {points.length}</div>,
+  default: ({ points, label }) => (
+    <div data-testid="map" aria-label={label}>
+      map points: {points.length}
+    </div>
+  ),
 }));
 
 import IdlingSpotPage from './IdlingSpotPage';
@@ -92,8 +103,12 @@ describe('IdlingSpotPage', () => {
       meta: { complete: true },
     });
     getLive.mockResolvedValue([]);
+    resolvePlace.mockResolvedValue(null);
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it('shows the map, stats and the member events with timestamps', async () => {
     renderDetail();
@@ -110,6 +125,88 @@ describe('IdlingSpotPage', () => {
     expect(
       screen.queryByText(/Registration state|Matching-truck estimate|Own-rate estimate/),
     ).toBeNull();
+    expect(resolvePlace).not.toHaveBeenCalled();
+  });
+
+  it('resolves unnamed spot heading and resolves each event from its own coordinates', async () => {
+    resolvePlace.mockImplementation(async (lat) => {
+      if (lat === 22.5705) {
+        return { label: 'Spot Centroid Place', sub: 'Panagarh', source: 'MASTER' };
+      }
+      if (lat === 22.57) {
+        return { label: 'Event 1 Landmark', sub: 'West Bengal', source: 'LANDMARK' };
+      }
+      if (lat === 22.5701) {
+        return { label: 'Unmapped location', sub: 'Near town', source: 'UNMAPPED' };
+      }
+      return null;
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: [
+        { ...EVENTS[0], zoneName: null },
+        { ...EVENTS[1], zoneName: null },
+      ],
+      spots: [
+        {
+          id: SPOT_ID,
+          lat: 22.5705,
+          lng: 88.3605,
+          hours: 1.25,
+          rupees: 90,
+          excessRupees: 90,
+          excessShare: 1,
+          events: 2,
+          trucks: ['WB11A1111', 'WB11B2222'],
+          zoneNames: [],
+          lastAt: EVENTS[1].endAt,
+        },
+      ],
+      totals: { hours: 1.25, excessRupees: 90, spots: 1, trucks: 2, events: 2 },
+      meta: { complete: true },
+    });
+
+    renderDetail();
+    expect(await screen.findByRole('heading', { name: 'Spot Centroid Place' })).toBeInTheDocument();
+    expect(screen.getByText(/Panagarh/)).toBeInTheDocument();
+    expect(screen.getByTestId('map')).toHaveAttribute('aria-label', 'Map of Spot Centroid Place');
+    // Event 1 resolves its own landmark instead of inheriting the centroid name.
+    expect(await screen.findByText('Event 1 Landmark')).toBeInTheDocument();
+    expect(screen.queryByText('Unmapped location')).toBeNull();
+    // Event table should not copy the centroid label onto unnamed events.
+    const table = screen.getByRole('table');
+    expect(table).not.toHaveTextContent('Spot Centroid Place');
+  });
+
+  it('keeps Unnamed area when spot lookup fails or returns UNMAPPED', async () => {
+    resolvePlace.mockResolvedValue({
+      label: 'Unmapped location',
+      sub: 'No known place nearby',
+      source: 'UNMAPPED',
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: [{ ...EVENTS[0], zoneName: null }],
+      spots: [
+        {
+          id: SPOT_ID,
+          lat: 22.57,
+          lng: 88.36,
+          hours: 0.75,
+          rupees: 50,
+          excessRupees: 50,
+          excessShare: 1,
+          events: 1,
+          trucks: ['WB11A1111'],
+          zoneNames: [],
+          lastAt: EVENTS[0].endAt,
+        },
+      ],
+      totals: { hours: 0.75, excessRupees: 50, spots: 1, trucks: 1, events: 1 },
+      meta: { complete: true },
+    });
+
+    renderDetail();
+    expect(await screen.findByRole('heading', { name: 'Unnamed area' })).toBeInTheDocument();
+    expect(screen.queryByText('Unmapped location')).toBeNull();
   });
 
   it('says so when the spot is not in the current period', async () => {
