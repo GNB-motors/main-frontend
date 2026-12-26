@@ -3,7 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import RoadService from '../../services/RoadService';
 import { parseTrackParams, toIso } from './trackUrlModel';
-import { MS_PER_TRACK_MINUTE, indexAtTime, timeAtIndex } from './trackPlayback';
+import { MS_PER_TRACK_MINUTE, indexAtTime } from './trackPlayback';
 
 /**
  * useTrackMode — the state of Track mode.
@@ -168,14 +168,6 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     [isTrackMode, setSearchParams],
   );
 
-  const seekToIndex = useCallback(
-    (index) => {
-      const time = timeAtIndex(points, index);
-      if (time) seekToTime(time);
-    },
-    [points, seekToTime],
-  );
-
   /**
    * Write the range back into the URL.
    * `replace: true` — the owner's range choice is not a history entry, it
@@ -246,7 +238,6 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     setSpeed,
     setIsPlaying,
     seekToTime,
-    seekToIndex,
     applyRange,
     exitTrackMode,
   };

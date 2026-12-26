@@ -131,11 +131,15 @@ export function detourMarkers(track) {
     }));
 }
 
-/** The other event markers — fills, drops, gaps and harsh driving. */
+/**
+ * The other event markers — fills, drops, gaps and harsh driving.
+ * A fuel drop may come without a place: only the timeline can show that one.
+ */
 export function otherEventMarkers(track) {
   const events = Array.isArray(track?.events) ? track.events : [];
   return events
     .filter((event) => event.kind !== 'OVERSPEED' && event.kind !== 'DETOUR')
+    .filter((event) => event.lat != null && event.lng != null)
     .map((event) => ({
       key: `${event.kind}-${event.at}`,
       kind: event.kind,

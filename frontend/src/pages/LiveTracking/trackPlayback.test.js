@@ -8,7 +8,6 @@ import {
   nextEventAt,
   playbackPosition,
   previousEventAt,
-  timeAtIndex,
   gapMinutes,
 } from './trackPlayback';
 
@@ -80,16 +79,6 @@ describe('playbackPosition', () => {
 
   it('uses one minute of track time per second', () => {
     expect(MS_PER_TRACK_MINUTE).toBe(60);
-  });
-});
-
-describe('timeAtIndex', () => {
-  it('gives the time of a point', () => {
-    expect(timeAtIndex(points, 2).toISOString()).toBe(new Date(points[2].t).toISOString());
-  });
-
-  it('clamps an index past the end', () => {
-    expect(timeAtIndex(points, 99)).toEqual(new Date(points[points.length - 1].t));
   });
 });
 

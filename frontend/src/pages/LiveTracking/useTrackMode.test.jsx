@@ -56,7 +56,7 @@ describe('Track playback completion', () => {
     const searchParams = params();
     const { result, rerender } = renderHook(() => useTrackMode({ searchParams }));
     await waitFor(() => expect(result.current.points).toHaveLength(3));
-    act(() => result.current.seekToIndex(0));
+    act(() => result.current.seekToTime(points[0].t));
     act(() => result.current.setIsPlaying(true));
     advanceFrame(500); // At 10x, five minutes of driving in half a second.
     expect(result.current.playheadIndex).toBe(1);
