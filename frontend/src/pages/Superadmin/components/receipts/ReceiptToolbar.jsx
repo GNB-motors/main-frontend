@@ -1,14 +1,7 @@
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import { Search, Gauge, ShieldCheck, Calendar, X } from 'lucide-react';
 import Skel from './Skel';
-
-const STATUS_TABS = [
-  { key: 'READY', label: 'Pending' },
-  { key: 'PUBLISHED', label: 'Published' },
-  { key: 'REJECTED', label: 'Rejected' },
-  { key: 'CLEARED', label: 'Cleared' },
-  { key: 'ALL', label: 'All' },
-];
+import { inboxViews, isOldServer, viewCount } from './inboxViews';
 
 const ReceiptToolbar = ({
   status,
@@ -27,23 +20,27 @@ const ReceiptToolbar = ({
   setQuery,
 }) => (
   <div className="ra-toolbar">
-    {/* Status Tabs */}
+    {/* The views of the inbox */}
     <div className="ra-tabs">
-      {STATUS_TABS.map((t) => (
-        <button
-          key={t.key}
-          className={`ra-tab ${status === t.key ? 'is-active' : ''}`}
-          onClick={() => setStatus(t.key)}
-        >
-          {t.label}
-          {t.key !== 'ALL' &&
-            (counts[t.key] != null ? (
-              <span className="ra-tab__count">{counts[t.key]}</span>
-            ) : loading ? (
+      {inboxViews(counts).map((view) => {
+        const count = viewCount(view.key, counts);
+        return (
+          <button
+            key={view.key}
+            type="button"
+            className={`ra-tab ${status === view.key ? 'is-active' : ''}`}
+            aria-pressed={status === view.key}
+            onClick={() => setStatus(view.key)}
+          >
+            {view.label}
+            {count != null ? (
+              <span className="ra-tab__count">{count}</span>
+            ) : loading && view.key !== 'ALL' ? (
               <Skel w={20} h={16} round />
-            ) : null)}
-        </button>
-      ))}
+            ) : null}
+          </button>
+        );
+      })}
     </div>
 
     {/* Filter Dropdowns Strip */}
@@ -85,11 +82,12 @@ const ReceiptToolbar = ({
         <SearchableSelect
           value={anomalyFilter}
           onChange={(e) => setAnomalyFilter(e.target.value)}
-          aria-label="Filter receipts by AI extraction health"
+          aria-label="Filter receipts by what the checks found"
         >
-          <option value="ALL">All AI health</option>
-          <option value="MATH_VERIFIED">✓ Math Verified</option>
-          <option value="NEEDS_REVIEW">⚠️ Needs Review</option>
+          <option value="ALL">All checks</option>
+          {!isOldServer(counts) && <option value="UNUSUAL">Looks unusual</option>}
+          <option value="NEEDS_REVIEW">Something missing or off</option>
+          <option value="MATH_VERIFIED">Litres × rate matches</option>
         </SearchableSelect>
       </div>
 

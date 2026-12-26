@@ -17,7 +17,7 @@ const chip = (map) => <span className={`status-chip status-chip--${map.tone}`}>{
 
 const ageCell = (feed) => {
   if (!feed || feed.ageSeconds == null)
-    return <span style={{ color: 'var(--muted, #9ca3af)' }}>—</span>;
+    return <span style={{ color: 'var(--muted-foreground)' }}>—</span>;
   return <span>{formatAge(feed.ageSeconds)}</span>;
 };
 
@@ -168,7 +168,7 @@ const FleetEdgeHealthOrgPage = () => {
                       <td>
                         {ageCell(pos)}
                         {pos?.state ? (
-                          <span style={{ color: 'var(--muted, #9ca3af)' }}> · {pos.state}</span>
+                          <span style={{ color: 'var(--muted-foreground)' }}> · {pos.state}</span>
                         ) : null}
                       </td>
                       {sinkReachable && <td>{sinceNow(v.sink?.lastSeenAt)}</td>}

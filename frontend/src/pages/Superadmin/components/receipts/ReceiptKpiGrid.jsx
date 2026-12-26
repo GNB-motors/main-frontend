@@ -9,7 +9,16 @@ import { fmtMoney, fmtLitres } from './receiptFormat';
  * the whole tab; the numbers we work out ourselves cover one page, so those
  * are never shown as a tab total.
  */
-const ReceiptKpiGrid = ({ loading, kpis, odoFilter, setOdoFilter, error = '', onRetry }) => {
+const ReceiptKpiGrid = ({
+  loading,
+  kpis,
+  view = 'READY',
+  waitingCount = null,
+  odoFilter,
+  setOdoFilter,
+  error = '',
+  onRetry,
+}) => {
   // A failed load is a failure, never a zero. The cards say they could not be
   // read and offer a way to try again.
   if (error && !loading) {
@@ -17,7 +26,7 @@ const ReceiptKpiGrid = ({ loading, kpis, odoFilter, setOdoFilter, error = '', on
       <div className="ra-kpi-grid">
         <div className="ra-kpi-card ra-kpi-card--error" role="alert">
           <div className="ra-kpi-card__head">
-            <span className="ra-kpi-card__title">Pending approvals</span>
+            <span className="ra-kpi-card__title">Waiting for you</span>
             <AlertTriangle size={16} color="var(--amber-500, #F59E0B)" />
           </div>
           <div className="ra-kpi-card__val">Couldn&apos;t load</div>
@@ -39,8 +48,11 @@ const ReceiptKpiGrid = ({ loading, kpis, odoFilter, setOdoFilter, error = '', on
   const coverage = kpis?.coverage || null;
   const notMeasured = 'Not measured for this tab.';
 
-  const pendingAmount = kpis?.pendingAmount ?? null;
-  const pendingCount = kpis?.pendingCount ?? null;
+  // The summary covers the view on screen, so it knows about waiting fills only
+  // where the view holds them. In every other view its 0 is not a measurement.
+  const holdsWaiting = view === 'READY' || view === 'ALL';
+  const waiting = waitingCount ?? (holdsWaiting ? (kpis?.pendingCount ?? null) : null);
+  const waitingAmount = isTab && holdsWaiting && waiting > 0 ? (kpis?.pendingAmount ?? null) : null;
   const totalLitres = kpis?.totalLitres ?? null;
   const totalAmount = kpis?.totalAmount ?? null;
   const missingOdoCount = kpis?.missingOdoCount ?? null;
@@ -52,29 +64,24 @@ const ReceiptKpiGrid = ({ loading, kpis, odoFilter, setOdoFilter, error = '', on
     <div className="ra-kpi-grid">
       <div className="ra-kpi-card ra-kpi-card--pending">
         <div className="ra-kpi-card__head">
-          <span className="ra-kpi-card__title">Pending approvals</span>
-          {loading ? (
-            <Skel w={74} h={21} round />
-          ) : pendingCount != null ? (
-            <span className="ra-kpi-card__badge-pulse">{pendingCount} Pending</span>
-          ) : null}
+          <span className="ra-kpi-card__title">Waiting for you</span>
         </div>
         <div className="ra-kpi-card__val font-mono">
-          {loading ? (
-            <Skel w={128} h={26} />
-          ) : isTab && pendingAmount != null ? (
-            fmtMoney(pendingAmount)
-          ) : (
-            '—'
-          )}
+          {loading ? <Skel w={48} h={26} /> : (waiting?.toLocaleString('en-IN') ?? '—')}
         </div>
         <div className="ra-kpi-card__sub">
           {loading ? (
             <Skel w="80%" h={11} />
-          ) : isTab && pendingAmount != null && pendingCount != null ? (
-            <>Awaiting manager verification across {pendingCount} fuel slips</>
-          ) : (
+          ) : waiting == null ? (
             notMeasured
+          ) : waiting === 0 ? (
+            'Nothing is waiting for you.'
+          ) : waitingAmount != null ? (
+            <>
+              Known amount: <strong>{fmtMoney(waitingAmount)}</strong>
+            </>
+          ) : (
+            'Fuel bills that need your answer.'
           )}
         </div>
       </div>
