@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { ArrowLeft, Info, Pencil, Trash2 } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { listAccounts, updateAccount, deleteAccount } from '../Profile/FleetEdgeAccountService';
 import { getUserRole } from '../../utils/session.js';
 import { useConfirm } from '../../components/ui/confirmContext';
@@ -14,6 +14,7 @@ import FleetEdgeAccountLink from './fleetEdgeAccountsLink';
 import WheelseyeAccountsSection from './WheelseyeAccountsSection.jsx';
 import { canViewWheelseyeAccounts } from './wheelseyeAccountsModel.js';
 import { useApi } from '../../hooks/useApi';
+import { useFleetLink } from '../../contexts/fleetLinkContext';
 import { canViewIalertAccounts, ialertStatusForAccount } from './ialertAccountsModel.js';
 import { fetchIalertStatus } from './ialertStatusApi.js';
 import IalertAccountLink from './IalertAccountLink.jsx';
@@ -28,6 +29,10 @@ export default function FleetEdgeAccountsPage() {
     typeof location.state?.backTo === 'string'
       ? location.state.backTo
       : '/settings?section=fleet-data';
+  // A warning elsewhere (Digest, Intelligence) links to the account it is about.
+  const [searchParams] = useSearchParams();
+  const linkedId = searchParams.get('account');
+  const linkedCard = useRef(null);
   const [accounts, setAccounts] = useState([]);
   const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
@@ -41,6 +46,15 @@ export default function FleetEdgeAccountsPage() {
   const ialertStatus = useApi(fetchIalertStatus, [], {
     enabled: canViewIalertAccounts(userRole) && accounts.some((a) => a.source === 'IALERT_PORTAL'),
   });
+  const { enabled: linkPanelEnabled, openPanel } = useFleetLink();
+  // An iALERT warning carries the iALERT account's id, which is not the id of
+  // the portal account shown here for it.
+  const isLinked = (account) =>
+    Boolean(linkedId) &&
+    (account._id === linkedId ||
+      (account.source === 'IALERT_PORTAL' &&
+        ialertStatusForAccount(ialertStatus.data, account)?.accountId === linkedId));
+  const linkedFound = accounts.some(isLinked);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,6 +71,12 @@ export default function FleetEdgeAccountsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!linkedFound || !linkedCard.current) return;
+    linkedCard.current.scrollIntoView?.({ block: 'center' });
+    linkedCard.current.focus({ preventScroll: true });
+  }, [linkedFound]);
 
   // PageShell owns its padding — drop .page-content's default padding while mounted.
   useEffect(() => {
@@ -163,7 +183,22 @@ export default function FleetEdgeAccountsPage() {
           </div>
         ) : (
           <div className="space-y-3">
+            {linkedId && !linkedFound && !ialertStatus.loading ? (
+              <p className="text-sm text-slate-500" role="status">
+                The account you were sent to is not in this list.{' '}
+                {linkPanelEnabled ? (
+                  <button
+                    type="button"
+                    className="font-semibold text-blue-600 hover:underline"
+                    onClick={() => openPanel(linkedId)}
+                  >
+                    See all connections
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
             {accounts.map((account) => {
+              const linked = isLinked(account);
               const isIalert = account.source === 'IALERT_PORTAL';
               const ialertRow = isIalert
                 ? ialertStatusForAccount(ialertStatus.data, account)
@@ -173,7 +208,10 @@ export default function FleetEdgeAccountsPage() {
               return (
                 <div
                   key={account._id}
-                  className={`rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${account.status === 'DISABLED' ? 'opacity-60' : ''}`}
+                  ref={linked ? linkedCard : null}
+                  tabIndex={linked ? -1 : undefined}
+                  aria-current={linked ? 'true' : undefined}
+                  className={`rounded-2xl border bg-white p-5 shadow-sm outline-none transition-shadow hover:shadow-md ${linked ? 'ring-2 ring-blue-500' : ''} ${account.status === 'DISABLED' ? 'opacity-60' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">

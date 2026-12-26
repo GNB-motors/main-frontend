@@ -99,12 +99,11 @@ describe('IssuesTab', () => {
     openKind('Account stopped sending data');
 
     expect(screen.getByText('WB11F0162')).toBeInTheDocument();
-    expect(screen.getByText('GNB Buxar Fleet')).toBeInTheDocument();
+    expect(screen.getAllByText('GNB Buxar Fleet')).toHaveLength(2);
     expect(screen.getByText('Check the GPS antenna cable.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Reconnect account/ })).toHaveAttribute(
-      'href',
-      '/settings/fleetedge-accounts',
-    );
+    screen
+      .getAllByRole('link', { name: /Reconnect account/ })
+      .forEach((link) => expect(link).toHaveAttribute('href', '/settings/fleetedge-accounts'));
   });
 
   it('puts the kind that needs the owner first', async () => {
@@ -157,9 +156,12 @@ describe('IssuesTab', () => {
 
     await screen.findByRole('button', { name: 'No data: show trucks' });
     openKind('No data');
-    expect(screen.getByText('WB11G1562')).toBeInTheDocument();
-    expect(screen.getByText('WB11M2162')).toBeInTheDocument();
-    expect(screen.getByText('WB11E9762')).toBeInTheDocument();
+    const table = within(screen.getByRole('row', { name: 'No data findings' }));
+    expect(table.getByText('WB11G1562')).toBeInTheDocument();
+    expect(table.getByText('WB11M2162')).toBeInTheDocument();
+    expect(table.getByText('WB11E9762')).toBeInTheDocument();
+    // The date is when the truck went quiet, not the night it was last checked.
+    expect(table.getAllByText(/^Since 28 Oct/)).toHaveLength(3);
     expect(
       screen.getAllByText('Check that the tracker has power and the SIM is active.'),
     ).toHaveLength(1);
@@ -195,7 +197,9 @@ describe('IssuesTab', () => {
     expect(await screen.findByRole('button', { name: 'Needs you 1' })).toBeInTheDocument();
     openKind('No data');
     openKind('GPS freezes');
-    expect(screen.getAllByText('WB11A1234')).toHaveLength(2);
+    ['No data findings', 'GPS freezes findings'].forEach((name) =>
+      expect(within(screen.getByRole('row', { name })).getAllByText('WB11A1234')).toHaveLength(1),
+    );
   });
 
   it('shows a truck’s dated findings and map link when a kind opens', async () => {
@@ -331,17 +335,16 @@ describe('IssuesTab', () => {
     expect(await screen.findByText('Issues are being rebuilt.')).toBeInTheDocument();
   });
 
-  it('shows a briefing when the deployed API has no briefing field', async () => {
+  it('leads with what needs the owner now', async () => {
     IntelligenceService.getIssues.mockResolvedValue(issues);
     render(
       <MemoryRouter>
         <IssuesTab from="2026-10-27" to="2026-11-02" />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('region', { name: 'Issues briefing' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/4 recorded occurrences across 1 trucks and 1 accounts/),
-    ).toBeInTheDocument();
+    const briefing = within(await screen.findByRole('region', { name: 'Issues briefing' }));
+    expect(briefing.getByText('GNB Buxar Fleet')).toBeInTheDocument();
+    expect(briefing.queryByText('WB11F0162')).not.toBeInTheDocument();
   });
 
   it('uses one shared search across all issue kinds', async () => {

@@ -1,6 +1,6 @@
 import Ico from '../../routeHubIcons.jsx';
 import { TableEmpty } from '../../routeHubShared.jsx';
-import { fmtT } from '../../routeHubFormat';
+import { fmtDT } from '../../routeHubFormat';
 import { replayParams } from '../../overspeedReplay';
 import { minsOf } from './overspeedHelpers.js';
 
@@ -27,7 +27,7 @@ export default function OverspeedEventsCard({ events, selected, appliedThr, dur,
             <tbody>
               {events.map((e) => (
                 <tr key={e.startAt}>
-                  <td className="mono">{fmtT(new Date(e.startAt))}</td>
+                  <td className="mono">{fmtDT(new Date(e.startAt))}</td>
                   <td className="num mono strong">{minsOf(e.durationSec)} min</td>
                   <td className="num mono strong" style={{ color: '#C2323A' }}>
                     {e.maxSpeedKmh} km/h
@@ -40,7 +40,7 @@ export default function OverspeedEventsCard({ events, selected, appliedThr, dur,
                     <button
                       type="button"
                       className="btn btn--sm"
-                      aria-label={`Replay the overspeed at ${fmtT(new Date(e.startAt))}`}
+                      aria-label={`Replay the overspeed at ${fmtDT(new Date(e.startAt))}`}
                       onClick={() => {
                         const { tab, ...extra } = replayParams({
                           vehicleId: selected,

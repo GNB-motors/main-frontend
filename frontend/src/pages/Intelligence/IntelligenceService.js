@@ -41,6 +41,7 @@ async function get(path, { params, signal, schema, importer }) {
 
 const importIntelligence = () => import('../../schemas/intelligence.schema.js');
 const importMileage = () => import('../../schemas/mileageV2.schema.js');
+const importTelematics = () => import('../../schemas/mileageHub.schema.js');
 const importTripsHistory = () => import('../../schemas/tripsHistory.schema.js');
 const importAutoTrips = () => import('../../schemas/autoTrip.schema.js');
 
@@ -100,7 +101,11 @@ const IntelligenceService = {
    * question it answers, with the data each one has for this org.
    */
   getHome: ({ signal } = {}) =>
-    get('/api/intelligence/home', { signal, schema: 'HomeResponseSchema', importer: importIntelligence }),
+    get('/api/intelligence/home', {
+      signal,
+      schema: 'HomeResponseSchema',
+      importer: importIntelligence,
+    }),
 
   /** GET /api/fleet-view/places/questions — the places waiting for a name. */
   getPlaceQuestions: ({ signal } = {}) => fleetViewService.getPlaceQuestions({ signal }),
@@ -142,14 +147,39 @@ const IntelligenceService = {
       importer: importIntelligence,
     }),
 
-  /** GET /api/fleet-view/mileage — km/L and DEF for the period that was asked for. */
-  getMileage: ({ from, to, vehicle, signal } = {}) =>
-    get('/api/fleet-view/mileage', {
-      params: { groupBy: 'truck', from, to, vehicle, telemetry: 'true' },
-      signal,
-      schema: 'MileageResponseSchema',
-      importer: importMileage,
-    }),
+  /**
+   * GET /api/fleet-view/mileage/telematics — each truck's own odometer, litres
+   * and DEF for the period, the same figures as the Mileage page — with the
+   * full-tank cycles of GET /api/fleet-view/mileage beside them. The cycles
+   * only add detail, so a failed read of them is reported, not thrown.
+   */
+  getMileage: async ({ from, to, vehicle, signal } = {}) => {
+    const [trucks, cycles] = await Promise.all([
+      readAllPages(async (page, limit) => {
+        const body = await get('/api/fleet-view/mileage/telematics', {
+          params: { from, to, vehicle, page, limit },
+          signal,
+          schema: 'telematicsMileagePayloadSchema',
+          importer: importTelematics,
+        });
+        return { items: body?.vehicles ?? [], total: body?.meta?.total };
+      }, signal),
+      get('/api/fleet-view/mileage', {
+        params: { groupBy: 'truck', from, to, vehicle },
+        signal,
+        schema: 'MileageResponseSchema',
+        importer: importMileage,
+      }).catch((error) => {
+        if (signal?.aborted) throw error;
+        return { error };
+      }),
+    ]);
+    return {
+      trucks: trucks.items,
+      cycles: cycles?.items ?? [],
+      cyclesFailed: Boolean(cycles?.error),
+    };
+  },
 
   /** GET /api/fleet-view/trips/history — the visits of the period, and the busiest places. */
   getTripsHistory: ({ from, to, vehicle, limit, signal } = {}) =>

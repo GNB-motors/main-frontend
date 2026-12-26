@@ -34,7 +34,17 @@ import MileageDefRedirect from '@/components/routes/MileageDefRedirect';
 
 const summary = {
   period: { from: '2026-10-27T18:30:00Z', to: '2026-11-02T18:30:00Z' },
-  fleet: { trucks: 124, reporting: 118, disconnected: 6 },
+  fleet: {
+    trucks: 124,
+    reporting: 122,
+    silent: 1,
+    neverReported: 1,
+    disconnected: 0,
+    quiet: [
+      { registrationNumber: 'WB11F4562', lastDataAt: '2026-10-30T19:19:55Z' },
+      { registrationNumber: 'WB11E5562', lastDataAt: null },
+    ],
+  },
   runs: {
     loadedKm: 42180,
     emptyKm: 8420,
@@ -217,7 +227,8 @@ describe('IntelligencePage', () => {
 
     const glance = await screen.findByRole('region', { name: 'This period at a glance' });
     await waitFor(() => expect(glance).toHaveTextContent('Needs you1'));
-    expect(glance).toHaveTextContent('124of 124');
+    expect(glance).toHaveTextContent('122of 124');
+    expect(glance).toHaveTextContent('1 silent · 1 never sent data');
     expect(glance).toHaveTextContent('1 h 35 min over the limit');
     expect(glance).toHaveTextContent('Not available for this period');
   });
@@ -247,8 +258,16 @@ describe('IntelligencePage', () => {
         }),
       ),
     );
-    expect(glance).toHaveTextContent('Issue counts are not broken down by driver');
-    expect(glance).toHaveTextContent('2');
+    // A driving task shows the driving numbers only, under its breadcrumb.
+    await waitFor(() => expect(glance).toHaveTextContent('2stretches'));
+    expect(glance).toHaveTextContent('Detours2runs');
+    expect(glance).not.toHaveTextContent('Needs you');
+    expect(glance).not.toHaveTextContent('Trucks reporting');
+    expect(
+      within(glance)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Intelligence', 'Driving', 'Overspeed']);
     expect(screen.queryByText('112 h')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Issues \d/ })).not.toBeInTheDocument();
   });

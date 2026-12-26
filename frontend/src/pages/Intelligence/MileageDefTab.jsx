@@ -6,8 +6,9 @@ import ToneBadge from '@/components/redesign/ToneBadge';
 import IntelCard from './IntelCard';
 import IntelligenceDataState from './IntelligenceDataState';
 import IntelligenceService from './IntelligenceService';
-import { formatKm, formatPct } from '@/utils/redesign/format';
+import { formatKm, formatL, formatPct } from '@/utils/redesign/format';
 import { trackLink } from '@/utils/redesign/links';
+import { emptyMileageText, mileageDefModel, truckCount } from './mileageDefModel';
 
 const DEF_TIP =
   'BS-VI trucks use about 3–6 litres of DEF per 100 litres of diesel. Much lower can mean DEF isn’t being dosed; much higher can mean a leak or wrong reading.';
@@ -21,6 +22,7 @@ function KmplTable({ rows, from, to }) {
   if (!rows.length) {
     return <p className="intel-card-empty">No truck had enough fuel data.</p>;
   }
+  const showUsual = rows.some((item) => item.usualKmPerL != null);
   return (
     <div className="intel-table-wrap intel-table-wrap--flush">
       <table className="intel-table">
@@ -30,9 +32,11 @@ function KmplTable({ rows, from, to }) {
             <th scope="col" className="intel-num">
               km/L
             </th>
-            <th scope="col" className="intel-num">
-              Usual
-            </th>
+            {showUsual ? (
+              <th scope="col" className="intel-num">
+                Usual
+              </th>
+            ) : null}
             <th scope="col" className="intel-num">
               Distance
             </th>
@@ -52,15 +56,15 @@ function KmplTable({ rows, from, to }) {
               </td>
               <td className="intel-num font-semibold">
                 {kmPerL(item.kmPerL)}
-                {item.mileageFromTelemetry ? (
-                  <small className="block">Truck telemetry</small>
+                {item.source === 'FULL_TANK' ? (
+                  <small className="block">Full-tank cycle</small>
                 ) : null}
               </td>
-              <td className="intel-num intel-when">
-                {item.usualKmPerL !== null && item.usualKmPerL !== undefined
-                  ? `usual ${kmPerL(item.usualKmPerL)}`
-                  : '—'}
-              </td>
+              {showUsual ? (
+                <td className="intel-num intel-when">
+                  {item.usualKmPerL != null ? `usual ${kmPerL(item.usualKmPerL)}` : '—'}
+                </td>
+              ) : null}
               <td className="intel-num intel-when">{item.km != null ? formatKm(item.km) : '—'}</td>
             </tr>
           ))}
@@ -70,12 +74,25 @@ function KmplTable({ rows, from, to }) {
   );
 }
 
+/** One line on how much of the fleet the figures cover. */
+function DefCoverage({ model, cyclesFailed }) {
+  return (
+    <small>
+      From each truck’s own odometer and fuel report, as on the Mileage page.
+      {model.defNotSent
+        ? ` ${truckCount(model.defNotSent)} burned diesel but sent no DEF reading, so their DEF use is not judged.`
+        : null}
+      {cyclesFailed ? ' The full-tank cycles could not be loaded.' : null}
+    </small>
+  );
+}
+
 /**
  * MileageDefTab — the trucks that get the most out of a litre, and the ones
- * that do not, plus the DEF readings that sit outside the normal band.
+ * that do not, plus the DEF use that sits outside the normal band.
  *
- * It is a shortcut view of the Mileage page, limited to the period the owner
- * picked, and it links into the full page.
+ * It is a shortcut view of the Mileage page (the same per-truck figures),
+ * limited to the period the owner picked, and it links into the full page.
  */
 export default function MileageDefTab({ from, to, vehicle = '' }) {
   const { data, loading, error, refetch } = useApi(
@@ -83,33 +100,9 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
     [from, to, vehicle],
   );
 
-  const held = data?.held ? data.why : null;
-  const byPlate = new Map(
-    (data?.items ?? []).map((row) => [
-      String(row.registrationNumber || '')
-        .replace(/\s/g, '')
-        .toUpperCase(),
-      row,
-    ]),
-  );
-  for (const reading of data?.telemetry ?? []) {
-    const key = String(reading.registrationNumber || '')
-      .replace(/\s/g, '')
-      .toUpperCase();
-    byPlate.set(key, { ...byPlate.get(key), ...reading, mileageFromTelemetry: true });
-  }
-  const items = [...byPlate.values()];
-
-  const measured = items.filter((item) => item?.kmPerL !== null && item?.kmPerL !== undefined);
-  const best = [...measured].sort((a, b) => b.kmPerL - a.kmPerL).slice(0, 10);
-  const worst = [...measured].sort((a, b) => a.kmPerL - b.kmPerL).slice(0, 10);
-  const defOutliers = items.filter((item) => {
-    const value = item?.defPctOfDiesel;
-    if (value === null || value === undefined) return false;
-    const band = item?.defBand;
-    if (!band) return false;
-    return value < band.min || value > band.max;
-  });
+  const model = mileageDefModel(data);
+  const { measured, best, worst, defOutliers } = model;
+  const empty = !measured.length && !model.defJudged;
 
   const mileageParams = new URLSearchParams({
     tab: 'mileage',
@@ -131,9 +124,8 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
         loadingVariant="cards"
         loadingCount={2}
         error={error}
-        held={held}
-        isEmpty={items.length === 0}
-        emptyMessage="No paired distance and diesel readings or completed full-tank cycles for this period."
+        isEmpty={empty}
+        emptyMessage={emptyMileageText(model)}
         what="The mileage of this period"
         onRetry={refetch}
       >
@@ -141,25 +133,28 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
           <div className="intel-fuel-brief-copy">
             <span>✧ Period read</span>
             <p>
-              {measured.length} trucks have reported km/L in this selection. {defOutliers.length}{' '}
-              returned DEF readings are outside their supplied comparison band.
+              {measured.length} of {truckCount(model.trucks)} have a km/L for this period.{' '}
+              {model.defJudged
+                ? `DEF use is outside the normal band on ${defOutliers.length} of the ${truckCount(model.defJudged)} that report it.`
+                : 'No truck has enough DEF data to compare.'}
             </p>
-            <small>
-              Mileage and DEF comparisons use the API’s measured values and bands. Missing readings
-              are not treated as a pass.
-            </small>
+            <DefCoverage model={model} cyclesFailed={data?.cyclesFailed} />
           </div>
           <div className="intel-fuel-brief-kpis">
             {[
-              ['Measured trucks', measured.length],
-              ['Highest economy', best.length ? kmPerL(best[0].kmPerL) : '—'],
-              ['Lowest economy', worst.length ? kmPerL(worst[0].kmPerL) : '—'],
-              ['DEF outliers', defOutliers.length],
-            ].map(([label, value]) => (
+              ['Measured trucks', measured.length, `of ${truckCount(model.trucks)}`],
+              ['Highest economy', kmPerL(best[0]?.kmPerL), best[0]?.registrationNumber],
+              ['Lowest economy', kmPerL(worst[0]?.kmPerL), worst[0]?.registrationNumber],
+              [
+                'DEF outliers',
+                model.defJudged ? defOutliers.length : '—',
+                `of ${model.defJudged} judged`,
+              ],
+            ].map(([label, value, note]) => (
               <div className="intel-mileage-kpi" key={label}>
                 <span>{label}</span>
                 <strong>{value}</strong>
-                <small>Returned period records</small>
+                <small>{note || 'No km/L yet'}</small>
               </div>
             ))}
           </div>
@@ -207,18 +202,21 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
                         </Link>
                       </td>
                       <td>
-                        <ToneBadge tone="watch">{`${formatPct(item.defPctOfDiesel)} of diesel`}</ToneBadge>
+                        <ToneBadge tone="watch">{`${formatPct(item.defPct)} of diesel`}</ToneBadge>
                       </td>
                       <td className="intel-when">
-                        {item.defBand
-                          ? `normal ${formatPct(item.defBand.min)}–${formatPct(item.defBand.max)}`
-                          : '—'}
+                        {`normal ${formatPct(item.defBand.min)}–${formatPct(item.defBand.max)}`}
                       </td>
                       <td className="intel-num intel-when">
                         {item.km != null ? formatKm(item.km) : '—'}
                       </td>
                       <td>
-                        <span className="intel-cell-wrap">{item.verdictWhy?.text ?? '—'}</span>
+                        <span className="intel-cell-wrap">
+                          {item.finding}
+                          <small className="block">
+                            {formatL(item.defL)} DEF for {formatL(item.defFuelL)} diesel
+                          </small>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -227,17 +225,14 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
             </div>
           ) : (
             <p className="intel-card-empty">
-              {items.length > 0 &&
-              items.every((item) => item.defPctOfDiesel != null && item.defBand)
-                ? 'Every DEF reading of this period was inside the normal band.'
-                : 'No outliers among the available DEF comparisons. Some trucks have no DEF reading or comparison band.'}
+              {model.defJudged
+                ? `No truck that reports DEF was outside the normal band (${model.defJudged} judged).`
+                : 'No truck has enough DEF data to compare for these dates.'}
             </p>
           )}
         </IntelCard>
       </IntelligenceDataState>
-      {!loading && !error && !held && items.length === 0 ? (
-        <div className="self-center">{openMileage}</div>
-      ) : null}
+      {!loading && !error && empty ? <div className="self-center">{openMileage}</div> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Clock, TrendingDown, Droplet } from 'lucide-react';
 import { formatLitres, formatNum } from '../../../utils/formatters';
 
-// Excess idling is the zone-aware slice of "Idling cost" and fuel over
+// Excess idling (stops over the org's limit) is a slice of "Idling cost" and fuel over
 // expected overlaps "Low-mileage loss", so these cards stand apart from the
 // ₹ impact card and are never added to its total.
 export const BRIEF_SECTION = {
@@ -10,8 +10,8 @@ export const BRIEF_SECTION = {
     icon: Clock,
     col: 'Idling',
     detail: (v) => (v.durationMin ? `${formatNum(v.durationMin)} min` : '—'),
-    sub: 'estimated diesel cost of idling (engine on while stopped)',
-    clean: 'No idling cost was flagged.',
+    sub: 'estimated diesel cost of stops over your idle limit',
+    clean: 'No stop went over your idle limit.',
   },
   fuelOverModel: {
     c: '#9333EA',

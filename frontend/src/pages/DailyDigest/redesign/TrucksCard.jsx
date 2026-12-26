@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronRight, Clock, MapPinned, Radio, WifiOff } from 'lucide-react';
+import { CheckCircle2, Clock, MapPinned, Radio, WifiOff } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DIGEST_COPY from './copy';
 import { DrEmpty } from './DrState';
@@ -7,6 +7,7 @@ import { count } from './drFormat';
 import { keepPicked, plateKey } from './truckFilterModel';
 import { signalBreakdown } from './signalModel';
 import TruckMatrix, { TruckPlates } from './TruckMatrix';
+import AccountChecks from './AccountChecks';
 
 export default function TrucksCard({
   groups,
@@ -113,28 +114,7 @@ export default function TrucksCard({
                   <WifiOff size={14} aria-hidden="true" />
                   {t('gFeed', { n: count(feeds) })}
                 </h4>
-                <p className="dr-small">{t('wAccountsL')}</p>
-                <Link to="/settings/fleetedge-accounts" className="dr-work-action">
-                  {t('wOpenAccounts')}
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Link>
-                {groups.feeds.some((feed) => feed.failedPulls != null || feed.reason) ? (
-                  <details className="dr-truck-feed-details">
-                    <summary>{t('trkConnectionDetails')}</summary>
-                    {groups.feeds.map((feed) => (
-                      <p key={feed.key} className="dr-small">
-                        {[
-                          feed.failedPulls != null
-                            ? t('gFeedL', { n: count(feed.failedPulls) })
-                            : null,
-                          feed.reason,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    ))}
-                  </details>
-                ) : null}
+                <AccountChecks feeds={groups.feeds} />
               </div>
             ) : null}
           </div>

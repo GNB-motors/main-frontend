@@ -1,6 +1,6 @@
+import { useNavigate } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 import { formatDuration, formatNumber } from '@/utils/redesign/format';
-import InfoTip from '@/components/redesign/InfoTip';
 import IntelligenceKpi from './IntelligenceKpi';
 import IntelligenceService from './IntelligenceService';
 import {
@@ -9,6 +9,7 @@ import {
   issueSubjects,
   selectIssueRows,
 } from './intelligenceModel';
+import { reportingTile } from './reportingTile';
 import { truncatedNoteFor } from './truncatedLists';
 
 /** "8 trucks with no data" — the biggest reasons behind a count, in words. */
@@ -50,21 +51,24 @@ function useInstanceSummary(kind, { from, to, vehicle, driver }) {
   return { state: 'ok', summary: data.summary, truncated: data.truncated };
 }
 
+/** The numbers a driving task keeps: the fleet's own counts stay on their tab. */
+const DRIVING_TILES = ['overspeed', 'detours'];
+
 /**
- * IntelligenceOverview — the five numbers at the top of the page.
+ * IntelligenceOverview — the numbers at the top of the page.
  *
  * Every number is a real signal from the API: what needs the owner, how
  * many trucks are actually sending data, what to keep an eye on, and how
- * much speeding and off-route driving the period had. A tile opens the tab
+ * much speeding and off-route driving the period had. A tile opens the place
  * that explains it.
  *
- * Once a driving task is selected the same five numbers collapse into one
- * quiet line, so the task, its period and its evidence are the first thing on
- * the screen (screen review S14).
+ * On a driving task only the driving numbers stay, in one low row under the
+ * breadcrumb: "Needs you" is already the badge on its own section tab.
  */
 export default function IntelligenceOverview({
   summary,
   issues,
+  summaryLoading = false,
   issuesLoading = false,
   from,
   to,
@@ -75,6 +79,7 @@ export default function IntelligenceOverview({
   compact = false,
   breadcrumb = [],
 }) {
+  const navigate = useNavigate();
   const overspeed = useInstanceSummary('overspeed', { from, to, vehicle, driver });
   const detours = useInstanceSummary('detour', { from, to, vehicle, driver });
 
@@ -82,36 +87,13 @@ export default function IntelligenceOverview({
   const issuesKnown = Boolean(issues && !issues.held && !driver);
   const act = issueItems.filter((issue) => issue?.severity === 'act');
   const watch = issueItems.filter((issue) => issue?.severity === 'watch');
-  const silent = groupIssuesByKind(issueItems.filter((issue) => issue?.kind === 'NO_DATA'))[0];
-  const silentCount = silent?.count ?? 0;
-  const fleetTrucks = summary?.fleet?.trucks;
-  const disconnected = summary?.fleet?.disconnected ?? 0;
-
   const pending = issuesLoading
     ? 'Loading…'
     : driver
       ? 'Issue counts are not broken down by driver'
       : 'Issues are not available yet';
 
-  // Trucks reporting: the fleet minus the trucks that went silent.
-  let reportingValue = null;
-  let reportingSuffix = null;
-  let reportingContext = pending;
-  let reportingTone = 'info';
-  if (issuesKnown && vehicle) {
-    reportingValue = silentCount ? 'Silent' : 'Yes';
-    reportingContext = silentCount ? silent.range : 'Sent data in the last day';
-    reportingTone = silentCount ? 'act' : 'good';
-  } else if (issuesKnown && Number.isFinite(fleetTrucks)) {
-    reportingValue = formatNumber(Math.max(0, fleetTrucks - silentCount));
-    reportingSuffix = `of ${formatNumber(fleetTrucks)}`;
-    reportingContext = silentCount
-      ? `${silent.countLabel} ${silent.range ?? 'silent'}`
-      : 'Every truck sent data in the last day';
-    if (disconnected > 0) reportingContext += ` · ${disconnected} on a disconnected account`;
-  } else if (issuesKnown) {
-    reportingContext = 'Fleet size not received';
-  }
+  const reporting = reportingTile(summary?.fleet, { vehicle, driver, loading: summaryLoading });
 
   const overspeedSummary = overspeed.summary;
   const detourSummary = detours.summary;
@@ -137,15 +119,9 @@ export default function IntelligenceOverview({
     {
       key: 'reporting',
       label: 'Trucks reporting',
-      value: reportingValue,
-      suffix: reportingSuffix,
-      tone: reportingTone,
-      context: reportingContext,
-      why: {
-        text: 'A truck counts as silent when no reading has arrived for over a day while its telematics account is healthy, so the unit or its SIM has gone quiet.',
-      },
-      onOpen: () => onOpenTab?.('issues'),
-      openLabel: 'Trucks reporting. Open the issues',
+      ...reporting,
+      onOpen: () => navigate('/live-tracking?status=offline'),
+      openLabel: 'Trucks reporting. Open the trucks that went quiet on the map',
     },
     {
       key: 'watch',
@@ -181,13 +157,10 @@ export default function IntelligenceOverview({
       suffix: detours.state === 'ok' ? 'runs' : null,
       tone: 'info',
       context: detourSummary
-        ? [
-            detourKm ? `${detourKm} km off the usual road` : 'Runs that left the usual road',
-            detourCut,
-          ]
+        ? [detourKm ? `${detourKm} km extra` : 'Runs that left the usual road', detourCut]
             .filter(Boolean)
             .join(' · ')
-        : overspeed.state === 'loading'
+        : detours.state === 'loading'
           ? 'Loading…'
           : 'Not available for this period',
       why: detourSummary?.why ?? null,
@@ -196,72 +169,32 @@ export default function IntelligenceOverview({
     },
   ];
 
-  if (compact) {
-    return (
-      <section
-        aria-label="This period at a glance"
-        className="intel-kpi-strip intel-kpi-strip--compact"
-      >
-        {breadcrumb.length ? (
-          <p className="intel-task-breadcrumb" aria-label="Where you are">
-            {breadcrumb.map((part, index) => (
-              <span key={part}>
-                {index > 0 ? (
-                  <span className="intel-task-breadcrumb-sep" aria-hidden="true">
-                    {' › '}
-                  </span>
-                ) : null}
-                {part}
-              </span>
-            ))}
-          </p>
-        ) : null}
-        {driver ? (
-          <p className="intel-task-breadcrumb" role="status">
-            Issue counts are not broken down by driver.
-          </p>
-        ) : null}
-        <ul className="intel-kpi-compact">
-          {tiles.map((tile) => (
-            <li key={tile.key}>
-              <button type="button" onClick={tile.onOpen} aria-label={tile.openLabel}>
-                <span>{tile.label}</span>
-                <b>
-                  {tile.value ?? '—'}
-                  {tile.suffix ? <small>{tile.suffix}</small> : null}
-                </b>
-              </button>
-              {tile.why?.text ? (
-                <span className="intel-kpi-why">
-                  <InfoTip
-                    text={tile.why.text}
-                    basis={tile.why.basis}
-                    label={`About ${tile.label}`}
-                  />
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  }
+  const shown = compact ? tiles.filter((tile) => DRIVING_TILES.includes(tile.key)) : tiles;
 
   return (
-    <section aria-label="This period at a glance" className="intel-kpi-strip">
-      {tiles.map((tile) => (
-        <IntelligenceKpi
-          key={tile.key}
-          label={tile.label}
-          value={tile.value}
-          suffix={tile.suffix}
-          tone={tile.tone}
-          context={tile.context}
-          why={tile.why}
-          onOpen={tile.onOpen}
-          openLabel={tile.openLabel}
-        />
-      ))}
+    <section aria-label="This period at a glance" className="intel-overview">
+      {compact && breadcrumb.length ? (
+        <ol className="intel-task-breadcrumb" aria-label="Where you are">
+          {breadcrumb.map((part) => (
+            <li key={part}>{part}</li>
+          ))}
+        </ol>
+      ) : null}
+      <div className={`intel-kpi-strip${compact ? ' intel-kpi-strip--compact' : ''}`}>
+        {shown.map((tile) => (
+          <IntelligenceKpi
+            key={tile.key}
+            label={tile.label}
+            value={tile.value}
+            suffix={tile.suffix}
+            tone={tile.tone}
+            context={tile.context}
+            why={tile.why}
+            onOpen={tile.onOpen}
+            openLabel={tile.openLabel}
+          />
+        ))}
+      </div>
     </section>
   );
 }
