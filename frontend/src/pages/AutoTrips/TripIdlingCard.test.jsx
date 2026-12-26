@@ -15,6 +15,27 @@ describe('TripIdlingCard', () => {
     expect(screen.getByText(/3 stops/)).toBeInTheDocument();
   });
 
+  it('shows the short stops apart from the excess, with the limit in words', () => {
+    render(
+      <TripIdlingCard
+        data={{
+          stops: 5,
+          excessStops: 1,
+          totalMin: 70,
+          excessMin: 40,
+          excessRupees: 120,
+          shortStops: 4,
+          shortMin: 30,
+          shortRupees: 60,
+          idleThresholdMin: 20,
+        }}
+      />,
+    );
+    expect(screen.getByText('1 stop of 20 min or more')).toBeInTheDocument();
+    expect(screen.getByText('Short stops')).toBeInTheDocument();
+    expect(screen.getByText('4 stops under 20 min · ₹60')).toBeInTheDocument();
+  });
+
   it('shows a dash, not a zero, when the excess was not priced', () => {
     render(
       <TripIdlingCard

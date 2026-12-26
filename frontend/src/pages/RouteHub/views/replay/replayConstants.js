@@ -21,5 +21,10 @@ export const PERSPECTIVES = [
   { value: 'iso', label: '3D isometric' },
   { value: 'follow', label: '3D follow-cam' },
 ];
+/**
+ * How the map frames a replay. The zoom is capped: a parked truck's fixes are
+ * metres apart, and fitting those lands on a bare patch with no road or name.
+ */
+export const MAP_FIT = { padding: [60, 60], maxZoom: 14 };
 /** Wall-clock seconds the whole trip takes to play back at 1×. */
 export const PLAYBACK_BASE_SEC = 60;

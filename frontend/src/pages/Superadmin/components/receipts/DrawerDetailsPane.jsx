@@ -16,9 +16,10 @@ import PredictedFill from './PredictedFill';
 import TimeControls from './TimeControls';
 import KeyFactsCard from './KeyFactsCard';
 import ChatProofCard from './ChatProofCard';
+import CheckList from './CheckList';
+import { savedByText } from './receiptState';
 import { checkFacts } from './receiptVerification';
 import '../ReceiptApproval.css';
-
 
 const DrawerDetailsPane = ({
   draft,
@@ -35,11 +36,15 @@ const DrawerDetailsPane = ({
   // folding a section away never throws the typing away.
   const [timeEdit, setTimeEdit] = useState({ editing: false, typed: '' });
 
-  // The words the server wrote for the person: why this row is in the inbox.
-  const reasons = Array.isArray(draft.pipelineReasons)
-    ? draft.pipelineReasons.filter(Boolean)
-    : [];
-  const reason = draft.pipelineReason || '';
+  // The words the server wrote for the person: why this row is in the inbox, and
+  // what was filled in from our own data. The same words are said once.
+  const list = (value) => (Array.isArray(value) ? value : []);
+  const reasons = [...new Set([draft.pipelineReason, ...list(draft.pipelineReasons)])].filter(
+    Boolean,
+  );
+  const notes = [...new Set(list(draft.enrichNotes))].filter(Boolean);
+  const systemNote =
+    typeof draft.chatProof?.pipelineSaid === 'string' ? draft.chatProof.pipelineSaid.trim() : '';
   // A caption is a message from a person: only a string is a message.
   const caption = typeof draft.caption === 'string' ? draft.caption : '';
 
@@ -50,8 +55,7 @@ const DrawerDetailsPane = ({
       ? draft.chatProof
       : null;
   const proofText = typeof chatProof?.text === 'string' ? chatProof.text : '';
-  const proofShowsCaption =
-    proofText.trim() !== '' && proofText.trim() === caption.trim();
+  const proofShowsCaption = proofText.trim() !== '' && proofText.trim() === caption.trim();
 
   // Who sent the photo, and who drove: two different people, often.
   const isChat = isChatRow(draft);
@@ -64,8 +68,7 @@ const DrawerDetailsPane = ({
 
   // The caption belongs to the sender of a chat, and to the driver of a
   // guided receipt — but only when we know who that driver is.
-  const captionHeading =
-    isChat || !driver ? 'Message from the sender' : 'Message from the driver';
+  const captionHeading = isChat || !driver ? 'Message from the sender' : 'Message from the driver';
 
   // The station facts the draft really carries.
   const stationName =
@@ -172,31 +175,34 @@ const DrawerDetailsPane = ({
           <div className="ra-prop__val ra-prop__val--muted">{sourceText(odoSource)}</div>
         )}
 
-        {checks.rows.length > 0 && (
-          <ul className="ra-reasons">
-            {checks.rows.map((row) => (
-              <li key={row.name}>
-                {row.name}
-                {row.status ? `: ${row.status}` : ''}
-                {row.detail ? ` — ${row.detail}` : ''}
-              </li>
-            ))}
-          </ul>
-        )}
+        {checks.rows.length > 0 && <CheckList rows={checks.rows} />}
 
-        {(reason || reasons.length > 0) && (
+        {reasons.length > 0 && (
           <>
             <div className="ra-section-card__title">
-              <AlertTriangle size={15} /> Why this is in the inbox
+              <AlertTriangle size={15} />{' '}
+              {draft.status === 'READY' ? 'Why this is in the inbox' : 'Notes from the reading'}
             </div>
             <ul className="ra-reasons">
-              {reason && <li>{reason}</li>}
               {reasons.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           </>
         )}
+        {notes.length > 0 && (
+          <>
+            <div className="ra-section-card__title">Filled in from our data</div>
+            <ul className="ra-reasons">
+              {notes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {systemNote && !reasons.includes(systemNote) ? (
+          <div className="ra-proof-note">System note: {systemNote}</div>
+        ) : null}
       </CollapsibleSection>
 
       {/* What we think the truck and the time are, and what a person can do. */}
@@ -246,7 +252,11 @@ const DrawerDetailsPane = ({
           <div className="ra-prop">
             <span className="ra-prop__label">Geofence</span>
             <span className="ra-prop__val">
-              {geofence === true ? 'Matched' : geofence === false ? 'Not matched' : 'Location match not checked.'}
+              {geofence === true
+                ? 'Matched'
+                : geofence === false
+                  ? 'Not matched'
+                  : 'Location match not checked.'}
             </span>
           </div>
           <div className="ra-prop">
@@ -323,12 +333,10 @@ const DrawerDetailsPane = ({
           </div>
           {draft.status === 'PUBLISHED' && (
             <div className="ra-prop ra-prop--full">
-              <span className="ra-prop__label">Approved by</span>
+              <span className="ra-prop__label">Saved</span>
               <span className="ra-prop__val">
-                {[draft.publishedBy?.firstName, draft.publishedBy?.lastName]
-                  .filter(Boolean)
-                  .join(' ') || '—'}{' '}
-                on {fmtDate(draft.publishedAt)}. Log ID: {draft.publishedFuelLogId || '—'}
+                {savedByText(draft)}
+                {draft.publishedFuelLogId ? ` Log ID: ${draft.publishedFuelLogId}` : ''}
               </span>
             </div>
           )}

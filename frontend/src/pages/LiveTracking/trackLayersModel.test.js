@@ -97,6 +97,11 @@ describe('detourMarkers', () => {
 });
 
 describe('otherEventMarkers', () => {
+  it('leaves out an event nobody knows the place of', () => {
+    const nowhere = { kind: 'FUEL_DROP', at: '2026-11-01T15:50:00Z', lat: null, lng: null };
+    expect(otherEventMarkers({ events: [nowhere] })).toEqual([]);
+  });
+
   it('carries the fill, drop and gap events', () => {
     const markers = otherEventMarkers(track);
     expect(markers.map((m) => m.kind).sort()).toEqual(['FUEL_DROP', 'GPS_GAP']);

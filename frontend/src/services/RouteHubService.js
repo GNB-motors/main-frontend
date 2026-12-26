@@ -92,10 +92,9 @@ const RouteHubService = {
   /**
    * ERP trips for one vehicle, newest first — the replay's trip picker.
    *
-   * Throws when the lookup fails: a 404 from the ERP trips endpoint is NOT the
-   * same answer as "this vehicle has no booked trips", and the caller has to be
-   * able to say "the trip context is unavailable" instead of silently dropping
-   * the trip picker. The caller still keeps the date-range replay working.
+   * Throws when the lookup fails, so the caller can tell the answers apart: a
+   * 404 is a company without the ERP module, anything else is a failure that
+   * must be labelled and not shown as "no booked trips".
    */
   getTripsForVehicle: async (vehicleId, signal) => {
     if (!vehicleId) return [];
@@ -178,7 +177,7 @@ const RouteHubService = {
    * AutoTrip and leg (LADEN / RETURN) the detour happened on, or is null.
    */
   getDeviationEvents: async (
-    { vehicle, q, from, to, status, leg, linked, autoTripId, minExtraKm, page, limit } = {},
+    { vehicle, driver, q, from, to, status, leg, linked, autoTripId, minExtraKm, page, limit } = {},
     signal,
   ) =>
     parseSafe(
@@ -188,6 +187,7 @@ const RouteHubService = {
         await apiClient.get('/api/route-deviation/events', {
           params: {
             ...(vehicle ? { vehicle } : {}),
+            ...(driver ? { driver } : {}),
             ...(q ? { q } : {}),
             ...(from ? { from } : {}),
             ...(to ? { to } : {}),

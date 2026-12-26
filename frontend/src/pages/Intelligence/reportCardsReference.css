@@ -4,7 +4,7 @@
     Inter,
     -apple-system,
     sans-serif;
-  color: #121214;
+  color: var(--ui-ink);
   margin-top: 16px;
 }
 .intel-assessments-heading {
@@ -25,11 +25,11 @@
   margin: 10px 0 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: #5d5d5e;
+  color: var(--ui-ink-3);
 }
 .intel-assessments-heading > span {
   font-size: 12px;
-  color: #5d5d5e;
+  color: var(--ui-ink-3);
 }
 .intel-assessment-briefing {
   display: flex;
@@ -37,7 +37,7 @@
   border: 1px solid transparent;
   border-radius: 16px;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(var(--ui-card), var(--ui-card)) padding-box,
     linear-gradient(135deg, #2f58ee4d, #6a43d814) border-box;
   box-shadow: 0 4px 14px #1e223814;
   overflow: hidden;
@@ -51,7 +51,7 @@
   padding: 22px 24px;
 }
 .intel-assessment-brief-copy > span {
-  color: #6a43d8;
+  color: var(--ui-insight);
   font:
     500 10px/1 Helvetica,
     Arial,
@@ -77,13 +77,13 @@
 .intel-assessment-brief-copy small {
   font-size: 12.5px;
   line-height: 1.5;
-  color: #5d5d5e;
+  color: var(--ui-ink-3);
 }
 .intel-assessment-brief-kpis {
   display: grid;
   grid-template-columns: 1fr 1fr;
   flex: 1 1 300px;
-  border-left: 1px solid #ececee;
+  border-left: 1px solid var(--ui-line);
 }
 .intel-assessment-brief-kpis > button {
   display: flex;
@@ -92,31 +92,31 @@
   padding: 16px 18px;
   text-align: left;
   border: 0;
-  border-bottom: 1px solid #ececee;
-  border-right: 1px solid #ececee;
+  border-bottom: 1px solid var(--ui-line);
+  border-right: 1px solid var(--ui-line);
   background: none;
   cursor: pointer;
 }
 .intel-assessment-brief-kpis > button:hover {
-  background: #f8f8fb;
+  background: var(--ui-sunk);
 }
 .intel-assessment-brief-kpis span {
   font-size: 12px;
-  color: #5d5d5e;
+  color: var(--ui-ink-3);
 }
 .intel-assessment-brief-kpis strong {
   font:
     500 26px/1.1 'Vehicle Overview DM Sans',
     sans-serif;
-  color: #121214;
+  color: var(--ui-ink);
 }
 .intel-assessment-brief-kpis small {
   font-size: 11.5px;
   line-height: 1.5;
-  color: #93939a;
+  color: var(--ui-ink-5);
 }
 .intel-assessments-table {
-  background: #fff;
+  background: var(--ui-card);
   border: 1px solid #0508160d;
   border-radius: 12px;
   box-shadow: 0 2px 4px #1e223814;
@@ -124,7 +124,7 @@
 }
 .intel-assessments-table .dt-tools {
   padding: 16px 20px;
-  border-bottom: 1px solid #ececee;
+  border-bottom: 1px solid var(--ui-line);
   gap: 0;
 }
 .intel-assessments-table .dt-tools-right {
@@ -146,9 +146,9 @@
   height: 34px;
   flex: 0 1 240px;
   min-width: 160px;
-  border: 1px solid #dfdfe2;
+  border: 1px solid var(--ui-line-strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--ui-card);
 }
 .intel-assessments-table .intel-search-input {
   font-size: 13px;
@@ -160,28 +160,28 @@
   min-height: 32px;
   padding: 5px 12px;
   font-size: 13px;
-  border: 1px solid #dfdfe2;
-  color: #121214;
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink);
 }
 .intel-assessments-table .intel-chip[aria-pressed='true'] {
   border-color: #2f58ee40;
   background: #2f58ee1a;
-  color: #213ea7;
+  color: var(--ui-brand-deep);
 }
 .intel-assessments-table .dt-table {
   min-width: 820px;
 }
 .intel-assessments-table th {
   padding: 10px 20px;
-  color: #747476;
-  background: #f8f8fb;
-  border-bottom: 1px solid #ececee;
+  color: var(--ui-ink-4);
+  background: var(--ui-sunk);
+  border-bottom: 1px solid var(--ui-line);
   font-size: 11px;
   font-weight: 400;
 }
 .intel-assessments-table td {
   padding: 12px 20px;
-  border-bottom: 1px solid #f3f3f6;
+  border-bottom: 1px solid var(--ui-divider);
   font-size: 13px;
 }
 .intel-assessments-table .intelligence-table-open {
@@ -192,7 +192,7 @@
 .intel-assessments-table .intelligence-table-open small {
   display: block;
   margin-top: 3px;
-  color: #93939a;
+  color: var(--ui-ink-5);
   font:
     11.5px 'Vehicle Overview Inter',
     sans-serif;
@@ -206,7 +206,7 @@
 .intel-assessments-table .intel-score-bar {
   width: 72px;
   height: 4px;
-  background: #ececee;
+  background: var(--ui-line);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -217,19 +217,19 @@
 }
 .intel-assessment-trend-missing {
   font-size: 11.5px;
-  color: #93939a;
+  color: var(--ui-ink-5);
   white-space: nowrap;
 }
 .intel-assessment-drawer[data-slot='sheet-content'] {
   width: min(460px, 100%);
   max-width: 460px;
-  background: #fff;
-  border-left: 1px solid #ececee;
-  color: #121214;
+  background: var(--ui-card);
+  border-left: 1px solid var(--ui-line);
+  color: var(--ui-ink);
 }
 .intel-assessment-drawer [data-slot='sheet-header'] {
   padding: 22px 24px 18px;
-  border-bottom: 1px solid #ececee;
+  border-bottom: 1px solid var(--ui-line);
 }
 .intel-assessment-drawer [data-slot='sheet-title'] {
   font:
@@ -242,14 +242,14 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border: 1px solid #dfdfe2;
+  border: 1px solid var(--ui-line-strong);
   border-radius: 50%;
 }
 .intel-assessment-rank,
 .intel-assessment-period {
   margin: 0;
   font-size: 12.5px;
-  color: #93939a;
+  color: var(--ui-ink-5);
 }
 .intel-assessment-grade {
   display: inline-flex;
@@ -260,24 +260,24 @@
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
-  background: #f3f3f6;
-  color: #5d5d5e;
+  background: var(--ui-divider);
+  color: var(--ui-ink-3);
 }
 .intel-assessment-grade--EXCELLENT {
-  background: #e8f7ec;
-  color: #187a32;
+  background: var(--ui-ok-tint);
+  color: var(--ui-ok);
 }
 .intel-assessment-grade--GOOD {
-  background: #eaf2ff;
-  color: #213ea7;
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-deep);
 }
 .intel-assessment-grade--FAIR {
-  background: #fff5df;
-  color: #a35100;
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
 }
 .intel-assessment-grade--FALLING {
-  background: #ffe7e7;
-  color: #bb2626;
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
 }
 .intel-assessment-open-profile {
   display: inline-flex;
@@ -285,7 +285,7 @@
   align-self: flex-start;
   min-height: 36px;
   padding: 8px 14px;
-  border: 1px solid #2a4fd6;
+  border: 1px solid var(--ui-link);
   border-radius: 8px;
   background: #4469f0;
   color: #fff;
@@ -305,7 +305,7 @@
 }
 .intel-assessment-heading-right > span {
   font-size: 12px;
-  color: #5d5d5e;
+  color: var(--ui-ink-3);
 }
 .intel-assessment-view-switch {
   display: flex;
@@ -362,8 +362,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #eef0ff;
-  color: #2a4fd6;
+  background: var(--ui-brand-wash);
+  color: var(--ui-link);
   font-size: 12px;
   font-weight: 600;
 }
@@ -372,7 +372,7 @@
   white-space: normal;
 }
 .intel-driver-coverage {
-  border: 1px solid #ececee;
+  border: 1px solid var(--ui-line);
   border-radius: 12px;
   padding: 16px;
 }
@@ -388,12 +388,12 @@
   justify-content: space-between;
   gap: 16px;
   padding: 9px 0;
-  border-bottom: 1px solid #ececee;
+  border-bottom: 1px solid var(--ui-line);
   font-size: 13px;
 }
 .intel-driver-coverage dt,
 .intel-driver-coverage p {
-  color: #66666c;
+  color: var(--ui-ink-3);
 }
 .intel-driver-coverage dd {
   margin: 0;
@@ -414,5 +414,5 @@
   padding: 6px 8px;
   font-size: 12px;
   text-decoration: none;
-  color: #2a4fd6;
+  color: var(--ui-link);
 }

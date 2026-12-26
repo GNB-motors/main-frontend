@@ -62,16 +62,6 @@ export function playbackPosition(points, elapsedMs, speed = 1) {
 }
 
 /**
- * The time of the point at an index, as a Date.
- */
-export function timeAtIndex(points, index) {
-  const list = Array.isArray(points) ? points : [];
-  if (!list.length) return null;
-  const clamped = Math.max(0, Math.min(index, list.length - 1));
-  return new Date(list[clamped].t);
-}
-
-/**
  * The time of the next event after the playhead.
  * The owner jumps between events, not between raw GPS points, so this
  * compares moments in time. The response's events are not in time order,

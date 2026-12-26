@@ -49,6 +49,8 @@ export function fuelCost(brief) {
     unverifiedHours: num(s?.unverifiedHours),
     ignitionHours: num(s?.ignitionHours),
     potentialRupees: num(s?.potentialRupees),
+    idleThresholdMin: num(s?.idleThresholdMin),
+    shortStops: s?.shortStops ?? null,
     trucks: (Array.isArray(s?.vehicles) ? s.vehicles : [])
       .filter((v) => v?.registrationNumber)
       .map((v) => ({

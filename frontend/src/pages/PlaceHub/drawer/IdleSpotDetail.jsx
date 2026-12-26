@@ -2,6 +2,7 @@ import { Truck } from 'lucide-react';
 import { inr, num } from '../../../utils/formatMoney.js';
 import { TypeTile } from '../PlaceHubPanels.jsx';
 import { hoursLabel } from '../model/placeLabels.js';
+import { inKnownPlace } from '../model/idleSpots.js';
 import { IDLE_COLOR, idleTone } from '../placeHubStyle.js';
 import Frame from './Frame.jsx';
 import Stats from './Stats.jsx';
@@ -15,7 +16,7 @@ export default function IdleSpotDetail({ spot, canEdit, onClose, onAdd }) {
     <Frame
       icon={<TypeTile Icon={Truck} color={IDLE_COLOR[tone]} size={40} />}
       eyebrow="Idle spot · last 7 days"
-      title={spot.zoneNames[0] || 'Unnamed spot'}
+      title={spot.placeName || 'Unnamed area'}
       onClose={onClose}
     >
       <Stats
@@ -26,11 +27,16 @@ export default function IdleSpotDetail({ spot, canEdit, onClose, onAdd }) {
           { label: 'Idles', value: num(spot.events) },
         ]}
       />
-      <div className="ph-split" aria-label="Legit versus excess">
+      <div className="ph-split" aria-label="Other idling versus excess">
         <span style={{ width: `${(1 - spot.excessShare) * 100}%`, background: IDLE_COLOR.legit }} />
         <span style={{ width: `${spot.excessShare * 100}%`, background: IDLE_COLOR.excess }} />
       </div>
-      <Where lat={spot.lat} lng={spot.lng} shape="About 250 m around this point" />
+      <Where
+        lat={spot.lat}
+        lng={spot.lng}
+        address={spot.placeName}
+        shape={inKnownPlace(spot) ? null : 'About 250 m around this point'}
+      />
       <section className="ph-section">
         <h3>Trucks ({num(spot.trucks.length)})</h3>
         <div className="ph-truck-chips">
@@ -41,7 +47,9 @@ export default function IdleSpotDetail({ spot, canEdit, onClose, onAdd }) {
           ))}
         </div>
       </section>
-      {spot.excessShare > 0 && <AddHere canEdit={canEdit} onAdd={onAdd} center={center} name="" />}
+      {spot.excessShare > 0 && !inKnownPlace(spot) && (
+        <AddHere canEdit={canEdit} onAdd={onAdd} center={center} name="" />
+      )}
     </Frame>
   );
 }

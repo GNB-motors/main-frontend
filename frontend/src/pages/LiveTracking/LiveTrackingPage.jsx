@@ -63,6 +63,7 @@ import { toIso } from './trackUrlModel.js';
 import { formatIst } from '../../utils/redesign/format';
 import VehicleJourneyPanel from './VehicleJourneyPanel.jsx';
 import VehicleHistoryPanel from './VehicleHistoryPanel.jsx';
+import TrackLoadError from './TrackLoadError.jsx';
 import TrackTimeline from './TrackTimeline.jsx';
 import TrackLog from './TrackLog.jsx';
 import { nextEventAt, previousEventAt } from './trackPlayback.js';
@@ -1673,13 +1674,7 @@ const LiveTrackingPage = () => {
                 speed={trackMode.speed}
                 onTogglePlay={() => trackMode.setIsPlaying((playing) => !playing)}
                 onSpeedChange={trackMode.setSpeed}
-                onSeek={(percent) => {
-                  const index = Math.round(
-                    (percent / 100) * Math.max(1, trackMode.points.length - 1),
-                  );
-                  trackMode.seekToIndex(index);
-                }}
-                onSeekToTime={(time) => trackMode.seekToTime(time)}
+                onSeekToTime={trackMode.seekToTime}
                 onApplyRange={trackMode.applyRange}
                 onExit={trackMode.exitTrackMode}
                 from={trackMode.from}
@@ -1768,6 +1763,13 @@ const LiveTrackingPage = () => {
                     <p className="track-log-message">Stops and landmarks will appear here soon.</p>
                   ) : trackMode.loading ? (
                     <p className="track-log-message">Loading the drive…</p>
+                  ) : trackMode.held ? (
+                    <p className="track-log-message">This drive is not available right now.</p>
+                  ) : trackMode.error && !trackMode.track ? (
+                    <TrackLoadError
+                      message="Couldn't load this drive"
+                      onRetry={trackMode.refetch}
+                    />
                   ) : (
                     <TrackLog
                       query={searchQuery}

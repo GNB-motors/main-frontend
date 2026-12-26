@@ -73,7 +73,7 @@ describe('ReceiptApprovalPage', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Published/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Saved automatically/ }));
     expect(await screen.findByText('WB02BB2222')).toBeInTheDocument();
 
     await act(async () => {
@@ -143,7 +143,8 @@ describe('ReceiptApprovalPage', () => {
       }),
     );
     renderPage();
-    expect(await screen.findByText('230 Pending')).toBeInTheDocument();
+    expect(await screen.findByText('230', { selector: '.ra-kpi-card__val' })).toBeInTheDocument();
+    expect(screen.getByText('₹20,70,000', { selector: 'strong' })).toBeInTheDocument();
   });
 
   // Until the paging backend is deployed, an older one answers with its first
@@ -152,9 +153,52 @@ describe('ReceiptApprovalPage', () => {
   it('says there are no receipts yet instead of showing an empty rate', async () => {
     serveList(() => pagedOf([]));
     renderPage();
-    expect((await screen.findAllByText('No receipts yet')).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Nothing is waiting for you')).toBeInTheDocument();
     expect(screen.queryByText(/₹—\/L/)).not.toBeInTheDocument();
-    expect(screen.getByText('Pending approvals')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for you')).toBeInTheDocument();
+  });
+
+  // Issue 11: an empty inbox said "All caught up!" over 276 fills nobody had checked.
+  it('says how many fills were saved without a person, and opens the unusual ones', async () => {
+    const counts = { READY: 0, PUBLISHED: 289, AUTO_SAVED: 276, AUTO_SAVED_UNUSUAL: 57 };
+    apiClient.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === '/api/whatsapp/admin/drafts' ? pagedOf([]) : { data: { data: counts } },
+      ),
+    );
+    renderPage();
+    expect(
+      await screen.findByText(/276 fills were saved automatically.*57 of them look unusual/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'See the unusual ones' }));
+    await waitFor(() =>
+      expect(listParams().at(-1)).toMatchObject({
+        status: 'PUBLISHED',
+        savedBy: 'AUTO',
+        review: 'UNUSUAL',
+      }),
+    );
+  });
+
+  it('shows what is wrong with a saved fill in the list, and who saved it', async () => {
+    serveList(() =>
+      pagedOf([
+        {
+          ...draft('a', 'WB01AA1111', 'PUBLISHED'),
+          source: 'CHAT_IMPORT',
+          confirmedBy: 'AUTO',
+          refillCheck: { unusual: true, reasons: ['Only 0 km since the last fill.'] },
+          checks: [{ name: 'LITRES_MATCH', result: 'fail', detail: 'Says 28 L, pump 36 L.' }],
+        },
+      ]),
+    );
+    renderPage();
+    const flag = await screen.findByRole('button', { name: /^To check/ });
+    expect(flag).toHaveTextContent('Unusual fill+1');
+    expect(flag).toHaveAccessibleName(/Says 28 L, pump 36 L/);
+    expect(screen.getByText('WB01AA1111').closest('tr')).toHaveTextContent('Saved automatically');
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 
   it('falls back to filtering in the browser against an older backend', async () => {

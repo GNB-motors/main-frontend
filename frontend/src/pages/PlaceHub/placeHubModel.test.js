@@ -296,6 +296,15 @@ describe('idling', () => {
     expect(spots[1].excessShare).toBeCloseTo(2 / 3);
   });
 
+  it('keeps the stops of one named site in one spot, whatever cell they fall in', () => {
+    const site = { spotId: 'site:1', placeName: 'AMBUJA PLANT' };
+    const spots = clusterIdleEvents([ev(site), ev({ ...site, lat: 22.504 }), ev({ lat: 22.51 })]);
+    expect(spots.map((s) => [s.id, s.placeName, s.events])).toEqual([
+      ['site:1', 'AMBUJA PLANT', 2],
+      ['idle:9004:35320', null, 1],
+    ]);
+  });
+
   it('ignores events without a position', () => {
     expect(clusterIdleEvents([ev({ lat: null })])).toEqual([]);
   });

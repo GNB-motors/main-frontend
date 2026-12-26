@@ -61,8 +61,7 @@ describe('The receipt inbox — a failure is never an empty inbox', () => {
 
     expect(await screen.findByText("Couldn't load")).toBeInTheDocument();
     expect(screen.queryByText('No receipts found')).not.toBeInTheDocument();
-    expect(screen.queryByText('All caught up! No fuel bills waiting for review.')).not.toBeInTheDocument();
-    expect(screen.queryByText('No receipts yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing is waiting for you')).not.toBeInTheDocument();
     // The words of the failure, once, and a way to try again.
     expect(
       screen.getByText('We could not load the receipts: The server is having a bad day.'),
@@ -135,7 +134,7 @@ describe('The receipt inbox — a failure is never an empty inbox', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('shows a chat-import row in the list, with its chips', async () => {
+  it('shows a chat-import row in the list, and says where it came from', async () => {
     apiClient.get.mockImplementation((url) => {
       if (url === '/api/whatsapp/admin/drafts') return Promise.resolve(pagedOf([row]));
       return Promise.resolve({ data: { data: {} } });
@@ -143,8 +142,10 @@ describe('The receipt inbox — a failure is never an empty inbox', () => {
 
     renderPage();
 
-    expect(await screen.findByText('From chat')).toBeInTheDocument();
-    expect(screen.getByText('WB25R9540')).toBeInTheDocument();
+    expect(await screen.findByText('WB25R9540')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Truck: WB25R9540.*Came in through a WhatsApp chat/ }),
+    ).toBeInTheDocument();
     await waitFor(() => expect(listCalls()).toHaveLength(1));
   });
 });

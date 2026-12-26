@@ -1442,5 +1442,5 @@ html.dark .intelligence-page {
 }
 .intel-panel-heading--switch .intel-panel-heading-copy > p {
   margin-top: 10px;
-  color: #5d5d5e;
+  color: var(--ui-ink-3, #5d5d5e);
 }

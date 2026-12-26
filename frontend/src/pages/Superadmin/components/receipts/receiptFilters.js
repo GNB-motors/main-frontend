@@ -1,3 +1,4 @@
+import { viewParams } from './inboxViews';
 import { evaluateOcrQuality, getOdometerMeta } from './receiptVerification';
 
 /**
@@ -53,12 +54,18 @@ export const datePresetRange = (preset, now = new Date()) => {
   return {};
 };
 
-/** The inbox filters as GET /api/whatsapp/admin/drafts query params ('ALL' and '' are left out). */
+/** The inbox view (`status`) and filters as GET /api/whatsapp/admin/drafts query params ('ALL' and '' are left out). */
 export const draftListParams = (
   { status, page, limit, query, dateFilter, odoFilter, anomalyFilter, sortDirection },
   now = new Date(),
 ) => {
-  const params = { status, page, limit, order: sortDirection, ...datePresetRange(dateFilter, now) };
+  const params = {
+    ...viewParams(status),
+    page,
+    limit,
+    order: sortDirection,
+    ...datePresetRange(dateFilter, now),
+  };
   const q = (query || '').trim();
   if (q) params.q = q;
   if (odoFilter && odoFilter !== 'ALL') params.odometer = odoFilter;
@@ -96,6 +103,8 @@ export const filterDraftsLocally = (
     });
   } else if (anomalyFilter === 'MATH_VERIFIED') {
     result = result.filter((d) => evaluateOcrQuality(d).math?.isValid);
+  } else if (anomalyFilter === 'UNUSUAL') {
+    result = result.filter((d) => d.refillCheck?.unusual === true);
   }
 
   const q = (query || '').trim().toLowerCase();

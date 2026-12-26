@@ -24,7 +24,7 @@ export default function buildTrip(
     }))
     .sort((a, b) => a.at - b.at);
 
-  if (fixes.length < 2) return null;
+  if (!fixes.length) return null;
 
   // Road distance when the road engine has this window (plan P4.11; maths R2); otherwise straight lines.
   const matched = road && road.mode === 'MATCHED';
@@ -73,6 +73,7 @@ export default function buildTrip(
   const startAnchored = anchors?.exitedAt ? new Date(anchors.exitedAt) : null;
   const endAnchored = anchors?.arrivedAt ? new Date(anchors.arrivedAt) : null;
 
+  const only = fixes.length === 1;
   const events = [
     startAnchored
       ? {
@@ -86,8 +87,10 @@ export default function buildTrip(
           type: 'start',
           t: 0,
           at: fixes[0].at,
-          title: 'First fix in range',
-          sub: `Oldest position at ${fmtT(fixes[0].at)} — not a confirmed trip start`,
+          title: only ? 'Only fix in range' : 'First fix in range',
+          sub: only
+            ? `Position at ${fmtT(fixes[0].at)}`
+            : `Oldest position at ${fmtT(fixes[0].at)} — not a confirmed trip start`,
         },
   ];
 
@@ -157,25 +160,25 @@ export default function buildTrip(
     });
   });
 
-  events.push(
-    endAnchored
-      ? {
-          type: 'end',
-          t: 1,
-          at: endAnchored,
-          title: anchors.warehouseMismatch ? 'Trip end · different yard' : 'Trip end',
-          sub: anchors.warehouseMismatch
-            ? `Returned to ${anchors.arrivalWarehouseName || 'another yard'}, not ${anchors.endWarehouseName || 'the designated yard'}`
-            : `Returned to ${anchors.arrivalWarehouseName || 'the yard'} at ${fmtT(endAnchored)}`,
-        }
-      : {
-          type: 'end',
-          t: 1,
-          at: fixes[fixes.length - 1].at,
-          title: 'Last fix in range',
-          sub: `Newest position at ${fmtT(fixes[fixes.length - 1].at)} — not a confirmed trip end`,
-        },
-  );
+  if (endAnchored)
+    events.push({
+      type: 'end',
+      t: 1,
+      at: endAnchored,
+      title: anchors.warehouseMismatch ? 'Trip end · different yard' : 'Trip end',
+      sub: anchors.warehouseMismatch
+        ? `Returned to ${anchors.arrivalWarehouseName || 'another yard'}, not ${anchors.endWarehouseName || 'the designated yard'}`
+        : `Returned to ${anchors.arrivalWarehouseName || 'the yard'} at ${fmtT(endAnchored)}`,
+    });
+  // One fix is both the first and the last, so it is listed once.
+  else if (!only)
+    events.push({
+      type: 'end',
+      t: 1,
+      at: fixes[fixes.length - 1].at,
+      title: 'Last fix in range',
+      sub: `Newest position at ${fmtT(fixes[fixes.length - 1].at)} — not a confirmed trip end`,
+    });
   events.sort((a, b) => a.t - b.t);
 
   return {
@@ -188,8 +191,13 @@ export default function buildTrip(
     distanceSource: timeline ? 'road' : 'straight-line',
     roadLayers: matched ? toLayers(road) : [],
     durationMin: span / 60000,
-    peak: speeds.length ? Math.max(...speeds) : 0,
-    avg: moving.length ? Math.round(moving.reduce((a, b) => a + b, 0) / moving.length) : 0,
+    // No speed reading at all is unknown, not a truck doing 0.
+    peak: speeds.length ? Math.max(...speeds) : null,
+    avg: moving.length
+      ? Math.round(moving.reduce((a, b) => a + b, 0) / moving.length)
+      : speeds.length
+        ? 0
+        : null,
     startAt: fixes[0].at,
   };
 }

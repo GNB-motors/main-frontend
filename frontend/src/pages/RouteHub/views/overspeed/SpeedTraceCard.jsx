@@ -1,7 +1,7 @@
 import Ico from '../../routeHubIcons.jsx';
 import SpeedChart from './SpeedChart.jsx';
 
-export default function SpeedTraceCard({ detail, setSelected, win, thr, events }) {
+export default function SpeedTraceCard({ detail, setSelected, rangeLabel, thr, events }) {
   return (
     <div className="card s12">
       <div className="card-head">
@@ -11,7 +11,7 @@ export default function SpeedTraceCard({ detail, setSelected, win, thr, events }
         </button>
         <span className="plate">{detail.registrationNumber}</span>
         <h3>Speed trace</h3>
-        <span className="hint">last {win} h</span>
+        <span className="hint">{rangeLabel}</span>
         <span className="sp" />
         <div className="legend">
           <span>

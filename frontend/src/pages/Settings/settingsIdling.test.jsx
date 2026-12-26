@@ -19,6 +19,13 @@ describe('Settings — idle threshold', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/api/fuel-settings', expect.any(Object));
   });
 
+  it('says what the limit decides, and does not claim driver scores use it', async () => {
+    render(<IdleThresholdSetting canEdit />);
+    expect(await screen.findByText(/counts as excess idling once it lasts/)).toBeInTheDocument();
+    expect(screen.getByText('Trip details')).toBeInTheDocument();
+    expect(screen.queryByText('Driver scores')).toBeNull();
+  });
+
   // It used to sit on the skeleton forever when the load failed.
   it('says the threshold could not load, and retries', async () => {
     apiClient.get

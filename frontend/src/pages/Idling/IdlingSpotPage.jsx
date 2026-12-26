@@ -10,18 +10,12 @@ import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
 import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
 import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
-import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
+import { CLASS_LABEL, shortStopsText, spotIdOf, spotName } from './idlingText.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
-
-const CLASS_LABEL = { excess: 'Excess', refuel: 'Refuel', legit: 'At a place' };
-
-function spotName(spot) {
-  return spot?.zoneNames?.[0] || 'Unnamed area';
-}
 
 export default function IdlingSpotPage() {
   useFullPageLayout();
@@ -39,15 +33,19 @@ export default function IdlingSpotPage() {
 
   const [page, setPage] = useState(1);
 
-  const { spots, history, loading, error, reload } = useIdlingData({ from, to, vehicle });
+  const { spots, history, limitMin, loading, error, reload } = useIdlingData({ from, to, vehicle });
 
-  const spot = useMemo(() => spots.find((s) => s.id === spotId) || null, [spots, spotId]);
+  // A link saved before a site's cells were merged still names one of its cells.
+  const spot = useMemo(
+    () => spots.find((s) => s.id === spotId || s.cellIds?.includes(spotId)) || null,
+    [spots, spotId],
+  );
   const events = useMemo(
     () =>
       history
-        .filter((e) => idleCellKey(e.lat, e.lng) === spotId)
+        .filter((e) => spot && spotIdOf(e) === spot.id)
         .sort((a, b) => new Date(b.startAt || 0) - new Date(a.startAt || 0)),
-    [history, spotId],
+    [history, spot],
   );
 
   const backTo = `/idling${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
@@ -103,12 +101,12 @@ export default function IdlingSpotPage() {
       key: 'class',
       label: 'Type',
       render: (e) => (
-        <span className={`idle-badge idle-badge--${e.legitimacy || 'legit'}`}>
-          {CLASS_LABEL[e.legitimacy] || CLASS_LABEL.legit}
+        <span className={`idle-badge idle-badge--${e.legitimacy}`}>
+          {CLASS_LABEL[e.legitimacy] || '—'}
         </span>
       ),
     },
-    { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+    { key: 'zone', label: 'Place', render: () => spotName(spot) },
     {
       key: 'cost',
       label: 'Diesel cost',
@@ -124,6 +122,15 @@ export default function IdlingSpotPage() {
     },
   ];
 
+  const shortStops = spot
+    ? shortStopsText({
+        hours: spot.shortHours,
+        stops: spot.shortEvents,
+        rupees: spot.shortRupees,
+        unpricedHours: spot.shortUnpricedHours,
+        limitMin,
+      })
+    : null;
   const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
   const pageRows = events.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -168,8 +175,8 @@ export default function IdlingSpotPage() {
             <div className="idle-detail-side">
               <ReportKpis items={stats} />
               <div className="idle-card">
-                <h2>Excess vs legit</h2>
-                <div className="idle-split" aria-label="Legit versus excess share">
+                <h2>Excess vs other idling</h2>
+                <div className="idle-split" aria-label="Other idling versus excess share">
                   <span
                     style={{ width: `${(1 - (spot.excessShare || 0)) * 100}%` }}
                     className="idle-split--legit"
@@ -184,6 +191,7 @@ export default function IdlingSpotPage() {
                     ? 'The cost share is unknown because no fuel cost is available.'
                     : `${Math.round(spot.excessShare * 100)}% of the priced idle cost here is excess idling.`}
                 </p>
+                {shortStops ? <p className="idle-split-legend">{shortStops}</p> : null}
               </div>
               <div className="idle-card">
                 <h2>Vehicles ({num(spot.trucks.length)})</h2>

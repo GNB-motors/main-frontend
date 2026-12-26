@@ -26,15 +26,42 @@ export const REVIEW_REASONS = [
 
 export const reasonLabel = (key) => REVIEW_REASONS.find((r) => r.key === key)?.label || null;
 
+/** The ₹/km behind a detour's cost: the figure over its km, or the trip's own rate on the detail. */
+function ratePerKm(d) {
+  // Under a kilometre the rounding of the two figures shows in the rate.
+  if (costKnown(d) && Number(d.extraKmEstimate) >= 1) {
+    return Number(d.estimatedExtraCostInr) / Number(d.extraKmEstimate);
+  }
+  return d.costBasis === 'TRIP' ? (d.costPerKmInr ?? null) : null;
+}
+
 /**
- * How a detour's ₹ was worked out: the trip's own cost per km (the number only on the detail, which
- * reads it from the trip), or the standard rate.
+ * How a detour's ₹ was worked out: this trip's own cost per km, what this truck cost on its recent
+ * trips (the trip has no rate yet), or a flat rate, which is only a rough estimate.
  */
 export function costBasisLabel(d) {
-  if (d.costBasis !== 'TRIP') return 'at the standard rate';
-  return d.costPerKmInr != null
-    ? `at this trip's ₹${Math.round(d.costPerKmInr)}/km`
-    : "at this trip's own cost per km";
+  const rate = ratePerKm(d);
+  const perKm = rate == null ? null : `₹${Math.round(rate)}/km`;
+  if (d.costBasis === 'TRIP') return `at this trip's ${perKm ?? 'own cost per km'}`;
+  if (d.costBasis === 'VEHICLE') return `at this truck's recent ${perKm ?? 'cost per km'}`;
+  return `rough estimate at a flat ${perKm ?? 'rate'}`;
+}
+
+/** A cost nobody's own rate stands behind: shown with a "~". */
+export const isRoughCost = (d) => !['TRIP', 'VEHICLE'].includes(d.costBasis);
+
+/** What the driven km were compared with, or null on an event that does not say. */
+export function extraBasisLabel(d) {
+  if (d?.extraKmBasis === 'ROUTE') return 'vs the usual route';
+  if (d?.extraKmBasis === 'CHORD') return 'vs a straight line, rough';
+  return null;
+}
+
+/** How far off it went: km driven on other roads (road engine), else the farthest it got. */
+export function distanceText(d) {
+  if (d.offRouteKm != null) return `${Number(d.offRouteKm).toFixed(1)} km on other roads`;
+  if (d.maxOffKm != null) return `up to ${Number(d.maxOffKm).toFixed(1)} km away`;
+  return 'distance unknown';
 }
 
 /**
@@ -146,11 +173,19 @@ export function legLabel(trip) {
   return 'On trip';
 }
 
+/** Why a trip has no drop name: not there yet, never found, or found without a name. */
+function missingDrop(trip) {
+  // A backend without `hasDrop` calls every trip without a drop open; its status says otherwise.
+  const open = trip.tripOpen && (!trip.tripStatus || trip.tripStatus === 'OPEN');
+  if (open) return 'still on the road';
+  return trip.tripOpen || trip.hasDrop === false ? 'drop not found' : 'drop not named';
+}
+
 /** "Plant A → Durgapur Site (+1 drop)"; a trip still on the road has no drop yet. */
 export function tripLabel(trip) {
   if (!trip) return null;
   const from = trip.pickupName || 'Unnamed pickup';
-  const to = trip.dropName || (trip.tripOpen ? 'still on the road' : 'drop not named');
+  const to = trip.dropName || missingDrop(trip);
   const extra = trip.extraDropCount
     ? ` (+${trip.extraDropCount} drop${trip.extraDropCount > 1 ? 's' : ''})`
     : '';
@@ -252,24 +287,38 @@ export function groupByTrip(rows) {
   return groups;
 }
 
-const two = (n) => String(n).padStart(2, '0');
-export const clock = (d) => {
-  const x = new Date(d);
-  return `${two(x.getHours())}:${two(x.getMinutes())}`;
-};
+/** "21:18", Indian time wherever the browser is. */
+export const clock = (d) =>
+  new Date(d).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/** When it left and came back: the last fix on the usual route and the first one back on it. */
+export const leftAt = (d) => d.geometry?.exitPoint?.at ?? d.startedAt ?? null;
+export const backAt = (d) => d.geometry?.rejoinPoint?.at ?? d.endedAt ?? null;
+
+/** Minutes between the two, so the length always matches the times beside it. */
+export const minutesOff = (from, to) =>
+  from && to ? Math.round((new Date(to) - new Date(from)) / 60000) : null;
 
 /** "14:05–14:43 · 38 min" (the end is omitted for a one-fix run). */
 export function runWindow(d) {
   if (!d.startedAt) return null;
-  const start = clock(d.startedAt);
-  if (!d.endedAt) return start;
-  const mins = d.durationMin ?? Math.round((new Date(d.endedAt) - new Date(d.startedAt)) / 60000);
-  return `${start}–${clock(d.endedAt)} · ${mins} min`;
+  const [from, to] = [leftAt(d), backAt(d)];
+  return to ? `${clock(from)}–${clock(to)} · ${minutesOff(from, to)} min` : clock(from);
 }
 
-/** "14 Oct" in the viewer's locale. */
+/** "14 Oct", the Indian day. */
 export const shortDay = (d) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—';
+  d
+    ? new Date(d).toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: 'numeric',
+        month: 'short',
+      })
+    : '—';
 
 /** Date inputs are local days; the API wants instants covering the whole day. */
 export function dayRange(from, to) {

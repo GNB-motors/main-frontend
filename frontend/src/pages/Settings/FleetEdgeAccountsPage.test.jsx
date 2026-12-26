@@ -37,7 +37,7 @@ const session = {
 };
 const openPanel = vi.fn();
 
-function show({ accounts = [portal, tata], rows = [session], failure = false } = {}) {
+function show({ accounts = [portal, tata], rows = [session], failure = false, search = '' } = {}) {
   apiClient.get.mockImplementation((url) => {
     if (url === '/api/fleetedge/accounts') {
       return Promise.resolve({ data: { data: { accounts } } });
@@ -52,7 +52,7 @@ function show({ accounts = [portal, tata], rows = [session], failure = false } =
   });
   const data = { accounts: [{ accountId: tata._id, state: 'HEALTHY' }] };
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/settings/fleetedge-accounts${search}`]}>
       <FleetLinkContext.Provider
         value={{ enabled: true, data, index: indexLinkHealth(data), openPanel }}
       >
@@ -103,6 +103,32 @@ describe('FleetEdge accounts provider connection status', () => {
     await screen.findByText('5 vehicles');
     expect(screen.getByTitle('iALERT connection details')).toHaveTextContent(label);
     expect(screen.queryByText('Renews on its own.')).not.toBeInTheDocument();
+  });
+
+  it('opens on the account a warning is about', async () => {
+    const { container } = show({ search: '?account=tata-account' });
+    await screen.findByText('Avinash Pandey');
+    const linked = container.querySelector('[aria-current="true"]');
+    expect(linked).toHaveTextContent('Avinash Pandey');
+    expect(linked).toHaveFocus();
+  });
+
+  it('finds the card of an iALERT account by its session, not by its own id', async () => {
+    const { container } = show({ search: `?account=${session.accountId}` });
+    await vi.waitFor(() =>
+      expect(container.querySelector('[aria-current="true"]')).toHaveTextContent(
+        'BD ROADLINES iALERT portal',
+      ),
+    );
+    expect(screen.queryByText(/is not in this list/)).not.toBeInTheDocument();
+  });
+
+  it('says so when the account is gone, and still lists the others', async () => {
+    show({ search: '?account=deleted' });
+    expect(await screen.findByText(/is not in this list/)).toBeInTheDocument();
+    expect(screen.getByText('Avinash Pandey')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See all connections' }));
+    expect(openPanel).toHaveBeenCalledWith('deleted');
   });
 
   it('respects the iALERT admin state over the active legacy account', async () => {
