@@ -1,8 +1,7 @@
-const startOfDay = (d) => {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-};
+import { dkey } from '../../routeHubFormat';
+
+/** The IST midnight a moment's day began at. */
+const startOfDay = (d) => new Date(`${dkey(d)}T00:00:00+05:30`);
 
 export function windowForRange(range, from, to) {
   const now = new Date();
@@ -12,7 +11,7 @@ export function windowForRange(range, from, to) {
     return { from: y, to: new Date(y.getTime() + 86400000 - 1) };
   }
   if (range === '7d') return { from: startOfDay(new Date(now.getTime() - 6 * 86400000)), to: now };
-  return { from: new Date(`${from}T00:00:00`), to: new Date(`${to}T23:59:59`) };
+  return { from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) };
 }
 
 /**

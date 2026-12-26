@@ -21,7 +21,7 @@ export default function ReplayPlayer({
         type="button"
         className="pbtn"
         aria-label={playing ? 'Pause' : 'Play'}
-        disabled={!trip}
+        disabled={!trip || trip.fixes.length < 2}
         onClick={() => {
           if (t >= 1) setT(0);
           setPlaying((p) => !p);

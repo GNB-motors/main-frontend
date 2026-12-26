@@ -1,6 +1,6 @@
 import { fmtT } from '../../routeHubFormat';
 
-export default function ReplayHud({ frame, limitKmh, erpTripId }) {
+export default function ReplayHud({ frame, limitKmh }) {
   // A fix with no speed reading shows "—" and never colours as overspeed.
   const speed = frame?.speed ?? null;
   const hasSpeed = typeof speed === 'number' && Number.isFinite(speed);
@@ -28,20 +28,10 @@ export default function ReplayHud({ frame, limitKmh, erpTripId }) {
       <div>
         <div className="k">Covered</div>
         <div className="v">
-          {frame ? frame.km.toFixed(0) : '—'}{' '}
+          {frame?.km == null ? '—' : frame.km.toFixed(0)}{' '}
           <span style={{ fontSize: 11, color: 'var(--fg-secondary)', fontWeight: 500 }}>km</span>
         </div>
       </div>
-      {Boolean(frame?.gapType || (frame?.speed === 0 && erpTripId)) && (
-        <div>
-          <div className="k" style={{ color: '#d97706' }}>
-            Signal Bridge
-          </div>
-          <div className="v" style={{ fontSize: 11, color: '#f59e0b', fontWeight: 600 }}>
-            📡 GSM Cell-Tower
-          </div>
-        </div>
-      )}
     </div>
   );
 }

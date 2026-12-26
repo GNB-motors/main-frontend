@@ -43,6 +43,17 @@ describe('inbox source destinations', () => {
       }).to,
     ).toBe('/place-hub?tab=fuel&hotspot=h1');
   });
+  it('opens the very detour an alert is about, and the list when it names none', () => {
+    const item = { condition: 'DEVIATION', subjectKey: 'MH12AB1234' };
+    expect(reviewTarget({ ...item, sources: [{ source: 'deviations', refId: 'dev/1' }] })).toEqual({
+      to: '/route-hub?tab=deviation&d=dev%2F1',
+      label: 'View route',
+    });
+    expect(reviewTarget({ ...item, sources: [{ source: 'deviations' }] })).toEqual({
+      to: '/route-hub?tab=deviation',
+      label: 'View route',
+    });
+  });
   it('uses exact status, severity, source and case-insensitive search together', () => {
     const row = {
       status: 'OPEN',

@@ -39,6 +39,33 @@ function renderFeed(events) {
   );
 }
 
+describe('DeviationFeed status', () => {
+  it('every detour shows its own status, selected or not', () => {
+    const { container } = renderFeed([
+      ev('e1', 't1', 9),
+      ev('e2', 't1', 11),
+      ev('e3', 't1', 13, { status: 'REVIEWED' }),
+    ]);
+    const pills = [...container.querySelectorAll('.dev-row')].map((r) => r.textContent);
+    expect(pills[0]).toContain('Please review');
+    expect(pills[1]).toContain('Please review');
+    expect(pills[2]).toContain('Reviewed');
+    expect(container.textContent).not.toContain('Not judged');
+  });
+
+  it('marks a flat-rate cost as rough, and names the rate', () => {
+    const { container } = renderFeed([
+      ev('e1', 't1', 9, { costBasis: 'CONFIG', extraKmEstimate: 10, estimatedExtraCostInr: 120 }),
+      ev('e2', 't1', 11, { costBasis: 'TRIP' }),
+    ]);
+    const [flat, own] = container.querySelectorAll('.dev-row');
+    expect(flat.textContent).toContain('~₹120');
+    expect(flat.querySelector('[title="rough estimate at a flat ₹12/km"]')).not.toBeNull();
+    expect(own.textContent).toContain('₹200');
+    expect(own.textContent).not.toContain('~');
+  });
+});
+
 describe('DeviationFeed group summary', () => {
   it('shows the known sum and how many detours were not measured', () => {
     const { container } = renderFeed([

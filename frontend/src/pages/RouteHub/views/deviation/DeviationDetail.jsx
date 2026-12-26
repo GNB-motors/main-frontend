@@ -1,19 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Ico from '../../routeHubIcons.jsx';
 import { Empty, Seg, Skel } from '../../routeHubShared.jsx';
 import { fmtDT } from '../../routeHubFormat';
+import { trackLink } from '../../../../utils/redesign/links.js';
 import {
   clock,
   costBasisLabel,
   costKnown,
+  extraBasisLabel,
   extraKnown,
   enrichmentReason,
   deviationGroupSubtitle,
   deviationGroupTitle,
   legLabel,
+  minutesOff,
 } from './deviationRules.js';
-import { timelineModel } from './deviationMapModel.js';
+import { mapModel, timelineModel } from './deviationMapModel.js';
+import { LAYER_COLOUR } from './deviationLayers.js';
 import { deviationDetailModel } from './deviationDetailModel.js';
 import DeviationMap from './DeviationMap.jsx';
 import DeviationTimeline from './DeviationTimeline.jsx';
@@ -23,6 +27,9 @@ const ZOOMS = [
   { value: 'detour', label: 'Detour' },
   { value: 'trip', label: 'Whole trip' },
 ];
+
+/** Replay opens this long before the detour and runs this long after it. */
+const REPLAY_PAD_MS = 15 * 60000;
 
 const km = (n, digits = 1) => (n == null ? '—' : `${Number(n).toFixed(digits)} km`);
 
@@ -37,15 +44,84 @@ function Fact({ k, v, tone, title }) {
   );
 }
 
+/** The detour's own time on the truck's track, whichever trip it was on, if any. */
+function replayTo(registrationNumber, startAt, endAt) {
+  if (!registrationNumber || !startAt) return null;
+  const start = new Date(startAt).getTime();
+  const end = endAt ? new Date(endAt).getTime() : start;
+  return trackLink({
+    reg: registrationNumber,
+    from: new Date(start - REPLAY_PAD_MS),
+    to: new Date(end + REPLAY_PAD_MS),
+    at: new Date(start),
+  });
+}
+
+/** Only the layers on the map right now, so the legend never names a line that is not there. */
+function Legend({ layers, sampleCount, wholeTrip }) {
+  if (!layers) return null;
+  return (
+    <div className="ov chipcard legend" style={{ bottom: 14, left: 14 }}>
+      {layers.usualLines.length ? (
+        <span>
+          <i className="dot" style={{ background: LAYER_COLOUR.usual }} />
+          Usual route{sampleCount ? ` (from ${sampleCount} trips)` : ''}
+        </span>
+      ) : null}
+      {layers.driven.length > 1 ? (
+        <span title="GPS points, not matched to roads">
+          <i style={{ background: layers.judged ? LAYER_COLOUR.detour : LAYER_COLOUR.unjudged }} />
+          {layers.judged ? 'Off the usual route' : 'Driven, not judged'} (GPS points)
+        </span>
+      ) : null}
+      {wholeTrip && layers.approach.length + layers.laden.length ? (
+        <span>
+          <i style={{ background: LAYER_COLOUR.trip }} />
+          Whole trip as driven
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Stops({ model, loading }) {
+  if (!model.stopsChecked) {
+    return (
+      <p className="dev-stops__empty">
+        {loading ? 'Checking the stops…' : 'Stops not checked for this detour.'}
+      </p>
+    );
+  }
+  if (!model.stopsDuring.length) {
+    return <p className="dev-stops__empty">Didn&apos;t stop while off the usual road.</p>;
+  }
+  return (
+    <ul className="dev-stops__list">
+      {model.stopsDuring.map((stop) => (
+        <li key={stop.key}>
+          <span>
+            Stopped {stop.durationMin != null ? `${stop.durationMin} min` : '—'}
+            {stop.placeName ? ` near ${stop.placeName}` : ''}
+          </span>
+          <span className="dev-stops__time">
+            {stop.startAt ? clock(stop.startAt) : '—'}
+            {stop.endAt ? `–${clock(stop.endAt)}` : ''}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The selected deviation: which trip it was on, the map of the trip with the
  * detour highlighted, a timeline of the trip, the facts, and the review action.
  *
- * The redesign's rules here: the header says which run it was and where it
- * went; the button says "See on map" and opens Track mode; the cost is an
- * em dash when it is unknown and never a zero; and the stops while the
- * truck was off its usual road are listed as FACTS - where and for how
- * long, with no reason and no judgement.
+ * The rules here: the header says which run it was and where it went; Replay
+ * opens Track mode at the detour's own time; the cost is an em dash when it
+ * is unknown and never a zero; and the stops while the truck was off its
+ * usual road are listed as FACTS - where and for how long, with no reason
+ * and no judgement, or as not checked.
  */
 export default function DeviationDetail({
   row,
@@ -56,9 +132,9 @@ export default function DeviationDetail({
   onSelect,
   onReview,
   reviewBusy,
-  go,
 }) {
   const [zoom, setZoom] = useState('detour');
+  const layers = useMemo(() => mapModel(detail), [detail]);
 
   if (!row) {
     return (
@@ -74,6 +150,9 @@ export default function DeviationDetail({
   const model = deviationDetailModel(detail, row);
   const exitAt = model.exitAt;
   const rejoinAt = model.rejoinAt;
+  const waiting = loading && !detail;
+  const minutes = minutesOff(exitAt, rejoinAt) ?? event.durationMin;
+  const replay = replayTo(row.registrationNumber, exitAt, rejoinAt ?? event.endedAt);
   const timeline = timelineModel(detail, siblings);
 
   return (
@@ -91,35 +170,21 @@ export default function DeviationDetail({
           </span>
         </div>
         <span className="sp" />
-        {timeline?.outsideTrip ? null : model.replay?.to ? (
-          <Link className="btn btn--sm" to={model.replay.to}>
-            <Ico n="play" s={12} />
-            See on map
+        {tripId && !timeline?.outsideTrip ? (
+          <Link className="btn btn--sm" to={`/auto-trips/${tripId}?deviation=${row._id}`}>
+            <Ico n="route" s={12} />
+            Open trip
           </Link>
-        ) : tripId ? (
-          <>
-            <Link className="btn btn--sm" to={`/auto-trips/${tripId}?deviation=${row._id}`}>
-              <Ico n="route" s={12} />
-              Open trip
-            </Link>
-            <Link className="btn btn--sm" to={`/auto-trips/${tripId}?play=1`}>
-              <Ico n="play" s={12} />
-              Replay
-            </Link>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="btn btn--sm"
-            onClick={() => go('replay', { v: row.registrationNumber })}
-          >
+        ) : null}
+        {replay ? (
+          <Link className="btn btn--sm" to={replay}>
             <Ico n="play" s={12} />
-            See on map
-          </button>
-        )}
+            Replay
+          </Link>
+        ) : null}
       </div>
 
-      <div className="mapbox" style={{ minHeight: 420 }}>
+      <div className="mapbox dev-map">
         <DeviationMap detail={detail} zoom={zoom} />
         <div className="ov" style={{ top: 12, left: 12 }}>
           <Seg options={ZOOMS} value={zoom} onChange={setZoom} />
@@ -139,20 +204,11 @@ export default function DeviationDetail({
             {model.noUsualRoadCaption}
           </div>
         ) : null}
-        <div className="ov chipcard legend" style={{ bottom: 14, left: 14 }}>
-          {model.hasUsualRoad ? (
-            <span>
-              <i className="dot" style={{ background: '#3468a5' }} />
-              Usual route
-              {detail?.corridor?.sampleCount ? ` (from ${detail.corridor.sampleCount} trips)` : ''}
-              {detail?.corridor?.bandTruncated ? ' · band sampled' : ''}
-            </span>
-          ) : null}
-          <span>
-            <i style={{ background: model.hasUsualRoad ? '#dc2626' : '#77818d' }} />
-            GPS points, not matched to roads
-          </span>
-        </div>
+        <Legend
+          layers={layers}
+          sampleCount={detail?.corridor?.sampleCount}
+          wholeTrip={zoom === 'trip'}
+        />
       </div>
 
       {detail ? (
@@ -164,16 +220,23 @@ export default function DeviationDetail({
       )}
 
       <div className="perkm dev-facts">
-        <Fact k="Left usual route" v={exitAt ? clock(exitAt) : '—'} />
-        <Fact k="Back on usual route" v={rejoinAt ? clock(rejoinAt) : 'Not seen'} />
-        <Fact k="Off route for" v={event.durationMin != null ? `${event.durationMin} min` : '—'} />
+        <Fact k="Left usual route" v={exitAt && !waiting ? clock(exitAt) : '—'} />
+        <Fact
+          k="Back on usual route"
+          v={waiting ? '—' : rejoinAt ? clock(rejoinAt) : 'Not seen returning'}
+        />
+        <Fact k="Off route for" v={minutes != null && !waiting ? `${minutes} min` : '—'} />
         {event.offRouteKm != null ? (
-          <Fact k="Driven off usual road" v={km(event.offRouteKm)} />
+          <Fact k="Driven on other roads" v={km(event.offRouteKm)} />
         ) : (
-          <Fact k="Farthest off" v={km(event.maxOffKm)} />
+          <Fact k="Farthest from usual route" v={km(event.maxOffKm)} />
         )}
         <Fact
-          k="Extra distance (est.)"
+          k={
+            extraKnown(event) && extraBasisLabel(event)
+              ? `Extra distance (est., ${extraBasisLabel(event)})`
+              : 'Extra distance (est.)'
+          }
           v={extraKnown(event) ? `+${km(event.extraKmEstimate)}` : '—'}
           title={extraKnown(event) ? undefined : enrichmentReason(event)}
         />
@@ -193,24 +256,7 @@ export default function DeviationDetail({
           long. No reason, no judgement - the owner decides. */}
       <div className="dev-stops">
         <h4 className="dev-stops__title">Stops while off the usual road</h4>
-        {model.stopsDuring.length === 0 ? (
-          <p className="dev-stops__empty">Didn&apos;t stop while off the usual road.</p>
-        ) : (
-          <ul className="dev-stops__list">
-            {model.stopsDuring.map((stop) => (
-              <li key={stop.key}>
-                <span>
-                  Stopped {stop.durationMin != null ? `${stop.durationMin} min` : '—'}
-                  {stop.placeName ? ` near ${stop.placeName}` : ''}
-                </span>
-                <span className="dev-stops__time">
-                  {stop.startAt ? clock(stop.startAt) : '—'}
-                  {stop.endAt ? `–${clock(stop.endAt)}` : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Stops model={model} loading={waiting} />
       </div>
 
       {model.hasUsualRoad ? (

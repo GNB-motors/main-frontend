@@ -3,9 +3,9 @@
  *
  * The rules this file keeps:
  *
- * 1. The map draws FOUR things, in this order: the usual road (grey, 8 px,
- *    70%), the road as driven (blue, 4 px), the part off the usual road
- *    (red, 5 px), and where it left and came back.
+ * 1. The map draws the usual road, the trip as driven (Whole trip only), the
+ *    part off the usual road, and where it left and came back. The legend
+ *    names a layer only while it is drawn.
  * 2. When we have no usual road, the map says why, in a caption. It does
  *    not draw an empty layer.
  * 3. The stops while off the usual road are FACTS: where and for how long.
@@ -28,7 +28,7 @@ export const LAYER_ORDER = ['usualRoute', 'track', 'offRoute', 'exitRejoin'];
 /** The word for the leg of the journey. */
 function legWord(leg) {
   if (leg === 'LADEN') return 'a loaded run';
-  if (leg === 'EMPTY') return 'an empty run';
+  if (leg === 'EMPTY' || leg === 'RETURN') return 'an empty run';
   if (leg === 'REPOSITION') return 'a plant-to-plant run';
   return 'a run';
 }
@@ -36,12 +36,13 @@ function legWord(leg) {
 /**
  * The header sentence for the detour.
  * "On a loaded run · FARAKKA AMBUJA PLANT → DANKUNI SIDING".
+ * null when the block names no place: "On a run" alone says nothing.
  */
 export function tripHeader(trip) {
   if (!trip) return null;
   const from = trip.pickupName || null;
   const to = trip.dropName || null;
-  if (!from && !to) return `On ${legWord(trip.leg)}`;
+  if (!from && !to) return null;
   return `On ${legWord(trip.leg)} · ${from ?? '—'} → ${to ?? '—'}`;
 }
 
@@ -81,12 +82,22 @@ export function stopsDuringRows(stops) {
  */
 export function deviationDetailModel(detail, row = null) {
   const event = detail?.event || row || {};
-  const geometry = detail?.roadEngine?.geometry ?? detail?.geometry ?? null;
+  const geometry = detail?.roadEngine?.geometry ?? detail?.geometry ?? detail?.detour ?? null;
 
-  const usualRoute = detail?.roadEngine?.usualRoute ?? detail?.usualRoute ?? (detail?.corridor?.line?.map((p) => [p.lat, p.lng])) ?? null;
+  const usualRoute =
+    detail?.roadEngine?.usualRoute ??
+    detail?.usualRoute ??
+    detail?.corridor?.line?.map((p) => [p.lat, p.lng]) ??
+    null;
   const offRoute = Array.isArray(geometry?.offRoute) ? geometry.offRoute : null;
   const exitPoint = geometry?.exitPoint ?? null;
   const rejoinPoint = geometry?.rejoinPoint ?? null;
+  // Once the detail is here, no rejoin point means nobody saw it come back.
+  const seenBack = !geometry || Boolean(rejoinPoint);
+  // null/absent = the stops were never checked; [] = checked, none. The road-engine block cannot
+  // say "unknown", so the event's own answer wins when it is there.
+  const stops =
+    detail && 'stopsDuring' in detail ? detail.stopsDuring : detail?.roadEngine?.stopsDuring;
 
   return {
     usualRoute,
@@ -96,11 +107,11 @@ export function deviationDetailModel(detail, row = null) {
     hasUsualRoad: Array.isArray(usualRoute) && usualRoute.length > 1,
     noUsualRoadCaption: detail && !(usualRoute?.length > 1) ? NO_USUAL_ROAD_CAPTION : null,
     exitAt: exitPoint?.at ?? event.startedAt ?? null,
-    rejoinAt: rejoinPoint?.at ?? event.endedAt ?? null,
+    rejoinAt: seenBack ? (rejoinPoint?.at ?? event.endedAt ?? null) : null,
     trip: detail?.trip ?? null,
     header: tripHeader(detail?.trip),
-    replay: detail?.roadEngine?.replay ?? detail?.replay ?? null,
-    stopsDuring: stopsDuringRows(detail?.roadEngine?.stopsDuring ?? detail?.stopsDuring),
+    stopsChecked: Array.isArray(stops),
+    stopsDuring: stopsDuringRows(stops),
     cost: costLabel(event.estimatedExtraCostInr),
     costInr: event.estimatedExtraCostInr ?? null,
     costKnown: costKnown(event),

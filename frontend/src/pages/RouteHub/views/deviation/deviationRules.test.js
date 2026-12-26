@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   costBasisLabel,
+  clock,
+  distanceText,
+  extraBasisLabel,
   costKnown,
   extraKnown,
   enrichmentReason,
@@ -17,7 +20,8 @@ import {
   tripLabel,
 } from './deviationRules';
 
-const at = (h, m = 0) => new Date(2026, 9, 14, h, m).toISOString();
+// Wall-clock times in India, whatever zone the test runs in.
+const at = (h, m = 0) => new Date(Date.UTC(2026, 9, 14, h - 5, m - 30)).toISOString();
 
 const ev = (id, tripId, startH, overrides = {}) => ({
   _id: id,
@@ -48,6 +52,17 @@ describe('tripLabel / legLabel', () => {
       'Plant A → still on the road',
     );
     expect(tripLabel({ pickupName: null, dropName: null })).toBe('Unnamed pickup → drop not named');
+    // Settled without a drop: the truck is not on the road, its drop was never found.
+    expect(tripLabel({ pickupName: 'Plant A', tripOpen: false, hasDrop: false })).toBe(
+      'Plant A → drop not found',
+    );
+    // A backend that still calls every trip without a drop open.
+    expect(tripLabel({ pickupName: 'Plant A', tripOpen: true, tripStatus: 'NEEDS_REVIEW' })).toBe(
+      'Plant A → drop not found',
+    );
+    expect(tripLabel({ pickupName: 'Plant A', tripOpen: true, tripStatus: 'OPEN' })).toBe(
+      'Plant A → still on the road',
+    );
     expect(tripLabel(null)).toBeNull();
   });
 
@@ -278,6 +293,11 @@ describe('matchesSearch', () => {
 describe('runWindow', () => {
   it('shows when the truck was off the usual route', () => {
     expect(runWindow(ev('e1', 't1', 14, { durationMin: 30 }))).toBe('14:00–14:30 · 30 min');
+    // From the last fix on the route to the first one back on it, and the minutes between those.
+    const geometry = { exitPoint: { at: at(13, 54) }, rejoinPoint: { at: at(14, 36) } };
+    expect(runWindow(ev('e1', 't1', 14, { durationMin: 30, geometry }))).toBe(
+      '13:54–14:36 · 42 min',
+    );
     expect(runWindow({ startedAt: at(9, 5) })).toBe('09:05');
     expect(runWindow({})).toBeNull();
   });
@@ -288,8 +308,25 @@ describe('costBasisLabel', () => {
     expect(costBasisLabel({ costBasis: 'TRIP', costPerKmInr: 34.6 })).toBe("at this trip's ₹35/km");
     // The feed has no rate on the row: it still says whose rate priced it.
     expect(costBasisLabel({ costBasis: 'TRIP' })).toBe("at this trip's own cost per km");
-    expect(costBasisLabel({ costBasis: 'CONFIG', trip: null })).toBe('at the standard rate');
-    expect(costBasisLabel({})).toBe('at the standard rate');
+    // The rate behind the figure is the figure over its km.
+    expect(
+      costBasisLabel({ costBasis: 'TRIP', extraKmEstimate: 16.38, estimatedExtraCostInr: 561.18 }),
+    ).toBe("at this trip's ₹34/km");
+  });
+
+  it('calls every other rate what it is', () => {
+    const priced = { extraKmEstimate: 20.82, estimatedExtraCostInr: 929.2 };
+    expect(costBasisLabel({ costBasis: 'VEHICLE', ...priced })).toBe(
+      "at this truck's recent ₹45/km",
+    );
+    expect(
+      costBasisLabel({ costBasis: 'CONFIG', extraKmEstimate: 10, estimatedExtraCostInr: 120 }),
+    ).toBe('rough estimate at a flat ₹12/km');
+    // Too few km to read a rate from rounded paise.
+    expect(
+      costBasisLabel({ costBasis: 'VEHICLE', extraKmEstimate: 0.08, estimatedExtraCostInr: 3.19 }),
+    ).toBe("at this truck's recent cost per km");
+    expect(costBasisLabel({})).toBe('rough estimate at a flat rate');
   });
 });
 
@@ -299,5 +336,27 @@ describe('dayRange', () => {
     expect(new Date(from)).toEqual(new Date(2026, 9, 1, 0, 0, 0, 0));
     expect(new Date(to)).toEqual(new Date(2026, 9, 2, 23, 59, 59, 999));
     expect(dayRange('', '')).toEqual({ from: undefined, to: undefined });
+  });
+});
+
+describe('extraBasisLabel', () => {
+  it('says what the driven km were compared with', () => {
+    expect(extraBasisLabel({ extraKmBasis: 'ROUTE' })).toBe('vs the usual route');
+    expect(extraBasisLabel({ extraKmBasis: 'CHORD' })).toBe('vs a straight line, rough');
+    expect(extraBasisLabel({})).toBeNull();
+  });
+});
+
+describe('distanceText', () => {
+  it('a corridor detour says how far it got, a road-engine one the km it drove', () => {
+    expect(distanceText({ maxOffKm: 8.31 })).toBe('up to 8.3 km away');
+    expect(distanceText({ offRouteKm: 6.1, maxOffKm: null })).toBe('6.1 km on other roads');
+    expect(distanceText({})).toBe('distance unknown');
+  });
+});
+
+describe('clock', () => {
+  it('is Indian time wherever the browser is', () => {
+    expect(clock('2026-12-24T15:48:10Z')).toBe('21:18');
   });
 });

@@ -9,14 +9,19 @@ const ok = (p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 const ll = (p) => [p.lat, p.lng];
 
 export function padBounds(points, padKm = 2) {
-  const list = (points || []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const list = (points || []).filter(
+    (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]),
+  );
   if (!list.length) return [];
   const lats = list.map((p) => p[0]);
   const lngs = list.map((p) => p[1]);
   const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
   const latPad = padKm / 111.32;
-  const lngPad = padKm / (111.32 * Math.max(0.01, Math.abs(Math.cos(midLat * Math.PI / 180))));
-  return [[Math.min(...lats) - latPad, Math.min(...lngs) - lngPad], [Math.max(...lats) + latPad, Math.max(...lngs) + lngPad]];
+  const lngPad = padKm / (111.32 * Math.max(0.01, Math.abs(Math.cos((midLat * Math.PI) / 180))));
+  return [
+    [Math.min(...lats) - latPad, Math.min(...lngs) - lngPad],
+    [Math.max(...lats) + latPad, Math.max(...lngs) + lngPad],
+  ];
 }
 
 /**
@@ -44,6 +49,40 @@ export function splitTrack(points, ladenFromMs) {
   }
   const keep = (lines) => lines.filter((l) => l.length > 1);
   return { approach: keep(approach), laden: keep(laden) };
+}
+
+const isPair = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+
+/** The usual road as lines: the road engine's pieces never joined across a gap, or the corridor's one drive. */
+function usualLinesOf(detail) {
+  const engine = detail.roadEngine;
+  const flat = engine?.usualRoute ?? detail.usualRoute;
+  let lines;
+  if (Array.isArray(engine?.usualRouteLines)) lines = engine.usualRouteLines;
+  else if (Array.isArray(flat)) lines = [flat];
+  else lines = [(detail.corridor?.line || []).filter(ok).map(ll)];
+  return lines.map((line) => line.filter(isPair)).filter((line) => line.length > 1);
+}
+
+/**
+ * The stretch of the usual route the detour skipped, drawn heavier. Only for a run measured against
+ * the route: on any other its ends are not on the line, and the slice would be an unrelated road.
+ */
+function bypassedPart(lines, detour, event) {
+  if (event.extraKmBasis !== 'ROUTE' || lines.length !== 1) return [];
+  if (!ok(detour.exitPoint) || !ok(detour.rejoinPoint)) return [];
+  const [line] = lines;
+  const nearest = (point) =>
+    line.reduce(
+      (best, p, i) => {
+        const distance = (p[0] - point.lat) ** 2 + (p[1] - point.lng) ** 2;
+        return distance < best.distance ? { i, distance } : best;
+      },
+      { i: 0, distance: Infinity },
+    ).i;
+  const a = nearest(detour.exitPoint);
+  const b = nearest(detour.rejoinPoint);
+  return a === b ? [] : line.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
 
 export function mapModel(detail) {
@@ -83,7 +122,10 @@ export function mapModel(detail) {
     markers.push({
       kind: 'maxOff',
       at: ll(detour.maxOffPoint),
-      label: event.maxOffKm == null ? 'Farthest point: distance unknown' : `Farthest point: ${Number(event.maxOffKm).toFixed(1)} km off the usual route`,
+      label:
+        event.maxOffKm == null
+          ? 'Farthest point: distance unknown'
+          : `Farthest point: ${Number(event.maxOffKm).toFixed(1)} km off the usual route`,
     });
   }
   if (ok(detour.rejoinPoint)) {
@@ -96,16 +138,8 @@ export function mapModel(detail) {
 
   const tripPoints = [...approach.flat(), ...laden.flat(), ...markers.map((m) => m.at)];
   const band = (corridor?.band || []).filter(ok).map(ll);
-  const engineUsual = detail.roadEngine?.usualRoute ?? detail.usualRoute;
-  let usual = Array.isArray(engineUsual) ? engineUsual.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : (corridor?.line || []).filter(ok).map(ll);
-  if (usual.length > 2 && ok(detour.exitPoint) && ok(detour.rejoinPoint)) {
-    const nearest = (point) => usual.reduce((best, p, i) => {
-      const distance = (p[0] - point.lat) ** 2 + (p[1] - point.lng) ** 2;
-      return distance < best.distance ? { i, distance } : best;
-    }, { i: 0, distance: Infinity }).i;
-    const a = nearest(detour.exitPoint), b = nearest(detour.rejoinPoint);
-    if (a !== b) usual = usual.slice(Math.min(a, b), Math.max(a, b) + 1);
-  }
+  const usualLines = usualLinesOf(detail);
+  const bypassed = bypassedPart(usualLines, detour, event);
   const raw = detail.roadEngine?.geometry?.offRoute ?? detail.geometry?.offRoute;
   const driven = Array.isArray(raw) && raw.length > 1 ? raw : detourLine;
   const anchors = [...driven, ...[detour.exitPoint, detour.rejoinPoint].filter(ok).map(ll)];
@@ -113,25 +147,36 @@ export function mapModel(detail) {
   if (anchors.length) {
     const lats = anchors.map((p) => p[0]);
     const lngs = anchors.map((p) => p[1]);
-    const south = Math.min(...lats), north = Math.max(...lats);
-    const west = Math.min(...lngs), east = Math.max(...lngs);
+    const south = Math.min(...lats),
+      north = Math.max(...lats);
+    const west = Math.min(...lngs),
+      east = Math.max(...lngs);
     const latMargin = Math.max((north - south) * 0.3, 0.005);
     const lngMargin = Math.max((east - west) * 0.3, 0.005);
-    nearbyRoad = usual.filter(([lat, lng]) => lat >= south - latMargin && lat <= north + latMargin && lng >= west - lngMargin && lng <= east + lngMargin);
+    nearbyRoad = usualLines
+      .flat()
+      .filter(
+        ([lat, lng]) =>
+          lat >= south - latMargin &&
+          lat <= north + latMargin &&
+          lng >= west - lngMargin &&
+          lng <= east + lngMargin,
+      );
   }
   return {
     band,
-    usual: usual.length > 1 ? usual : [],
+    usualLines,
+    bypassed,
     approach,
     laden,
     detour: detourLine,
     driven,
     drivenIsRaw: true,
-    judged: usual.length > 1,
+    judged: usualLines.length > 0,
     markers,
     bounds: {
-      detour: anchors.length ? padBounds(anchors.concat(nearbyRoad)) : tripPoints,
-      trip: tripPoints.concat(usual, driven, band),
+      detour: anchors.length ? padBounds(anchors.concat(nearbyRoad, bypassed)) : tripPoints,
+      trip: tripPoints.concat(usualLines.flat(), driven, band),
     },
   };
 }
@@ -154,7 +199,10 @@ export function timelineModel(detail, siblings = []) {
   const eventEnd = ms(detail.event?.endedAt) ?? eventStart;
   const outsideTrip = eventStart != null && (eventStart < start || eventEnd > end);
   const bands = runs
-    .filter((r) => r && r.startedAt && ms(r.startedAt) >= start && (ms(r.endedAt) ?? ms(r.startedAt)) <= end)
+    .filter(
+      (r) =>
+        r && r.startedAt && ms(r.startedAt) >= start && (ms(r.endedAt) ?? ms(r.startedAt)) <= end,
+    )
     .map((r) => {
       const s = ms(r.startedAt);
       const e = Math.max(ms(r.endedAt) ?? s, s);

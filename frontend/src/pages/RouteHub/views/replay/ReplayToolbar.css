@@ -40,9 +40,19 @@
 .nova-rh .rtool-load-error {
   margin: 0 0 12px;
   padding: 12px 16px;
-  border: 1px solid #efc6c6;
+  border: 1px solid color-mix(in srgb, var(--ui-bad-ink) 28%, transparent);
   border-radius: 10px;
-  background: #fff5f5;
-  color: #a12b2b;
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+  font-size: 13px;
+}
+
+/* Something to know, not something that broke. */
+.nova-rh .rtool-note {
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
   font-size: 13px;
 }

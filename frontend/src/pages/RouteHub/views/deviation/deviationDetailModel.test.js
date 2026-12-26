@@ -15,7 +15,10 @@ describe('tripHeader', () => {
   });
 
   it('names an empty run', () => {
-    expect(tripHeader({ leg: 'EMPTY' })).toBe('On an empty run');
+    expect(tripHeader({ leg: 'RETURN', pickupName: 'Plant A' })).toBe(
+      'On an empty run · Plant A → —',
+    );
+    expect(tripHeader({ leg: 'EMPTY' })).toBeNull();
   });
 
   it('is null without a trip, so the screen can hide the line', () => {
@@ -55,7 +58,12 @@ describe('stopsDuringRows', () => {
 
   it('copes with no place', () => {
     const rows = stopsDuringRows([
-      { startAt: '2026-11-01T15:00:00Z', endAt: '2026-11-01T15:35:00Z', durationMin: 35, place: null },
+      {
+        startAt: '2026-11-01T15:00:00Z',
+        endAt: '2026-11-01T15:35:00Z',
+        durationMin: 35,
+        place: null,
+      },
     ]);
     expect(rows[0].placeName).toBeNull();
   });
@@ -80,8 +88,12 @@ describe('deviationDetailModel', () => {
       [23.8, 85.1],
       [23.95, 85.3],
     ],
-    trip: { autoTripId: 't1', leg: 'LADEN', pickupName: 'FARAKKA AMBUJA PLANT', dropName: 'DANKUNI SIDING' },
-    replay: { label: 'Watch it', to: '/live-tracking?v=WB11L8862&from=x&to=y' },
+    trip: {
+      autoTripId: 't1',
+      leg: 'LADEN',
+      pickupName: 'FARAKKA AMBUJA PLANT',
+      dropName: 'DANKUNI SIDING',
+    },
     stopsDuring: [
       {
         startAt: '2026-11-01T15:00:00Z',
@@ -99,7 +111,9 @@ describe('deviationDetailModel', () => {
   });
 
   it('uses nested road-engine geometry returned by the API', () => {
-    const result = deviationDetailModel({ roadEngine: { usualRoute: detail.usualRoute, geometry: detail.geometry } });
+    const result = deviationDetailModel({
+      roadEngine: { usualRoute: detail.usualRoute, geometry: detail.geometry },
+    });
     expect(result.hasUsualRoad).toBe(true);
     expect(result.offRoute).toHaveLength(3);
   });
@@ -117,10 +131,8 @@ describe('deviationDetailModel', () => {
     expect(model.rejoinPoint.lat).toBe(23.95);
   });
 
-  it('gives the header and the replay link', () => {
-    const model = deviationDetailModel(detail, null);
-    expect(model.header).toContain('On a loaded run');
-    expect(model.replay.to).toContain('/live-tracking?');
+  it('gives the header', () => {
+    expect(deviationDetailModel(detail, null).header).toContain('On a loaded run');
   });
 
   it('lists the stops while off the usual road', () => {
@@ -136,9 +148,56 @@ describe('deviationDetailModel', () => {
   });
 
   it('falls back to the feed row when the new fields are not there', () => {
-    const model = deviationDetailModel(null, { startedAt: '2026-11-01T14:55:00Z', durationMin: 28 });
+    const model = deviationDetailModel(null, {
+      startedAt: '2026-11-01T14:55:00Z',
+      durationMin: 28,
+    });
     expect(model.durationMin).toBe(28);
     expect(model.exitAt).toBe('2026-11-01T14:55:00Z');
+  });
+});
+
+describe('deviationDetailModel: only what was checked', () => {
+  const event = {
+    startedAt: '2026-12-24T15:54:10Z',
+    endedAt: '2026-12-24T16:38:13Z',
+    trip: { leg: 'LADEN', pickupName: 'Plant A', dropName: null },
+  };
+  const detour = {
+    exitPoint: { lat: 25.5, lng: 84.3, at: '2026-12-24T15:48:10Z' },
+    rejoinPoint: { lat: 25.6, lng: 84.4, at: '2026-12-24T16:44:13Z' },
+  };
+
+  it('takes the times from where it left and came back, not the first and last fix between', () => {
+    const model = deviationDetailModel({ event, detour }, null);
+    expect(model.exitAt).toBe(detour.exitPoint.at);
+    expect(model.rejoinAt).toBe(detour.rejoinPoint.at);
+  });
+
+  it('a truck never seen coming back has no return time', () => {
+    const model = deviationDetailModel({ event, detour: { ...detour, rejoinPoint: null } }, null);
+    expect(model.rejoinAt).toBeNull();
+  });
+
+  it('“did not stop” needs a list; without one the stops were not checked', () => {
+    expect(deviationDetailModel({ event, detour }, null).stopsChecked).toBe(false);
+    expect(deviationDetailModel({ event, detour, stopsDuring: null }, null).stopsChecked).toBe(
+      false,
+    );
+    // The top-level answer wins: the road-engine block cannot say “unknown”.
+    const unknown = { event, detour, stopsDuring: null, roadEngine: { stopsDuring: [] } };
+    expect(deviationDetailModel(unknown, null).stopsChecked).toBe(false);
+    const none = deviationDetailModel({ event, detour, stopsDuring: [] }, null);
+    expect(none).toMatchObject({ stopsChecked: true, stopsDuring: [] });
+    expect(
+      deviationDetailModel({ event, detour, roadEngine: { stopsDuring: [] } }, null).stopsChecked,
+    ).toBe(true);
+  });
+
+  it('has no header line when the trip block carries no names', () => {
+    expect(
+      deviationDetailModel({ event, detour, trip: { status: 'OPEN' } }, null).header,
+    ).toBeNull();
   });
 });
 
