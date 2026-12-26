@@ -8,7 +8,8 @@ import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { useApi } from '../../hooks/useApi';
 import TollsService from '../../services/TollsService';
 import TollsTable from './TollsTable';
-import { inr } from './tollsView';
+import CrossingDrawer from './CrossingDrawer';
+import { crossingKey, knownAmount } from './tollCrossingFacts';
 import {
   PAGE_SIZE,
   TABS,
@@ -55,7 +56,7 @@ export default function TollsPage() {
   const deferredSearch = useDeferredValue(search);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({ key: null, order: null });
-  const [expanded, setExpanded] = useState(null);
+  const [openKey, setOpenKey] = useState(null);
   const [toolbarTarget, setToolbarTarget] = useState(null);
 
   const crossings = useApi(
@@ -177,11 +178,10 @@ export default function TollsPage() {
   const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
   const visiblePage = Math.min(page, pages);
   const rows = ordered.slice((visiblePage - 1) * PAGE_SIZE, visiblePage * PAGE_SIZE);
-  const expandedKeys = useMemo(() => (expanded ? new Set([expanded]) : new Set()), [expanded]);
-  const toggle = useCallback(
-    (row) => setExpanded((value) => (value === row.id ? null : row.id)),
-    [],
-  );
+  // Found again after every read, so a recount of the trip keeps the drawer open.
+  const openRow = openKey ? passes.find((row) => crossingKey(row) === openKey) || null : null;
+
+  const openCrossing = useCallback((row) => setOpenKey(crossingKey(row)), []);
 
   const update = (changes, { replace = false } = {}) => {
     const next = new URLSearchParams(params);
@@ -190,7 +190,7 @@ export default function TollsPage() {
       else next.set(key, value);
     }
     setPage(1);
-    setExpanded(null);
+    setOpenKey(null);
     setParams(next, { replace });
   };
   const changeTab = (view) => {
@@ -273,15 +273,15 @@ export default function TollsPage() {
               value: crossReady
                 ? cardCrossings.toLocaleString('en-IN')
                 : pending(tab === 'tolls' ? byToll : crossings),
-              note: crossingFeed.error ? 'Crossings unavailable' : `Detected · ${rangeLabel(range)}`,
+              note: crossingFeed.error
+                ? 'Crossings unavailable'
+                : `Detected · ${rangeLabel(range)}`,
               onClick: () => changeTab('crossings'),
             },
             {
               label: 'Known toll amount',
               value: reportReady
-                ? displayedSummary.charges
-                  ? inr(displayedSummary.knownInr)
-                  : '—'
+                ? knownAmount(displayedSummary).text
                 : pending(tab === 'tolls' ? byToll : report),
               note: ledgerFeed.error
                 ? 'Ledger report unavailable'
@@ -428,7 +428,7 @@ export default function TollsPage() {
                     <option value="all">Both directions</option>
                     <option value="ONWARD">Onward</option>
                     <option value="RETURN">Return</option>
-                    <option value="UNKNOWN">Unknown</option>
+                    <option value="UNKNOWN">Not known</option>
                   </select>
                 </label>
               </>
@@ -483,11 +483,10 @@ export default function TollsPage() {
                 trackRange={range}
                 trackTruck={truck}
                 trackPreset={preset}
-                onToggle={toggle}
+                onOpen={openCrossing}
                 toolbarTarget={toolbarTarget}
                 charts={charts}
                 rows={tableRows}
-                expandedKeys={expandedKeys}
                 loading={feed.loading}
                 sortBy={sort.key}
                 sortOrder={sort.order}
@@ -516,10 +515,7 @@ export default function TollsPage() {
                         type="button"
                         className="pshell-btn"
                         disabled={visiblePage === 1}
-                        onClick={() => {
-                          setPage(visiblePage - 1);
-                          setExpanded(null);
-                        }}
+                        onClick={() => setPage(visiblePage - 1)}
                       >
                         Previous
                       </button>
@@ -530,10 +526,7 @@ export default function TollsPage() {
                         type="button"
                         className="pshell-btn"
                         disabled={visiblePage >= pages}
-                        onClick={() => {
-                          setPage(visiblePage + 1);
-                          setExpanded(null);
-                        }}
+                        onClick={() => setPage(visiblePage + 1)}
                       >
                         Next
                       </button>
@@ -566,6 +559,12 @@ export default function TollsPage() {
           </div>
         </section>
       </div>
+      <CrossingDrawer
+        row={openRow}
+        rows={passes}
+        onOpen={openCrossing}
+        onClose={() => setOpenKey(null)}
+      />
     </PageShell>
   );
 }

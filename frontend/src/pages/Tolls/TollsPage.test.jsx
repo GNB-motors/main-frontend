@@ -5,7 +5,7 @@ import apiClient from '../../utils/axiosConfig';
 import apiMemo from '../../utils/apiMemo';
 import TollsPage from './TollsPage';
 
-vi.mock('../../utils/axiosConfig', () => ({ default: { get: vi.fn() } }));
+vi.mock('../../utils/axiosConfig', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 const ok = (data) => Promise.resolve({ data: { status: 'success', data } });
 const passes = Array.from({ length: 503 }, (_, i) => ({
   _id: `pass-${i}`,
@@ -176,6 +176,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   apiMemo.clear();
   apiClient.get.mockImplementation(responses);
+  apiClient.post.mockImplementation((_url, { points }) =>
+    ok({ places: Object.fromEntries(points.map((p) => [p.key, { label: 'Hastings' }])) }),
+  );
 });
 afterEach(() => {
   cleanup();
@@ -212,7 +215,7 @@ describe('approved Tolls workspace with real client response shapes', () => {
       target: { value: 'Last API Page Plaza' },
     });
     const plaza = await screen.findByText('Last API Page Plaza');
-    expect(within(plaza.closest('tr')).getByText('Unknown')).toBeInTheDocument();
+    expect(within(plaza.closest('tr')).getByText('Not known')).toBeInTheDocument();
     expect(screen.getByText('Showing 1–1 of 1 records')).toBeInTheDocument();
     expect(card('Toll crossings').getByText('503')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Unpriced charges', exact: true }));
@@ -436,5 +439,122 @@ describe('approved Tolls workspace with real client response shapes', () => {
     const link = await screen.findByRole('link', { name: 'Open Dankuni Toll Plaza in Track' });
     const parsed = new URL(link.getAttribute('href'), 'https://app.gnbedge.in');
     expect(parsed.searchParams.get('tollTruck')).toBe('truck-1');
+  });
+
+  describe('one crossing', () => {
+    // The row of the report: an unnamed booth, a truck whose class IS known.
+    const unnamed = {
+      _id: 'pass-unnamed',
+      tripId: 'aaaaaaaaaaaaaaaaaaaaaaa1',
+      vehicleId: 'truck-1',
+      driverId: 'driver-1',
+      driverSource: null,
+      registrationNumber: 'WB00TEST01',
+      plazaName: 'Toll Plaza',
+      plazaNamed: false,
+      plazaKey: 'booth:22.56,88.31',
+      booth: { lat: 22.564623, lng: 88.316564 },
+      plazaPlace: { placeId: 'p1', nhNo: null, state: null, tariffListed: false },
+      direction: 'UNKNOWN',
+      matchMethod: 'ROAD_EDGE',
+      tollClass: { group: 'bus', source: 'MODEL_GVW', basis: '1916 LPT SWB (19 t)' },
+      crossedAt: '2026-12-20T09:37:10Z',
+      amountInr: null,
+      unknownReason: 'NO_PUBLISHED_RATE',
+      reconciled: false,
+    };
+    const nextToll = {
+      ...unnamed,
+      _id: 'pass-next',
+      plazaName: 'Dankuni Toll Plaza',
+      plazaNamed: true,
+      plazaKey: 'dankuni',
+      crossedAt: '2026-12-20T09:50:00Z',
+      direction: 'ONWARD',
+      amountInr: 455,
+      unknownReason: null,
+    };
+    const serve = (rows) =>
+      apiClient.get.mockImplementation((url, config) =>
+        url === '/api/tolls/ledger/crossings'
+          ? ok({ rows, total: rows.length, nextCursor: null })
+          : responses(url, config),
+      );
+    const openUnnamed = async () => {
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Crossing details for WB00TEST01 at Unnamed toll plaza',
+        }),
+      );
+      return within(await screen.findByRole('dialog'));
+    };
+
+    it('explains an unpriced crossing with its real reason and evidence', async () => {
+      serve([unnamed, nextToll]);
+      const drawer = await openUnnamed();
+      expect(drawer.getByText('This plaza is not in any published toll list')).toBeInTheDocument();
+      expect(drawer.getByText('Bus / 2 axle')).toBeInTheDocument();
+      expect(drawer.getByText('1916 LPT SWB (19 t) · from the truck model')).toBeInTheDocument();
+      expect(drawer.getByText(/road passes through the toll booth/)).toBeInTheDocument();
+      expect(drawer.getByText('Test Driver 1')).toBeInTheDocument();
+      expect(await drawer.findByText('Hastings')).toBeInTheDocument();
+      // No direction was decided, so none is claimed.
+      expect(drawer.queryByText('Onward')).not.toBeInTheDocument();
+      expect(drawer.getByRole('link', { name: /Open trip/ })).toHaveAttribute(
+        'href',
+        '/auto-trips/aaaaaaaaaaaaaaaaaaaaaaa1',
+      );
+    });
+
+    it('moves to another toll of the same trip, and closes', async () => {
+      serve([unnamed, nextToll]);
+      const drawer = await openUnnamed();
+      fireEvent.click(drawer.getByRole('button', { name: /Dankuni Toll Plaza/ }));
+      expect(await drawer.findByText('₹455')).toBeInTheDocument();
+      expect(drawer.getByText('Onward')).toBeInTheDocument();
+      fireEvent.click(drawer.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('works with a server that does not send the new facts yet', async () => {
+      const { matchMethod, booth, plazaPlace, plazaNamed, tollClass, ...old } = unnamed;
+      void [matchMethod, booth, plazaPlace, plazaNamed, tollClass];
+      serve([old]);
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Crossing details for WB00TEST01 at Toll Plaza',
+        }),
+      );
+      const drawer = within(await screen.findByRole('dialog'));
+      expect(drawer.getAllByText('Not known').length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  it('never shows ₹0 for a truck or a plaza whose charges all have no amount', async () => {
+    apiClient.get.mockImplementation((url, config) =>
+      url === '/api/tolls/ledger/report'
+        ? ok({
+            vehicles: [
+              {
+                vehicleId: 'truck-9',
+                registrationNumber: 'WB00TEST09',
+                charges: 27,
+                knownInr: 0,
+                unknownPasses: 27,
+                unreconciledEstimates: 27,
+                bySource: { DETECTED_CROSSING: 27 },
+              },
+            ],
+            drivers: [],
+          })
+        : responses(url, config),
+    );
+    renderPage('/tolls?view=report');
+    const row = (await screen.findByText('WB00TEST09', { selector: '.mhub-plate' })).closest('tr');
+    expect(within(row).getByText('Not known')).toBeInTheDocument();
+    expect(screen.queryByText('₹0')).not.toBeInTheDocument();
+    expect(card('Known toll amount').getByText('Not known')).toBeInTheDocument();
   });
 });

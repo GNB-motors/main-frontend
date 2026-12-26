@@ -3,26 +3,11 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { tollTrackLink } from './tollTrackLinks';
 import OperationalTable from '../../components/operationalCharts/OperationalView';
+import PlazaName from './PlazaName';
+import { CLASS_LABEL, NOT_KNOWN, knownAmount } from './tollCrossingFacts';
 import { inr } from './tollsView';
 
-const GROUPS = [
-  ['bus', 'Bus / 2 axle'],
-  ['multiaxle', '3 axle'],
-  ['axle_4_6', '4–6 axle'],
-  ['axle_7_plus', '7+ axle'],
-  ['car', 'Car'],
-  ['lcv', 'LCV'],
-  ['hcm', 'Heavy construction'],
-];
-const NO_TARIFF = 'No published tariff for this vehicle class';
-const REASONS = {
-  NO_PUBLISHED_RATE: NO_TARIFF,
-  NO_RATE_ON_FILE: NO_TARIFF,
-  RETURN_HISTORY_PENDING: 'Previous crossings are still being checked for the return fare',
-  VEHICLE_GROUP_UNKNOWN: 'The truck toll class is not yet known',
-  NO_TOLL_CLASS_ON_VEHICLE: 'The truck toll class is not yet known',
-  RATE_CONFLICT: 'Published tariffs disagree for this plaza',
-};
+const GROUPS = ['bus', 'multiaxle', 'axle_4_6', 'axle_7_plus', 'car', 'lcv', 'hcm'];
 
 function Status({ value }) {
   return <span className={`tolls-status tolls-status--${value.toLowerCase()}`}>{value}</span>;
@@ -52,46 +37,17 @@ function CrossedAt({ at }) {
   );
 }
 
-function CrossingDetail({ row }) {
-  const method =
-    {
-      ROAD_EDGE: 'Road-matched trip path',
-      PLACE_ENGINE: 'Trip stop at the plaza',
-      GPS_PROXIMITY: 'GPS near the plaza',
-      MANUAL: 'Manually recorded crossing',
-    }[row.matchMethod] || 'Recorded toll crossing';
+function KnownAmount({ row }) {
+  const amount = knownAmount(row);
   return (
-    <div className="tolls-detail">
-      <div>
-        <span>Driver</span>
-        <strong>{row.driver}</strong>
-      </div>
-      <div>
-        <span>Crossing evidence</span>
-        <strong>{method}</strong>
-      </div>
-      <div>
-        <span>{row.status === 'Unpriced' ? 'Amount unavailable' : 'Ledger treatment'}</span>
-        <strong>
-          {row.reconciled
-            ? 'The accepted bill replaces this crossing estimate in the ledger'
-            : row.status === 'Unpriced'
-              ? REASONS[row.unknownReason] || 'The amount for this crossing is not yet known'
-              : 'Crossing estimate awaiting reconciliation'}
-        </strong>
-      </div>
-    </div>
+    <>
+      <span className={amount.unknown ? 'tolls-unknown' : undefined}>{amount.text}</span>
+      {amount.partial && <span className="mhub-sub tolls-partial">Partial total</span>}
+    </>
   );
 }
 
-export default function TollsTable({
-  tab,
-  onToggle,
-  trackRange,
-  trackTruck,
-  trackPreset,
-  ...props
-}) {
+export default function TollsTable({ tab, onOpen, trackRange, trackTruck, trackPreset, ...props }) {
   const columns = useMemo(() => {
     if (tab === 'tolls')
       return [
@@ -101,7 +57,7 @@ export default function TollsTable({
           sortable: true,
           render: (row) => (
             <>
-              <span className="tolls-primary">{row.name}</span>
+              <PlazaName name={row.name} named={row.named} lat={row.lat} lng={row.lng} />
               <div className="mhub-sub">
                 {[row.nhNo ? `NH ${row.nhNo}` : null, row.state].filter(Boolean).join(' · ') ||
                   'Location not verified'}
@@ -117,14 +73,7 @@ export default function TollsTable({
           label: 'Known toll amount',
           sortable: true,
           align: 'right',
-          render: (row) => (
-            <>
-              {row.charges ? inr(row.knownInr) : '—'}
-              {row.unknownPasses > 0 && (
-                <span className="mhub-sub tolls-partial">Partial total</span>
-              )}
-            </>
-          ),
+          render: (row) => <KnownAmount row={row} />,
         },
         {
           key: 'unknownPasses',
@@ -168,7 +117,7 @@ export default function TollsTable({
               aria-label={`Crossing details for ${row.truck} at ${row.plaza}`}
               onClick={(event) => {
                 event.stopPropagation();
-                onToggle(row);
+                onOpen(row);
               }}
             >
               {row.truck}
@@ -179,7 +128,14 @@ export default function TollsTable({
           key: 'plaza',
           label: 'Toll plaza',
           sortable: true,
-          render: (row) => <span className="tolls-primary">{row.plaza}</span>,
+          render: (row) => (
+            <PlazaName
+              name={row.plaza}
+              named={row.plazaNamed}
+              lat={row.booth?.lat}
+              lng={row.booth?.lng}
+            />
+          ),
         },
         {
           key: 'crossedAt',
@@ -193,11 +149,13 @@ export default function TollsTable({
           sortable: true,
           render: (row) => (
             <span className="tolls-direction">
-              <ArrowRight
-                size={13}
-                aria-hidden
-                className={row.direction === 'RETURN' ? 'tolls-return' : ''}
-              />
+              {row.direction !== 'UNKNOWN' && (
+                <ArrowRight
+                  size={13}
+                  aria-hidden
+                  className={row.direction === 'RETURN' ? 'tolls-return' : ''}
+                />
+              )}
               {row.directionText}
             </span>
           ),
@@ -209,7 +167,7 @@ export default function TollsTable({
           sortable: true,
           render: (row) => (
             <span className={row.amountInr == null ? 'tolls-unknown' : 'num'}>
-              {Number.isFinite(row.amountInr) ? inr(row.amountInr) : 'Unknown'}
+              {Number.isFinite(row.amountInr) ? inr(row.amountInr) : NOT_KNOWN}
             </span>
           ),
         },
@@ -234,9 +192,9 @@ export default function TollsTable({
           ),
         },
         { key: 'state', label: 'State', sortable: true },
-        ...GROUPS.map(([group, label]) => ({
+        ...GROUPS.map((group) => ({
           key: `rate_${group}`,
-          label,
+          label: CLASS_LABEL[group],
           align: 'right',
           sortable: true,
           render: (row) =>
@@ -261,12 +219,7 @@ export default function TollsTable({
         label: 'Known toll amount',
         align: 'right',
         sortable: true,
-        render: (row) => (
-          <>
-            {inr(row.knownInr)}
-            {row.unknownPasses > 0 && <span className="mhub-sub tolls-partial">Partial total</span>}
-          </>
-        ),
+        render: (row) => <KnownAmount row={row} />,
       },
       { key: 'unreconciledEstimates', label: 'Estimates', align: 'right', sortable: true },
       { key: 'acceptedBills', label: 'Accepted bills', align: 'right', sortable: true },
@@ -280,7 +233,7 @@ export default function TollsTable({
       },
       { key: 'manualCharges', label: 'Manual charges', align: 'right', sortable: true },
     ];
-  }, [tab, onToggle, trackRange, trackTruck, trackPreset]);
+  }, [tab, onOpen, trackRange, trackTruck, trackPreset]);
   return (
     <OperationalTable
       {...props}
@@ -288,8 +241,7 @@ export default function TollsTable({
       rowKey={(row) => row.id}
       defaultHidden={tab === 'plazas' ? ['rate_car', 'rate_lcv', 'rate_hcm'] : ['manualCharges']}
       columnPrefsKey={`tolls:${tab}:columns`}
-      onRowClick={tab === 'crossings' ? onToggle : undefined}
-      renderExpanded={tab === 'crossings' ? (row) => <CrossingDetail row={row} /> : undefined}
+      onRowClick={tab === 'crossings' ? onOpen : undefined}
     />
   );
 }
