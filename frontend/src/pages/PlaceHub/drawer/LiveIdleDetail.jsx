@@ -3,6 +3,7 @@ import { inr } from '../../../utils/formatMoney.js';
 import { formatInIST } from '../../../utils/dateUtils';
 import { TypeTile } from '../PlaceHubPanels.jsx';
 import { durationLabel } from '../model/placeLabels.js';
+import { idleVerdict, inKnownPlace } from '../model/idleSpots.js';
 import { IDLE_COLOR } from '../placeHubStyle.js';
 import Frame from './Frame.jsx';
 import Stats from './Stats.jsx';
@@ -26,16 +27,19 @@ export default function LiveIdleDetail({ event, canEdit, onClose, onAdd }) {
           { label: 'Idling for', value: durationLabel(event.durationMin) },
           { label: 'Burned so far', value: inr(event.rupees), tone: excess ? 'crit' : null },
           { label: 'Fuel', value: `${(Number(event.litres) || 0).toFixed(1)} L` },
-          { label: 'Verdict', value: excess ? 'Excess' : 'Legit', tone: excess ? 'crit' : 'ok' },
+          { label: 'Verdict', value: idleVerdict(event), tone: excess ? 'crit' : 'ok' },
         ]}
       />
       <Where
         lat={center.lat}
         lng={center.lng}
-        shape={event.zoneName ? `Inside ${event.zoneName}` : 'Outside every warehouse and zone'}
+        address={event.placeName || event.zoneName}
+        shape={inKnownPlace(event) ? null : 'Outside every saved place'}
       />
       <p className="ph-muted">Since {formatInIST(event.startAt, 'D MMM, h:mm a')}</p>
-      {excess && <AddHere canEdit={canEdit} onAdd={onAdd} center={center} name="" />}
+      {excess && !inKnownPlace(event) && (
+        <AddHere canEdit={canEdit} onAdd={onAdd} center={center} name="" />
+      )}
     </Frame>
   );
 }

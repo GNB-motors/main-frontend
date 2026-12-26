@@ -13,8 +13,9 @@ import { VehiclePicker } from '../Reports/reports/ReportEntityPicker';
 import { HUB_DATE_PRESETS, presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import useIdlingData from './useIdlingData.js';
-import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 import { idlingDuration } from './idlingDuration.js';
+import { overLimitText, spotIdOf, spotName } from './idlingText.js';
+import IdlingCoverage from './IdlingCoverage.jsx';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
@@ -32,15 +33,10 @@ const COLUMN_LABELS = {
   location: 'Location',
   trucks: 'Vehicles',
   hours: 'Excess idle time',
-  durationShare: 'Excess · normal',
+  durationShare: 'Excess · short',
   events: 'Occurrences',
   excessRupees: 'Excess waste',
 };
-
-/** The spot's display name: a known zone, else a plain "unnamed area". */
-function spotName(spot) {
-  return spot.zoneNames?.[0] || 'Unnamed area';
-}
 
 function matchesSearch(spot, q) {
   if (!q) return true;
@@ -65,9 +61,10 @@ const SORTERS = {
 function durationLabel(duration) {
   if (duration.excessShare == null) return 'Duration split unavailable';
   const excess = Math.round(duration.excessShare * 100);
-  const normal = Math.round(duration.normalShare * 100);
+  const short = Math.round(duration.shortShare * 100);
+  const refuel = Math.round(duration.normalShare * 100);
   const unknown = Math.round(duration.unknownShare * 100);
-  return `${excess}% excess · ${normal}% normal${duration.unknownShare > 0 ? ` · ${unknown}% unclassified` : ''}`;
+  return `${excess}% excess · ${short}% short${refuel > 0 ? ` · ${refuel}% refuel` : ''}${unknown > 0 ? ` · ${unknown}% unclassified` : ''}`;
 }
 
 export default function IdlingPage() {
@@ -107,7 +104,7 @@ export default function IdlingPage() {
     return () => document.removeEventListener('mousedown', onDown);
   }, [colMenuOpen]);
 
-  const { history, spots, totals, loading, error, truncated, reload } = useIdlingData({
+  const { history, spots, totals, limitMin, loading, error, truncated, reload } = useIdlingData({
     from,
     to,
     vehicle,
@@ -116,7 +113,7 @@ export default function IdlingPage() {
   const timedSpots = useMemo(() => {
     const eventsBySpot = new Map();
     for (const event of history) {
-      const id = idleCellKey(event.lat, event.lng);
+      const id = spotIdOf(event);
       if (!eventsBySpot.has(id)) eventsBySpot.set(id, []);
       eventsBySpot.get(id).push(event);
     }
@@ -244,13 +241,15 @@ export default function IdlingPage() {
       render: (s) => (
         <div className="idle-ml-num-stack">
           <strong className="idle-ml-primary">{hoursLabel(s.hours)}</strong>
-          <span className="idle-ml-sub">{`${num(s.events)} ${s.events === 1 ? 'event' : 'events'}`}</span>
+          {s.excessEvents != null ? (
+            <span className="idle-ml-sub">{`${num(s.excessEvents)} excess ${s.excessEvents === 1 ? 'stop' : 'stops'}`}</span>
+          ) : null}
         </div>
       ),
     },
     {
       key: 'durationShare',
-      label: 'Excess · normal',
+      label: 'Excess · short',
       sortable: true,
       render: (s) => {
         const pct = s.durationShare == null ? null : Math.round(s.durationShare * 100);
@@ -327,13 +326,13 @@ export default function IdlingPage() {
             <span className="idle-ml-kpi-unit">engine-on</span>
           </div>
           <small className="idle-ml-kpi-note">
-            Confirmed engine-on excess idling in this period
+            {`In ${overLimitText(limitMin)}, refuelling not counted`}
           </small>
         </div>
 
         <div className="idle-ml-kpi">
           <div className="idle-ml-kpi-head">
-            <span className="idle-ml-kpi-label">Estimated idle cost</span>
+            <span className="idle-ml-kpi-label">Excess idle cost</span>
           </div>
           <div className="idle-ml-kpi-valrow">
             <strong className="idle-ml-kpi-val">
@@ -343,8 +342,8 @@ export default function IdlingPage() {
           </div>
           <small className="idle-ml-kpi-note">
             {totals.partial
-              ? 'Partial total: some confirmed idle hours remain unpriced'
-              : 'Cost for confirmed excess idling in this period'}
+              ? 'Partial total: some excess idle hours remain unpriced'
+              : 'Diesel burned in excess idling in this period'}
           </small>
         </div>
 
@@ -363,11 +362,15 @@ export default function IdlingPage() {
               <span className="idle-ml-kpi-bar-excess" style={{ width: `${excessPct}%` }} />
               <span
                 className="idle-ml-kpi-bar-rest"
-                style={{ width: `${Math.round(duration.normalShare * 100)}%` }}
+                style={{
+                  width: `${Math.round((duration.shortShare + duration.normalShare) * 100)}%`,
+                }}
               />
             </span>
           ) : null}
-          <small className="idle-ml-kpi-note">Distinct locations (~250 m) where trucks idled</small>
+          <small className="idle-ml-kpi-note">
+            Distinct places where trucks idled, short stops included
+          </small>
         </div>
 
         <div className="idle-ml-kpi">
@@ -385,31 +388,7 @@ export default function IdlingPage() {
         </div>
       </section>
 
-      {!loading && !error ? (
-        <div className="idle-cost-coverage" role="status">
-          <p>
-            Cost covers {hoursLabel(Math.max(0, (totals.hours || 0) - (totals.unpricedHours || 0)))}{' '}
-            of {hoursLabel(totals.hours)} confirmed idling · {hoursLabel(totals.unpricedHours || 0)}{' '}
-            unpriced
-            {totals.partial ? ' · Cost is a partial total.' : ''}
-          </p>
-          {totals.ignitionHours > 0 ? (
-            <p>
-              Key on: {hoursLabel(totals.ignitionHours)} · Potential cost:{' '}
-              {totals.potentialRupees == null ? 'unavailable' : inr(totals.potentialRupees)}. Engine
-              running is unconfirmed; shown separately from idle cost.
-              {totals.unpricedIgnitionHours > 0
-                ? ` ${hoursLabel(totals.unpricedIgnitionHours)} of key-on time remain unpriced.`
-                : ''}
-            </p>
-          ) : null}
-          {totals.unverifiedHours > 0 ? (
-            <p>
-              Unverified stop time: {hoursLabel(totals.unverifiedHours)}. No fuel cost calculated.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      {!loading && !error ? <IdlingCoverage totals={totals} limitMin={limitMin} /> : null}
 
       {/* Main white card: exact Mileage Dates row + Search/View/Columns row + Table/Chart */}
       <section className="idle-ml-card">
@@ -561,7 +540,7 @@ export default function IdlingPage() {
           charts={() => {
             const ids = new Set(visibleSpots.map((spot) => spot.id));
             return [
-              idleTrend(history.filter((event) => ids.has(idleCellKey(event.lat, event.lng)))),
+              idleTrend(history.filter((event) => ids.has(spotIdOf(event)))),
               {
                 title: 'Excess idle hours by location',
                 unit: 'h',

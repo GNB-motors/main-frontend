@@ -7,12 +7,20 @@ import { Card, LoadError, SectionHead, Skeleton } from './settingsAtoms';
 const MIN = 1;
 const MAX = 1440;
 
-const USED_BY = ['Idling console', 'Daily digest', 'Driver scores', 'Mileage Report export'];
+const USED_BY = [
+  'Idling page',
+  'Daily digest',
+  'Intelligence',
+  'Place Hub',
+  'Trip details',
+  'Mileage Report export',
+];
 
 /**
- * Org idle threshold: a stop with the engine on counts as idling once it
- * lasts this many minutes (20 by default). The idling console, daily digest,
- * driving score and the Mileage Report export all use it.
+ * Org idle threshold: a stop with the engine on is excess idling once it lasts
+ * this many minutes (20 by default), wherever the truck stands, except a
+ * refuel. The server applies it on read, so a new limit also re-reads history.
+ * Driver scores do not use it: they count every idle minute.
  */
 export const IdleThresholdSetting = ({ canEdit }) => {
   const { data, error, refetch } = useApi(
@@ -40,7 +48,7 @@ export const IdleThresholdSetting = ({ canEdit }) => {
       const v = res.idleThresholdMin ?? n;
       setSavedNow({ idleThresholdMin: v, idleThresholdSource: res.idleThresholdSource ?? 'ORG' });
       setDraft(null);
-      toast.success(`Idling now counts after ${v} min`);
+      toast.success(`Stops of ${v} min or more now count as excess idling`);
     } catch (err) {
       toast.error(err?.message || 'Could not save the idle setting.');
     } finally {
@@ -53,7 +61,7 @@ export const IdleThresholdSetting = ({ canEdit }) => {
       <SectionHead
         id="stx-sec-idling"
         title="Idling"
-        desc="A stop with the engine running counts as idling once it lasts this long."
+        desc="A stop with the engine running counts as excess idling once it lasts this long, wherever the truck is. Refuelling is not counted. Shorter stops are still saved and shown separately."
       />
       <Card title="Idle threshold">
         {saved == null && error ? (
@@ -63,7 +71,7 @@ export const IdleThresholdSetting = ({ canEdit }) => {
         ) : canEdit ? (
           <form className="stx-inline-form" onSubmit={save}>
             <label htmlFor="idle-threshold" className="stx-label">
-              Count as idling after
+              Count as excess after
             </label>
             <div className="stx-input-unit">
               <input
@@ -92,8 +100,8 @@ export const IdleThresholdSetting = ({ canEdit }) => {
           </form>
         ) : (
           <p className="stx-readonly">
-            Counts as idling after <strong>{saved} min</strong>. Ask an owner or manager to change
-            it.
+            Counts as excess idling after <strong>{saved} min</strong>. Ask an owner or manager to
+            change it.
           </p>
         )}
         {saved != null && source === 'DEFAULT' ? (

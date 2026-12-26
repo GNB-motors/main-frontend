@@ -4,6 +4,7 @@ import PlaceLabel from '../../../components/ui/PlaceLabel';
 import { inr, num } from '../../../utils/formatMoney.js';
 import { formatInrCompact } from '../../../utils/formatters.js';
 import { durationLabel, hoursLabel } from '../model/placeLabels.js';
+import { idleVerdict } from '../model/idleSpots.js';
 import { IDLE_COLOR, idleTone } from '../placeHubStyle.js';
 import { TypeTile } from '../PlaceHubPanels.jsx';
 import Empty from './Empty.jsx';
@@ -37,7 +38,7 @@ export default function IdlingPanel({
           <Kpi
             label="Idling now"
             value={num(liveTotals.count)}
-            hint={`${num(liveTotals.excessCount)} outside a place`}
+            hint={`${num(liveTotals.excessCount)} excess`}
           />
           <Kpi
             label="Burning now"
@@ -69,7 +70,7 @@ export default function IdlingPanel({
           <p className="ph-idle-rule">
             <Clock size={13} aria-hidden="true" />
             <span>
-              Counting stops of <strong>{num(thresholdMin)} min</strong> or more
+              Excess is a stop of <strong>{num(thresholdMin)} min</strong> or more
               {idleSetting.idleThresholdSource === 'DEFAULT' ? ' (default)' : ''}
             </span>
             <Link to="/settings?section=idling">Change</Link>
@@ -98,13 +99,14 @@ export default function IdlingPanel({
                         {e.registrationNumber || 'Unknown truck'}
                       </span>
                       <span className="ph-row-sub">
-                        {durationLabel(e.durationMin)} · {e.zoneName || 'Outside any place'}
+                        {durationLabel(e.durationMin)} ·{' '}
+                        {e.placeName || e.zoneName || 'Unnamed area'}
                       </span>
                     </span>
                     <span className="ph-row-end">
                       <strong>{inr(e.rupees)}</strong>
                       <span className={`ph-pill ${excess ? 'ph-pill--crit' : 'ph-pill--ok'}`}>
-                        {excess ? 'Excess' : 'Legit'}
+                        {idleVerdict(e)}
                       </span>
                     </span>
                   </button>
@@ -135,7 +137,7 @@ export default function IdlingPanel({
                   </span>
                   <span className="ph-row-main">
                     <span className="ph-row-title">
-                      {s.zoneNames[0] || <PlaceLabel lat={s.lat} lng={s.lng} showMap={false} />}
+                      {s.placeName || <PlaceLabel lat={s.lat} lng={s.lng} showMap={false} />}
                     </span>
                     <span className="ph-row-sub">
                       {num(s.events)} idles · {hoursLabel(s.hours)} · {num(s.trucks.length)} trucks

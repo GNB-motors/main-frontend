@@ -23,6 +23,18 @@ export function liveIdleTotals(live = []) {
   };
 }
 
+/** What a listed stop counts as. Anything over the limit is excess, except a refuel. */
+export function idleVerdict(event) {
+  if (event.legitimacy === 'excess') return 'Excess';
+  return event.legitimacy === 'refuel' ? 'Refuel' : 'Not excess';
+}
+
+/** Does this stop or spot already have a place of its own (a known site or a zone)? */
+export function inKnownPlace({ id, spotId, zoneName, zoneNames }) {
+  const spot = String(spotId ?? id ?? '');
+  return spot.startsWith('site:') || Boolean(zoneName) || Boolean(zoneNames?.length);
+}
+
 /** About 250 m — close enough that two idles are "the same spot". */
 const IDLE_CELL_DEG = 0.0025;
 
@@ -39,9 +51,9 @@ export function idleCellKey(lat, lng, cellDeg = IDLE_CELL_DEG) {
 }
 
 /**
- * Closed idle events grouped into spots on a ~250 m grid, worst first by the
- * money burned outside any known place. A spot full of excess idling is the
- * one a manager should either fix or declare as a place.
+ * Closed idle events grouped into spots, worst first by the money burned in
+ * excess idling. The server says which spot a stop belongs to (`spotId`: one
+ * per known site); a stop without one falls on a ~250 m grid.
  */
 export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {}) {
   const cells = new Map();
@@ -49,12 +61,13 @@ export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {})
     const lat = toNum(e.lat);
     const lng = toNum(e.lng);
     if (!isNum(lat) || !isNum(lng)) continue;
-    const key = idleCellKey(lat, lng, cellDeg);
+    const key = e.spotId ?? idleCellKey(lat, lng, cellDeg);
     let c = cells.get(key);
     if (!c) {
       c = { key, latSum: 0, lngSum: 0, events: 0, minutes: 0, rupees: 0, excessRupees: 0 };
       c.trucks = new Set();
       c.zoneNames = new Set();
+      c.placeName = null;
       c.lastAt = null;
       cells.set(key, c);
     }
@@ -67,6 +80,7 @@ export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {})
     if (e.legitimacy === 'excess') c.excessRupees += rupees;
     if (e.registrationNumber) c.trucks.add(e.registrationNumber);
     if (e.zoneName) c.zoneNames.add(e.zoneName);
+    c.placeName = c.placeName || e.placeName || null;
     const at = e.endAt || e.startAt;
     if (at && (!c.lastAt || at > c.lastAt)) c.lastAt = at;
   }
@@ -82,6 +96,7 @@ export function clusterIdleEvents(events = [], { cellDeg = IDLE_CELL_DEG } = {})
       excessShare: c.rupees > 0 ? c.excessRupees / c.rupees : 0,
       trucks: [...c.trucks].sort(),
       zoneNames: [...c.zoneNames],
+      placeName: c.placeName || [...c.zoneNames][0] || null,
       lastAt: c.lastAt,
     }))
     .sort((a, b) => b.excessRupees - a.excessRupees || b.rupees - a.rupees);
