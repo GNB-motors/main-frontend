@@ -95,3 +95,14 @@ describe('routes map model', () => {
     expect(forward[12]).not.toEqual(reverse[12]);
   });
 });
+
+it('names an end without a name by what is near it, never "Unnamed stop"', () => {
+  const { legs } = decodeRoutes({
+    legs: [{ _id: '1', fromSiteId: 'a', toSiteId: 'b', traversals: 2, path: { source: 'NONE' } }],
+    sites: [
+      { _id: 'a', name: 'Test Plant', lat: 23, lng: 86 },
+      { _id: 'b', locality: { label: 'Unmarked, near Test Workshop (600 m)' }, lat: 24, lng: 87 },
+    ],
+  });
+  expect(legs[0].title).toBe('Test Plant → Near Test Workshop (600 m)');
+});

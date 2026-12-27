@@ -132,6 +132,7 @@ export default function TrackRouteDetailPanel({
                 <dd>{minutesLabel(route.stats?.minutes?.p90)}</dd>
               </div>
             </dl>
+            <p className="lt-route-time-note">Times are door to door, stops included.</p>
             <div className="lt-route-road-note">
               <span className="lt-route-road-dot" />
               <div>

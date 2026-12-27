@@ -4529,6 +4529,12 @@ html.dark .wx-icon .wx-star,
   font-size: 12px;
   font-weight: 600;
 }
+.gnb-lt-page .lt-route-time-note {
+  margin: 0 0 14px;
+  color: var(--rd-ink-2);
+  font-size: 11px;
+  line-height: 16px;
+}
 .gnb-lt-page .lt-route-road-note {
   display: flex;
   gap: 9px;

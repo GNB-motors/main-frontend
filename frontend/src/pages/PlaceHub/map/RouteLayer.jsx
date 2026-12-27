@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import DataTooltip from '../../../components/ui/DataTooltip.jsx';
 import { decodePolyline6 } from '../../../lib/polyline6.js';
 import { routeColor, routeWidth } from '../model/routes.js';
-import { placeTitle } from '../intelligence/model/siteSummary.js';
+import { legEndTitle } from '../intelligence/model/siteSummary.js';
 import { effectiveType } from '../intelligence/model/siteType.js';
 import typeStyle from '../intelligence/placeTypes.js';
 import { kmLabel, minutesLabel } from '../intelligence/model/unitLabels.js';
@@ -181,7 +181,7 @@ export default function RouteLayer({
       const marker = new window.google.maps.Marker({
         map,
         position: { lat: site.lat, lng: site.lng },
-        title: `${placeTitle(site)}${plant ? ` · ${plant} in-plant legs` : ''}`,
+        title: `${legEndTitle(site)}${plant ? ` · ${plant} in-plant legs` : ''}`,
         icon: {
           ...mapPlaceIcon({ type }, { size, color: typeStyle(type).color, hollow: Boolean(plant) }),
           labelOrigin: new window.google.maps.Point(size / 2, -8),
@@ -190,7 +190,7 @@ export default function RouteLayer({
           ? { text: String(plant), color: ink, fontSize: '11px' }
           : zoom >= 11 || (zoom >= 8 && busiest.has(id))
             ? {
-                text: placeTitle(site),
+                text: legEndTitle(site),
                 color: ink,
                 className: isDark ? 'ph-route-label is-dark' : 'ph-route-label',
                 fontSize: '11px',

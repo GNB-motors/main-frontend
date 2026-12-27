@@ -107,6 +107,15 @@ export function placeTitle(site, nearest = null) {
   return what;
 }
 
+/**
+ * The name of one end of a route. A stop nobody named is told by what is near
+ * it: "Near Ambuja Plant (600 m)". Two such ends in one title are long enough
+ * without the word "Unmarked" in front of each.
+ */
+export function legEndTitle(site) {
+  return placeTitle(site).replace(/^Unmarked,\s*near\b/, 'Near');
+}
+
 export function coordsLabel(lat, lng) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
   return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;

@@ -116,6 +116,8 @@ const engineSchema = z
   .passthrough();
 
 const addressSchema = z.object({ formatted: str, locality: str, state: str }).passthrough();
+/** What is near a place without a name: "Unmarked, near Ambuja Plant (600 m)". */
+const localitySchema = z.object({ label: str }).passthrough();
 
 const riskSchema = z
   .object({ theftIncidents: num, unauthRefuelIncidents: num, lastIncidentAt: str })
@@ -342,6 +344,8 @@ export const legListSchema = z.object({ records: z.array(legSchema), total: num 
 
 export const legDetailSchema = legSchema
   .extend({
+    // How often the movement was driven in all; `traversals` keeps the latest runs only.
+    count: num,
     traversals: z.array(
       z
         .object({
@@ -454,6 +458,7 @@ export const routesMapSchema = z
           name: str,
           siteType: str,
           address: addressSchema.nullish(),
+          locality: localitySchema.nullish(),
           runs: num,
         })
         .passthrough(),

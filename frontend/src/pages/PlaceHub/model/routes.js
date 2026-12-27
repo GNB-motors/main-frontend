@@ -1,5 +1,5 @@
 import { decodePolyline6 } from '../../../lib/polyline6.js';
-import { placeTitle } from '../intelligence/model/siteSummary.js';
+import { legEndTitle } from '../intelligence/model/siteSummary.js';
 
 export const RUN_COLORS = {
   light: ['#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'],
@@ -10,8 +10,9 @@ export const routeColor = (runs, dark) =>
   RUN_COLORS[dark ? 'dark' : 'light'][
     runs <= 3 ? 0 : runs <= 6 ? 1 : runs <= 12 ? 2 : runs <= 24 ? 3 : 4
   ];
+const endName = (site) => (site ? legEndTitle(site) : 'Unknown place');
 export const legTitle = (leg, sites) =>
-  `${sites.get(String(leg.fromSiteId)) ? placeTitle(sites.get(String(leg.fromSiteId))) : 'Unknown place'} → ${sites.get(String(leg.toSiteId)) ? placeTitle(sites.get(String(leg.toSiteId))) : 'Unknown place'}`;
+  `${endName(sites.get(String(leg.fromSiteId)))} → ${endName(sites.get(String(leg.toSiteId)))}`;
 
 export function linkArc(a, b) {
   if (!a || !b || ![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return [];
