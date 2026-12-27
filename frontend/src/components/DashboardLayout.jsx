@@ -8,7 +8,6 @@ import CommandPalette from './cluster/CommandPalette.jsx';
 import ChatUploadIndicator from './ChatUploadIndicator.jsx';
 import WhatsappExportDialog from '../pages/Mileage/WhatsappExportDialog.jsx';
 import { ConfirmDialogHost } from './ui/ConfirmDialog.jsx';
-import { applyThemeToRoot } from '../utils/colorTheme.js';
 import { usePageHeading } from '../hooks/usePageHeading.js';
 import { storeMeProfile } from '../utils/profileStorage.js';
 import { FeatureFlagsProvider, useFeatureFlags } from '../contexts/FeatureFlagsContext.jsx';
@@ -34,23 +33,16 @@ const DashboardLayoutInner = () => {
   // named twice in two different ways.
   const pageTitle = usePageHeading();
 
-  React.useEffect(() => {
-    // Set all CSS tokens on :root immediately — covers page refresh & login redirect.
-    // This updates --primary-color, --primary-light, --primary-dark,
-    // --color-primary-500/600/100, and Shadcn's --primary (oklch).
-    applyThemeToRoot();
-
-    // Re-apply on any colour change (login, profile page, onboarding finish).
-    // CustomEvent fires in the same tab — window 'storage' event does NOT.
-    window.addEventListener('themeColorChange', applyThemeToRoot);
-    return () => window.removeEventListener('themeColorChange', applyThemeToRoot);
+  // Dialogs, menus and popovers are drawn next to this layout, directly under <body>.
+  // The class gives them the app's font too, and only while the app is on screen:
+  // the marketing, login and onboarding pages keep their own (see .in-app in index.css).
+  React.useLayoutEffect(() => {
+    document.body.classList.add('in-app');
+    return () => document.body.classList.remove('in-app');
   }, []);
 
-  // Sync profile (incl. primaryThemeColor) for the entire authenticated
-  // session, regardless of which page the user lands on. Saving the colour
-  // dispatches `themeColorChange`, which the listener above translates into
-  // applyThemeToRoot — so a colour changed on another device shows up here on
-  // the next load. Reads the /api/auth/me payload FeatureFlagsProvider already
+  // Sync profile for the entire authenticated session, regardless of which page
+  // the user lands on. Reads the /api/auth/me payload FeatureFlagsProvider already
   // fetched instead of firing a second request for the same endpoint.
   React.useEffect(() => {
     if (profile) storeMeProfile(profile);

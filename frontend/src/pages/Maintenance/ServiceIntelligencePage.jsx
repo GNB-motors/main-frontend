@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { MaintenanceService } from './MaintenanceService.js';
-import { getThemeCSS } from '../../utils/colorTheme';
 import AlertsTab from './Component/AlertsTab.jsx';
 import UpcomingServiceTab from './Component/UpcomingServiceTab.jsx';
 import ResolveIssueModal from './Component/ResolveIssueModal.jsx';
@@ -31,7 +30,6 @@ import logger from '../../utils/logger';
 
 const ServiceIntelligencePage = () => {
   const navigate = useNavigate();
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab')?.toUpperCase();
   const navState = typeof window !== 'undefined' ? window.history.state?.usr || {} : {};
@@ -58,13 +56,6 @@ const ServiceIntelligencePage = () => {
   const [activeAlertsCount, setActiveAlertsCount] = useState(0);
   const [alertsRefreshKey, setAlertsRefreshKey] = useState(0);
   const [alertsRefreshing, setAlertsRefreshing] = useState(false);
-
-  useEffect(() => {
-    const handler = () => setThemeColors(getThemeCSS());
-    handler();
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
-  }, []);
 
   // Fetch active alerts count for badge
   useEffect(() => {
@@ -278,7 +269,7 @@ const ServiceIntelligencePage = () => {
       });
 
   return (
-    <div className="vehicles-page-container" style={themeColors}>
+    <div className="vehicles-page-container">
       <div
         className="vehicles-content-wrapper"
         style={{ paddingBottom: 16, alignItems: 'stretch' }}

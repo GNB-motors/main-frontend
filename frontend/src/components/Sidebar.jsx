@@ -3,7 +3,6 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import ChevronIcon from '../pages/Trip/assets/ChevronIcon';
 import UkoLogo from '../assets/uko-logo.png';
-import { applyThemeToRoot } from '../utils/colorTheme';
 import { clearAuthData } from '../utils/authUtils';
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext.jsx';
 import useApprovalBadges from '../hooks/useApprovalBadges';
@@ -56,21 +55,6 @@ const Sidebar = ({ isSidebarOpen, setSidebarOpen }) => {
   const { approvals: approvalsCount, bills: billApprovalsCount } = useApprovalBadges(
     canAccess('erpApprovals') && getUserRole() !== 'SUPER_ADMIN',
   );
-
-  // Defensive: ensure :root has the current theme CSS variables on mount and
-  // whenever the theme color changes. The Sidebar previously kept a LOCAL
-  // copy of theme colors and applied them inline on <aside>, which created a
-  // competing CSS variable scope: when the local state was stale (e.g. before
-  // the profile API resolved), descendants resolved var(--primary-light) to
-  // the stale inline value instead of the freshly-updated :root value. By
-  // dropping the inline style and routing all updates through :root, every
-  // descendant sees a single source of truth.
-  useEffect(() => {
-    applyThemeToRoot();
-    const handleThemeChange = () => applyThemeToRoot();
-    window.addEventListener('themeColorChange', handleThemeChange);
-    return () => window.removeEventListener('themeColorChange', handleThemeChange);
-  }, []);
 
   // The group (if any) that owns the current route.
   const activeGroupId = useMemo(() => {

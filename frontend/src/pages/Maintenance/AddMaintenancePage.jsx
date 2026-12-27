@@ -11,7 +11,6 @@ import { MaintenanceService } from './MaintenanceService.js';
 import { getVehicleList } from '../../services/vehicleListService';
 import { DriverService } from '../Drivers/DriverService.js';
 import { normalizeDriver } from '../Drivers/driverList.js';
-import { getThemeCSS } from '../../utils/colorTheme';
 import '../Profile/VehiclesPage.css';
 
 /**
@@ -28,7 +27,6 @@ const AddMaintenancePage = ({ recordType = 'SERVICE' }) => {
   const isService = recordType === 'SERVICE';
   const formRef = useRef(null);
 
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [options, setOptions] = useState({ workshops: [], serviceTypes: [], repairTypes: [] });
@@ -66,13 +64,6 @@ const AddMaintenancePage = ({ recordType = 'SERVICE' }) => {
       ...(s.initialData || {}),
     };
   }, [location.state]);
-
-  useEffect(() => {
-    const handler = () => setThemeColors(getThemeCSS());
-    handler();
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
-  }, []);
 
   useEffect(() => {
     getVehicleList()
@@ -181,7 +172,7 @@ const AddMaintenancePage = ({ recordType = 'SERVICE' }) => {
   };
 
   return (
-    <div className="vehicles-page-container" style={themeColors}>
+    <div className="vehicles-page-container">
       <div className="vehicles-content-wrapper" style={{ paddingBottom: '80px' }}>
         <PageHeader
           backLabel="Service Intelligence"

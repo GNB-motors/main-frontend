@@ -15,11 +15,7 @@ export default function useDocumentTheme() {
     handleThemeChange();
     const observer = new MutationObserver(handleThemeChange);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('themeColorChange', handleThemeChange);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('themeColorChange', handleThemeChange);
-    };
+    return () => observer.disconnect();
   }, []);
   return theme;
 }

@@ -4,7 +4,6 @@ import './DriversPage.css';
 import { DriverService } from './DriverService.js';
 import { getVehicleList } from '../../services/vehicleListService';
 import { useNavigate } from 'react-router-dom';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { getToken, getProfileField, getUserRole } from '../../utils/session.js';
 import LottieLoader from '../../components/LottieLoader.jsx';
 import NewButton from '@/components/ui/NewButton';
@@ -47,12 +46,6 @@ const DriversPage = () => {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState(null); // General page error
   const [actionError, setActionError] = useState(null); // Errors from Add/Edit/Delete actions
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
-
-  // Update theme colors when component mounts
-  useEffect(() => {
-    setThemeColors(getThemeCSS());
-  }, []);
 
   const [showBulkPanel, setShowBulkPanel] = useState(false);
   const [showAssignmentPanel, setShowAssignmentPanel] = useState(false);
@@ -237,7 +230,7 @@ const DriversPage = () => {
   const activeFilterCount = countActiveFilters(filters);
 
   return (
-    <div className="drivers-container" style={themeColors}>
+    <div className="drivers-container">
       <PageShell
         title="Employees"
         count={activeCount}

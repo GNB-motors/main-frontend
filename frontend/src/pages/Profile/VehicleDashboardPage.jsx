@@ -5,7 +5,6 @@ import { istDayString } from '../../utils/dateUtils';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { VehicleService } from './VehicleService.js';
-import { getThemeCSS } from '../../utils/colorTheme';
 import PageShell from '../../components/ui/PageShell';
 import FilterBar from '../../components/ui/FilterBar';
 import DataTable from '../../components/ui/DataTable';
@@ -22,7 +21,6 @@ import './VehicleDashboardPage.css';
 
 const VehicleDashboardPage = () => {
   const navigate = useNavigate();
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -40,13 +38,6 @@ const VehicleDashboardPage = () => {
   const expiryFrom = params.get('from');
   const expiryTo = params.get('to');
   const [challanModalOpen, setChallanModalOpen] = useState(false);
-
-  useEffect(() => {
-    const updateTheme = () => setThemeColors(getThemeCSS());
-    updateTheme();
-    window.addEventListener('storage', updateTheme);
-    return () => window.removeEventListener('storage', updateTheme);
-  }, []);
 
   // Track in-flight request so a stale fetch can't overwrite a fresher one
   const requestIdRef = useRef(0);
@@ -238,7 +229,7 @@ const VehicleDashboardPage = () => {
   );
 
   return (
-    <div className="vehicles-page-container v-dash-page" style={themeColors}>
+    <div className="vehicles-page-container v-dash-page">
       <div
         className="vehicles-content-wrapper"
         style={{ paddingBottom: 48, alignItems: 'stretch' }}
