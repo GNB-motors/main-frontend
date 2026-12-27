@@ -104,4 +104,13 @@ describe('speed and distance of a card', () => {
       'This truck has not reported yet',
     );
   });
+
+  it('says when the speed signal does not work, and shows the ground speed when there is one', () => {
+    const dead = { live: true, speed: null, signals: { speed: 'NOT_BELIEVED' } };
+    expect(speedSlot(dead)).toMatchObject({ text: 'Not working', empty: true });
+    expect(speedSlot({ ...dead, cardActivity: { speedKmh: 41 } })).toMatchObject({
+      text: '41 km/h',
+      estimated: true,
+    });
+  });
 });

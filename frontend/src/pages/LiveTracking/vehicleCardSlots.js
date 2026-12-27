@@ -14,6 +14,9 @@ export function speedSlot(vehicle) {
   const { text, estimated } = cardSpeed(vehicle);
   if (text !== DASH) return { text, estimated, title: estimated ? 'GPS estimate' : null };
   if (vehicle?.neverReported) return noData('This truck has not reported yet');
+  if (!isOffline(vehicle) && notWorking(vehicle?.signals, 'speed')) {
+    return { ...noData('The speed stays 0 while the truck drives'), text: 'Not working' };
+  }
   return noData(isOffline(vehicle) ? 'Offline: no speed right now' : 'No speed in the last report');
 }
 
