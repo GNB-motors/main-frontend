@@ -53,7 +53,8 @@ it('puts Enter by hand on the page when bill photos are not switched on', async 
   billPhotoService.uploadBillCapture.mockRejectedValue({ status: 404 });
   setup();
   const photo = new File(['x'], 'one.jpg', { type: 'image/jpeg' });
-  photo.arrayBuffer = async () => new Uint8Array([1]).buffer;
+  // jsdom has no File.arrayBuffer, and Node 20 refuses to hash a bare ArrayBuffer from jsdom.
+  photo.arrayBuffer = async () => new Uint8Array([1]);
   fireEvent.click(screen.getByRole('button', { name: 'Add bill photo' }));
   fireEvent.change(await screen.findByLabelText('Bill photo'), { target: { files: [photo] } });
   fireEvent.click(await screen.findByRole('button', { name: 'Upload 1 photo' }));
