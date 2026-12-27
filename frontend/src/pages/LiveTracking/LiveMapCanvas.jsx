@@ -27,7 +27,7 @@ import replayAppearance from '../../components/map/replayAppearance.js';
 import { DEFAULT_LIMIT_KMH } from '../RouteHub/views/replay/replayConstants.js';
 import { destinationHeading, routeLines as predictionLines } from './whereNextModel';
 import { resolveMapColor } from './mapColor';
-import { playheadAt } from './trackLayersModel';
+import useTrackPlayhead from './useTrackPlayhead';
 import { isNearEdge, trackFitPadding } from './trackMapCamera';
 import useFollowCamera from './useFollowCamera.js';
 import { bearingDegrees } from './geoMath.js';
@@ -132,13 +132,9 @@ export default function LiveMapCanvas({
         });
 
   // In Track mode the truck being watched is drawn by ReplayTruckMarker: an
-  // overlay that sits above the line and turns with the heading. Its position
-  // is interpolated from the fixes around the playhead time.
-  const trackPoints = useMemo(() => (Array.isArray(track?.points) ? track.points : []), [track]);
-  const trackPlayhead = useMemo(
-    () => (track && trackPlayheadTime ? playheadAt(trackPoints, trackPlayheadTime) : null),
-    [track, trackPoints, trackPlayheadTime],
-  );
+  // overlay that sits above the line and turns with the heading. It glides
+  // along the matched road, and waits where the truck sent no GPS.
+  const { trackPoints, trackPlayhead } = useTrackPlayhead(track, trackPlayheadTime, trackRoad);
 
   // Fit the whole trail once when it arrives, so the owner sees the whole
   // drive instead of a three-kilometre slice of it. The fit happens once per
@@ -356,9 +352,11 @@ export default function LiveMapCanvas({
               position={{ lat: trackPlayhead.lat, lng: trackPlayhead.lng }}
               heading={trackPlayhead.headingDeg ?? 0}
               cameraHeading={cameraHeading}
-              fast={(trackPlayhead.speedKmh ?? 0) > DEFAULT_LIMIT_KMH}
-              speedKmh={trackPlayhead.speedKmh ?? 0}
-              ignition={trackPlayhead.ignition}
+              fast={!trackPlayhead.estimated && trackPlayhead.speedKmh > DEFAULT_LIMIT_KMH}
+              speedKmh={trackPlayhead.speedKmh}
+              estimated={trackPlayhead.estimated}
+              silent={trackPlayhead.silent}
+              ignition={trackPlayhead.ign}
               registration={trackReg || track?.vehicle?.registrationNumber || track?.reg || ''}
             />
           ) : null}
@@ -572,6 +570,7 @@ export default function LiveMapCanvas({
                   heading={replayHeading}
                   cameraHeading={cameraHeading}
                   fast={replaySpeed > DEFAULT_LIMIT_KMH}
+                  speedKmh={replaySpeed}
                 />
               )}
             </>

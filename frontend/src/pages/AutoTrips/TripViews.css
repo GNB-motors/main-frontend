@@ -1,0 +1,176 @@
+/*
+ * TripViews.css — the view buttons of the Trips page, the named filters of its
+ * views and the "Add trip" menu.
+ */
+
+/* ─── Trips | Places to review | Stop history | Planned ───────────────── */
+.atx-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-line);
+}
+.atx-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.atx-view[aria-selected='true'] {
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.atx-view > span,
+.atx-segment button > span {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink-4);
+}
+
+/* ─── The two-way switch "All trips / Affected trips" ─────────────────── */
+.atx-segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-line);
+}
+.atx-segment button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-ink-3);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.atx-segment button[aria-pressed='true'] {
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ─── Filters with their name, and the quiet links beside them ────────── */
+.atx-tool-name {
+  flex: none;
+  padding-left: 10px;
+  color: var(--ui-ink-3);
+}
+.atx-list .atx-tool--select :is(select, .searchable-select-trigger) {
+  min-width: 72px;
+  padding-left: 6px;
+}
+.atx-quiet-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.atx-quiet-link:hover {
+  color: var(--ui-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atx-tools--view {
+  justify-content: flex-start;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--rd-line);
+}
+.atx-view-note {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--rd-line);
+  background: var(--ui-warn-tint);
+  color: var(--ui-warn-ink);
+  font-size: 12.5px;
+}
+
+/* ─── Stop history ────────────────────────────────────────────────────── */
+.atx-history-links {
+  display: inline-flex;
+  gap: 14px;
+}
+.atx-history-links a {
+  color: var(--ui-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+.atx-history-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ─── Add trip: one button, two choices ───────────────────────────────── */
+.atx-add-menu {
+  border: 1px solid var(--ui-control-edge);
+  border-radius: 10px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-pop);
+}
+.atx-add-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--ui-r-control);
+  background: transparent;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.atx-add-item svg {
+  flex: none;
+  color: var(--ui-ink-3);
+}
+.atx-add-item small {
+  display: block;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.atx-add-item:hover {
+  background: var(--ui-sunk);
+}
+
+:is(
+  .atx-view,
+  .atx-segment button,
+  .atx-quiet-link,
+  .atx-history-links a,
+  .atx-add-item
+):focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .atx-views {
+    border-radius: 14px;
+  }
+}

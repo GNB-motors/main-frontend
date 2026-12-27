@@ -33,7 +33,7 @@ export default function FleetRankingCard({ rank, openVehicle, loading, failed, t
                   </td>
                   <td
                     className="num mono strong"
-                    style={{ color: r.eventCount ? '#C56200' : 'var(--fg-tertiary)' }}
+                    style={{ color: r.eventCount ? 'var(--tone-warn)' : 'var(--fg-tertiary)' }}
                   >
                     {r.dataState === 'no-pings' ? 'No GPS' : r.eventCount}
                   </td>
@@ -42,7 +42,7 @@ export default function FleetRankingCard({ rank, openVehicle, loading, failed, t
                   </td>
                   <td
                     className="num mono strong"
-                    style={{ color: r.peakSpeedKmh ? '#C2323A' : 'var(--fg-tertiary)' }}
+                    style={{ color: r.peakSpeedKmh ? 'var(--tone-bad)' : 'var(--fg-tertiary)' }}
                   >
                     {r.peakSpeedKmh ? `${r.peakSpeedKmh} km/h` : '—'}
                   </td>
@@ -63,7 +63,7 @@ export default function FleetRankingCard({ rank, openVehicle, loading, failed, t
             <TableEmpty
               colSpan={6}
               icon="alert"
-              tone="#C56200"
+              tone="var(--tone-warn)"
               title="The audit did not load"
               sub="No truck has been checked for these dates yet."
             />

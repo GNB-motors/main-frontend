@@ -48,10 +48,11 @@ describe('ReportCardsTab', () => {
       IntelligenceService.getReportCards.mockResolvedValue({
         items: [
           {
-            id: 'ungraded',
+            id: 'graded',
             subject: 'driver',
-            name: 'No score driver',
-            score: null,
+            name: 'Good driver',
+            grade: 'GOOD',
+            score: 70,
             strengths: [],
             problems: [],
           },
@@ -81,17 +82,17 @@ describe('ReportCardsTab', () => {
       expect(
         await screen.findByRole('button', { name: `${label} 0`, exact: true }),
       ).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.queryByText('No score driver')).not.toBeInTheDocument();
+      expect(screen.queryByText('Good driver')).not.toBeInTheDocument();
       expect(screen.getByText(`No ${label} drivers in this selection`)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'All 1', exact: true }));
-      expect(screen.getByText('No score driver')).toBeInTheDocument();
+      expect(screen.getByText('Good driver')).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('from=2026-07-18');
       fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
       expect(screen.getByRole('button', { name: `${label} 0`, exact: true })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      expect(screen.queryByText('No score driver')).not.toBeInTheDocument();
+      expect(screen.queryByText('Good driver')).not.toBeInTheDocument();
     },
   );
 
@@ -302,15 +303,43 @@ describe('ReportCardsTab', () => {
     expect(screen.queryByText('WB11F6762')).not.toBeInTheDocument();
   });
 
-  it('does not present an unscored driver as good', async () => {
+  it('promises no driver grade while no driver has a score', async () => {
     IntelligenceService.getReportCards.mockResolvedValue(cards);
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/intelligence?tab=drivers&grade=EXCELLENT']}>
         <ReportCardsTab subject="driver" />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Ramesh Yadav')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Insufficient data 1' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Good 0' })).toBeInTheDocument();
+    // A link that asks for a grade still shows the drivers there are.
+    fireEvent.click(await screen.findByRole('button', { name: /Open the full card for/ }));
+    expect(screen.queryByRole('columnheader', { name: 'Assessment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Assessment groups' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Insufficient data|graded|score/i)).not.toBeInTheDocument();
+    expect(screen.getByText('1 driver')).toBeInTheDocument();
+  });
+
+  it('says why a truck has no grade, in its own row', async () => {
+    const why = 'This GPS box sends no engine data, so the truck cannot be graded.';
+    IntelligenceService.getReportCards.mockResolvedValue({
+      items: [
+        cards.items[0],
+        {
+          id: 'WB01ZZ0002',
+          name: 'WB01ZZ0002',
+          subject: 'vehicle',
+          grade: 'NOT_ENOUGH_DATA',
+          headline: why,
+          strengths: [],
+          problems: [],
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ReportCardsTab subject="vehicle" />
+      </MemoryRouter>,
+    );
+    const row = (await screen.findByText('WB01ZZ0002')).closest('tr');
+    expect(row).toHaveTextContent(why);
   });
 });

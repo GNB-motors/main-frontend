@@ -4,7 +4,7 @@ import { MarkerF } from '@react-google-maps/api';
 import { styleOfType } from '../placeHubStyle.js';
 import { mapPlaceIcon } from '../../LiveTracking/mapPlaceIcon.js';
 import { PLACE_ICON_SIZES } from '../../../config/placeIcons.js';
-import { placeTypeLabel } from '../model/placeGroups.js';
+import { placeTypeText } from '../model/placeGroups.js';
 
 const PlaceMarker = memo(function PlaceMarker({
   place,
@@ -46,7 +46,7 @@ const PlaceMarker = memo(function PlaceMarker({
           position={{ lat: place.lat, lng: place.lng }}
           label={place.name || 'Unnamed place'}
           details={[
-            placeTypeLabel(place.type),
+            placeTypeText(place),
             proposed ? 'To review' : null,
             place.risk ? 'Fuel risk' : null,
           ]}

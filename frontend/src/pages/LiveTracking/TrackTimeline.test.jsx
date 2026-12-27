@@ -178,6 +178,33 @@ describe('TrackTimeline', () => {
   });
 });
 
+it('says there is nothing to play, and still lets the owner pick another range', () => {
+  const props = renderTimeline({
+    points: [],
+    track: {
+      points: [],
+      stops: [],
+      events: [],
+      segments: [],
+      summary: { km: null, driveMin: null, stopMin: null, maxKmh: null },
+    },
+  });
+  expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Rewind to start' })).toBeDisabled();
+  expect(screen.getByText(/^No GPS points for this period/)).toBeVisible();
+  expect(screen.getByText('Distance not known').parentElement).toHaveTextContent(
+    /^Distance not known$/,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Change journey date range' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
+  expect(props.onApplyRange).toHaveBeenCalled();
+});
+
+it('says nothing about missing points while the drive is loading', () => {
+  renderTimeline({ track: null, points: [] });
+  expect(screen.queryByText(/No GPS points/)).toBeNull();
+});
+
 it('changes the date range from inside the replay console', () => {
   const props = renderTimeline();
   const range = screen.getByRole('button', { name: 'Change journey date range' });

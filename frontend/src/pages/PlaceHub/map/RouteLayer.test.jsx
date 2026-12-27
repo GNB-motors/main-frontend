@@ -104,6 +104,21 @@ it('updates hover without recreating polylines and detaches every object and lis
   for (const listener of listeners) expect(listener.remove).toHaveBeenCalled();
 });
 
+it('draws a band under every line, also under the least driven one', () => {
+  const quiet = { ...lines[0], id: 'q', legs: [{ ...leg, _id: 'q', traversals: 2 }], runs: 2 };
+  const busy = { ...lines[0], runs: 200 };
+  const view = render(<RouteLayer {...props} lines={[quiet, busy]} />);
+  const [quietBand, quietLine, , busyBand, busyLine] = polylines;
+  for (const band of [quietBand, busyBand])
+    expect(band.setOptions.mock.lastCall[0].strokeOpacity).toBe(1);
+  expect(quietLine.setOptions.mock.lastCall[0].strokeOpacity).toBeGreaterThanOrEqual(0.75);
+  const z = (line) => line.setOptions.mock.lastCall[0].zIndex;
+  expect(z(quietBand)).toBeLessThan(z(quietLine));
+  expect(z(quietLine)).toBeLessThan(z(busyBand));
+  expect(z(busyBand)).toBeLessThan(z(busyLine));
+  view.unmount();
+});
+
 it('uses the chosen reverse direction for arrows and A/B pins', () => {
   const reverse = { ...leg, _id: 'b', segments: [[...segment].reverse()] };
   const view = render(

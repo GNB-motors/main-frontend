@@ -3,11 +3,19 @@ import { useGoogleMap } from '@react-google-maps/api';
 import { createVehicleMarkerIcon } from './vehicleMarkerIcon.js';
 import '../../components/map/replayTruck.css';
 
-function resolveStatusKey(speedKmh, isFast, ignition) {
+function resolveStatusKey(speedKmh, isFast, ignition, silent) {
+  if (silent) return 'offline';
   if (isFast) return 'fast';
   if (speedKmh > 3) return 'moving';
   if (ignition) return 'idling';
   return 'stopped';
+}
+
+/** What the badge says. A speed nobody measured is never a 0. */
+function badgeText(speedKmh, estimated, silent) {
+  if (silent) return 'No GPS';
+  if (speedKmh == null || !Number.isFinite(Number(speedKmh))) return 'No speed';
+  return `${estimated ? '≈ ' : ''}${Math.round(Number(speedKmh))} km/h`;
 }
 
 /**
@@ -25,7 +33,9 @@ export default function ReplayTruckMarker({
   fast,
   heading = null,
   cameraHeading = 0,
-  speedKmh = 0,
+  speedKmh = null,
+  estimated = false,
+  silent = false,
   ignition = false,
   registration = '',
 }) {
@@ -83,7 +93,12 @@ export default function ReplayTruckMarker({
   useEffect(() => {
     if (!elementRef.current) return;
 
-    const statusKey = resolveStatusKey(Number(speedKmh ?? 0), Boolean(fast), Boolean(ignition));
+    const statusKey = resolveStatusKey(
+      Number(speedKmh ?? 0),
+      Boolean(fast),
+      Boolean(ignition),
+      silent,
+    );
     const truck = elementRef.current.querySelector('.replay-truck-vehicle');
     const speedEl = elementRef.current.querySelector('.replay-truck-speed');
     const plateEl = elementRef.current.querySelector('.replay-truck-plate');
@@ -95,10 +110,7 @@ export default function ReplayTruckMarker({
     }
 
     // Fixed color rectangular badge with vehicle no and speed
-    const currentSpeedVal = Math.round(Number(speedKmh ?? 0));
-    if (speedEl) {
-      speedEl.textContent = `${currentSpeedVal} km/h`;
-    }
+    if (speedEl) speedEl.textContent = badgeText(speedKmh, estimated, silent);
 
     if (plateEl) {
       plateEl.textContent = registration || '';
@@ -124,7 +136,7 @@ export default function ReplayTruckMarker({
     }
 
     overlayRef.current?.draw();
-  }, [position, fast, heading, cameraHeading, speedKmh, ignition, registration]);
+  }, [position, fast, heading, cameraHeading, speedKmh, estimated, silent, ignition, registration]);
 
   return null;
 }

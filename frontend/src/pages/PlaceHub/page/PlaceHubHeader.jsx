@@ -21,6 +21,7 @@ export default function PlaceHubHeader({
       <nav className="ph-tabs" aria-label="Place Hub views">
         {tabs.map((t, i) => {
           const TabIcon = t.Icon;
+          const badge = tabBadge[t.id];
           const firstTable = t.table && !tabs[i - 1]?.table;
           return (
             <span key={t.id} className="ph-tab-slot">
@@ -29,12 +30,12 @@ export default function PlaceHubHeader({
                 type="button"
                 className={`ph-tab${tab === t.id ? ' is-on' : ''}`}
                 aria-current={tab === t.id ? 'page' : undefined}
-                title={t.title}
+                title={[t.title, badge?.title].filter(Boolean).join('. ') || undefined}
                 onClick={() => setTab(t.id)}
               >
                 <TabIcon size={15} />
                 {t.label}
-                {tabBadge[t.id] && <span className="ph-tab-count">{tabBadge[t.id]}</span>}
+                {badge && <span className="ph-tab-count">{badge.text}</span>}
               </button>
             </span>
           );

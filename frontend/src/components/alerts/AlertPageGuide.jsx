@@ -30,10 +30,12 @@ const COPY = {
   },
 };
 
+/** Help that waits behind one link: it is read once, the page is used every day. */
 export default function AlertPageGuide({ page = 'inbox' }) {
   const copy = COPY[page];
   return (
-    <section className="alert-page-guide" aria-label="How to use this page">
+    <details className="alert-page-guide">
+      <summary className="alert-page-guide-open">How to use this page</summary>
       <div className="alert-page-guide-intro">
         <ClipboardCheck size={19} aria-hidden="true" />
         <div>
@@ -88,6 +90,6 @@ export default function AlertPageGuide({ page = 'inbox' }) {
           ))}
         </div>
       </details>
-    </section>
+    </details>
   );
 }

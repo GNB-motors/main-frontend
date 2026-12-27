@@ -11,7 +11,8 @@ import PlaceMiniMap from './PlaceMiniMap.jsx';
 /**
  * A place shown in a modal: its point on a map (with a tooltip) beside a facts
  * list, with optional action buttons in the footer. Shared by the driver-home
- * and facility tabs. Controlled via `open` / `onOpenChange`.
+ * and facility tabs. `map` replaces the single point by a map of its own.
+ * Controlled via `open` / `onOpenChange`.
  */
 export default function PlaceMapModal({
   open,
@@ -22,6 +23,7 @@ export default function PlaceMapModal({
   lat,
   lng,
   label,
+  map = null,
   children,
   footer,
 }) {
@@ -45,7 +47,7 @@ export default function PlaceMapModal({
         </DialogHeader>
 
         <div className="pi-modal-body">
-          <PlaceMiniMap key={`${lat},${lng}`} lat={lat} lng={lng} label={label} />
+          {map || <PlaceMiniMap key={`${lat},${lng}`} lat={lat} lng={lng} label={label} />}
           <div className="pi-modal-side">{children}</div>
         </div>
 

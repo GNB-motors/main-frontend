@@ -19,9 +19,20 @@ const draftSummarySchema = z
   })
   .passthrough();
 
+/** Who sent a chat fill. An older backend does not send it. */
+const senderPersonSchema = z
+  .object({
+    name: z.string().nullish(),
+    whatsappName: z.string().nullish(),
+    source: z.string().nullish(),
+  })
+  .passthrough();
+
 export const draftListSchema = z
   .object({
-    items: z.array(z.object({ _id: z.string() }).passthrough()),
+    items: z.array(
+      z.object({ _id: z.string(), senderPerson: senderPersonSchema.nullish() }).passthrough(),
+    ),
     total: num,
     page: num,
     limit: num,

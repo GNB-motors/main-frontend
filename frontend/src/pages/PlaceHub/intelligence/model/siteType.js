@@ -2,8 +2,12 @@ import { SITE_TYPE_LABEL } from './siteVocabulary.js';
 
 const MEANINGFUL = (t) => Boolean(t) && t !== 'UNKNOWN' && t !== 'UNEXPLAINED';
 
-/** "a fuel pump", "an unloading point" — the label lower-cased with its article. */
+/**
+ * "a fuel pump", "an unloading point" — the label lower-cased with its article.
+ * It words a guess, so a yard is "a yard": only an answer makes it our own.
+ */
 export function aType(t) {
+  if (t === 'YARD') return 'a yard';
   const l = typeLabel(t).toLowerCase();
   return `${/^[aeiou]/.test(l) ? 'an' : 'a'} ${l}`;
 }
@@ -54,4 +58,15 @@ export function effectiveType(site) {
   if (MEANINGFUL(e.leaning)) return { type: e.leaning, source: 'leaning' };
   if (MEANINGFUL(site.siteType)) return { type: site.siteType, source: 'legacy' };
   return { type: 'UNKNOWN', source: 'none' };
+}
+
+/**
+ * The type of one place in words. A yard nobody confirmed is a guess from how
+ * long trucks stand there: it may be a customer's or a parking lot, so it is
+ * never called our own.
+ */
+export function siteTypeText(site) {
+  const { type, source } = effectiveType(site);
+  if (type === 'YARD' && source !== 'you') return 'Probably a yard';
+  return typeLabel(type);
 }

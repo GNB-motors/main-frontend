@@ -5,15 +5,30 @@ import { OSM_MAP_TYPE_ID } from '../../LiveTracking/osmGoogleMapType.js';
 import OsmAttribution from '../../../components/map/OsmAttribution.jsx';
 import PlaceHoverTooltip from './PlaceHoverTooltip.jsx';
 import { googleMapsLoaderOptions } from '../../../utils/googleMapsLoader.js';
+import { BASE_MAP_OPTIONS } from '../../../utils/baseMapOptions.js';
 import { boundsOf } from '../intelligence/model/mapBounds.js';
 import './PlacePreviewMap.css';
 
+const NO_CIRCLES = [];
+/** The own size of a place: the brand blue, quiet enough to read the map below it. */
+const AREA_OPTIONS = {
+  fillColor: '#4469f0',
+  fillOpacity: 0.14,
+  strokeColor: '#4469f0',
+  strokeOpacity: 0.8,
+  strokeWeight: 1.5,
+  clickable: false,
+};
 const MAP_STYLE = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
-/** The same road/satellite renderer as Live Tracking, sized for Place Hub previews. */
+/**
+ * The same road/satellite renderer as Live Tracking, sized for Place Hub previews.
+ * `circle` marks one risk area in red; `circles` are the sizes of the places shown.
+ */
 export default function PlacePreviewMap({
   points,
   circle = null,
+  circles = NO_CIRCLES,
   onSelectPoint = null,
   className = '',
   label,
@@ -27,8 +42,7 @@ export default function PlacePreviewMap({
   const center = useMemo(() => ({ lat: points[0].lat, lng: points[0].lng }), [points]);
   const options = useMemo(
     () => ({
-      disableDefaultUI: true,
-      zoomControl: true,
+      ...BASE_MAP_OPTIONS,
       isFractionalZoomEnabled: false,
       mapTypeId: satellite ? 'hybrid' : osm ? OSM_MAP_TYPE_ID : 'roadmap',
       clickableIcons: false,
@@ -110,6 +124,14 @@ export default function PlacePreviewMap({
                 }}
               />
             ) : null}
+            {circles.map((area) => (
+              <CircleF
+                key={area.id}
+                center={{ lat: area.lat, lng: area.lng }}
+                radius={area.radiusM}
+                options={AREA_OPTIONS}
+              />
+            ))}
             {points.map((point, index) => {
               const pid = point.id || String(index);
               return (
@@ -123,7 +145,8 @@ export default function PlacePreviewMap({
                   icon={{
                     path: window.google.maps.SymbolPath.CIRCLE,
                     scale: point.isVehicle ? 9 : 8,
-                    fillColor: point.isVehicle ? '#dc2626' : index ? '#c56200' : '#4469f0',
+                    fillColor:
+                      point.color || (point.isVehicle ? '#dc2626' : index ? '#c56200' : '#4469f0'),
                     fillOpacity: 0.9,
                     strokeColor: '#ffffff',
                     strokeWeight: 2,

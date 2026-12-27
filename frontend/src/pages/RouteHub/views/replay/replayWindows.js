@@ -1,8 +1,19 @@
+import { DAY_END, DAY_START, momentEnd, momentStart, toMoment } from '../../../../utils/istRange';
 import { dkey } from '../../routeHubFormat';
 
 /** The IST midnight a moment's day began at. */
 const startOfDay = (d) => new Date(`${dkey(d)}T00:00:00+05:30`);
 
+/** A window as the two ends the date button shows: with its hours, or as whole days. */
+export function shownDates({ from, to }, withHours) {
+  return withHours
+    ? { from: toMoment(from, DAY_START), to: toMoment(to, DAY_END) }
+    : { from: dkey(from), to: dkey(to) };
+}
+
+const noDate = () => new Date(NaN);
+
+/** `from` and `to` are the chosen ends: a plain day, or a day with an hour. */
 export function windowForRange(range, from, to) {
   const now = new Date();
   if (range === 'today') return { from: startOfDay(now), to: now };
@@ -11,7 +22,7 @@ export function windowForRange(range, from, to) {
     return { from: y, to: new Date(y.getTime() + 86400000 - 1) };
   }
   if (range === '7d') return { from: startOfDay(new Date(now.getTime() - 6 * 86400000)), to: now };
-  return { from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) };
+  return { from: momentStart(from) ?? noDate(), to: momentEnd(to) ?? noDate() };
 }
 
 /**

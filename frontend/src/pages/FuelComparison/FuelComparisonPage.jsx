@@ -3,8 +3,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import PageShell from '../../components/ui/PageShell';
 import { ReportsService } from '../Reports/ReportsService.js';
-import { getUserRole } from '../../utils/session.js';
-import { getThemeCSS } from '../../utils/colorTheme.js';
 import ComparisonTable from './ComparisonTable.jsx';
 import FuelComparisonDrawer from './FuelComparisonDrawer.jsx';
 import ReviewModal from './ReviewModal.jsx';
@@ -30,8 +28,6 @@ const FuelComparisonPage = ({
   toolbarTarget = null,
 }) => {
   const manufacturer = hubRange?.manufacturer || '';
-  const role = getUserRole();
-  const themeColors = useMemo(() => getThemeCSS(role), [role]);
 
   // Tab State
   const [activeTab, setActiveTab] = useState('all');
@@ -315,7 +311,7 @@ const FuelComparisonPage = ({
   );
 
   return (
-    <div className="fc-page-wrapper" style={themeColors}>
+    <div className="fc-page-wrapper">
       <PageShell
         embedded={embedded}
         title="Fuel Comparison"

@@ -1,4 +1,5 @@
-import { DASH, formatKmh } from '../../utils/redesign/format';
+import { DASH, formatDuration, formatKmh } from '../../utils/redesign/format';
+import { formatAgoText } from './minutesAgoFormat';
 
 const istDay = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short' });
 const activityNames = { moving: 'Moving', stopped: 'Stopped', idling: 'Idling', idle: 'Idling' };
@@ -8,14 +9,11 @@ export function isToday(at, now = Date.now()) {
   return Number.isFinite(time) && istDay.format(time) === istDay.format(now);
 }
 
-export function isWheelsEye(vehicle) {
-  return vehicle?.provider === 'WHEELSEYE';
-}
+export const isOffline = (vehicle) => vehicle?.live === false || vehicle?.status === 'offline';
 
 export function cardSpeed(vehicle) {
   const speed = vehicle?.speed;
-  if (vehicle?.live === false || vehicle?.status === 'offline')
-    return { text: DASH, estimated: false };
+  if (isOffline(vehicle)) return { text: DASH, estimated: false };
   if (Number.isFinite(speed) && speed >= 0) return { text: formatKmh(speed), estimated: false };
   const estimate = vehicle?.cardActivity?.speedKmh;
   return Number.isFinite(estimate) && estimate >= 0
@@ -23,6 +21,7 @@ export function cardSpeed(vehicle) {
     : { text: DASH, estimated: false };
 }
 
+/** How long the truck has been in this state, up to its last report: "Moving for 9 min". */
 export function activityDuration(vehicle) {
   const label = activityNames[vehicle?.status];
   const since = vehicle?.cardActivity?.sinceAt;
@@ -30,15 +29,21 @@ export function activityDuration(vehicle) {
   if (!label || !since || !reportedAt || vehicle.live === false) return null;
   const minutes = Math.floor((new Date(reportedAt) - new Date(since)) / 60000);
   if (!Number.isFinite(minutes) || minutes < 0) return null;
-  if (minutes === 0) return vehicle.cardActivity.atLeast ? null : `${label} for less than a minute`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const duration = hours
-    ? `${hours} ${hours === 1 ? 'hr' : 'hrs'} : ${String(rest).padStart(2, '0')} min`
-    : `${minutes} min`;
-  return vehicle.cardActivity.atLeast
-    ? `${label} for at least ${duration}`
-    : `${label} since ${duration}`;
+  const { atLeast } = vehicle.cardActivity;
+  if (minutes === 0) return atLeast ? null : `${label} for less than a minute`;
+  return `${label} for ${atLeast ? 'at least ' : ''}${formatDuration(minutes)}`;
+}
+
+/**
+ * The bottom line of every card: what the truck does, for how long, and how old
+ * the report is. The age never goes away: it is the only sign that a card is old.
+ */
+export function activityLine(vehicle) {
+  if (vehicle?.ago == null) return activityDuration(vehicle) ?? 'No update yet';
+  const age = formatAgoText(vehicle.ago);
+  const activity =
+    activityDuration(vehicle) ?? (isOffline(vehicle) ? null : activityNames[vehicle.status]);
+  return activity ? `${activity} · updated ${age}` : `Updated ${age}`;
 }
 
 export function todayReadings(vehicle, now = Date.now()) {
@@ -54,6 +59,8 @@ export function todayReadings(vehicle, now = Date.now()) {
     stoppedMin: canToday.stoppedMin ?? gpsToday.stoppedMin ?? null,
     stoppedEstimated: canToday.stoppedMin == null && gpsToday.stoppedMin != null,
     engineHours: canToday.engineHours ?? null,
-    fuelEfficiency: isWheelsEye(vehicle) ? null : (canToday.fuelEfficiency ?? null),
+    // Key-on time of the day, for a box that does not count engine hours.
+    engineOnMin: gpsToday.engineOnMin ?? null,
+    fuelEfficiency: canToday.fuelEfficiency ?? null,
   };
 }

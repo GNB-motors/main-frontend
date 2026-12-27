@@ -757,9 +757,10 @@
 .atx-range-custom {
   display: flex;
   flex-direction: column;
-  padding: 8px 10px 12px;
+  padding: 8px 0 0;
 }
 .atx-range-back {
+  margin-left: 10px;
   align-self: flex-start;
   height: 30px;
   padding: 0 8px 0 4px;
@@ -779,24 +780,6 @@
   background: var(--atx-hover);
   color: var(--atx-ink);
 }
-.atx-range-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 4px 0;
-  border-top: 1px solid var(--atx-line-3);
-}
-.atx-range-draft {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--atx-ink-3);
-}
-.atx-range-foot .atx-btn--sm {
-  height: 34px;
-}
-
 /* ─── Status pills & small bits ─────────────────────────────────────── */
 
 .atx-status {

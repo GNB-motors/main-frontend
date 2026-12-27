@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
 import { InfoWindowF, MarkerF } from '@react-google-maps/api';
+import { PLACE_GROUP } from '../PlaceHub/intelligence/placeTypes.js';
 import { tollPopupLines } from '../PlaceHub/model/tollPlazas.js';
 
-/** The Places page's own toll colour (intelligence/placeTypes TOLL). */
-const TOLL = '#0891b2';
+/** The same colour as a place of the type toll. */
+const TOLL = PLACE_GROUP.toll.color;
 const SQUARE = 'M -5 -5 L 5 -5 L 5 5 L -5 5 z';
 
 function icon(visited) {

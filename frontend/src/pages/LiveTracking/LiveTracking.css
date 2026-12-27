@@ -976,9 +976,7 @@ html.dark,
   font-size: 12px;
 }
 .lt-trail-date-head,
-.lt-trail-date-options,
-.lt-trail-custom-date,
-.lt-trail-custom-date label {
+.lt-trail-date-options {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -992,8 +990,7 @@ html.dark,
   color: var(--fg-secondary);
   font-size: 11px;
 }
-.lt-trail-date-filter button,
-.lt-trail-custom-date input {
+.lt-trail-date-filter button {
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid var(--border-default);
@@ -1011,32 +1008,13 @@ html.dark,
   opacity: 0.6;
   cursor: default;
 }
-.lt-trail-custom-date,
+.lt-trail-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .lt-trail-notice {
   margin-top: 8px;
-}
-.lt-trail-custom-date {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.lt-trail-custom-date label {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  min-width: 0;
-}
-.lt-trail-custom-date input {
-  min-width: 0;
-  width: 100%;
-}
-.lt-trail-custom-date button,
-.lt-trail-range-error {
-  grid-column: 1 / -1;
-}
-.lt-trail-range-error {
-  color: var(--fg-secondary);
-}
-.lt-trail-notice {
   max-width: 280px;
   color: var(--fg-secondary);
 }
@@ -4529,6 +4507,12 @@ html.dark .wx-icon .wx-star,
   font-size: 12px;
   font-weight: 600;
 }
+.gnb-lt-page .lt-route-time-note {
+  margin: 0 0 14px;
+  color: var(--rd-ink-2);
+  font-size: 11px;
+  line-height: 16px;
+}
 .gnb-lt-page .lt-route-road-note {
   display: flex;
   gap: 9px;
@@ -4629,20 +4613,40 @@ html.dark .wx-icon .wx-star,
 }
 .gnb-lt-page .lt-route-history-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
-  font-size: 10px;
-  color: var(--rd-ink-3);
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 .gnb-lt-page .lt-route-history-footer button {
-  background: transparent;
-  border: 0;
-  color: var(--rd-brand-2);
-  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 140px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--rd-line-strong);
+  border-radius: 7px;
+  color: var(--rd-ink);
+  background: var(--rd-card-2);
+  font-family: inherit;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+}
+.gnb-lt-page .lt-route-history-footer button:hover {
+  background: var(--rd-brand-tint);
+}
+.gnb-lt-page .lt-route-history-footer button:focus-visible {
+  outline: 2px solid var(--rd-brand-2);
+  outline-offset: 2px;
+}
+.gnb-lt-page .lt-route-history-footer p {
+  margin: 0;
+  color: var(--rd-ink-2);
+  font-size: 11px;
+  line-height: 16px;
 }
 .gnb-lt-page .lt-route-feedback,
 .gnb-lt-page .lt-route-empty {
@@ -6144,7 +6148,8 @@ html.dark .wx-icon .wx-star,
 }
 .vc-meta {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* A column is never narrower than its value, so "7 h 54 min" stays on one line. */
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   align-items: center;
   gap: 0;
   margin-top: 12px;
@@ -6153,7 +6158,7 @@ html.dark .wx-icon .wx-star,
   background: var(--vehicle-wash);
 }
 .vc-meta:has(.vc-refuel) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(3, minmax(min-content, 1fr)) auto;
 }
 .vc-metric {
   display: grid;
@@ -6175,9 +6180,15 @@ html.dark .wx-icon .wx-star,
   line-height: 1.3;
 }
 .vc-metric b {
+  white-space: nowrap;
   font-size: 15.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.vc-metric b[data-empty] {
+  color: var(--vehicle-muted);
+  font-size: 13px;
+  font-weight: 550;
 }
 .vc-metric svg {
   color: var(--vehicle-accent);
@@ -6366,6 +6377,10 @@ html.dark .wx-icon .wx-star,
   border-radius: 10px;
   background: var(--vehicle-edge, #cfd7e0);
 }
+/* A tile left alone in its row fills it, so no empty half stays behind. */
+.vehicle-reading-grid > .vehicle-reading:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .vehicle-reading {
   padding: 11px 10px;
   border: 0;
@@ -6478,6 +6493,10 @@ html.dark .wx-icon .wx-star,
 .vehicle-data-rows strong {
   color: var(--vehicle-ink, #343e49);
   font-weight: 600;
+}
+.vehicle-data-rows strong[data-empty] {
+  color: var(--vehicle-muted, #56616e);
+  font-weight: 500;
 }
 .vehicle-data-rows .vehicle-service-overdue {
   color: var(--vehicle-warning, #a13d33);

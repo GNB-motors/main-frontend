@@ -601,20 +601,6 @@
   color: #0F172A;
 }
 
-.ob-finish-swatch-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ob-finish-swatch {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1px solid rgba(0,0,0,0.1);
-  flex-shrink: 0;
-}
-
 /* ── Readonly input ──────────────────────────────────────── */
 .ob-input--readonly {
   background: #F8FAFC !important;

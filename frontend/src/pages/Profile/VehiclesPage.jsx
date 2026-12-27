@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 // Profile context removed - vehicles page should render independently
-import { getThemeCSS } from '../../utils/colorTheme.js';
 import './ProfilePage.css';
 import './VehiclesPage.css';
 
@@ -50,7 +49,6 @@ const VehiclesPage = () => {
   const [manufacturerFilter, setManufacturerFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const { manufacturers, metadataError, retryMetadata } = useVehicleManufacturers();
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -64,11 +62,6 @@ const VehiclesPage = () => {
     error: linkError,
     openPanel: openRelinkPanel,
   } = useFleetLink();
-
-  // Update theme colors when component mounts
-  useEffect(() => {
-    setThemeColors(getThemeCSS());
-  }, []);
 
   // Remove global page-content padding only for this page
   useEffect(() => {
@@ -230,7 +223,7 @@ const VehiclesPage = () => {
   // The page renders without profile context or businessRefId.
 
   return (
-    <div className="vehicles-page-container vehicle-list-page" style={themeColors}>
+    <div className="vehicles-page-container vehicle-list-page">
       <PageShell
         title="Vehicles"
         count={totalVehicles}

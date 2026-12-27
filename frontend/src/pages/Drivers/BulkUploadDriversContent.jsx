@@ -1,7 +1,6 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { Send } from 'lucide-react';
-import { getThemeCSS } from '../../utils/colorTheme.js';
 import '../Profile/BulkUploadVehiclesPage.css';
 import { DriverService } from './DriverService.js';
 import NewButton from '@/components/ui/NewButton';
@@ -52,19 +51,7 @@ const BulkUploadDriversContent = ({
   const [selectedRowForError, setSelectedRowForError] = useState(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [detectedMapping, setDetectedMapping] = useState(null);
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const fileInputRef = useRef(null);
-
-  // Update theme colors
-  useEffect(() => {
-    const updateTheme = () => {
-      const newTheme = getThemeCSS();
-      setThemeColors(newTheme);
-    };
-    updateTheme();
-    window.addEventListener('storage', updateTheme);
-    return () => window.removeEventListener('storage', updateTheme);
-  }, []);
 
   const resetState = () => {
     setRawRows([]);
@@ -320,7 +307,6 @@ const BulkUploadDriversContent = ({
       className={`bulk-upload-vehicles-container${
         variant === 'panel' ? ' bulk-upload-vehicles-container--panel' : ''
       }`}
-      style={themeColors}
     >
       <form onSubmit={handleSubmit}>
         <div className="bulk-upload-card">

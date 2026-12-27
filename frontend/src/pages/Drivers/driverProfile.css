@@ -157,6 +157,17 @@
   font-weight: 500;
 }
 
+.dprof-doc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font: inherit;
+  cursor: pointer;
+}
 .dprof-doc-links {
   display: flex;
   flex-wrap: wrap;

@@ -195,7 +195,7 @@ export default function DeviationDetail({
           </div>
         ) : null}
         {error ? (
-          <div className="ov chipcard" style={{ top: 12, right: 12, color: '#C56200' }}>
+          <div className="ov chipcard" style={{ top: 12, right: 12, color: 'var(--tone-warn)' }}>
             Could not load the map for this deviation.
           </div>
         ) : null}

@@ -774,7 +774,7 @@ const LiveTrackingPage = () => {
       const click = mapClick;
       if (!click) return;
       if (action === 'saveSpot' && canEditPlacesHere) {
-        // The menu stays open: the Save popover is drawn inside it.
+        // The menu stays open: the lists are drawn inside it.
         setSavingSpot({ lat: click.lat, lng: click.lng });
         return;
       }
@@ -1084,7 +1084,7 @@ const LiveTrackingPage = () => {
       const fallback = {
         id: `${place.kind === 'SITE' ? 'site' : 'poi'}:${place.id}`,
         sourceId: place.id,
-        source: 'landmark',
+        source: place.kind === 'SITE' ? 'site' : 'landmark',
         name: place.name,
         type: place.category,
         lat: place.lat,
@@ -1514,7 +1514,6 @@ const LiveTrackingPage = () => {
               onClose={closeClickMenu}
               placeLists={placeLists}
               savingSpot={savingSpot}
-              onSaveSpotDone={() => setSavingSpot(null)}
             />
 
             {placeDraft ? (

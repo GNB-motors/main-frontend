@@ -202,52 +202,6 @@ export function buildTrackLayers(track, { zoom = 0 } = {}) {
 }
 
 /**
- * The playhead's position and heading at a moment in time.
- * The heading comes from the two points around it, so the truck marker
- * points where it was actually going.
- */
-export function playheadAt(points, at) {
-  const list = Array.isArray(points) ? points : [];
-  if (!list.length) return null;
-  const time = new Date(at).getTime();
-
-  let index = list.findIndex((point) => new Date(point.t).getTime() >= time);
-  if (index === -1) index = list.length - 1;
-
-  const current = list[index];
-  const next = list[Math.min(index + 1, list.length - 1)];
-  const previous = list[Math.max(index - 1, 0)];
-
-  let headingDeg = null;
-  if (next && next !== current) {
-    headingDeg = bearingBetween(current, next);
-  } else if (previous && previous !== current) {
-    headingDeg = bearingBetween(previous, current);
-  }
-
-  return {
-    lat: current.lat,
-    lng: current.lng,
-    headingDeg,
-    at: current.t,
-    index,
-    speedKmh: current.speedKmh ?? null,
-    ignition: current.ign ?? null,
-  };
-}
-
-/** The bearing from one point to another, in degrees clockwise from north. */
-export function bearingBetween(from, to) {
-  const lat1 = (from.lat * Math.PI) / 180;
-  const lat2 = (to.lat * Math.PI) / 180;
-  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
-  const y = Math.sin(dLng) * Math.cos(lat2);
-  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
-  const degrees = (Math.atan2(y, x) * 180) / Math.PI;
-  return (degrees + 360) % 360;
-}
-
-/**
  * The bounds of the path, so the map can fit itself to the drive.
  * Returns null when there is nothing to fit.
  */

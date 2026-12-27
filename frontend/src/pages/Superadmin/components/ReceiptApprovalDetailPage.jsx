@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Fuel } from 'lucide-react';
 import ReceiptApprovalActions from './receipts/ReceiptApprovalActions';
 import ReceiptReviewBody from './receipts/ReceiptReviewBody';
 import ReceiptStateTags from './receipts/ReceiptStateTags';
-import { uploaderOf } from './receipts/chatDraft';
+import { uploadedByLine } from './receipts/sender';
 import { fmtDate, fmtRelativeTime } from './receipts/receiptFormat';
 import { useReceiptReview } from './receipts/useReceiptReview';
 import './ReceiptApproval.css';
@@ -65,7 +65,7 @@ const ReceiptApprovalDetailPage = () => {
                   <ReceiptStateTags draft={draft} />
                 </div>
                 <p className="ra-detail-header__subtitle">
-                  Uploaded by <strong>{uploaderOf(draft)}</strong> on {fmtDate(draft.createdAt)} (
+                  <strong>{uploadedByLine(draft)}</strong> on {fmtDate(draft.createdAt)} (
                   {fmtRelativeTime(draft.createdAt)})
                 </p>
               </div>

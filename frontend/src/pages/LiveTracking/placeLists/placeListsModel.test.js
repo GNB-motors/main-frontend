@@ -91,6 +91,27 @@ describe('placeListsModel', () => {
     );
   });
 
+  it('ticks a list that already holds the spot under another name or source', () => {
+    // About 20 m north of the saved plant: the server would not add it again.
+    const near = { name: 'Kolaghat gate', lat: 22.50018, lng: 88.3, source: 'LANDMARK' };
+    expect(listsContaining([list], near)).toEqual(['l1']);
+    expect(findItem(list, near).name).toBe('Kolaghat Plant');
+    // About 40 m away it is another place.
+    expect(listsContaining([list], { ...near, lat: 22.50036 })).toEqual([]);
+  });
+
+  it('prefers the very same record over a near one', () => {
+    const two = {
+      ...list,
+      items: [{ id: 'i0', name: 'Gate', lat: 22.5, lng: 88.3, source: 'PIN' }, ...list.items],
+    };
+    expect(findItem(two, itemFromPlace(site)).id).toBe('i1');
+  });
+
+  it('saves a place learned from trips as our site, also before anyone confirms it', () => {
+    expect(itemFromPlace({ ...site, status: 'PROPOSED' }).source).toBe('SITE');
+  });
+
   it('draws the saved places on the map, in the colour of their list', () => {
     const pins = savedPins([list]);
     expect(pins).toHaveLength(1);

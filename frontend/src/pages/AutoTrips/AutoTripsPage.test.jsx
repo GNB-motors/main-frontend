@@ -12,11 +12,24 @@ vi.mock('../../services/AutoTripService', () => ({
 vi.mock('../../services/TripPlanService', () => ({
   default: { list: vi.fn(), cancel: vi.fn(), unlink: vi.fn(), resumeAutoMatch: vi.fn() },
 }));
-const { getPlaceQuestions, answerPlaceQuestion, getUserRole, getVehicleList } = vi.hoisted(() => ({
+const {
+  getPlaceQuestions,
+  answerPlaceQuestion,
+  getTripsHistory,
+  getUserRole,
+  getVehicleList,
+  isEnabled,
+} = vi.hoisted(() => ({
   getPlaceQuestions: vi.fn(),
   answerPlaceQuestion: vi.fn(),
+  getTripsHistory: vi.fn(),
   getUserRole: vi.fn(),
   getVehicleList: vi.fn(),
+  isEnabled: vi.fn(),
+}));
+vi.mock('../../contexts/FeatureFlagsContext', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useFeatureFlags: () => ({ isEnabled }),
 }));
 vi.mock('../../services/vehicleListService', () => ({ getVehicleList }));
 vi.mock('../../utils/session', async (importOriginal) => ({
@@ -27,7 +40,7 @@ vi.mock('../../services/fleetViewService', () => ({
   fleetViewService: {
     getPlaceQuestions,
     answerPlaceQuestion,
-    getTripsHistory: vi.fn(),
+    getTripsHistory,
     getWhereNext: vi.fn().mockResolvedValue(null),
   },
 }));
@@ -79,7 +92,15 @@ beforeEach(() => {
   TripPlanService.list.mockResolvedValue({ items: [], total: 0, tabCounts: { PLANNED: 0 } });
   getPlaceQuestions.mockResolvedValue({ items: [], total: 0 });
   getVehicleList.mockResolvedValue([]);
+  getTripsHistory.mockResolvedValue({ items: [], total: 0, countsByPlace: [] });
+  isEnabled.mockReturnValue(false);
 });
+
+/** Pick a choice of one of the named filters. */
+async function choose(filter, choice) {
+  fireEvent.click(screen.getByRole('combobox', { name: filter }));
+  fireEvent.click(await screen.findByRole('option', { name: choice }));
+}
 it('sends the typed search to the server and starts again from page 1', async () => {
   open('/auto-trips?page=3');
   await screen.findByText('WB-ACTUAL');
@@ -231,10 +252,6 @@ it('badges a trip row the server flagged as a suspicious unload', async () => {
   open();
   // One line: the status and a "+1"; the tooltip (and the label) names the check.
   const badge = await screen.findByRole('button', { name: /Suspicious unload/ });
-  expect(screen.getByRole('link', { name: 'Trip approvals' })).toHaveAttribute(
-    'href',
-    '/approvals?type=trips',
-  );
   expect(badge).toHaveTextContent('+1');
   expect(badge).toHaveTextContent('On the road');
   // The badge says where to look, never what happened.
@@ -243,12 +260,9 @@ it('badges a trip row the server flagged as a suspicious unload', async () => {
   expect(label).not.toMatch(/theft|stolen|steal|siphon|thief/i);
 });
 
-it('shows a planned tab with zero and its empty table on the same page', async () => {
-  // "Planned trips" lives in the More menu; with a zero count it is only
-  // visible once it is the active tab.
+it('shows the planned view with zero and its empty table on the same page', async () => {
   open('/auto-trips?range=7d&status=PLANNED');
-  const tab = await screen.findByRole('tab', { name: 'Planned trips' });
-  expect(screen.queryByRole('link', { name: 'Planned trips' })).not.toBeInTheDocument();
+  const tab = await screen.findByRole('tab', { name: 'Planned 0' });
   await screen.findByText('No planned trips here');
   expect(screen.getByLabelText('Current location')).toHaveTextContent('/auto-trips');
   expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -270,8 +284,7 @@ it('uses the backend count, page and date filters and returns to detected trips'
     tabCounts: { PLANNED: 126 },
   }));
   open();
-  fireEvent.click(await screen.findByRole('tab', { name: /More/ }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Planned trips 126' }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Planned 126' }));
   await screen.findByText('WB-PLAN-1');
   await waitFor(() =>
     expect(TripPlanService.list).toHaveBeenCalledWith(
@@ -294,15 +307,14 @@ it('uses the backend count, page and date filters and returns to detected trips'
   );
 });
 
-it('shows newly scheduled plans in the inline tab instead of navigating away', async () => {
+it('adds a trip from one button and shows the new plan in the Planned view', async () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Schedule trip' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add trip' }));
+  expect(await screen.findByRole('button', { name: /Add missed trip/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Schedule trip/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Finish scheduling' }));
   await screen.findByText('No planned trips here');
-  expect(screen.getByRole('tab', { name: 'Planned trips' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  expect(screen.getByRole('tab', { name: 'Planned 0' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByLabelText('Current location')).toHaveTextContent('/auto-trips');
 });
 
@@ -388,7 +400,7 @@ it('keeps confirmed trips under Delivered and uses the same combined filter for 
   );
 });
 
-it('uses actual trips for percentages and keeps rejected detections only in the explicit tab', async () => {
+it('uses actual trips for percentages and keeps rejected detections only in the explicit filter', async () => {
   const tabCounts = { COMPLETE: 40, CONFIRMED: 20, DISMISSED: 20, OPEN: 20, NEEDS_REVIEW: 0 };
   AutoTripService.list.mockImplementation(async (params) => ({
     items:
@@ -405,8 +417,7 @@ it('uses actual trips for percentages and keeps rejected detections only in the 
   expect(screen.getByRole('tab', { name: 'Delivered 60' })).toBeInTheDocument();
   expect(screen.getByText('75% of trips')).toBeInTheDocument();
   expect(screen.queryByText('WB-REJECTED')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: /More/ }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Rejected 20' }));
+  await choose('Status', 'Rejected (20)');
   expect(await screen.findByText('WB-REJECTED')).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Trips 80' })).toBeInTheDocument();
   expect(screen.getByText('75% of trips')).toBeInTheDocument();
@@ -449,7 +460,7 @@ it('opens the review workspace from one clear banner action without a modal', as
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(getPlaceQuestions).toHaveBeenCalledWith(expect.objectContaining({ limit: 200 }));
   fireEvent.click(screen.getByRole('button', { name: 'Review places' }));
-  expect(await screen.findByRole('tab', { name: /Review places/ })).toHaveAttribute(
+  expect(await screen.findByRole('tab', { name: 'Places to review 2' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -546,7 +557,7 @@ it('draws one dense row per trip and leaves out a column nobody has yet', async 
   expect(screen.getByLabelText('Current location')).toHaveTextContent('/auto-trips/t9');
 });
 
-it('keeps a way back and the selected show-trips action after filtering waiting trips', async () => {
+it('switches between all and affected trips in sight, and comes back from the places to the same list', async () => {
   listByStatus({
     items: [],
     waitingItems: waiting(2, ['DROP_UNKNOWN']),
@@ -554,29 +565,105 @@ it('keeps a way back and the selected show-trips action after filtering waiting 
   });
   getPlaceQuestions.mockResolvedValue({ items: [{ id: 'q1', tripsAffected: 8 }], total: 1 });
   open('/auto-trips?range=7d');
-  fireEvent.click(await screen.findByRole('button', { name: 'View affected trips' }));
-  expect(await screen.findByRole('button', { name: 'Show all trips' })).toHaveAttribute(
+  const url = screen.getByLabelText('Current location');
+  const all = () => screen.getByRole('button', { name: 'All trips' });
+  const affected = await screen.findByRole('button', { name: 'Affected trips 12' });
+  expect(all()).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(affected);
+  await waitFor(() => expect(url).toHaveTextContent('status=NEEDS_REVIEW'));
+  expect(screen.getByRole('button', { name: 'Affected trips 12' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Show all trips' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Review places' }));
+  expect(screen.queryByRole('group', { name: 'Which trips' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Trips' }));
+  await screen.findByRole('group', { name: 'Which trips' });
+  expect(url).toHaveTextContent('range=7d');
+  expect(url).toHaveTextContent('status=NEEDS_REVIEW');
+  fireEvent.click(all());
+  await waitFor(() => expect(url).not.toHaveTextContent('status='));
+});
+
+it('names every filter and has no "More" menu', async () => {
+  getUserRole.mockReturnValue('OWNER');
+  isEnabled.mockReturnValue(true);
+  AutoTripService.list.mockResolvedValue({
+    items: [{ _id: 't1', registrationNumber: 'WB-ACTUAL', status: 'OPEN' }],
+    total: 1,
+    tabCounts: { OPEN: 1, reposition: 5 },
   });
-  expect(screen.getByLabelText('Current location')).not.toHaveTextContent('status=');
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'View affected trips' }));
+  open();
+  await screen.findByText('WB-ACTUAL');
+  for (const name of ['Status', 'SAP', 'Leg'])
+    expect(screen.getByRole('group', { name: `${name} filter` })).toHaveTextContent(`${name}:All`);
+  expect(screen.queryByRole('tab', { name: /More/ })).not.toBeInTheDocument();
+  await choose('Leg', 'Plant to plant (5)');
+  await waitFor(() =>
+    expect(AutoTripService.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ leg: 'REPOSITION', page: 1, limit: 50 }),
+      expect.anything(),
+    ),
+  );
+  expect(screen.getByLabelText('Current location')).toHaveTextContent('leg=REPOSITION');
+});
+
+it('opens the approvals and the report with a way back to the same filtered list', async () => {
+  isEnabled.mockReturnValue(true);
+  getVehicleList.mockResolvedValue([{ _id: 'v1', registrationNumber: 'WB01ZZ0001' }]);
+  const list =
+    '/auto-trips?range=custom&from=2026-11-01T06:00&to=2026-11-07&vehicleId=v1&status=OPEN';
+  open(list);
+  await screen.findByText('Truck: WB01ZZ0001');
+  const linkOf = (name) =>
+    new URL(screen.getByRole('link', { name }).getAttribute('href'), 'http://app');
+  const approvals = linkOf('Trip approvals');
+  expect(approvals.pathname).toBe('/approvals');
+  expect(approvals.searchParams.get('type')).toBe('trips');
+  const report = linkOf('Trip report');
+  expect(Object.fromEntries(report.searchParams)).toMatchObject({
+    report: 'trips',
+    from: '2026-11-01',
+    to: '2026-11-07',
+    vehicle: 'v1',
+    vehicleLabel: 'WB01ZZ0001',
   });
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('status=NEEDS_REVIEW');
-  fireEvent.click(screen.getByRole('button', { name: 'Review places' }));
-  expect(await screen.findByRole('button', { name: 'Back to affected trips' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Back to affected trips' }));
-  expect(await screen.findByRole('button', { name: 'Show all trips' })).toBeInTheDocument();
+  for (const link of [approvals, report]) {
+    const back = new URL(link.searchParams.get('returnTo'), 'http://app');
+    expect(back.pathname).toBe('/auto-trips');
+    expect(Object.fromEntries(back.searchParams)).toEqual(
+      Object.fromEntries(new URLSearchParams(list.split('?')[1])),
+    );
+  }
+});
+
+it('says which truck the list is filtered by and lets the owner drop it', async () => {
+  getVehicleList.mockResolvedValue([{ _id: 'v1', registrationNumber: 'WB01ZZ0001' }]);
+  open('/auto-trips?range=7d&vehicleId=v1');
+  await screen.findByText('Truck: WB01ZZ0001');
+  fireEvent.click(screen.getByRole('button', { name: 'Show all trucks' }));
+  await waitFor(() =>
+    expect(AutoTripService.list).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ vehicleId: expect.anything() }),
+      expect.anything(),
+    ),
+  );
   expect(screen.getByLabelText('Current location')).toHaveTextContent('range=7d');
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('status=NEEDS_REVIEW');
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Show all trips' }));
-  });
-  expect(screen.getByLabelText('Current location')).not.toHaveTextContent('status=');
+});
+
+it('shows only the last 7 days, of the chosen truck, in Stop history', async () => {
+  getVehicleList.mockResolvedValue([{ _id: 'v1', registrationNumber: 'WB01ZZ0001' }]);
+  open('/auto-trips?tab=history&range=7d&vehicleId=v1');
+  await waitFor(() => expect(getTripsHistory).toHaveBeenCalled());
+  const [query] = getTripsHistory.mock.calls[0];
+  expect(query.vehicle).toBe('WB01ZZ0001');
+  const days = (Date.now() - new Date(query.from).getTime()) / 86400000;
+  expect(days).toBeGreaterThan(5.9);
+  expect(days).toBeLessThan(7.1);
+  expect(getTripsHistory).toHaveBeenCalledTimes(1);
+  // The list's own search and its links belong to the list.
+  expect(screen.queryByRole('link', { name: 'Trip approvals' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Search trips by truck, driver or place')).not.toBeInTheDocument();
 });
 
 it('previews the exact bulk suggestions, cancels safely and writes only after confirmation', async () => {
@@ -676,10 +763,8 @@ it('does not reuse the counts of the previous filter when the list answers witho
   expect(screen.queryByRole('tab', { name: 'On the road 7' })).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Trips —' })).toBeInTheDocument();
 
-  // The plant-to-plant count is unknown too: its tab stays and says so.
-  fireEvent.click(screen.getByRole('tab', { name: /More/ }));
-  const reposition = await screen.findByRole('menuitem', { name: /Plant to plant/ });
-  expect(reposition.textContent).toContain('—');
+  // The plant-to-plant count is unknown too: its filter stays, without a number.
+  expect(screen.getByRole('combobox', { name: 'Leg' })).toBeInTheDocument();
 });
 
 it('spec 1: a header click sorts the whole list and keeps the choice in the URL', async () => {
