@@ -1,190 +1,175 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import { formatDuration, formatIst, formatIstDate } from '../../utils/redesign/format';
-import { tripsHistoryLink } from '../../utils/redesign/links';
 import ToneBadge from '../../components/redesign/ToneBadge';
 import NotYetAvailable from '../../components/redesign/NotYetAvailable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
-import { rangeToParams } from '../Mileage/mileageDates';
+import DataTable from '../../components/ui/DataTable';
+import FilterSelect from './FilterSelect';
+import {
+  placeOptions,
+  placeText,
+  readMinStay,
+  reasonText,
+  stayOptions,
+  truckOptions,
+  visitLinks,
+} from './tripHistoryModel';
+import { rangeToParams, readRange } from './tripRange';
+import { withParams } from './tripViews';
+
+const LIMIT = 50;
+
+const columnsFor = (returnTo) => [
+  {
+    key: 'arrived',
+    label: 'Arrived',
+    render: (item) =>
+      item.arrivedAt
+        ? formatIst(item.arrivedAt, { withDate: true })
+        : formatIstDate(item.register?.date),
+  },
+  { key: 'truck', label: 'Truck', render: (item) => item.registrationNumber },
+  { key: 'place', label: 'Place', render: placeText },
+  {
+    key: 'stayed',
+    label: 'Stayed',
+    render: (item) => (item.dwellMin == null ? '—' : formatDuration(item.dwellMin)),
+  },
+  {
+    key: 'reason',
+    label: 'Reason',
+    // The register rows come from the oil report: nobody should take them for GPS.
+    render: (item) =>
+      item.kind === 'REGISTER_TRIP' ? (
+        <ToneBadge tone="info">From oil report</ToneBadge>
+      ) : (
+        (reasonText(item.purpose) ?? '—')
+      ),
+  },
+  {
+    key: 'actions',
+    label: 'Trip',
+    render: (item) => {
+      const links = visitLinks(item, returnTo);
+      return (
+        <span className="atx-history-links">
+          {links.map ? <Link to={links.map}>See on map →</Link> : null}
+          {links.trip ? <Link to={links.trip}>Trip →</Link> : null}
+        </span>
+      );
+    },
+  },
+];
+
+const rowKey = (item) =>
+  `${item.kind}-${item.registrationNumber}-${item.arrivedAt ?? item.register?.date}-${item.place?.id ?? ''}`;
 
 /**
- * TripHistoryTab — where has this truck been, and when.
+ * Stop history: where a truck has been, and when.
  *
- * It answers the question an owner actually has: "when was WB11F6762 last
- * at DALMIA OCL?". The rows are facts — a visit, a date, how long the
- * truck was there. The register rows come from the oil report, so they are
- * badged so nobody mistakes them for GPS.
+ * It answers the question an owner actually has: "when was this truck last at
+ * that plant?". The period, the truck, the place and the minimum stay are the
+ * page's own URL, so a link and the Back button bring the same list back.
  */
-export default function TripHistoryTab({
-  vehicle = null,
-  site = null,
-  from = null,
-  to = null,
-  minDwellMin = null,
-}) {
-  const minDwell = Math.max(0, Number(minDwellMin) || 0);
-  const bounds =
-    /^\d{4}-\d{2}-\d{2}$/.test(from || '') && /^\d{4}-\d{2}-\d{2}$/.test(to || '')
-      ? rangeToParams({ from, to })
-      : { from, to };
-  const [paging, setPaging] = useState({ scope: '', page: 1 });
-  const scope = JSON.stringify([vehicle, site, from, to, minDwell]);
-  const page = paging.scope === scope ? paging.page : 1;
-  const limit = 50;
-  const { data, loading, error } = useApi(
+export default function TripHistoryTab({ vehicle, params, setParams }) {
+  const site = params.get('site') || '';
+  const minStay = readMinStay(params.get('minDwellMin'));
+  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
+  const query = {
+    ...(vehicle.plate ? { vehicle: vehicle.plate } : {}),
+    ...rangeToParams(readRange(params)),
+    ...(minStay ? { minDwellMin: minStay, sort: 'longest' } : {}),
+  };
+  const queryKey = JSON.stringify(query);
+  const scope = JSON.stringify([queryKey, site, page]);
+  // The history is asked for by plate: wait until the chosen truck has one.
+  const ready = !vehicle.resolving;
+  const { data, loading, error, refetch } = useApi(
     (signal) =>
       fleetViewService.getTripsHistory({
-        site,
-        vehicle,
-        ...bounds,
-        limit,
+        ...query,
+        ...(site ? { site } : {}),
+        limit: LIMIT,
         page,
-        ...(minDwell ? { minDwellMin: minDwell, sort: 'longest' } : {}),
         signal,
       }),
-    [scope, page],
-    { scopeKey: `${scope}:${page}` },
+    [scope],
+    { scopeKey: scope, enabled: ready },
   );
+  // With a place chosen the answer counts that place only: the other choices
+  // come from the same question without it.
+  const everyPlace = useApi(
+    (signal) => fleetViewService.getTripsHistory({ ...query, limit: 1, page: 1, signal }),
+    [queryKey],
+    { scopeKey: queryKey, enabled: ready && Boolean(site) },
+  );
+
+  if (error?.status === 404) return <NotYetAvailable what="Stop history" />;
+
   const items = Array.isArray(data?.items) ? data.items : [];
-  const countsByPlace = useMemo(
-    () => (Array.isArray(data?.countsByPlace) ? data.countsByPlace : []),
-    [data],
-  );
-
-  // The count for the place we are looking at.
-  const placeCount = useMemo(() => {
-    if (!site) return null;
-    const found = countsByPlace.find((entry) => entry.place?.id === site);
-    return found?.visits ?? null;
-  }, [countsByPlace, site]);
-
-  if (error?.status === 404) {
-    return <NotYetAvailable what="Trip history" />;
-  }
+  const total = data?.total ?? items.length;
+  const change = (changes) => setParams(withParams(params, changes));
+  const trucks = truckOptions(vehicle.vehicles, vehicle.plate);
+  const truck = vehicle.id || vehicle.plate;
 
   return (
-    <div className="flex flex-col gap-3">
-      {minDwell ? (
-        <p>
-          Visits of {minDwell} minutes or more{from && to ? ` · ${from} – ${to}` : ''}.
-        </p>
-      ) : null}
+    <>
+      <div className="atx-tools atx-tools--view">
+        <FilterSelect
+          label="Truck"
+          value={truck}
+          options={trucks}
+          onChange={(id) => change({ vehicleId: id, vehicle: '' })}
+        />
+        <FilterSelect
+          label="Place"
+          value={site}
+          options={placeOptions((site ? everyPlace.data : data)?.countsByPlace, site)}
+          onChange={(id) => change({ site: id })}
+        />
+        <FilterSelect
+          label="Stayed"
+          value={minStay ? String(minStay) : ''}
+          options={stayOptions(minStay)}
+          onChange={(minutes) => change({ minDwellMin: minutes })}
+        />
+        <span className="atx-tools-note">{minStay ? 'The longest stays first' : null}</span>
+      </div>
       {data?.truncated ? (
-        <p role="status">
+        <p role="status" className="atx-view-note">
           Only part of this history could be loaded. Narrow the dates to see the remaining visits.
         </p>
       ) : null}
-      {vehicle && site ? (
-        <p className="m-0 text-[14px] text-[var(--rd-ink)]">
-          {vehicle}
-          {placeCount !== null ? ` visited this place ${placeCount} times` : ' visited this place'}
-          {from && to ? ` between ${from} and ${to}` : ''}.
-        </p>
-      ) : null}
-
-      {loading ? (
-        <ul
-          className="m-0 flex list-none flex-col gap-1 p-0"
-          aria-busy="true"
-          aria-label="Loading the history"
-        >
-          {Array.from({ length: 6 }).map((_, index) => (
-            <li
-              key={index}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--rd-line)] py-2 last:border-b-0"
-            >
-              <span className="atx-skel h-[12px] w-[130px] shrink-0" />
-              <span className="atx-skel h-[13px] w-[130px] shrink-0" />
-              <span className="atx-skel h-[13px] min-w-[160px] flex-1" />
-              <span className="atx-skel h-[12px] w-[110px] shrink-0" />
-            </li>
-          ))}
-        </ul>
-      ) : error ? (
-        <p className="m-0 text-[13px] text-[var(--rd-ink-3)]">
-          We could not load the history for this place.
-        </p>
-      ) : items.length === 0 ? (
-        <p className="m-0 text-[13px] text-[var(--rd-ink-3)]">
-          No visits found. History is kept from 15 Sep (GPS) and 1 Apr (your oil report).
-        </p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {items.map((item) => (
-            <li
-              key={`${item.kind}-${item.registrationNumber}-${item.arrivedAt ?? item.register?.date}`}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[var(--rd-line)] py-2 last:border-b-0"
-            >
-              <span className="w-[130px] shrink-0 text-[12px] text-[var(--rd-ink-3)] tabular-nums">
-                {item.arrivedAt
-                  ? formatIst(item.arrivedAt, { withDate: true })
-                  : formatIstDate(item.register?.date)}
-              </span>
-              <span className="w-[130px] shrink-0 text-[13px] font-medium text-[var(--rd-ink)]">
-                {item.registrationNumber}
-              </span>
-              <span className="min-w-[160px] flex-1 text-[13px] text-[var(--rd-ink)]">
-                {item.kind === 'REGISTER_TRIP' ? (
-                  <>
-                    {item.register?.from ?? '—'} → {(item.register?.to ?? []).join(', ') || '—'}
-                    {item.register?.driver ? ` · ${item.register.driver}` : ''}
-                  </>
-                ) : (
-                  (item.place?.name ?? 'Place not known')
-                )}
-              </span>
-              <span className="w-[110px] shrink-0 text-[12px] text-[var(--rd-ink-2)] tabular-nums">
-                {item.dwellMin === null || item.dwellMin === undefined
-                  ? '—'
-                  : formatDuration(item.dwellMin)}
-              </span>
-              {item.kind === 'REGISTER_TRIP' ? (
-                <ToneBadge tone="info">From oil report</ToneBadge>
-              ) : item.purpose ? (
-                <ToneBadge tone="info">{item.purpose}</ToneBadge>
-              ) : null}
-              <span className="flex shrink-0 items-center gap-2">
-                {item.replay?.to ? (
-                  <Link
-                    to={item.replay.to}
-                    className="text-[13px] font-semibold text-[var(--rd-brand-2)] underline-offset-4 hover:underline"
-                  >
-                    See on map →
-                  </Link>
-                ) : null}
-                {item.trip?.to ? (
-                  <Link
-                    to={item.trip.to}
-                    className="text-[13px] font-semibold text-[var(--rd-brand-2)] underline-offset-4 hover:underline"
-                  >
-                    Trip →
-                  </Link>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {data?.total > limit ? (
-        <EnterprisePagination
-          page={page}
-          totalPages={Math.ceil(data.total / limit)}
-          totalItems={data.total}
-          pageSize={limit}
-          onPageChange={(next) => setPaging({ scope, page: next })}
-        />
-      ) : null}
-      {site ? (
-        <Link
-          to={tripsHistoryLink({ site, vehicle })}
-          className="w-fit text-[13px] font-semibold text-[var(--rd-brand-2)] underline-offset-4 hover:underline"
-        >
-          See all visits to this place →
-        </Link>
-      ) : null}
-    </div>
+      <DataTable
+        columns={columnsFor(`/auto-trips?${params}`)}
+        rows={items}
+        rowKey={rowKey}
+        loading={loading || !ready}
+        error={error}
+        onRetry={refetch}
+        showing={items.length}
+        total={total}
+        paginated
+        pagination={
+          total > LIMIT ? (
+            <EnterprisePagination
+              page={page}
+              totalPages={Math.ceil(total / LIMIT)}
+              totalItems={total}
+              pageSize={LIMIT}
+              onPageChange={(next) => {
+                const updated = withParams(params, {});
+                if (next > 1) updated.set('page', next);
+                setParams(updated);
+              }}
+            />
+          ) : null
+        }
+        emptyTitle="No visits found"
+        emptyHint="History is kept from 15 Sep (GPS) and 1 Apr (your oil report)."
+      />
+    </>
   );
 }

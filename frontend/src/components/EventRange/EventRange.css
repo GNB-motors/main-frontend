@@ -1,0 +1,110 @@
+.er-pop {
+  max-width: var(--available-width, calc(100vw - 24px));
+  max-height: var(--available-height);
+  overflow: auto;
+}
+
+.er-trigger {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 500 13px/1.4 var(--ui-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.er-trigger:hover {
+  background: var(--ui-sunk);
+}
+
+.er-trigger:focus-visible,
+.er-btn:focus-visible,
+.er-times input:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+
+.er-custom {
+  padding: 8px 12px 12px;
+  color: var(--ui-ink);
+  font: 400 13px/1.4 var(--ui-font);
+}
+
+.er-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink-3);
+}
+
+.er-times label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.er-times input {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px/1.4 var(--ui-font);
+}
+
+.er-times > span {
+  padding-bottom: 8px;
+  font-size: 12px;
+}
+
+.er-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--ui-line);
+}
+
+.er-draft,
+.er-problem {
+  flex: 1;
+  min-width: 160px;
+  color: var(--ui-ink-3);
+}
+
+.er-problem {
+  color: var(--ui-bad-ink);
+}
+
+.er-btn {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 500 13px/1.4 var(--ui-font);
+  cursor: pointer;
+}
+
+.er-btn--primary {
+  border-color: var(--ui-link);
+  background: var(--ui-brand);
+  color: #fff;
+}
+
+.er-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,20 +1,22 @@
 const IST_OFFSET = '+05:30';
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_AND_HOUR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 /**
  * The selected dates as instants the idle history endpoint reads the same way
  * as /intelligence/instances: a date-only `from` is the start of that IST day
- * and a date-only `to` is its last millisecond. Sent bare, the history
- * endpoint reads them as UTC midnight and drops most of the last day.
+ * and a date-only `to` is its last millisecond. A chosen hour is Indian time;
+ * a full instant is kept as it is.
  */
+const istInstant = (value, wholeDayTime) => {
+  if (DATE_ONLY.test(value)) return `${value}T${wholeDayTime}${IST_OFFSET}`;
+  return DAY_AND_HOUR.test(value) ? `${value}:00.000${IST_OFFSET}` : value;
+};
+
 export function istWindow(from, to, now = Date.now()) {
-  const start = from
-    ? DATE_ONLY.test(from)
-      ? `${from}T00:00:00.000${IST_OFFSET}`
-      : from
-    : new Date(now - WEEK_MS).toISOString();
-  const end = to ? (DATE_ONLY.test(to) ? `${to}T23:59:59.999${IST_OFFSET}` : to) : undefined;
+  const start = from ? istInstant(from, '00:00:00.000') : new Date(now - WEEK_MS).toISOString();
+  const end = to ? istInstant(to, '23:59:59.999') : undefined;
   return { from: start, to: end };
 }
 

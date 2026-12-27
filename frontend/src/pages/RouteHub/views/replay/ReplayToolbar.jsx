@@ -3,6 +3,8 @@ import Ico from '../../routeHubIcons.jsx';
 import { Seg } from '../../routeHubShared.jsx';
 import { dkey } from '../../routeHubFormat';
 import { RANGES } from './replayConstants.js';
+import EventRangePicker from '../../../../components/EventRange/EventRangePicker';
+import { rangeText } from '../../../../utils/istRange';
 import SearchableDropdown from '../../../../components/SearchableDropdown/SearchableDropdown';
 import './ReplayToolbar.css';
 
@@ -18,10 +20,7 @@ export default function ReplayToolbar({
   range,
   setRange,
   vehicles,
-  from,
-  setFrom,
-  to,
-  setTo,
+  dates,
   loading,
   toast,
 }) {
@@ -97,24 +96,17 @@ export default function ReplayToolbar({
             load(reg, r, '', null);
           }}
         />
-        <span className="lbl">From</span>
-        <label className="field">
-          <input
-            type="date"
-            aria-label="From date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <span className="lbl">To</span>
-        <label className="field">
-          <input
-            type="date"
-            aria-label="To date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
+        <EventRangePicker
+          value={dates}
+          label={rangeText(dates) || 'Pick dates'}
+          title="Pick dates and hours"
+          disabled={loading}
+          onChange={(picked) => {
+            setRange('custom');
+            setErpTripId('');
+            load(reg, 'custom', '', null, picked);
+          }}
+        />
 
         <span style={{ flex: 1 }} />
         <button

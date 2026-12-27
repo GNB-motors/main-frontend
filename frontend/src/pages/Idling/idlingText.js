@@ -1,6 +1,13 @@
 import { inr, num } from '@/utils/formatMoney';
 import { hoursLabel } from '../PlaceHub/model/placeLabels';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
+import { hasTime, rangeText } from '../../utils/istRange';
+import { rangeLabel } from '../Mileage/mileageDates';
+
+/** The period in words, with its hours when they were chosen. */
+export function idlingPeriodText(range) {
+  return hasTime(range) ? rangeText(range) : rangeLabel(range);
+}
 
 /** What a stop counts as. The server decides it from the org's idle limit. */
 export const CLASS_LABEL = {

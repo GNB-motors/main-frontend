@@ -14,7 +14,8 @@ export const HistoryItemSchema = z
     arrivedAt: z.string().nullable(),
     departedAt: z.string().nullable(),
     dwellMin: z.number().nullable(),
-    purpose: z.enum(['LOADING', 'UNLOADING', 'FUEL', 'REST', 'OVERNIGHT', 'OTHER']).nullable(),
+    // LOAD, UNLOAD, FUEL, REST, ... The page knows the words; a new one is no error.
+    purpose: z.string().nullable(),
     register: z
       .object({
         date: z.string(),

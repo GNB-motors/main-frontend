@@ -50,18 +50,12 @@ function StatusPill({ d, notJudged }) {
       </span>
     );
   return isOpen(d) ? (
-    <span
-      className="pill"
-      style={{ '--c': 'var(--nova-bronze-600)', '--tint': 'rgba(240,170,72,.16)' }}
-    >
+    <span className="pill" style={{ '--c': 'var(--tone-warn)', '--tint': 'var(--tone-warn-tint)' }}>
       <Ico n="alert" s={11} />
       Please review
     </span>
   ) : (
-    <span
-      className="pill"
-      style={{ '--c': 'var(--nova-fern-600)', '--tint': 'rgba(37,186,76,.12)' }}
-    >
+    <span className="pill" style={{ '--c': 'var(--tone-ok)', '--tint': 'var(--tone-ok-tint)' }}>
       <Ico n="check" s={11} />
       Reviewed
     </span>
@@ -73,10 +67,7 @@ function Cost({ d }) {
   return (
     <span className="dev-row-num" title={known ? costBasisLabel(d) : enrichmentReason(d)}>
       <span className="muted">Cost (est.)</span>
-      <span
-        className="strong"
-        style={{ color: known ? 'var(--nova-blaze-700)' : 'var(--fg-tertiary)' }}
-      >
+      <span className="strong" style={{ color: known ? 'var(--tone-bad)' : 'var(--fg-tertiary)' }}>
         {known ? `${isRoughCost(d) ? '~' : ''}${inr(d.estimatedExtraCostInr)}` : '—'}
       </span>
     </span>
@@ -165,7 +156,7 @@ export default function DeviationFeed({
       <Empty
         title={error ? 'Feed unavailable' : 'No deviations match'}
         sub={error || 'Change the filters or date range.'}
-        tone={error ? '#C56200' : '#187A32'}
+        tone={error ? 'var(--tone-warn)' : 'var(--tone-ok)'}
         icon={error ? 'alert' : 'check'}
       />
     );
@@ -174,7 +165,7 @@ export default function DeviationFeed({
   return (
     <div className="card">
       <div className="card-head">
-        <span style={{ color: 'var(--nova-rage-600)', display: 'flex' }}>
+        <span style={{ color: 'var(--tone-info)', display: 'flex' }}>
           <Ico n="split" />
         </span>
         <h3>Deviations by trip</h3>

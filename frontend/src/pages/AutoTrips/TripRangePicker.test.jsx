@@ -33,3 +33,25 @@ it('allows today in IST when the browser is still on the previous day', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
   expect(onChange).toHaveBeenCalledWith({ range: 'custom', from: '2026-10-09', to: '2026-10-10' });
 });
+
+it('lets a person choose hours, and refuses an end before the start', async () => {
+  const onChange = vi.fn();
+  render(
+    <TripRangePicker
+      value={{ range: 'custom', from: '2026-10-05', to: '2026-10-05' }}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Trips in:/ }));
+  fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '13:00' } });
+  fireEvent.change(screen.getByLabelText('To time'), { target: { value: '11:00' } });
+  expect(screen.getByRole('alert')).toHaveTextContent('The end must be after the start.');
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('To time'), { target: { value: '15:30' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  expect(onChange).toHaveBeenCalledWith({
+    range: 'custom',
+    from: '2026-10-05T13:00',
+    to: '2026-10-05T15:30',
+  });
+});

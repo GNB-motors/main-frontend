@@ -59,14 +59,6 @@ export function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
-/** Margin-health band — the design's four-colour scale. */
-export const HEALTH = (p) => {
-  if (p >= 25) return { l: 'Optimal', c: '#187A32', tint: 'rgba(37,186,76,.14)' };
-  if (p >= 18) return { l: 'Healthy', c: '#2F58EE', tint: 'var(--nova-rage-a10)' };
-  if (p >= 12) return { l: 'Monitor', c: '#C56200', tint: 'rgba(240,170,72,.18)' };
-  return { l: 'Low margin', c: '#C2323A', tint: 'rgba(229,104,107,.16)' };
-};
-
 export function downloadCsv(name, rows) {
   const body = rows
     .map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))

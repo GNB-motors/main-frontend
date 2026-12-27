@@ -1,110 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const { getTripsHistory, getPlaceQuestions, answerPlaceQuestion } = vi.hoisted(() => ({
-  getTripsHistory: vi.fn(),
+const { getPlaceQuestions, answerPlaceQuestion } = vi.hoisted(() => ({
   getPlaceQuestions: vi.fn(),
   answerPlaceQuestion: vi.fn(),
 }));
 
 vi.mock('../../services/fleetViewService', () => ({
-  fleetViewService: { getTripsHistory, getPlaceQuestions, answerPlaceQuestion },
+  fleetViewService: { getPlaceQuestions, answerPlaceQuestion },
 }));
 
-import TripHistoryTab from './TripHistoryTab';
 import PlaceQuestionCard from './PlaceQuestionCard';
 import TripLegBar from './TripLegBar';
 import TripStopList from './TripStopList';
-
-const visit = {
-  kind: 'VISIT',
-  registrationNumber: 'WB11F6762',
-  place: {
-    id: 'site-dalmia',
-    kind: 'SITE',
-    name: 'DALMIA OCL',
-    category: 'PLANT',
-    lat: 25.3,
-    lng: 84.9,
-    radiusM: 700,
-  },
-  arrivedAt: '2026-11-01T12:40:00Z',
-  departedAt: '2026-11-01T16:25:00Z',
-  dwellMin: 225,
-  purpose: 'LOADING',
-  register: null,
-  trip: { label: 'Open trip', to: '/auto-trips/trip-1' },
-  replay: { label: 'Watch it', to: '/live-tracking?v=WB11F6762' },
-};
-
-const registerTrip = {
-  kind: 'REGISTER_TRIP',
-  registrationNumber: 'WB11F6762',
-  place: null,
-  arrivedAt: null,
-  departedAt: null,
-  dwellMin: null,
-  purpose: null,
-  register: {
-    date: '2026-04-02',
-    from: 'DALMIA OCL',
-    to: ['FARAKKA AMBUJA PLANT'],
-    driver: 'Ramesh Yadav',
-    litres: 320,
-  },
-  trip: null,
-  replay: null,
-};
-
-describe('TripHistoryTab', () => {
-  beforeEach(() => {
-    getTripsHistory.mockReset();
-  });
-
-  it('lists a visit with the place and how long', async () => {
-    getTripsHistory.mockResolvedValue({ items: [visit], countsByPlace: [] });
-    render(
-      <MemoryRouter>
-        <TripHistoryTab vehicle="WB11F6762" site="site-dalmia" />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText('DALMIA OCL')).toBeInTheDocument();
-    expect(screen.getByText('3 h 45 min')).toBeInTheDocument();
-  });
-
-  it('badges a register row as coming from the oil report', async () => {
-    getTripsHistory.mockResolvedValue({ items: [registerTrip], countsByPlace: [] });
-    render(
-      <MemoryRouter>
-        <TripHistoryTab />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText('From oil report')).toBeInTheDocument();
-    expect(screen.getByText(/FARAKKA AMBUJA PLANT/)).toBeInTheDocument();
-  });
-
-  it('says where history is kept from when there is nothing', async () => {
-    getTripsHistory.mockResolvedValue({ items: [], countsByPlace: [] });
-    render(
-      <MemoryRouter>
-        <TripHistoryTab />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText(/History is kept from 15 Sep/)).toBeInTheDocument();
-  });
-
-  it('offers the two links on a visit row', async () => {
-    getTripsHistory.mockResolvedValue({ items: [visit], countsByPlace: [] });
-    render(
-      <MemoryRouter>
-        <TripHistoryTab />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText('See on map →')).toBeInTheDocument();
-    expect(screen.getByText('Trip →')).toBeInTheDocument();
-  });
-});
 
 describe('PlaceQuestionCard', () => {
   const question = {

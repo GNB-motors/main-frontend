@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import TrailDateFilter from './TrailDateFilter.jsx';
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-02T08:00:00Z'));
 });
 afterEach(() => vi.useRealTimers());
@@ -15,56 +15,39 @@ describe('map trail date filter', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
     expect(onSelect).toHaveBeenCalledWith({ period: 'yesterday' });
   });
-  it('applies start and end dates only after Show trail, and prevents invalid ranges', () => {
+  it('shows the trail of the chosen hours only after Apply', async () => {
     const onSelect = vi.fn();
-    render(<TrailDateFilter selection={{ period: 'today' }} onSelect={onSelect} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Custom date' }));
-    expect(screen.getByRole('button', { name: 'Custom date' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    render(
+      <TrailDateFilter
+        selection={{ period: 'custom', startDate: '2026-10-20', endDate: '2026-10-22' }}
+        onSelect={onSelect}
+      />,
     );
+    const custom = screen.getByRole('button', { name: 'Custom date' });
+    expect(custom).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-20' } });
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-22' } });
+    fireEvent.click(custom);
+    fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '06:00' } });
     expect(onSelect).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Show trail' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(onSelect).toHaveBeenCalledWith({
       period: 'custom',
-      startDate: '2026-10-20',
+      startDate: '2026-10-20T06:00',
       endDate: '2026-10-22',
     });
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-11-03' } });
-    expect(screen.getByRole('button', { name: 'Show trail' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-19' } });
-    expect(screen.getByRole('button', { name: 'Show trail' })).toBeDisabled();
-    expect(screen.getByText('End date must be on or after start date.')).toBeVisible();
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '' } });
-    expect(screen.getByLabelText('End date')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Show trail' })).toBeDisabled();
   });
-  it.each(['Today', 'Yesterday'])(
-    'closes an applied custom date immediately when choosing %s',
-    (preset) => {
-      const onSelect = vi.fn();
-      render(
-        <TrailDateFilter
-          selection={{ period: 'custom', startDate: '2026-10-20', endDate: '2026-10-22' }}
-          onSelect={onSelect}
-        />,
-      );
-      expect(screen.getByLabelText('Start date')).toBeVisible();
-      expect(screen.getByLabelText('End date')).toBeVisible();
-      fireEvent.click(screen.getByRole('button', { name: preset }));
-      expect(screen.queryByLabelText('Start date')).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('End date')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Custom date' })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
-      expect(screen.getByRole('button', { name: preset })).toHaveAttribute('aria-pressed', 'true');
-      expect(onSelect).toHaveBeenCalledWith({ period: preset.toLowerCase() });
-    },
-  );
+  it('does not offer more days than a road trail can hold', async () => {
+    render(
+      <TrailDateFilter
+        selection={{ period: 'custom', startDate: '2026-10-13', endDate: '2026-10-20' }}
+        onSelect={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Custom date' }));
+    fireEvent.click(await screen.findByRole('button', { name: /October 10th, 2026/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose up to 8 days');
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
   it('keeps date choices available after an empty result', () => {
     render(
       <TrailDateFilter

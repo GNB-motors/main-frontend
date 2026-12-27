@@ -1,9 +1,9 @@
 import { modelLabel } from '../../../LiveTracking/vehiclePanelModel';
 import { minsOf } from './overspeedHelpers.js';
 
-const PURPLE = { c: '#6A43D8', tint: 'rgba(106,67,216,.12)' };
-const BLUE = { c: 'var(--nova-rage-600)', tint: 'var(--nova-rage-a10)' };
-const RED = { c: '#C2323A', tint: 'rgba(229,104,107,.14)' };
+const PURPLE = { c: 'var(--tone-insight)', tint: 'var(--tone-insight-tint)' };
+const BLUE = { c: 'var(--tone-info)', tint: 'var(--tone-info-tint)' };
+const RED = { c: 'var(--tone-bad)', tint: 'var(--tone-bad-tint)' };
 
 /** Peak and its distance over the limit; "—" while nothing is known. */
 function peakKpi(peak, thr, known) {
@@ -18,7 +18,7 @@ function peakKpi(peak, thr, known) {
         ? 'no events in window'
         : 'not measured',
     ...RED,
-    vc: peak ? '#C2323A' : undefined,
+    vc: peak ? 'var(--tone-bad)' : undefined,
   };
 }
 

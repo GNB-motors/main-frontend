@@ -1,14 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  ALL_TIME,
-  dateOf,
-  rangeLabel,
-  rangeToParams,
-  readRange,
-  shiftYmd,
-  writeRange,
-  ymdOf,
-} from './tripRange';
+import { ALL_TIME, rangeLabel, rangeToParams, readRange, shiftYmd, writeRange } from './tripRange';
 
 // 10 Oct 2026, 02:00 IST — still 9 Oct in UTC, so a UTC-day bug shows up here.
 const NOW = new Date('2026-10-09T20:30:00Z');
@@ -86,13 +77,25 @@ describe('rangeLabel', () => {
   });
 });
 
-describe('ymdOf', () => {
-  it('keeps the calendar day the person picked', () => {
-    expect(ymdOf(dateOf('2026-10-01'))).toBe('2026-10-01');
-  });
-});
+describe('a range with hours', () => {
+  const hours = { range: 'custom', from: '2026-12-23T11:00', to: '2026-12-23T13:00' };
 
-it('reads a calendar instant in IST even when UTC is still on the previous day', () => {
-  expect(ymdOf(new Date('2026-09-30T20:00:00Z'))).toBe('2026-10-01');
-  expect(new Date(dateOf('2026-10-01').getTime()).toISOString()).toBe('2026-09-30T18:30:00.000Z');
+  it('is read from the link, survives writing it back, and asks for those instants', () => {
+    const link = new URLSearchParams('from=2026-12-23T11:00&to=2026-12-23T13:00');
+    expect(readRange(link)).toEqual(hours);
+    expect(readRange(writeRange(new URLSearchParams('status=OPEN'), hours))).toEqual(hours);
+    expect(rangeToParams(hours, NOW)).toEqual({
+      from: '2026-12-23T05:30:00.000Z',
+      to: '2026-12-23T07:30:00.000Z',
+    });
+  });
+
+  it('is named with its hours', () => {
+    expect(rangeLabel(hours, NOW)).toBe('23 Dec 2026, 11:00 – 13:00');
+  });
+
+  it('an end before the start reads as All time', () => {
+    const link = new URLSearchParams('from=2026-12-23T13:00&to=2026-12-23T11:00');
+    expect(readRange(link)).toEqual(ALL_TIME);
+  });
 });
