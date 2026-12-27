@@ -6,6 +6,7 @@ import { formatNum, formatPct } from '../../utils/formatters';
 import { Card, SectionHead, Skeleton } from './settingsAtoms';
 import { useFleetLink } from '../../contexts/fleetLinkContext';
 import { linkForAccount, linkStatus, needsAction } from '../../lib/fleetLink';
+import { coverageNumbers } from '../FleetCoverage/coverageModel.js';
 import { IalertAccountsCard } from './settingsIalert.jsx';
 
 const STATUS = {
@@ -96,39 +97,69 @@ function Stat({ label, value, tone }) {
   );
 }
 
-/** `coverage` is the page's GET /api/fleet-coverage, shared with the nav badge. */
-function Coverage({ coverage }) {
-  const { data, loading, error } = coverage;
-  const summary = data?.summary || {};
-  const onlyEdge = summary.onlyFleetEdge ?? (data?.onlyInFleetEdge || []).length;
-  const onlyMaster = summary.onlyFleetMaster ?? (data?.onlyInFleetMaster || []).length;
-  const linked = summary.linked ?? (data?.linked || []).length;
-  const pct = summary.inFleetEdge > 0 ? (100 * linked) / summary.inFleetEdge : null;
-  const noDirectory = data && summary.inFleetEdge === 0;
-
-  let verdict = null;
-  if (onlyEdge > 0) {
-    const them = plural(onlyEdge, 'it', 'them');
-    verdict = (
+/** What the owner should know first, in one line. */
+function CoverageVerdict({ numbers }) {
+  const { notInFleet, inFleetNoGps } = numbers;
+  if (notInFleet > 0) {
+    const them = plural(notInFleet, 'it', 'them');
+    return (
       <p className="stx-callout stx-callout--warn">
         <strong>
-          {formatNum(onlyEdge)}{' '}
-          {plural(onlyEdge, "truck on FleetEdge isn't", "trucks on FleetEdge aren't")} in your
-          fleet.
+          {formatNum(notInFleet)}{' '}
+          {plural(
+            notInFleet,
+            "truck on your GPS accounts isn't",
+            "trucks on your GPS accounts aren't",
+          )}{' '}
+          in your fleet.
         </strong>{' '}
         Mileage, trips and alerts can&apos;t see {them} until you add {them}.
       </p>
     );
-  } else if (onlyMaster > 0) {
-    verdict = (
+  }
+  if (inFleetNoGps > 0) {
+    return (
       <p className="stx-callout">
-        Every FleetEdge truck is in your fleet. {formatNum(onlyMaster)}{' '}
-        {plural(onlyMaster, "fleet vehicle isn't", "fleet vehicles aren't")} reporting through
-        FleetEdge.
+        Every truck on your GPS accounts is in your fleet. {formatNum(inFleetNoGps)}{' '}
+        {plural(inFleetNoGps, 'truck in your fleet has', 'trucks in your fleet have')} no GPS.
       </p>
     );
-  } else if (data && !noDirectory) {
-    verdict = <p className="stx-callout stx-callout--ok">Every vehicle is linked and reporting.</p>;
+  }
+  if (notInFleet == null) return null;
+  return (
+    <p className="stx-callout stx-callout--ok">Every truck in your fleet is on a GPS account.</p>
+  );
+}
+
+/** `coverage` is the page's GET /api/fleet-coverage, shared with the nav badge. */
+function Coverage({ coverage }) {
+  const { data, loading, error } = coverage;
+  const numbers = coverageNumbers(data);
+  const { reportingNow, notInFleet, inFleetNoGps, coveragePct } = numbers;
+  const known = (value) => (value == null ? '—' : formatNum(value));
+
+  let body;
+  if (loading && !data) body = <Skeleton rows={2} />;
+  else if (error && !data) {
+    body = <p className="stx-inline-error">Coverage data is unavailable right now.</p>;
+  } else if (numbers.onGps === 0) {
+    body = <p className="stx-callout">Connect a GPS account and its trucks appear here.</p>;
+  } else {
+    body = (
+      <>
+        <div className="stx-stats">
+          <Stat label="Reporting now" value={known(reportingNow)} tone="ok" />
+          <Stat
+            label="Not in your fleet yet"
+            value={known(notInFleet)}
+            tone={notInFleet ? 'warn' : null}
+          />
+          <Stat label="In your fleet, no GPS" value={known(inFleetNoGps)} />
+          <Stat label="Coverage" value={coveragePct == null ? '—' : formatPct(coveragePct)} />
+        </div>
+        <CoverageVerdict numbers={numbers} />
+      </>
+    );
   }
 
   return (
@@ -136,35 +167,15 @@ function Coverage({ coverage }) {
       title="Fleet data coverage"
       aside={
         <Link to="/fleet-coverage" className="stx-link">
-          {onlyEdge > 0 ? 'Review and add vehicles' : 'See both lists'}
+          {notInFleet > 0 ? 'Review and add vehicles' : 'See all trucks'}
           <ArrowRight size={14} aria-hidden="true" />
         </Link>
       }
     >
       <p className="stx-card-lead">
-        The vehicles your FleetEdge account reports, matched against the vehicles in your fleet.
+        The trucks your GPS accounts list, compared with the trucks in your fleet.
       </p>
-      {loading && !data ? (
-        <Skeleton rows={2} />
-      ) : error && !data ? (
-        <p className="stx-inline-error">Coverage data is unavailable right now.</p>
-      ) : noDirectory ? (
-        <p className="stx-callout">{NO_FEED_HINT}</p>
-      ) : (
-        <>
-          <div className="stx-stats">
-            <Stat label="Linked" value={formatNum(linked)} tone="ok" />
-            <Stat
-              label="Only on FleetEdge"
-              value={formatNum(onlyEdge)}
-              tone={onlyEdge ? 'warn' : null}
-            />
-            <Stat label="Only in your fleet" value={formatNum(onlyMaster)} />
-            <Stat label="Coverage" value={pct == null ? '—' : formatPct(pct)} />
-          </div>
-          {verdict}
-        </>
-      )}
+      {body}
     </Card>
   );
 }
