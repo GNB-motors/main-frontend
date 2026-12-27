@@ -40,9 +40,16 @@ function draftOf(value) {
 
 /**
  * Days on a calendar and, when wanted, an hour for each end. Nothing changes
- * until Apply, so half a choice never reloads the page behind it.
+ * until Apply, so half a choice never reloads the page behind it. Pages with
+ * day totals pass `withTimes={false}`: an hour would mean nothing there.
  */
-export default function EventRangeCalendar({ value, onApply, onCancel, maxDays }) {
+export default function EventRangeCalendar({
+  value,
+  onApply,
+  onCancel,
+  maxDays,
+  withTimes = true,
+}) {
   const [draft, setDraft] = useState(() => draftOf(value));
   const today = toISTDateString(new Date());
   const months = narrowScreen() ? 1 : 2;
@@ -68,27 +75,29 @@ export default function EventRangeCalendar({ value, onApply, onCancel, maxDays }
         disabled={{ after: dateOf(today) }}
         weekStartsOn={1}
       />
-      <div className="er-times">
-        <label>
-          From time
-          <input
-            type="time"
-            aria-label="From time"
-            value={fromTime}
-            onChange={(event) => setDraft((prev) => ({ ...prev, fromTime: event.target.value }))}
-          />
-        </label>
-        <label>
-          To time
-          <input
-            type="time"
-            aria-label="To time"
-            value={toTime}
-            onChange={(event) => setDraft((prev) => ({ ...prev, toTime: event.target.value }))}
-          />
-        </label>
-        <span>Indian time</span>
-      </div>
+      {withTimes ? (
+        <div className="er-times">
+          <label>
+            From time
+            <input
+              type="time"
+              aria-label="From time"
+              value={fromTime}
+              onChange={(event) => setDraft((prev) => ({ ...prev, fromTime: event.target.value }))}
+            />
+          </label>
+          <label>
+            To time
+            <input
+              type="time"
+              aria-label="To time"
+              value={toTime}
+              onChange={(event) => setDraft((prev) => ({ ...prev, toTime: event.target.value }))}
+            />
+          </label>
+          <span>Indian time</span>
+        </div>
+      ) : null}
       <div className="er-foot">
         <span className={problem ? 'er-problem' : 'er-draft'} role={problem ? 'alert' : undefined}>
           {problem || (chosen ? rangeText(chosen) : 'Pick a start date, then an end date')}
