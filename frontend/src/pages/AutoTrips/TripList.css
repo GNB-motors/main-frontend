@@ -43,7 +43,13 @@
 }
 .atx-kpi--tab.is-selected {
   border-color: var(--rd-brand);
-  box-shadow: inset 0 0 0 1px var(--rd-brand);
+  background: var(--ui-selected);
+  box-shadow: inset 0 0 0 2px var(--rd-brand);
+}
+/* A number to read, not a filter to press: no card around it. */
+.atx-kpi--plain {
+  border-color: transparent;
+  background: transparent;
 }
 .atx-kpi-label {
   display: inline-flex;
@@ -236,28 +242,14 @@
 .atx-tools {
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
 }
-.atx-tools-title {
-  display: inline-flex;
-  flex: none;
-  align-items: baseline;
-  gap: 8px;
-  margin-right: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--rd-ink);
-}
-.atx-tools-title .atx-num {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--rd-ink-3);
-}
 .atx-tools-note {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   margin-right: auto;
   overflow: hidden;
@@ -286,11 +278,6 @@
 .atx-tool:hover {
   border-color: var(--rd-line-strong);
   color: var(--rd-ink);
-}
-.atx-tool.is-active {
-  border-color: var(--rd-brand);
-  background: var(--rd-brand-tint);
-  color: var(--rd-brand);
 }
 .atx-tool--select {
   flex: 0 0 auto;
@@ -338,85 +325,6 @@
 .atx-list .atx-search-input::placeholder {
   color: var(--rd-ink-3);
 }
-/* ─── The "More" menu ───────────────────────────────────────────────────
-   The .atx-list block below only restyles this menu; these are the base
-   mechanics. Without them the menu renders as a static block under the
-   button and shoves the page content apart. */
-.atx-more-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  max-height: min(320px, 60vh);
-  overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--rd-line, var(--ds-line));
-  border-radius: 8px;
-  background: var(--rd-card, var(--card));
-  box-shadow: var(--rd-shadow-float, 0 12px 32px -12px rgba(17, 24, 39, 0.35));
-}
-.atx-more-item {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.atx-more-item:focus-visible {
-  outline: 2px solid var(--rd-brand, var(--ds-focus));
-  outline-offset: -1px;
-}
-.atx-more-rule {
-  display: block;
-  flex: none;
-}
-.atx-list .atx-more {
-  position: relative;
-  flex: 0 0 auto;
-}
-.atx-list .atx-more-menu {
-  right: 0;
-  left: auto;
-  min-width: 200px;
-  padding: 4px;
-  border-color: var(--rd-line);
-  border-radius: 8px;
-  background: var(--rd-card);
-}
-.atx-list .atx-more-item {
-  padding: 7px 10px;
-  border-radius: 6px;
-  color: var(--rd-ink);
-  font-size: 13px;
-  font-weight: 400;
-}
-.atx-list .atx-more-item:hover {
-  background: var(--rd-card-2);
-  color: var(--rd-ink);
-}
-.atx-list .atx-more-item--active,
-.atx-list .atx-more-item--active:hover {
-  background: var(--rd-brand-tint);
-  color: var(--rd-brand);
-  font-weight: 500;
-}
-.atx-list .atx-more-rule {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--rd-line);
-}
 .atx-list .atx-tab-count {
   padding: 0;
   background: none;
@@ -444,7 +352,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The view title in the toolbar says the count; the pager says the rows shown. */
+/* The pager says how many trips there are and which rows are shown. */
 .atx-list .atx-table .dt-summary {
   display: none;
 }
@@ -629,25 +537,11 @@
   white-space: nowrap;
 }
 
-/* History / Questions / Planned share one card with the same toolbar. */
+/* Stop history, places to review and planned trips each sit in one card. */
 .atx-panel {
   border: 1px solid var(--rd-line);
   border-radius: 10px;
   background: var(--rd-card);
-}
-.atx-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--rd-line);
-}
-.atx-panel-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--rd-ink);
-  white-space: nowrap;
 }
 .atx-panel-body {
   padding: 16px;
@@ -740,12 +634,10 @@
   .atx-kpi-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .atx-list .atx-table .dt-tools,
-  .atx-panel-head {
+  .atx-list .atx-table .dt-tools {
     flex-wrap: wrap;
   }
   .atx-tools {
-    flex-wrap: wrap;
     justify-content: flex-start;
   }
   .atx-needs-reason {

@@ -1,0 +1,22 @@
+/* The round back button. On its own, because Approvals and the Trip report show it too. */
+.trip-back-circle {
+  display: inline-flex;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: 50%;
+  background: var(--ui-card);
+  color: var(--ui-ink-2);
+  text-decoration: none;
+}
+.trip-back-circle:hover {
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+.trip-back-circle:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
