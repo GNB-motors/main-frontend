@@ -3,7 +3,6 @@ import { CheckCircle2, AlertTriangle, MessageCircle } from 'lucide-react';
 import { fmtDate, fmtRelativeTime, fmtLitres, fmtFuelType, hasNumber } from './receiptFormat';
 import {
   isChatRow,
-  uploaderOf,
   driverOf,
   driverAssignedOf,
   pumpOf,
@@ -17,6 +16,8 @@ import TimeControls from './TimeControls';
 import KeyFactsCard from './KeyFactsCard';
 import ChatProofCard from './ChatProofCard';
 import CheckList from './CheckList';
+import SenderField from './SenderField';
+import { uploadedByLine } from './sender';
 import { savedByText } from './receiptState';
 import { checkFacts } from './receiptVerification';
 import '../ReceiptApproval.css';
@@ -31,6 +32,7 @@ const DrawerDetailsPane = ({
   onSetTime,
   timeBusy,
   showTimeBlock = true,
+  onSenderNamed,
 }) => {
   // What a person typed for the time of the fill. It lives here, so that
   // folding a section away never throws the typing away.
@@ -59,7 +61,6 @@ const DrawerDetailsPane = ({
 
   // Who sent the photo, and who drove: two different people, often.
   const isChat = isChatRow(draft);
-  const uploader = uploaderOf(draft);
   const driver = driverOf(draft);
   const assigned = driverAssignedOf(draft);
 
@@ -121,8 +122,7 @@ const DrawerDetailsPane = ({
 
   const stationSummary = pumpName || 'Not available';
 
-  const auditSummary =
-    uploader && uploader !== '—' ? `Uploaded by ${uploader}` : 'Uploader unknown';
+  const auditSummary = uploadedByLine(draft);
 
   // Why the truck is unsure — only when the server said why in words.
   const truckReason = truckReasonOf(draft);
@@ -281,10 +281,7 @@ const DrawerDetailsPane = ({
       {/* Everything else we know about this receipt. */}
       <CollapsibleSection title="Audit" summary={auditSummary}>
         <div className="ra-grid-props">
-          <div className="ra-prop">
-            <span className="ra-prop__label">Uploaded by</span>
-            <span className="ra-prop__val">{uploader}</span>
-          </div>
+          <SenderField key={draft._id} draft={draft} onNamed={onSenderNamed} />
           <div className="ra-prop">
             <span className="ra-prop__label">Driver</span>
             <span className="ra-prop__val">
@@ -343,7 +340,7 @@ const DrawerDetailsPane = ({
           {draft.status === 'REJECTED' && (
             <div className="ra-prop ra-prop--full">
               <span className="ra-prop__label">Rejection Reason</span>
-              <span className="ra-prop__val" style={{ color: 'var(--rose-500, #EF4444)' }}>
+              <span className="ra-prop__val" style={{ color: 'var(--ui-bad-ink)' }}>
                 {draft.rejectReason || 'No reason provided'}
               </span>
             </div>

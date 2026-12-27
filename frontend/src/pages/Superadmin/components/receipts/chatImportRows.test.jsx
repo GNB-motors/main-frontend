@@ -98,7 +98,17 @@ describe('ReceiptRow — a chat-import row', () => {
     renderRow(chatRow);
 
     expect(cell('Driver').line).toBe('—');
-    expect(cell('Driver').all).toContain('Driver not known. Uploaded by +919876543210.');
+    // Nobody said who this is, so it is a WhatsApp sender and not a person.
+    expect(cell('Driver').all).toContain('Driver not known. WhatsApp sender: +919876543210.');
+  });
+
+  it('shows the person once somebody said who the WhatsApp name is', () => {
+    renderRow({
+      ...chatRow,
+      senderPerson: { name: 'Test Driver', whatsappName: '🚚 ✨', source: 'SET' },
+    });
+
+    expect(cell('Driver').all).toContain('Driver not known. Uploaded by Test Driver.');
   });
 
   it('shows the market truck chip for a truck that is not in the fleet', () => {
