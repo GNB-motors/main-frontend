@@ -5,6 +5,7 @@ import { formatAgoText, formatHrsText } from './minutesAgoFormat.js';
 import { viewOf } from '../../utils/liveView.js';
 import { computeMapVehicles } from './mapPlotting.js';
 import { createVehicleMarkerIcon } from './vehicleMarkerIcon.js';
+import { compactVehicleIcon } from './compactVehicleIcon.js';
 
 describe('Nova Edge Pro Live Tracking Helpers', () => {
   it('reads one status rule, offline decided by the fix age (audit DC-07/08)', () => {
@@ -145,6 +146,18 @@ describe('Nova Edge Pro Live Tracking Helpers', () => {
       expect(decodedSvg).toContain('rotate(90, 48, 48)');
       // Verify moving green color
       expect(decodedSvg).toContain('#0C9F41');
+    });
+
+    it('shows no direction when the box sent none', () => {
+      const svgOf = (icon) => decodeURIComponent(icon.url);
+      const unknown = svgOf(createVehicleMarkerIcon({ status: 'moving', courseDegrees: null }));
+      expect(unknown).not.toContain('M53.1321 14.2725');
+      expect(unknown).toContain('#07A33E'); // still green: the truck moves
+      // North is a real direction, not a missing one.
+      const north = svgOf(createVehicleMarkerIcon({ status: 'moving', courseDegrees: 0 }));
+      expect(north).toContain('M53.1321 14.2725');
+      expect(svgOf(compactVehicleIcon({ status: 'moving' }))).not.toContain('M53.1321 14.2725');
+      expect(svgOf(compactVehicleIcon({ status: 'moving', heading: 45 }))).toContain('rotate(45,');
     });
 
     it('supports (v, isSelected, showLabel) signature and colors by status', () => {
