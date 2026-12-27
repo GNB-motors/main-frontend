@@ -6373,6 +6373,10 @@ html.dark .wx-icon .wx-star,
   border-radius: 10px;
   background: var(--vehicle-edge, #cfd7e0);
 }
+/* A tile left alone in its row fills it, so no empty half stays behind. */
+.vehicle-reading-grid > .vehicle-reading:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .vehicle-reading {
   padding: 11px 10px;
   border: 0;

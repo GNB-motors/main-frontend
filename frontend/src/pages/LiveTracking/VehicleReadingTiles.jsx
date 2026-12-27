@@ -58,6 +58,7 @@ export default function VehicleReadingTiles({ now, vehicle }) {
           value={speed.text}
           detail={speed.estimated ? 'GPS estimate' : null}
           empty={vehicle && isOffline(vehicle) ? 'Truck is offline' : undefined}
+          stuck={speed.text === DASH && !isOffline(vehicle) && notWorking(signals, 'speed')}
         />
         {hidden('odometer', odometerValue) ? null : (
           <Tile
