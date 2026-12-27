@@ -21,6 +21,7 @@ export function isBs6Vehicle(ialert, fleetEdge) {
 const PROVIDER_LABEL = {
   FLEETEDGE: 'FleetEdge',
   IALERT: 'iALERT',
+  WHEELSEYE: 'WheelsEye',
   MAHINDRA_IMAXX: 'iMAXX',
   EICHER: 'My Eicher',
   BHARATBENZ: 'Truckonnect',

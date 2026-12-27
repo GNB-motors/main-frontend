@@ -5,6 +5,7 @@ import VehiclePanelHeader from './VehiclePanelHeader.jsx';
 import VehicleReadingTiles from './VehicleReadingTiles.jsx';
 import VehicleStats from './VehicleStats.jsx';
 import VehicleNowCard from './VehicleNowCard.jsx';
+import GpsBoxNote from './GpsBoxNote.jsx';
 import WhereNextSection from './WhereNextSection.jsx';
 import InsightChipsSection from './InsightChipsSection.jsx';
 import VehicleIssuesSection from './VehicleIssuesSection.jsx';
@@ -130,6 +131,8 @@ export default function VehicleDetailPanel({
             ) : null}
 
             <VehicleNowCard now={now} vehicle={selectedVehicle} compact />
+
+            <GpsBoxNote gpsBox={selectedVehicle.gpsBox} />
 
             <VehicleReadingTiles now={now} vehicle={selectedVehicle} />
 
