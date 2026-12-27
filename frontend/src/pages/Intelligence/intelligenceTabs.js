@@ -38,14 +38,15 @@ export const INTELLIGENCE_TABS = [
   },
   {
     id: 'vehicles',
-    label: 'Scorecards',
+    label: 'Truck scorecards',
     hint: 'Which trucks are doing well or slipping, and why.',
     icon: Truck,
   },
   {
     id: 'drivers',
-    label: 'Scorecards',
-    hint: 'Which drivers are doing well or slipping, and why.',
+    // "Driver scorecards" once a driver can be scored: see `viewLabel`.
+    label: 'Driver records',
+    hint: 'Assignments, deliveries, idling and distance of each driver.',
     icon: Users,
   },
   {
@@ -107,13 +108,13 @@ export const INTELLIGENCE_TABS = [
   // cannot be compared says so instead of showing a zero.
   {
     id: 'perfVehicles',
-    label: 'Measurements',
+    label: 'Truck measurements',
     hint: 'Per-truck km/L, idling and gear use, each number with its source.',
     icon: Gauge,
   },
   {
     id: 'perfDrivers',
-    label: 'Measurements',
+    label: 'Driver measurements',
     hint: 'Driver DNA and road pace, each number with its source.',
     icon: Users,
   },
@@ -177,6 +178,28 @@ export function sectionOfTab(tabId) {
 /** The tab definition for an id. */
 export function tabById(tabId) {
   return INTELLIGENCE_TABS.find((tab) => tab.id === tabId) ?? null;
+}
+
+/**
+ * The name of a view. No two views share one, and the driver view only promises
+ * scores when the API says that a driver has one (`driverScores`).
+ */
+export function viewLabel(tabId, views = null) {
+  if (tabId === 'drivers' && views?.driverScores) return 'Driver scorecards';
+  return tabById(tabId)?.label ?? null;
+}
+
+/** Why a view has nothing to show for this fleet, in one line; null when it has. */
+export function hiddenReason(tabId, views = null) {
+  return views?.hidden?.find((entry) => entry?.id === tabId)?.why ?? null;
+}
+
+/**
+ * The views of a section to offer. One that has nothing for this fleet is left
+ * out, never the one that is open: a link to it still says where it landed.
+ */
+export function visibleViews(section, active, views = null) {
+  return section.tabs.filter((id) => id === active || !hiddenReason(id, views));
 }
 
 /** The tab that opens when the URL does not name one. */

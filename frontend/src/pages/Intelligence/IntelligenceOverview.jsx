@@ -31,7 +31,7 @@ function groupLine(items, max = 2) {
     .join(' · ');
 }
 
-function useInstanceSummary(kind, { from, to, vehicle, driver }) {
+function useInstanceSummary(kind, { from, to, vehicle, driver }, enabled) {
   const { data, loading, error } = useApi(
     (signal) =>
       IntelligenceService.getInstances({
@@ -45,25 +45,29 @@ function useInstanceSummary(kind, { from, to, vehicle, driver }) {
         signal,
       }),
     [kind, from, to, vehicle, driver],
+    { enabled },
   );
   if (loading) return { state: 'loading' };
   if (error || !data || data.held || !data.summary) return { state: 'unknown', why: data?.why };
   return { state: 'ok', summary: data.summary, truncated: data.truncated };
 }
 
-/** The numbers a driving task keeps: the fleet's own counts stay on their tab. */
+/**
+ * The numbers of a driving task. The other tabs show the three fleet numbers
+ * instead: never more than three above a view.
+ */
 const DRIVING_TILES = ['overspeed', 'detours'];
 
 /**
  * IntelligenceOverview — the numbers at the top of the page.
  *
  * Every number is a real signal from the API: what needs the owner, how
- * many trucks are actually sending data, what to keep an eye on, and how
- * much speeding and off-route driving the period had. A tile opens the place
- * that explains it.
+ * many trucks are actually sending data and what to keep an eye on. A tile
+ * opens the place that explains it.
  *
- * On a driving task only the driving numbers stay, in one low row under the
- * breadcrumb: "Needs you" is already the badge on its own section tab.
+ * On a driving task the speeding and the off-route driving of the period take
+ * their place, in one low row under the breadcrumb: "Needs you" is already the
+ * badge on its own section tab.
  */
 export default function IntelligenceOverview({
   summary,
@@ -80,8 +84,8 @@ export default function IntelligenceOverview({
   breadcrumb = [],
 }) {
   const navigate = useNavigate();
-  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle, driver });
-  const detours = useInstanceSummary('detour', { from, to, vehicle, driver });
+  const overspeed = useInstanceSummary('overspeed', { from, to, vehicle, driver }, compact);
+  const detours = useInstanceSummary('detour', { from, to, vehicle, driver }, compact);
 
   const issueItems = selectIssueRows(issues?.items ?? [], { vehicle, kind });
   const issuesKnown = Boolean(issues && !issues.held && !driver);
@@ -169,7 +173,7 @@ export default function IntelligenceOverview({
     },
   ];
 
-  const shown = compact ? tiles.filter((tile) => DRIVING_TILES.includes(tile.key)) : tiles;
+  const shown = tiles.filter((tile) => DRIVING_TILES.includes(tile.key) === compact);
 
   return (
     <section aria-label="This period at a glance" className="intel-overview">
