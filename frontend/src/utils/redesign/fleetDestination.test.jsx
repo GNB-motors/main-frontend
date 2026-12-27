@@ -10,6 +10,7 @@ const marketing = createRoutesFromElements(publicRoutes);
 describe('fleet report destinations', () => {
   it.each([
     ['/trips', '/auto-trips'],
+    ['/idling?vehicle=WB01ZZ0001', '/idling?vehicle=WB01ZZ0001'],
     ['/optimal-speed?vehicle=WB11F8162', '/route-hub?vehicle=WB11F8162&tab=optimal-speed'],
     ['/owner-alerts', '/alert-inbox'],
     [

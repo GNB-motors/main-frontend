@@ -27,6 +27,10 @@ export function kpiValues({ byId, brief, isToday, liveCounts }) {
     kmPartial: Boolean(work.kmPartial),
     lost: num(brief?.totalRupees),
     lostPartial: Boolean(brief?.partial),
+    // The server looked, and no truck could be checked: not "still counting".
+    lostUnchecked:
+      num(brief?.totalRupees) == null &&
+      (brief?.sections || []).some((s) => s?.measured || s?.compared),
     dark: live ? live.offline : num(fleet.dark ?? health.trucksDark),
   };
 }
@@ -51,6 +55,10 @@ export function fuelCost(brief) {
     potentialRupees: num(s?.potentialRupees),
     idleThresholdMin: num(s?.idleThresholdMin),
     shortStops: s?.shortStops ?? null,
+    // What was and was not checked; an older server sends none of these.
+    keyOn: s?.keyOn ?? null,
+    measured: s?.measured ?? null,
+    compared: s?.compared ?? null,
     trucks: (Array.isArray(s?.vehicles) ? s.vehicles : [])
       .filter((v) => v?.registrationNumber)
       .map((v) => ({
@@ -58,6 +66,7 @@ export function fuelCost(brief) {
         rupees: num(v.rupees),
         excessL: num(v.excessL),
         normalL: num(v.normalL),
+        week: v.week ?? null,
         durationMin: num(v.durationMin),
       }))
       .sort((a, b) => (b.rupees ?? -1) - (a.rupees ?? -1)),

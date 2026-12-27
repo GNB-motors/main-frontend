@@ -243,9 +243,13 @@ describe('DigestRedesign', () => {
   it('shows the short stops beside the excess idling cost, not inside it', () => {
     renderPage();
     expect(
-      screen.getByText(/Short stops \(under 20 min\): .* in 190 stops · ₹4,120\. Not counted/),
+      screen.getByText(
+        'Short stops under 20 min: 18.4 h in 190 stops, ₹4,120. Not counted in the total.',
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/stops of 20 min or more/)).toBeInTheDocument();
+    expect(
+      screen.getByText('The cost covers 1.5 h in stops of 20 min or more.'),
+    ).toBeInTheDocument();
   });
 
   it('opens a truck list below both fuel summaries and keeps the summaries in place', () => {
