@@ -5,6 +5,7 @@ import SupportRequestsView from './SupportRequestsView';
 import TicketThread from './TicketThread';
 import NewRequestDialog from './NewRequestDialog';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from './supportContact';
+import '../../components/ui/designScope.css';
 import './SupportPortal.css';
 
 /**
@@ -20,7 +21,7 @@ export default function SupportPortal({ open, onOpenChange, onActivity, initialT
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sp-portal">
+      <DialogContent className="sp-portal ui-design">
         <header className="sp-portal-header">
           <div className="sp-portal-brand">
             <span className="sp-portal-logo" aria-hidden="true">

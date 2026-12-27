@@ -1,6 +1,33 @@
 /* Support Portal — full-screen overlay opened from the header headset icon.
    Layout follows the support reference: header bar, stat cards, request table. */
 
+/* Colours come from the app's tokens, so the portal follows light and dark. The
+   ticket parts in components/support are shared with the light-only admin site:
+   they use the --sp-* names here and their own values there. */
+.sp-portal,
+.sp-request {
+  --sp-card: var(--ui-card);
+  --sp-edge: var(--ui-card-edge-on-grey);
+  --sp-dash: var(--ui-ink-6);
+}
+.dark :is(.sp-portal, .sp-request) {
+  --canvas: var(--ui-page);
+  --ds-ink: var(--ui-ink);
+  --ds-ink2: var(--ui-ink-2);
+  --ds-ink3: var(--ui-ink-3);
+  --ds-sunk: var(--ui-sunk);
+  --ds-line: var(--ui-line);
+  --ds-line2: var(--ui-line-strong);
+  --ds-ok-ink: var(--ui-ok);
+  --ds-ok-tint: var(--ui-ok-tint);
+  --ds-warn-ink: var(--ui-warn-ink);
+  --ds-warn-tint: var(--ui-warn-tint);
+  --ds-crit-ink: var(--ui-bad-ink);
+  --ds-crit-tint: var(--ui-bad-tint);
+  --orange: var(--ui-link);
+  --orange-tint: var(--ui-brand-wash);
+}
+
 /* Dialog override: fill the viewport instead of the centred card. Tailwind v4
    centres with the `translate` / `scale` properties, not `transform`. */
 .sp-portal[data-slot='dialog-content'] {
@@ -16,7 +43,7 @@
   flex-direction: column;
   border: 0;
   border-radius: 0;
-  background: #f4f6f9;
+  background: var(--canvas);
 }
 .sp-portal[data-slot='dialog-content'][data-starting-style],
 .sp-portal[data-slot='dialog-content'][data-ending-style] {
@@ -29,8 +56,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  background: #fff;
-  border-bottom: 1px solid #e9edf2;
+  background: var(--ui-card);
+  border-bottom: 1px solid var(--ui-line);
 }
 .sp-portal-brand {
   display: flex;
@@ -80,9 +107,9 @@
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ui-card);
   color: var(--ds-ink2);
   cursor: pointer;
 }
@@ -144,10 +171,10 @@
   align-items: flex-start;
   gap: 6px;
   padding: 18px 20px;
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
   text-align: left;
   cursor: pointer;
   transition:
@@ -155,7 +182,7 @@
     box-shadow 0.15s;
 }
 .sp-stat:hover {
-  border-color: #c3ccd8;
+  border-color: var(--ui-ink-6);
 }
 .sp-stat--active {
   border-color: var(--orange);
@@ -186,7 +213,7 @@
   border-radius: 999px;
 }
 .sp-dot--open {
-  background: #2563eb;
+  background: var(--ui-brand);
 }
 .sp-dot--awaiting {
   background: var(--ds-warn);
@@ -200,10 +227,10 @@
 
 /* Table card */
 .sp-card {
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
   overflow: hidden;
 }
 .sp-card-toolbar {
@@ -213,7 +240,7 @@
   justify-content: space-between;
   gap: 10px 16px;
   padding: 14px 18px;
-  border-bottom: 1px solid #e9edf2;
+  border-bottom: 1px solid var(--ui-line);
 }
 .sp-card-toolbar-left {
   display: flex;
@@ -246,9 +273,9 @@
   width: min(280px, 100%);
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ui-card);
   color: var(--ds-ink3);
 }
 .sp-search:focus-within {
@@ -263,7 +290,7 @@
   font-size: 13px;
   color: var(--ds-ink);
 }
-.sp-card .dt {
+.sp-portal .sp-card .dt {
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -321,7 +348,7 @@
   cursor: pointer;
 }
 .sp-back:hover {
-  background: #fff;
+  background: var(--ui-card);
   color: var(--ds-ink);
 }
 .sp-ticket-head {
@@ -331,10 +358,10 @@
   justify-content: space-between;
   gap: 16px;
   padding: 18px 20px;
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
 }
 .sp-ticket-number {
   font-size: 12px;
@@ -364,7 +391,7 @@
   gap: 8px;
   max-width: 340px;
   padding: 12px;
-  border: 1px solid #dce1e8;
+  border: 1px solid var(--ui-card-edge-on-grey);
   border-radius: 10px;
   background: var(--ds-sunk);
   font-size: 13px;
