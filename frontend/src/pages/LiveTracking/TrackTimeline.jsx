@@ -118,9 +118,11 @@ export default function TrackTimeline({
           </div>
         </div>
 
-        <span className="lt-replay-first-fix shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-          {span ? formatIst(span.from) : '—'}
-        </span>
+        {span ? (
+          <span className="lt-replay-first-fix shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+            {formatIst(span.from)}
+          </span>
+        ) : null}
         <TrackScrubber
           track={track}
           points={points}
@@ -129,9 +131,11 @@ export default function TrackTimeline({
           distanceText={distanceText}
           onSeekToTime={onSeekToTime}
         />
-        <span className="lt-replay-last-fix shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-          {span ? formatIst(span.to) : '—'}
-        </span>
+        {span ? (
+          <span className="lt-replay-last-fix shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+            {formatIst(span.to)}
+          </span>
+        ) : null}
       </div>
 
       <div className="lt-replay-foot">
