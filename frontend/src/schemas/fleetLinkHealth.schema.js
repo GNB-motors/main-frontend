@@ -35,6 +35,23 @@ const account = z
   })
   .passthrough();
 
+// iALERT and WheelsEye logins; an older backend sends none.
+const otherAccount = z
+  .object({
+    accountId: z.string(),
+    provider: z.enum(['IALERT', 'WHEELSEYE']),
+    friendlyName: str,
+    state: linkState,
+    reason: str,
+    dataPausedSince: str,
+    lastDataAt: str,
+    vehicleCount: num,
+    vehicles: z
+      .array(z.object({ registrationNumber: str, lastDataAt: str }).passthrough())
+      .default([]),
+  })
+  .passthrough();
+
 export const fleetLinkHealthSchema = z
   .object({
     generatedAt: str,
@@ -50,5 +67,6 @@ export const fleetLinkHealthSchema = z
       })
       .passthrough(),
     accounts: z.array(account),
+    otherAccounts: z.array(otherAccount).nullish(),
   })
   .passthrough();

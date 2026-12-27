@@ -1,12 +1,13 @@
 import { Plug, Unplug } from 'lucide-react';
 import { useFleetLink } from '../contexts/fleetLinkContext';
-import { linkForReg, linkStatus, needsAction } from '../lib/fleetLink';
+import { linkForReg, linksForReg, linkStatus, needsAction } from '../lib/fleetLink';
+import FleetLinkWheelseyeChip from './FleetLinkWheelseyeChip.jsx';
 import './FleetLink.css';
 
 /**
  * On a single vehicle, always: the telematics link state of its account, with
  * Reconnect while the data is paused (or about to be).
- * Dynamically adapts to the vehicle's telematics provider (FleetEdge vs iALERT vs multi-vendor).
+ * Adapts to the account that carries the truck (FleetEdge, iALERT or WheelsEye).
  */
 export default function FleetLinkVehicleNotice({
   reg,
@@ -17,6 +18,17 @@ export default function FleetLinkVehicleNotice({
 }) {
   const { enabled, data, error, index, openPanel } = useFleetLink();
   if (!enabled) return null;
+
+  // A WheelsEye box is fitted to trucks of every make, so this comes before the
+  // checks on the manufacturer. A truck that also has a FleetEdge or iALERT
+  // account keeps that label here.
+  const wheelseye = linksForReg(index, reg).find((l) => l.account.provider === 'WHEELSEYE');
+  if (
+    telematicsProvider === 'WHEELSEYE' ||
+    (wheelseye && !telematicsProvider && !linkForReg(index, reg) && !coverage?.inIalert)
+  ) {
+    return <FleetLinkWheelseyeChip account={wheelseye?.account} />;
+  }
 
   const mfg = String(manufacturer || '')
     .trim()

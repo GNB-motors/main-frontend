@@ -43,12 +43,14 @@ function waitingItems(model, legacy) {
 }
 
 function accountsLine(accounts) {
-  const list = Array.isArray(accounts?.data?.accounts) ? accounts.data.accounts : null;
-  if (!list) return accounts?.checking ? 'Checking vendor accounts…' : null;
+  const fleetEdge = Array.isArray(accounts?.data?.accounts) ? accounts.data.accounts : null;
+  if (!fleetEdge) return accounts?.checking ? 'Checking vendor accounts…' : null;
+  const others = accounts.data.otherAccounts ?? [];
+  const list = [...fleetEdge, ...others];
   const healthy = list.filter((a) => a.state === 'HEALTHY').length;
   const relink = list.filter((a) => a.state === 'NEEDS_RELINK').length;
   const other = list.length - healthy - relink;
-  return `FleetEdge accounts: ${healthy} connected${relink ? `, ${relink} to re-link` : ''}${
+  return `${others.length ? 'GPS' : 'FleetEdge'} accounts: ${healthy} connected${relink ? `, ${relink} to re-link` : ''}${
     other > 0 ? `, ${other} in another state` : ''
   }.`;
 }
