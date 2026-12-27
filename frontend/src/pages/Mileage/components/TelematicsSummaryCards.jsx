@@ -2,6 +2,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DASH } from '@/utils/redesign/format';
 import telematicsRows from '../telematicsRows';
 import telematicsSummary from '../telematicsSummary';
+import fleetDistance from '../fleetDistance';
 import './telematicsMileage.css';
 import ViewKpiBar from './ViewKpiBar';
 
@@ -64,6 +65,7 @@ export default function TelematicsSummaryCards({
   const total = split ? split.loadedKm + split.emptyKm + split.otherKm : 0;
   const width = (v) => `${total > 0 ? Math.min(100, (v / total) * 100) : 0}%`;
   const now = summary.now || {};
+  const distance = fleetDistance(summary);
   return (
     <div className="tmil-stats">
       <Stat
@@ -76,12 +78,13 @@ export default function TelematicsSummaryCards({
           {summary.measuredTrucks} of {summary.trucks} trucks have distance and diesel
         </p>
       </Stat>
-      <Stat title="Distance" figure={n(summary.odometerKm)} unit="km · odometer">
-        <p className="tmil-stat-note">
-          {summary.gpsKm != null
-            ? `GPS ${n(summary.gpsKm)} km · ${pct(summary.gpsShare)} of the odometer`
-            : 'No GPS distance in these dates'}
-        </p>
+      <Stat
+        title="Distance"
+        figure={n(distance.value)}
+        unit={distance.unit}
+        aside={distance.alert ? <span className="tmil-stat-alert">{distance.alert}</span> : null}
+      >
+        <p className="tmil-stat-note">{distance.note}</p>
       </Stat>
       <Stat title="Loaded vs empty" figure={pct(split?.loadedShare)} unit="of km loaded">
         {split ? (

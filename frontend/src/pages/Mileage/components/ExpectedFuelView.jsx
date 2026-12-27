@@ -66,11 +66,16 @@ const COLUMNS = [
 /**
  * GET /api/fuel-model/expected — diesel a truck used each day against what that
  * driving should have needed (fuelModel flag, OWNER/MANAGER). No estimate yet
- * shows as "—", never as zero.
+ * shows as "—", never as zero. `plate` is the truck a link asked for; picking
+ * another one in the list replaces it.
  */
-export default function ExpectedFuelView({ range, toolbarTarget = null }) {
-  const [vehicleId, setVehicleId] = useState('');
+export default function ExpectedFuelView({ range, plate = '', toolbarTarget = null }) {
+  const [picked, setVehicleId] = useState('');
   const vehicles = useApi((signal) => MileageApi.vehicles(signal), []);
+  const asked = (Array.isArray(vehicles.data) ? vehicles.data : []).find(
+    (v) => plate && v.registrationNumber === plate,
+  );
+  const vehicleId = picked || asked?._id || '';
   const result = useApi(
     (signal) => MileageApi.expected(range, vehicleId, signal),
     [vehicleId, range.from, range.to],

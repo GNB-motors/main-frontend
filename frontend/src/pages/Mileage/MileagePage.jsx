@@ -38,6 +38,7 @@ import TelematicsSummaryCards from './components/TelematicsSummaryCards';
 import useTelematicsMileage from './useTelematicsMileage';
 import RefuelDetailDrawer from './components/RefuelDetailDrawer';
 import MileageCyclesDrawer from './components/MileageCyclesDrawer';
+import TruckDaysDrawer from './components/TruckDaysDrawer';
 import AddBillPhotoDialog from './AddBillPhotoDialog';
 import { openDialog, onImported } from './chatUploadStore';
 import { createBillQueue } from './billUploadQueue';
@@ -330,6 +331,8 @@ export default function MileagePage() {
   useEffect(() => setDrawerDetail(null), [manufacturers, detailMake]);
   // The truck whose fill-to-fill cycles the drawer is showing.
   const [cyclesTruck, setCyclesTruck] = useState(null);
+  // The truck whose days the drawer is showing.
+  const [daysTruck, setDaysTruck] = useState(null);
   // The photo bill dialog (F11). The by-hand form is still there.
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [billPhotoOpen, setBillPhotoOpen] = useState(false);
@@ -360,7 +363,16 @@ export default function MileagePage() {
   const openView = (tab, view = null, filters = {}) => {
     setDrawerDetail(null);
     setCyclesTruck(null);
-    updateParams({ tab, subtab: null, view, fillStatus: null, fillFuel: null, ...filters });
+    setDaysTruck(null);
+    updateParams({
+      tab,
+      subtab: null,
+      view,
+      fillStatus: null,
+      fillFuel: null,
+      truck: null,
+      ...filters,
+    });
   };
 
   const choosePreset = (key) => updateParams({ dates: key, from: null, to: null });
@@ -666,6 +678,7 @@ export default function MileagePage() {
                         onSort={setTelematicsSort}
                         page={telematicsPage}
                         onPageChange={setTelematicsPage}
+                        onOpenTruck={setDaysTruck}
                       />
                     ) : (
                       <ByTruckMileageView
@@ -691,7 +704,11 @@ export default function MileagePage() {
                     />
                   )}
                   {activeTab === 'mileage' && activeSubview === 'expected' && (
-                    <ExpectedFuelView range={range} toolbarTarget={toolbarTarget} />
+                    <ExpectedFuelView
+                      range={range}
+                      plate={searchParams.get('truck') || ''}
+                      toolbarTarget={toolbarTarget}
+                    />
                   )}
                   {activeTab === 'live' && activeSubview === 'ecu' && (
                     <FuelComparisonPage
@@ -731,6 +748,17 @@ export default function MileagePage() {
           truck={cyclesTruck}
           range={range}
           onClose={() => setCyclesTruck(null)}
+        />
+
+        <TruckDaysDrawer
+          truck={daysTruck}
+          range={range}
+          onClose={() => setDaysTruck(null)}
+          onOpenExpected={
+            access.views.mileage.includes('expected')
+              ? (plate) => openView('mileage', 'expected', { truck: plate, search: null })
+              : null
+          }
         />
 
         <AddBillPhotoDialog

@@ -206,6 +206,12 @@ const telematicsTruck = z
     manufacturer: str.nullish(),
     model: str.nullish(),
     modelFamily: str.nullish(),
+    distanceKm: num.nullish(),
+    distanceSource: str.nullish(),
+    gpsDistanceKm: num.nullish(),
+    silentKm: num.nullish(),
+    emptyDays: num.nullish(),
+    odometerFrozenDays: num.nullish(),
     odometerKm: num.nullish(),
     odometerSource: str.nullish(),
     gpsKm: num.nullish(),
@@ -213,6 +219,8 @@ const telematicsTruck = z
     fuelSource: str.nullish(),
     fuelPending: z.boolean().nullish(),
     fuelMissingDays: num.nullish(),
+    fuelPartialDays: num.nullish(),
+    signals: z.record(z.string(), str).nullish(),
     defConsumedL: num.nullish(),
     defToFuelRatioPct: num.nullish(),
     defMatchedFuelL: num.nullish(),
@@ -244,4 +252,37 @@ export const telematicsMileagePayloadSchema = z
   .passthrough();
 export const telematicsMileageSchema = z
   .object({ data: telematicsMileagePayloadSchema.nullish() })
+  .passthrough();
+
+/** GET /api/fleet-view/mileage/telematics/days */
+const telematicsDay = z
+  .object({
+    date: str,
+    hasData: z.boolean().nullish(),
+    reason: str.nullish(),
+    otherTrucks: num.nullish(),
+    distanceKm: num.nullish(),
+    distanceSource: str.nullish(),
+    odometerFrozen: z.boolean().nullish(),
+    gpsKm: num.nullish(),
+    silentKm: num.nullish(),
+    silentFrom: str.nullish(),
+    silentSource: str.nullish(),
+    fuelL: num.nullish(),
+    fuelState: str.nullish(),
+    kmPerL: num.nullish(),
+    gpsKmPerL: num.nullish(),
+  })
+  .passthrough();
+export const telematicsDaysSchema = z
+  .object({
+    data: z
+      .object({
+        window: z.object({ from: str, to: str }).passthrough().nullish(),
+        total: telematicsTruck.nullish(),
+        days: z.array(telematicsDay).nullish(),
+      })
+      .passthrough()
+      .nullish(),
+  })
   .passthrough();

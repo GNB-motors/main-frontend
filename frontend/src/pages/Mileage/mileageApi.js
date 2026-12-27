@@ -111,6 +111,14 @@ export const MileageApi = {
       signal,
       'telematicsMileageSchema',
     ).then((body) => body?.data ?? body),
+  /** GET /api/fleet-view/mileage/telematics/days — one truck's days, each empty one with its reason. */
+  telematicsDays: (range, vehicle, signal) =>
+    get(
+      '/api/fleet-view/mileage/telematics/days',
+      { ...rangeToParams({ from: range.from, to: range.to }), vehicle },
+      signal,
+      'telematicsDaysSchema',
+    ).then((body) => body?.data ?? body),
   expected: (range, vehicleId, signal) =>
     get(
       '/api/fuel-model/expected',
