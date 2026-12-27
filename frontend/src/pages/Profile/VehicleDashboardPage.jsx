@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import { ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
+import BackToVehicles from './BackToVehicles';
 import { VehicleService } from './VehicleService.js';
 import PageShell from '../../components/ui/PageShell';
 import FilterBar from '../../components/ui/FilterBar';
@@ -175,17 +175,7 @@ const VehicleDashboardPage = ({ tabs = null }) => {
         <PageShell
           title="Vehicle Documents"
           subtitle="Fleet-wide document compliance and live expiry tracking. Badges update automatically."
-          leading={
-            <button
-              className="v-dash-back"
-              type="button"
-              aria-label="Back to Vehicles"
-              title="Back to Vehicles"
-              onClick={() => navigate('/vehicles')}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </button>
-          }
+          leading={<BackToVehicles />}
           actions={
             <div className="v-dash-header-tools" aria-busy={loading}>
               <PaperDocSelect

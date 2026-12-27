@@ -6,6 +6,7 @@ import PageShell from '@/components/ui/PageShell';
 import { useApi } from '@/hooks/useApi';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { PaperFilesService } from '@/services/PaperFilesService';
+import BackToVehicles from './BackToVehicles';
 import EmployeePapersPanel from './EmployeePapersPanel';
 import PaperDocSelect from './PaperDocSelect';
 import { DocBadge } from './vehicleDashboardCells';
@@ -72,6 +73,7 @@ export default function EmployeePapersTab({ tabs }) {
         <PageShell
           title="Employee Documents"
           subtitle="Licence, Aadhaar and PAN of your employees."
+          leading={<BackToVehicles />}
           actions={
             <div className="v-dash-header-tools" aria-busy={loading}>
               <PaperDocSelect

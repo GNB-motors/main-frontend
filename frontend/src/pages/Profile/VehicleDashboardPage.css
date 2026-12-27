@@ -14,6 +14,16 @@
   gap: 12px;
 }
 
+.v-dash-page .pshell-filters {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.v-dash-page .pshell-filters > .fbar {
+  justify-self: stretch;
+}
+
 .v-dash-page .pshell-head-main {
   flex: 1;
   min-width: 0;
