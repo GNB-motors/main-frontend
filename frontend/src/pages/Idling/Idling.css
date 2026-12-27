@@ -916,11 +916,6 @@
   color: var(--rpt-muted, #64748b);
 }
 
-.idle-truck-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .idle-truck-chip {
   display: inline-flex;
   align-items: center;
