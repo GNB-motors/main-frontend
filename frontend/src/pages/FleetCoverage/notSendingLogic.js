@@ -98,13 +98,22 @@ export const reasonLabel = (reason) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/** Sending normally, or not our truck: neither is missing a signal. */
+const NOT_A_FAULT = ['LIVE', 'MARKET'];
+
+/** How many trucks need a look: the number on the tab. Unknown stays unknown. */
+export const silentCount = (rows) =>
+  rows ? rows.filter((row) => !NOT_A_FAULT.includes(row?.reason)).length : null;
+
 /**
  * The rows of every reason that has any, in the owner's reading order. A
  * reason the backend invented (or a row without one) still shows up, last.
+ * A truck that is sending gets no table here.
  */
 export const groupRowsByReason = (rows = []) => {
   const groups = new Map();
   (rows || []).forEach((row) => {
+    if (row?.reason === 'LIVE') return;
     const key = row?.reason || 'UNKNOWN';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);

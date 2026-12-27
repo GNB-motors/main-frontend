@@ -23,6 +23,7 @@ import {
   trucksOf,
 } from './coverageModel.js';
 import { ADD_TO_FLEET_ROLES } from './fleetCoverageActions.js';
+import { silentCount } from './notSendingLogic.js';
 
 const LOADING_ROWS = ['a', 'b', 'c', 'd', 'e'];
 
@@ -123,7 +124,7 @@ export default function FleetCoveragePage() {
           <CoverageTabs
             tabs={[
               { key: 'trucks', label: 'All trucks', count: trucks.length },
-              { key: 'silent', label: 'Trucks not sending', count: silent.data?.rows?.length },
+              { key: 'silent', label: 'Trucks not sending', count: silentCount(silent.data?.rows) },
             ]}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
