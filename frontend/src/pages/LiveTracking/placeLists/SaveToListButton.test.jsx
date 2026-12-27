@@ -26,10 +26,12 @@ const site = {
 
 const emptyList = { id: 'l1', name: 'Favourites', color: '#3b82f6', items: [] };
 
-function Harness({ place = site, defaultOpen = false }) {
+function Harness({ place = site }) {
   const placeLists = usePlaceLists({ enabled: true });
   return (
-    <SaveToListButton place={place} placeLists={placeLists} defaultOpen={defaultOpen} />
+    <div data-testid="panel">
+      <SaveToListButton place={place} placeLists={placeLists} />
+    </div>
   );
 }
 
@@ -122,6 +124,13 @@ describe('SaveToListButton', () => {
     fireEvent.click(screen.getByRole('button', { name: /create list/i }));
     await waitFor(() => expect(api.create).toHaveBeenCalledWith({ name: 'Depots' }));
     await waitFor(() => expect(api.addItem).toHaveBeenCalledWith('l2', expect.any(Object)));
+  });
+
+  it('opens the box on top of the page, so the panel cannot cut it off', async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    const box = await screen.findByRole('dialog');
+    expect(screen.getByTestId('panel').contains(box)).toBe(false);
   });
 
   it('closes the popover when Escape is pressed', async () => {

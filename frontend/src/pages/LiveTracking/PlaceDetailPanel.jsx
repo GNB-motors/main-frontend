@@ -125,7 +125,7 @@ export default function PlaceDetailPanel({
                 onClick={() => answer.reopen(place.raw)}
                 title="Saved by mistake? It goes back to the review list. Nothing is deleted."
               >
-                <Undo2 size={14} aria-hidden="true" /> Put back for review
+                <Undo2 size={14} aria-hidden="true" /> Review again
               </button>
             ) : null}
             {placeLists && canEdit ? (

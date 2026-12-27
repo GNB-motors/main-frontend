@@ -67,6 +67,10 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
       </div>
 
       <div className="flist">
+        <p className="pl-lists__about">
+          Lists shared with your team. Owners and managers can edit. Saved places show as pins on
+          this map.
+        </p>
         {error ? <div className="fempty">Could not load your saved lists.</div> : null}
         {!error && !loading && lists.length === 0 ? (
           <div className="fempty">No saved lists yet. Open any place on the map and press Save.</div>

@@ -55,6 +55,13 @@ describe('SavedListsView', () => {
     expect(screen.getByText('Depots')).toBeTruthy();
   });
 
+  it.each([['with lists', lists], ['without lists', []]])('says what the tab is for, %s', async (_, rows) => {
+    api.list.mockResolvedValue(rows);
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByText(`${rows.length} lists`)).toBeTruthy());
+    expect(screen.getByText(/Lists shared with your team/)).toBeTruthy();
+  });
+
   it('says when there is nothing saved yet', async () => {
     api.list.mockResolvedValue([]);
     render(<Harness />);
