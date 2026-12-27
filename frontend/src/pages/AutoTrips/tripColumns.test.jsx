@@ -36,3 +36,11 @@ it('flags a suspicious short completed trip without changing its completed statu
   expect(screen.getByText('Short run · check')).toBeInTheDocument();
   expect(trip.status).toBe('COMPLETE');
 });
+
+it('says not measured for a finished trip without a distance, never 0 km', () => {
+  const kmCell = tripColumns({ showSap: false, rows: [] }).columns.find((c) => c.key === 'km');
+  const measurement = { totalKm: null, loadedKm: null, emptyKm: 0, soFar: false };
+  render(kmCell.render({ _id: 'dead', status: 'COMPLETE', measurement }));
+  expect(screen.getByText('Not measured')).toBeInTheDocument();
+  expect(screen.queryByText(/0 km/)).toBeNull();
+});

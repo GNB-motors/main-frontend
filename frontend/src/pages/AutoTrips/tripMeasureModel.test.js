@@ -41,6 +41,9 @@ describe('what a trip measured', () => {
   it('never turns an unmeasured run into zero', () => {
     expect(runKmOf(partialTrip)).toBeNull();
     expect(runKmOf({})).toBeNull();
+    // An odometer that stood still is not a distance; the road distance is.
+    expect(runKmOf({ km: { laden: 0 } })).toBeNull();
+    expect(runKmOf({ km: { ladenOdo: 0, laden: 20 } })).toBe(20);
   });
 
   it('sums only the legs that were costed', () => {
