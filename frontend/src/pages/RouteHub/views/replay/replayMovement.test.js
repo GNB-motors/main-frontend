@@ -83,6 +83,14 @@ it('has no trip when there is no fix at all', () => {
   expect(buildTrip([], [], [])).toBeNull();
 });
 
+it('does not treat unknown distance values as parked', () => {
+  const baseTrip = { fixes: parkedPoints, peak: 0 };
+  expect(isNoMovement({ ...baseTrip, km: null })).toBe(false);
+  expect(isNoMovement({ ...baseTrip, km: undefined })).toBe(false);
+  expect(isNoMovement({ ...baseTrip, km: '' })).toBe(false);
+  expect(isNoMovement({ ...baseTrip, km: Number.NaN })).toBe(false);
+});
+
 it('leaves the peak unknown when no fix carried a speed', () => {
   const trip = buildTrip([fix('08:00', 25.5, 84.3, null), fix('09:00', 25.9, 84.3, null)], [], []);
   expect(trip.peak).toBeNull();

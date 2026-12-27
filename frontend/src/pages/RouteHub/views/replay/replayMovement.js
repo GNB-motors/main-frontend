@@ -31,7 +31,15 @@ function reachKm(fixes) {
  * single fix: it says where the truck was, not that it stayed there.
  */
 export function isNoMovement(trip) {
-  if (!trip || !Number.isFinite(Number(trip.km)) || trip.fixes?.length === 1) return false;
+  if (
+    !trip ||
+    trip.km == null ||
+    trip.km === '' ||
+    !Number.isFinite(Number(trip.km)) ||
+    trip.fixes?.length === 1
+  ) {
+    return false;
+  }
   if (trip.peak > PARKED_KMH) return false;
   return reachKm(trip.fixes) <= PARKED_KM;
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import apiClient from '../../utils/axiosConfig';
 import FleetLinkContext from '../../contexts/fleetLinkContext';
 import { indexLinkHealth } from '../../lib/fleetLink';
@@ -111,6 +111,53 @@ describe('FleetEdge accounts provider connection status', () => {
     const linked = container.querySelector('[aria-current="true"]');
     expect(linked).toHaveTextContent('Avinash Pandey');
     expect(linked).toHaveFocus();
+  });
+
+  it('moves focus to the new account when the ?account query param changes', async () => {
+    apiClient.get.mockImplementation((url) => {
+      if (url === '/api/fleetedge/accounts') {
+        return Promise.resolve({ data: { data: { accounts: [portal, tata] } } });
+      }
+      if (url === '/api/extension/ialert/status') {
+        return Promise.resolve({ data: { status: 'success', data: [session] } });
+      }
+      if (url === '/api/extension/wheelseye/accounts') {
+        return Promise.resolve({ data: { data: [] } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const data = { accounts: [{ accountId: tata._id, state: 'HEALTHY' }] };
+    function Switcher() {
+      const navigate = useNavigate();
+      return (
+        <button
+          type="button"
+          onClick={() => navigate(`/settings/fleetedge-accounts?account=${session.accountId}`)}
+        >
+          Switch account
+        </button>
+      );
+    }
+    const { container } = render(
+      <MemoryRouter initialEntries={[`/settings/fleetedge-accounts?account=${tata._id}`]}>
+        <FleetLinkContext.Provider
+          value={{ enabled: true, data, index: indexLinkHealth(data), openPanel }}
+        >
+          <Switcher />
+          <FleetEdgeAccountsPage />
+        </FleetLinkContext.Provider>
+      </MemoryRouter>,
+    );
+    await screen.findByText('Avinash Pandey');
+    expect(container.querySelector('[aria-current="true"]')).toHaveTextContent('Avinash Pandey');
+    expect(container.querySelector('[aria-current="true"]')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch account' }));
+    await vi.waitFor(() => {
+      const linked = container.querySelector('[aria-current="true"]');
+      expect(linked).toHaveTextContent('BD ROADLINES iALERT portal');
+      expect(linked).toHaveFocus();
+    });
   });
 
   it('finds the card of an iALERT account by its session, not by its own id', async () => {

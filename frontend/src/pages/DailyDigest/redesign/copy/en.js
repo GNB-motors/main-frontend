@@ -184,6 +184,7 @@ const en = {
   gFeed: 'GPS accounts to check: {n}',
   accLogin: 'The login no longer works. Sign in again.',
   accSilent: 'The login works, but no truck has sent data in the last 24 hours.',
+  accCheck: 'Check this account.',
   accSince: 'Since {when}.',
   accLastData: 'Last data {when}.',
   accTrucks: 'Trucks on this account: {n}',

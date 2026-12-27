@@ -31,25 +31,50 @@ describe('AccountChecks', () => {
       {
         accountId: 'a2',
         accountName: 'Second account',
-        problem: 'NO_DATA',
+        problem: 'SILENT',
         since: null,
         lastDataAt: '2026-12-18T10:00:00Z',
         trucks: 5,
         action: { to: '/settings/fleetedge-accounts?account=a2' },
       },
+      {
+        accountId: 'a3',
+        accountName: 'Third account',
+        problem: 'NO_DATA',
+        since: null,
+        lastDataAt: '2026-12-17T10:00:00Z',
+        trucks: 2,
+        action: { to: '/settings/fleetedge-accounts?account=a3' },
+      },
+      {
+        accountId: 'a4',
+        accountName: 'Fourth account',
+        problem: null,
+        since: null,
+        lastDataAt: null,
+        trucks: 1,
+        action: { to: '/settings/fleetedge-accounts?account=a4' },
+      },
     ]);
-    const [login, silent] = screen.getAllByRole('listitem');
+    const [login, silent, noData, unknown] = screen.getAllByRole('listitem');
     expect(login).toHaveTextContent('Main account');
     expect(login).toHaveTextContent('The login no longer works. Sign in again. Since 20 Dec');
     expect(login).toHaveTextContent('Trucks on this account: 119');
     expect(silent).toHaveTextContent(
       'no truck has sent data in the last 24 hours. Last data 18 Dec',
     );
+    expect(noData).toHaveTextContent(
+      'no truck has sent data in the last 24 hours. Last data 17 Dec',
+    );
+    expect(unknown).toHaveTextContent('Check this account.');
+    expect(unknown).not.toHaveTextContent('no truck has sent data');
     expect(
       screen.getAllByRole('link', { name: 'Open this account' }).map((a) => a.getAttribute('href')),
     ).toEqual([
       '/settings/fleetedge-accounts?account=a1',
       '/settings/fleetedge-accounts?account=a2',
+      '/settings/fleetedge-accounts?account=a3',
+      '/settings/fleetedge-accounts?account=a4',
     ]);
   });
 

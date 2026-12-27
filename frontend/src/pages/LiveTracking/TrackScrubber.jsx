@@ -71,13 +71,13 @@ export default function TrackScrubber({
         </span>
       ))}
 
-      {markers.map(({ left, items }) => {
+      {markers.map(({ left, items }, i) => {
         const title = groupTitle(items);
         const kinds = new Set(items.map((item) => item.kind));
         const style = kinds.size === 1 ? eventStyle(items[0].kind) : null;
         return (
           <button
-            key={`${items[0].kind}-${items[0].at.getTime()}`}
+            key={`${items[0].kind}-${items[0].at.getTime()}-${i}`}
             type="button"
             title={title}
             aria-label={title}

@@ -30,8 +30,8 @@ export function idleVerdict(event) {
 }
 
 /** Does this stop or spot already have a place of its own (a known site or a zone)? */
-export function inKnownPlace({ id, spotId, zoneName, zoneNames }) {
-  const spot = String(spotId ?? id ?? '');
+export function inKnownPlace({ id, spotId, key, zoneName, zoneNames }) {
+  const spot = String(spotId ?? id ?? key ?? '');
   return spot.startsWith('site:') || Boolean(zoneName) || Boolean(zoneNames?.length);
 }
 
