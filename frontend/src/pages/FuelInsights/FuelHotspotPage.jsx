@@ -13,6 +13,7 @@ import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
 import { ReportKpis } from '../Reports/reports/ReportFrame';
 import HotspotIncidents from '../Intelligence/HotspotIncidents.jsx';
 import hotspotSourceLabel from './hotspotSourceLabel.js';
+import { fuelChecksLink } from './fuelChecks/fuelChecksModel.js';
 import '../Idling/Idling.css';
 
 export default function FuelHotspotPage() {
@@ -142,14 +143,7 @@ export default function FuelHotspotPage() {
       ]
     : [];
 
-  const handleReview = (target) => {
-    const params = new URLSearchParams();
-    params.set('fuelSubview', 'instances');
-    if (target?.reg) params.set('vehicle', target.reg);
-    if (target?.from) params.set('from', target.from);
-    if (target?.to) params.set('to', target.to);
-    navigate(`/fuel-checks?${params.toString()}`);
-  };
+  const handleReview = ({ vehicle, from, to }) => navigate(fuelChecksLink({ vehicle, from, to }));
 
   return (
     <div className="rpt idle-report idle-detail min-w-0 w-full">
@@ -163,7 +157,7 @@ export default function FuelHotspotPage() {
           {hotspot
             ? `${coordsLabel(hotspot.lat, hotspot.lng)} · ${hotspot.radiusM} m circle · ${
                 hotspot.provenance === 'network'
-                  ? 'Learned across the network'
+                  ? 'Known from several fleets'
                   : hotspot.provenance === 'own-manual'
                     ? 'Marked by your team'
                     : 'Learned from your fleet'

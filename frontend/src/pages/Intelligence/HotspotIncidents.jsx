@@ -5,6 +5,7 @@ import { fuelChangeLine, signedFuelChange } from '@/utils/fuelChange';
 import { tripLink } from '@/utils/redesign/links';
 import { formatDateTimeIST, toISTDateString } from '../../utils/dateUtils';
 import { getHotspotIncidents } from '../../services/HotspotService.js';
+import './intelFuelReference.css';
 
 const KIND_LABEL = {
   THEFT: 'Fuel drop',

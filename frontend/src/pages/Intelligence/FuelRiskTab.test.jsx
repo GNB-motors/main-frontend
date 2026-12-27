@@ -1,203 +1,201 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import FuelRiskTab from './FuelRiskTab.jsx';
-import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
-import { getInbox } from '../../services/AlertInboxService.js';
+import {
+  answerFuelCase,
+  getFuelCase,
+  getFuelChecks,
+  getWatchPlaces,
+} from '../../services/FuelChecksService.js';
+import { getUserRole } from '../../utils/session.js';
 
-vi.mock('@react-google-maps/api', () => ({
-  useLoadScript: () => ({ isLoaded: false, loadError: null }),
-  GoogleMap: ({ children }) => <div data-testid="google-map">{children}</div>,
-  MarkerF: () => null,
-  CircleF: () => null,
+vi.mock('../../services/FuelChecksService.js', () => ({
+  getFuelChecks: vi.fn(),
+  getWatchPlaces: vi.fn(),
+  getFuelCase: vi.fn(),
+  answerFuelCase: vi.fn(),
+}));
+vi.mock('../../utils/session.js', async (original) => ({
+  ...(await original()),
+  getUserRole: vi.fn(),
 }));
 
-vi.mock('../../services/HotspotService.js', () => ({
-  listHotspots: vi.fn(),
-  getDrainMap: vi.fn(),
-  getHotspotIncidents: vi.fn().mockResolvedValue({
-    hotspotId: 'h',
-    shared: false,
-    windowDays: 90,
-    incidentCount: 0,
-    otherFleets: 0,
-    items: [],
-  }),
-  provenanceOf: (h) => (h?.orgId ? 'own-manual' : 'network'),
-}));
+const loss = {
+  id: 'case:c1',
+  source: 'CASE',
+  caseId: 'c1',
+  result: 'LOSS',
+  registrationNumber: 'WB01ZZ0001',
+  at: '2026-12-21T20:40:00.000Z',
+  place: 'Test Yard',
+  beforeL: 212,
+  afterL: 126,
+  litres: 86,
+  inr: 7800,
+  canAnswer: true,
+  answer: null,
+  trip: { id: 't1' },
+};
+const shortDay = {
+  id: 'day:d1',
+  source: 'DAY',
+  caseId: null,
+  result: 'DAY_SHORT',
+  registrationNumber: 'WB01ZZ0002',
+  at: '2026-12-20T18:30:00.000Z',
+  litres: 240,
+  inr: 21800,
+  day: { openL: 300, closeL: 0, billedL: null, burnedL: 60, missingL: 240, zeroReading: true },
+};
+const answerOf = (extra = {}) => ({
+  coverage: {
+    trucks: 14,
+    checked: 2,
+    unchecked: [
+      { reason: 'NEVER_SENT', count: 12, trucks: [{ registrationNumber: 'WB01ZZ0009' }] },
+    ],
+  },
+  totals: { likelyLoss: 1, litres: 86, inr: 7800, gaugeTrucks: 0, toAnswer: 1 },
+  counts: { LOSS: 1, DAY_SHORT: 1, CAME_BACK: 3 },
+  items: [loss, shortDay],
+  total: 2,
+  page: 1,
+  limit: 25,
+  ...extra,
+});
 
-vi.mock('../../services/AlertInboxService.js', () => ({
-  getInbox: vi.fn(),
-}));
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="address">{`${pathname}${search}`}</output>;
+}
+const show = (url = '/fuel-checks') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Address />
+      <Routes>
+        <Route path="/fuel-checks" element={<FuelRiskTab from="2026-12-20" to="2026-12-26" />} />
+        <Route path="/fuel-checks/hotspot/:id" element={<p>One place</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
 
-vi.mock('./InstancesTab', () => ({
-  default: ({ kind }) => <div data-testid="instances-tab">Instances Log: {kind}</div>,
-}));
-
-vi.mock('../PlaceHub/page/useHtmlDark.js', () => ({
-  default: () => false,
-}));
-
-describe('FuelRiskTab', () => {
-  it('opens a Digest fuel link on parked drops rather than current hotspots', async () => {
-    render(
-      <MemoryRouter initialEntries={['/intelligence?tab=fuel&fuelView=drain']}>
-        <FuelRiskTab from="2026-11-04" to="2026-11-04" />
-      </MemoryRouter>,
-    );
-    expect(
-      await within(screen.getByRole('group', { name: 'Fuel map layers' })).findByRole('button', {
-        name: /^Parked drops/,
-      }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
+describe('Fuel checks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    listHotspots.mockResolvedValue([
-      {
-        _id: 'h1',
-        name: 'NH16 lay-by',
-        centerLat: 22.4,
-        centerLng: 88.1,
-        radiusM: 500,
-        incidentCount: 3,
-        active: true,
-        orgId: 'org1',
-      },
-    ]);
-    getDrainMap.mockResolvedValue({
-      buckets: [
-        {
-          cell: 'c1',
-          centerLat: 22.4,
-          centerLng: 88.1,
-          count: 2,
-          totalLitres: 80,
-          estimatedInr: 7200,
-          vehicles: ['WB11G0962'],
-        },
-      ],
-      disclaimer: 'Drain map shows estimated drops.',
-    });
-    getInbox.mockResolvedValue({
-      items: [
-        { id: 'fuel-open', status: 'OPEN', condition: 'LEVEL_DROP_PARKED' },
-        { id: 'fuel-reviewed', status: 'ACKNOWLEDGED', condition: 'FUEL_RISK' },
-        { id: 'other-open', status: 'OPEN', condition: 'DOCUMENT_EXPIRY' },
+    getUserRole.mockReturnValue('OWNER');
+    getFuelChecks.mockResolvedValue(answerOf());
+    getWatchPlaces.mockResolvedValue({ learnedOverDays: 90, items: [] });
+    getFuelCase.mockResolvedValue({
+      _id: 'c1',
+      check: loss,
+      levels: [
+        { at: '2026-12-21T20:00:00.000Z', levelL: 212, engineOn: false },
+        { at: '2026-12-21T21:00:00.000Z', levelL: 126, engineOn: false },
       ],
     });
+    answerFuelCase.mockResolvedValue({ answer: 'NOT_THEFT', at: '2026-12-26T06:00:00.000Z' });
   });
 
-  it('renders hotspots, KPIs, and navigates to the hotspot OSM map page on select', async () => {
-    render(
-      <MemoryRouter initialEntries={['/fuel-checks']}>
-        <Routes>
-          <Route
-            path="/fuel-checks"
-            element={<FuelRiskTab from="2026-10-30T00:00:00Z" to="2026-11-06T00:00:00Z" />}
-          />
-          <Route
-            path="/fuel-checks/hotspot/:hotspotId"
-            element={<div data-testid="hotspot-osm-page">Hotspot OSM Page</div>}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('NH16 lay-by')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Fuel source comparison' })).toHaveTextContent(
-      'Alert Inbox currently has 1 open fuel reports',
-    );
-    expect(screen.getByRole('region', { name: 'Fuel source comparison' })).toHaveTextContent(
-      'Mapped drops count events in the selected period',
-    );
-    expect(screen.getByRole('link', { name: 'Open fuel reports' })).toHaveAttribute(
-      'href',
-      '/alert-inbox?inboxTopic=fuel',
-    );
-
-    fireEvent.click(screen.getByText('NH16 lay-by'));
-    expect(await screen.findByTestId('hotspot-osm-page')).toBeInTheDocument();
+  it('shows the drops, the trucks that were checked, and no network or map numbers', async () => {
+    show();
+    expect(await screen.findByText('Test Yard')).toBeInTheDocument();
+    expect(screen.getByText(/Checked: 2 of 14 trucks\. 12 send no fuel level\./)).toBeVisible();
+    expect(screen.getByText('86 L, ₹7,800')).toBeInTheDocument();
+    expect(screen.queryByText(/network|hotspot|drain/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See trucks' }));
+    expect(screen.getByRole('link', { name: 'WB01ZZ0009' })).toBeInTheDocument();
   });
 
-  it('retries the inbox comparison count without reloading the mapped event data', async () => {
-    getInbox.mockRejectedValueOnce(new Error('Inbox unavailable')).mockResolvedValueOnce({
-      items: [{ id: 'fuel-open', status: 'OPEN', condition: 'FUEL_RISK' }],
-    });
-    render(
-      <MemoryRouter>
-        <FuelRiskTab from="2026-10-30" to="2026-11-06" />
-      </MemoryRouter>,
-    );
-
-    const comparison = await screen.findByRole('region', { name: 'Fuel source comparison' });
-    // The region paints while the inbox call is still loading; wait for the failure to land.
-    await waitFor(() =>
-      expect(comparison).toHaveTextContent('Open fuel-report count is unavailable.'),
-    );
-    fireEvent.click(within(comparison).getByRole('button', { name: 'Retry inbox count' }));
-
-    expect(await screen.findByText(/currently has 1 open fuel reports/)).toBeInTheDocument();
-    expect(getInbox).toHaveBeenCalledTimes(2);
-    expect(getDrainMap).toHaveBeenCalledTimes(1);
-  });
-
-  it('navigates to the hotspot OSM page when URL includes hotspot search param', async () => {
-    render(
-      <MemoryRouter initialEntries={['/intelligence?tab=fuel&hotspot=h1']}>
-        <Routes>
-          <Route path="/intelligence" element={<FuelRiskTab />} />
-          <Route
-            path="/fuel-checks/hotspot/:hotspotId"
-            element={<div data-testid="hotspot-osm-page">Hotspot OSM Page</div>}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId('hotspot-osm-page')).toBeInTheDocument();
-  });
-
-  it('switches between hotspots and drain map', async () => {
-    render(
-      <MemoryRouter>
-        <FuelRiskTab />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('NH16 lay-by')).toBeInTheDocument();
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Fuel map layers' })).getByRole('button', {
-        name: /Parked drops/,
+  it('a fleet without a fuel level reads "Cannot be checked", not 0', async () => {
+    getFuelChecks.mockResolvedValue(
+      answerOf({
+        coverage: { trucks: 12, checked: 0, unchecked: [{ reason: 'NEVER_SENT', count: 12 }] },
+        totals: { likelyLoss: null, litres: null, inr: null, gaugeTrucks: null, toAnswer: null },
+        counts: {},
+        items: [],
+        total: 0,
       }),
     );
-    expect(await screen.findByText(/Drain map shows estimated drops/)).toBeInTheDocument();
-    expect(screen.getByText(/80 L · 2 events/)).toBeInTheDocument();
+    show();
+    expect(await screen.findByText('Cannot be checked')).toBeInTheDocument();
+    expect(screen.getByText('No truck could be checked')).toBeInTheDocument();
+    expect(screen.queryByText(/₹0|^0 L/)).not.toBeInTheDocument();
   });
 
-  it('switches to the fuel drops log', async () => {
-    render(
-      <MemoryRouter>
-        <FuelRiskTab />
-      </MemoryRouter>,
+  it('a link of the Digest shows the days that do not add up', async () => {
+    show('/fuel-checks?result=DAY_SHORT');
+    await screen.findByText('Test Yard');
+    expect(getFuelChecks).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2026-12-20', to: '2026-12-26', result: 'DAY_SHORT' }),
     );
-
-    expect(await screen.findByText('NH16 lay-by')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /Unexplained fuel drops log/ }));
-    expect(await screen.findByTestId('instances-tab')).toHaveTextContent(
-      'Instances Log: fuel_unexplained',
+    expect(screen.getByRole('button', { name: /^Day does not add up/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
   });
 
-  it('displays error feedback when hotspots fail to load', async () => {
-    listHotspots.mockRejectedValue(new Error('Hotspots fetch failed'));
-    render(
-      <MemoryRouter>
-        <FuelRiskTab />
-      </MemoryRouter>,
-    );
+  it('opens a case from a link and takes the answer of the owner', async () => {
+    show('/fuel-checks?case=c1');
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Likely loss')).toBeInTheDocument();
+    fireEvent.click(await within(drawer).findByRole('button', { name: 'Not theft' }));
+    expect(await within(drawer).findByText(/Answered: Not theft/)).toBeInTheDocument();
+    expect(answerFuelCase).toHaveBeenCalledWith('c1', 'NOT_THEFT', expect.anything());
+    // The list and its totals change with the answer.
+    await waitFor(() => expect(getFuelChecks).toHaveBeenCalledTimes(2));
+  });
 
+  it('a manager reads the case but does not answer it', async () => {
+    getUserRole.mockReturnValue('MANAGER');
+    show('/fuel-checks?case=c1');
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('The owner has not answered yet.')).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Theft' })).not.toBeInTheDocument();
+  });
+
+  it('a day opens as a sum, with the doubt about a gauge that read 0', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /fuel check of WB01ZZ0002/ }));
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText('Filled, from the bills').nextSibling).toHaveTextContent(
+      'Not known',
+    );
+    expect(within(drawer).getByText(/The gauge read 0 L/)).toBeInTheDocument();
+    expect(getFuelCase).not.toHaveBeenCalled();
+  });
+
+  it('lists the places to watch in the second tab and opens one', async () => {
+    getWatchPlaces.mockResolvedValue({
+      learnedOverDays: 90,
+      items: [
+        {
+          id: 'h1',
+          name: 'Test Lay-by',
+          source: 'AUTO_LEARNED',
+          drops: 0,
+          litres: null,
+          trucks: [],
+          learnedCount: 3,
+          learnedLastAt: '2026-12-01T06:00:00.000Z',
+        },
+      ],
+    });
+    show();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Places to watch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Test Lay-by' }));
+    expect(await screen.findByText('One place')).toBeInTheDocument();
+  });
+
+  it('sends an old place link to the page of that place', async () => {
+    show('/fuel-checks?hotspot=h1');
+    expect(await screen.findByText('One place')).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent('/fuel-checks/hotspot/h1');
+  });
+
+  it('says when the list could not be loaded', async () => {
+    getFuelChecks.mockRejectedValue(new Error('Request failed'));
+    show();
     expect(await screen.findByText(/Couldn't load this/)).toBeInTheDocument();
   });
 });
