@@ -29,6 +29,21 @@ describe('inbox source destinations', () => {
       label: 'View tyres',
     });
   });
+  it('opens the fuel drop itself when the last report names its case', () => {
+    expect(
+      reviewTarget({
+        condition: 'FUEL_RISK',
+        subjectKey: 'WB01ZZ0001',
+        latest: { caseId: 'c/1', at: '2026-12-20T20:00:00.000Z' },
+      }),
+    ).toEqual({
+      to: '/fuel-checks?from=2026-12-21&to=2026-12-21&case=c%2F1',
+      label: 'Review fuel drop',
+    });
+    expect(
+      reviewTarget({ condition: 'TYRE', subjectKey: 'WB01ZZ0001', latest: { caseId: 'c1' } }).to,
+    ).toBe('/vehicles/WB01ZZ0001?tab=tyres');
+  });
   it('keeps a specific support ticket action', () => {
     expect(reviewTarget({ sources: [{ source: 'supportTicket', refId: 't1' }] })).toEqual({
       ticketId: 't1',

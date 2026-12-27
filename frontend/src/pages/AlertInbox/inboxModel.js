@@ -7,6 +7,8 @@
  * the page before it renders anything, so an empty ask can never reach a user.
  */
 
+import { fuelChecksLink } from '@/pages/FuelInsights/fuelChecks/fuelChecksModel';
+
 export const SEVERITY_COPY = Object.freeze({
   critical: { label: 'Needs someone now', rank: 0 },
   caution: { label: 'Needs a decision', rank: 1 },
@@ -177,6 +179,10 @@ export function reviewTarget(item) {
       to: `/route-hub?tab=deviation${detour ? `&d=${encodeURIComponent(detour.refId)}` : ''}`,
       label: 'View route',
     };
+  }
+  if (isFuelIssue(item) && item.latest?.caseId) {
+    const { caseId, at } = item.latest;
+    return { to: fuelChecksLink({ caseId, from: at }), label: 'Review fuel drop' };
   }
   // Every other condition routes to the page where it is acted on, keyed by the
   // condition and the truck (`subjectKey`). An org-level alert with no truck and
