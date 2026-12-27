@@ -24,7 +24,11 @@ export function fuelCheckColumns({ onOpen }) {
         </button>
       ),
     },
-    { key: 'when', label: 'When', render: (row) => checkView(row).when },
+    {
+      key: 'when',
+      label: 'When',
+      render: (row) => <span className="fck-when">{checkView(row).when}</span>,
+    },
     {
       key: 'where',
       label: 'Where',

@@ -101,6 +101,9 @@
   color: var(--ui-link);
   cursor: pointer;
 }
+.fck-when {
+  white-space: nowrap;
+}
 .fck-where {
   display: inline-block;
   max-width: 220px;

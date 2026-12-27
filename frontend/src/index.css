@@ -462,6 +462,11 @@ body {
   stroke: #f1f5f9;
 }
 
+.dark .recharts-cartesian-grid-horizontal line,
+.dark .recharts-cartesian-grid-vertical line {
+  stroke: var(--ui-line);
+}
+
 /* ── Custom scrollbar ────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 5px;
