@@ -150,6 +150,7 @@ const hinglish = {
   gFeed: '{n} GPS accounts check karein',
   accLogin: 'Login kaam nahi kar raha. Dobara sign in karein.',
   accSilent: 'Login theek hai, par pichhle 24 ghante mein kisi gaadi ka data nahi aaya.',
+  accCheck: 'Is account ko check karein.',
   accSince: '{when} se.',
   accLastData: 'Aakhri data {when}.',
   accTrucks: 'Is account ki gaadiyan: {n}',

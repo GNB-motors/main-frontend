@@ -102,7 +102,7 @@ export default function IdlingSpotPage() {
   const stats = spot
     ? [
         { key: 'time', label: 'Excess idle time', value: hoursLabel(spot.hours), tone: 'blue' },
-        { key: 'occ', label: 'Occurrences', value: num(spot.events), tone: 'violet' },
+        { key: 'occ', label: 'All stops', value: num(spot.events), tone: 'violet' },
         { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
         {
           key: 'waste',
@@ -139,7 +139,7 @@ export default function IdlingSpotPage() {
       key: 'class',
       label: 'Type',
       render: (e) => (
-        <span className={`idle-badge idle-badge--${e.legitimacy}`}>
+        <span className={`idle-badge${e.legitimacy ? ` idle-badge--${e.legitimacy}` : ''}`}>
           {CLASS_LABEL[e.legitimacy] || '—'}
         </span>
       ),

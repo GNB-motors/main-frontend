@@ -34,14 +34,20 @@ export const useReceiptReview = (draftId, { enabled = true, onUpdated } = {}) =>
 
   // The receipt that is open now: a slow answer for the one before it is dropped.
   const openId = useRef(null);
+  const shownId = useRef(null);
   const loadDraft = useCallback(async () => {
     if (!draftId) return;
     openId.current = draftId;
+    if (shownId.current !== draftId) {
+      setDraft(null);
+      setEdits(null);
+    }
     setLoading(true);
     setActionError('');
     try {
       const data = await ReceiptApprovalService.getDraft(draftId);
       if (openId.current !== draftId) return;
+      shownId.current = data?._id ?? draftId;
       setDraft(data || null);
       setEdits(initialChatEdits(data));
       // Only a waiting chat row has a truck to pick.
@@ -57,7 +63,18 @@ export const useReceiptReview = (draftId, { enabled = true, onUpdated } = {}) =>
   }, [draftId, loadVehicles]);
 
   useEffect(() => {
-    if (enabled && draftId) loadDraft();
+    if (!enabled || !draftId) {
+      openId.current = null;
+      shownId.current = null;
+      setDraft(null);
+      setEdits(null);
+      setActionError('');
+      return undefined;
+    }
+    loadDraft();
+    return () => {
+      openId.current = null;
+    };
   }, [enabled, draftId, loadDraft]);
 
   const actions = useReceiptApprovalActions({

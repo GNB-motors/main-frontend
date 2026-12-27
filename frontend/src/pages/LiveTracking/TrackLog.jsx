@@ -281,7 +281,7 @@ export default function TrackLog({
           <dl className="track-log-summary">
             <div>
               <dt>Distance</dt>
-              <dd>{summary.km} km</dd>
+              <dd>{summary.km == null ? 'Not known' : `${summary.km} km`}</dd>
             </div>
             <div>
               <dt>Driving</dt>

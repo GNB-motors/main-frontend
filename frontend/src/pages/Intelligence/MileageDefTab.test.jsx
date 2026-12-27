@@ -147,6 +147,19 @@ describe('MileageDefTab', () => {
     expect(screen.getByText('Best km/L')).toBeInTheDocument();
   });
 
+  it('says No truck judged when no truck has DEF data', async () => {
+    IntelligenceService.getMileage.mockResolvedValue({ trucks: [noDef], cycles: [] });
+
+    render(
+      <MemoryRouter>
+        <MileageDefTab from="2026-10-27" to="2026-11-02" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('No truck judged')).toBeInTheDocument();
+    expect(screen.queryByText('of 0 judged')).not.toBeInTheDocument();
+  });
+
   it('says every reading was normal when they all are', async () => {
     IntelligenceService.getMileage.mockResolvedValue({ trucks: [good], cycles: [] });
 

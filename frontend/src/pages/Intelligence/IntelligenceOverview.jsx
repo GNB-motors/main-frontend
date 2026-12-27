@@ -114,7 +114,9 @@ export default function IntelligenceOverview({
           : 'Nothing needs you right now'
         : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `Needs you: ${issueSubjects(act).size} affected subjects. Open the issues`,
+      openLabel: issuesKnown
+        ? `Needs you: ${issueSubjects(act).size} affected subjects. Open the issues`
+        : 'Needs you. Open the issues',
     },
     {
       key: 'reporting',
@@ -130,7 +132,9 @@ export default function IntelligenceOverview({
       tone: issuesKnown && watch.length ? 'watch' : 'info',
       context: issuesKnown ? (watch.length ? groupLine(watch) : 'Nothing to watch') : pending,
       onOpen: () => onOpenTab?.('issues'),
-      openLabel: `To watch: ${issueSubjects(watch).size} affected subjects. Open the issues`,
+      openLabel: issuesKnown
+        ? `To watch: ${issueSubjects(watch).size} affected subjects. Open the issues`
+        : 'To watch. Open the issues',
     },
     {
       key: 'overspeed',

@@ -60,7 +60,8 @@ const ReceiptApprovalDrawer = ({
 
   if (!isOpen) return null;
 
-  const veh = draft?.vehicleId?.registrationNumber || draft?.vehicleReg || '—';
+  const activeDraft = !loading && draft && draft._id === draftId ? draft : null;
+  const veh = activeDraft?.vehicleId?.registrationNumber || activeDraft?.vehicleReg || '—';
 
   return (
     <div
@@ -81,7 +82,7 @@ const ReceiptApprovalDrawer = ({
               <Receipt size={16} />
               {veh}
             </span>
-            {draft && <ReceiptStateTags draft={draft} />}
+            {activeDraft && <ReceiptStateTags draft={activeDraft} />}
           </div>
 
           <div className="ra-drawer__header-right">
@@ -107,11 +108,11 @@ const ReceiptApprovalDrawer = ({
                 <ChevronRight size={16} />
               </button>
             )}
-            {draft && (
+            {activeDraft && (
               <button
                 type="button"
                 className="ra-drawer__nav-btn"
-                onClick={() => navigate(`${basePath}/${draft._id}`)}
+                onClick={() => navigate(`${basePath}/${activeDraft._id}`)}
                 title="Open Full Detail Page"
                 aria-label="Open Full Detail Page"
               >
@@ -175,7 +176,7 @@ const ReceiptApprovalDrawer = ({
           </div>
         )}
 
-        <ReceiptApprovalActions review={review} />
+        {activeDraft && <ReceiptApprovalActions review={review} />}
       </div>
     </div>
   );

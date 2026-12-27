@@ -105,7 +105,15 @@ export default function IdlingPanel({
                     </span>
                     <span className="ph-row-end">
                       <strong>{inr(e.rupees)}</strong>
-                      <span className={`ph-pill ${excess ? 'ph-pill--crit' : 'ph-pill--ok'}`}>
+                      <span
+                        className={`ph-pill ${
+                          excess
+                            ? 'ph-pill--crit'
+                            : e.legitimacy === 'refuel'
+                              ? 'ph-pill--warn'
+                              : 'ph-pill--muted'
+                        }`}
+                      >
                         {idleVerdict(e)}
                       </span>
                     </span>

@@ -76,7 +76,7 @@ export default function FleetEdgeAccountsPage() {
     if (!linkedFound || !linkedCard.current) return;
     linkedCard.current.scrollIntoView?.({ block: 'center' });
     linkedCard.current.focus({ preventScroll: true });
-  }, [linkedFound]);
+  }, [linkedFound, linkedId]);
 
   // PageShell owns its padding — drop .page-content's default padding while mounted.
   useEffect(() => {

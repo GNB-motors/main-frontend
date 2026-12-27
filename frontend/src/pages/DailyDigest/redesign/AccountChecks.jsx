@@ -27,14 +27,17 @@ export default function AccountChecks({ feeds }) {
   return (
     <ul className="dr-account-checks">
       {named.map((feed) => {
-        const at = feed.problem === 'LOGIN' ? feed.since : feed.lastDataAt;
+        const isLogin = feed.problem === 'LOGIN';
+        const isSilent = feed.problem === 'SILENT' || feed.problem === 'NO_DATA';
+        const at = isLogin ? feed.since : isSilent ? feed.lastDataAt : null;
         const when = at ? formatIst(at, { withDate: true }) : null;
+        const messageKey = isLogin ? 'accLogin' : isSilent ? 'accSilent' : 'accCheck';
+        const whenKey = isLogin ? 'accSince' : 'accLastData';
         return (
           <li key={feed.key}>
             <strong>{feed.accountName}</strong>
             <p className="dr-small">
-              {t(feed.problem === 'LOGIN' ? 'accLogin' : 'accSilent')}{' '}
-              {when ? t(feed.problem === 'LOGIN' ? 'accSince' : 'accLastData', { when }) : null}
+              {t(messageKey)} {when ? t(whenKey, { when }) : null}
             </p>
             {feed.trucks != null ? (
               <p className="dr-small">{t('accTrucks', { n: count(feed.trucks) })}</p>
