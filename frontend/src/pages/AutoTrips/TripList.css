@@ -376,10 +376,14 @@
   overflow-x: auto;
 }
 .atx-list .atx-table .dt-table {
-  min-width: 1320px;
+  min-width: 1080px;
   /* Fixed layout: the route takes what the other columns leave, at any width. */
   table-layout: fixed;
   font-size: 13px;
+}
+/* More room only when optional columns are switched on (seven are shown by default). */
+.atx-list .atx-table .dt-table:has(thead th:nth-child(8)) {
+  min-width: 1320px;
 }
 /* Header: one strong rule under it, the body rows keep hairlines, so the
    head clearly owns the column titles. */
