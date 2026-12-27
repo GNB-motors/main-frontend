@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Upload, Activity } from 'lucide-react';
+import { Search, Plus, Upload } from 'lucide-react';
 import './DriversPage.css';
 import { DriverService } from './DriverService.js';
 import { getVehicleList } from '../../services/vehicleListService';
@@ -23,7 +23,6 @@ import DriversPagination from './Component/DriversPagination.jsx';
 import DriverFilter from './Component/DriverFilter.jsx';
 import BulkUploadDriversPanel from './BulkUploadDriversPanel.jsx';
 import BulkAssignVehiclesPanel from './BulkAssignVehiclesPanel.jsx';
-import DriverTrendDrawer from './Component/DriverTrendDrawer.jsx';
 import {
   normalizeDriver,
   normalizeVehicleOption,
@@ -49,7 +48,6 @@ const DriversPage = () => {
 
   const [showBulkPanel, setShowBulkPanel] = useState(false);
   const [showAssignmentPanel, setShowAssignmentPanel] = useState(false);
-  const [showTrends, setShowTrends] = useState(false);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -251,12 +249,6 @@ const DriversPage = () => {
               />
             )}
             <NewButton
-              variant="secondary"
-              text="Driver trends"
-              prependIcon={<Activity size={16} />}
-              onClick={() => setShowTrends(true)}
-            />
-            <NewButton
               variant="primary"
               text="Add Employee"
               prependIcon={<Plus size={16} />}
@@ -388,7 +380,6 @@ const DriversPage = () => {
           onAssigned={fetchDrivers}
         />
       )}
-      <DriverTrendDrawer isOpen={showTrends} onClose={() => setShowTrends(false)} />
       <BulkUploadDriversPanel
         isOpen={showBulkPanel}
         onClose={() => setShowBulkPanel(false)}
