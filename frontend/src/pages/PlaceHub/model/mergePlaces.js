@@ -10,7 +10,6 @@ import { effectiveType, siteTypeText } from '../intelligence/model/siteType.js';
 import { hasRisk, nearestKnownPlace, placeTitle } from '../intelligence/model/siteSummary.js';
 import { groupOfType } from './placeGroups.js';
 import { isNum, partsOf, ringOf, toNum } from './placeGeometry.js';
-import { purposeOf } from './placePurpose.js';
 
 export function fromWarehouse(w) {
   return {
@@ -26,7 +25,6 @@ export function fromWarehouse(w) {
     radiusM: Number(w.geofenceRadiusM) || null,
     polygon: ringOf(w.polygon),
     polygonParts: partsOf(w.polygon),
-    purpose: purposeOf(w),
     areaSource: w.polygonSource || null,
     areaM2: w.polygonStats?.areaM2 ?? null,
     subtitle: [w.code, w.city, w.state].filter(Boolean).join(' · '),
@@ -51,7 +49,6 @@ export function fromZone(z) {
     lng: toNum(z.lng),
     radiusM: polygon ? null : Number(z.radiusMetres) || 500,
     polygon,
-    purpose: purposeOf(z),
     subtitle: alertSummary(entry, exit),
     alerts: { entry, exit },
     readOnly: false,
@@ -104,7 +101,6 @@ export function fromSite(s) {
     groupAnchor: Boolean(s.areaGroup?.anchor),
     groupParts: s.areaGroup?.anchor ? partsOf(s.areaGroup.polygon) : null,
     groupMembers: Array.isArray(s.areaGroup?.members) ? s.areaGroup.members.map(String) : [],
-    purpose: purposeOf(s),
     subtitle: s.address?.locality || s.address?.formatted || '',
     erp,
     readOnly: erp,

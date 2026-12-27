@@ -2,8 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { CircleF, PolygonF } from '@react-google-maps/api';
 import PlaceShape from './PlaceShape.jsx';
-import { RISK_COLOR } from '../placeHubStyle.js';
-import { PURPOSE_COLOR } from '../model/placePurpose.js';
+import { RISK_COLOR, styleOfType } from '../placeHubStyle.js';
 
 vi.mock('@react-google-maps/api', () => ({
   PolygonF: vi.fn(() => null),
@@ -69,10 +68,10 @@ describe('PlaceShape', () => {
     expect(CircleF).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the area in the colour of what the place is for', () => {
+  it('draws the area in the colour of the pin, whatever the type', () => {
     render(
       <PlaceShape
-        place={{ ...place, polygonParts: [[ring(22.4, 88.2)]], purpose: 'theft' }}
+        place={{ ...place, type: 'LOADING', polygonParts: [[ring(22.4, 88.2)]] }}
         selected={false}
         showCircle
         interactive
@@ -81,7 +80,8 @@ describe('PlaceShape', () => {
     );
     expect(PolygonF).toHaveBeenCalledTimes(1);
     const options = PolygonF.mock.calls[0][0].options;
-    expect(options.fillColor).toBe(PURPOSE_COLOR.theft);
+    expect(options.fillColor).toBe(styleOfType('LOADING').color);
+    expect(options.strokeColor).toBe(styleOfType('LOADING').color);
     expect(options.fillOpacity).toBe(0.18);
     expect(options.strokeWeight).toBe(2);
   });
@@ -93,7 +93,7 @@ describe('PlaceShape', () => {
           ...place,
           polygonParts: [[ring(22.4, 88.2)]],
           coreParts: [[ring(22.45, 88.25)]],
-          purpose: 'pump',
+          type: 'FUEL_PUMP',
         }}
         selected={false}
         showCircle
@@ -105,7 +105,7 @@ describe('PlaceShape', () => {
     const core = PolygonF.mock.calls[1][0];
     expect(core.options.fillOpacity).toBe(0.45);
     expect(core.options.strokeOpacity).toBe(0);
-    expect(core.options.fillColor).toBe(PURPOSE_COLOR.pump);
+    expect(core.options.fillColor).toBe(styleOfType('FUEL_PUMP').color);
   });
 
   it('draws no busiest part when the place has none', () => {
@@ -123,20 +123,22 @@ describe('PlaceShape', () => {
   });
 });
 
-it.each([false, true])(
-  'highlights an unloading place’s fuel-risk footprint independently of its purpose (selected: %s)',
-  (selected) => {
+it.each([
+  [false, 2.5],
+  [true, 3.5],
+])(
+  'shows a fuel risk as a red edge and keeps the colour of the type (selected: %s)',
+  (selected, weight) => {
     render(
       <PlaceShape
         place={{
           ...place,
-          type: 'UNLOADING_POINT',
-          purpose: 'general',
+          type: 'UNLOADING',
+          status: 'PROPOSED',
           risk: true,
           polygonParts: [[ring(22.4, 88.2)]],
           coreParts: [[ring(22.45, 88.25)]],
         }}
-        highlightRisk
         selected={selected}
         interactive
         onSelect={() => {}}
@@ -144,33 +146,26 @@ it.each([false, true])(
     );
     const area = PolygonF.mock.calls[0][0].options;
     const core = PolygonF.mock.calls[1][0].options;
-    expect(area.strokeColor).toBe(RISK_COLOR);
-    expect(area.fillColor).toBe(RISK_COLOR);
-    expect(area.strokeWeight).toBe(selected ? 3 : 2.5);
-    expect(area.fillOpacity).toBeLessThanOrEqual(0.22);
-    expect(core.fillColor).toBe(RISK_COLOR);
+    expect(area).toMatchObject({
+      strokeColor: RISK_COLOR,
+      strokeOpacity: 0.9,
+      strokeWeight: weight,
+      fillColor: styleOfType('UNLOADING').color,
+    });
+    expect(core.fillColor).toBe(styleOfType('UNLOADING').color);
   },
 );
 
-it('keeps ordinary unloading areas in their existing color and highlights risk circles in tracking', () => {
-  const view = render(
+it('gives the circle of a risky place the same red edge', () => {
+  render(
     <PlaceShape
-      place={{ ...place, purpose: 'general', risk: false }}
-      highlightRisk
-      onSelect={() => {}}
-    />,
-  );
-  expect(PolygonF.mock.calls[0][0].options.fillColor).toBe(PURPOSE_COLOR.general);
-  view.rerender(
-    <PlaceShape
-      place={{ ...place, polygon: null, risk: true }}
-      highlightRisk
+      place={{ ...place, type: 'PARKING', polygon: null, risk: true }}
       showCircle
       onSelect={() => {}}
     />,
   );
   expect(CircleF.mock.calls[0][0].options).toMatchObject({
-    fillColor: RISK_COLOR,
+    fillColor: styleOfType('PARKING').color,
     strokeColor: RISK_COLOR,
   });
 });

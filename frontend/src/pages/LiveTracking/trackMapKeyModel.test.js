@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyAreaPurposes, keyPlaceTypes, keyRouteSources } from './trackMapKeyModel';
+import { keyAreas, keyPlaceTypes, keyRouteSources } from './trackMapKeyModel';
 
 describe('keyPlaceTypes', () => {
   it('lists drawn place types, most common first, unknown kept', () => {
@@ -23,16 +23,16 @@ describe('keyRouteSources', () => {
   });
 });
 
-describe('keyAreaPurposes', () => {
-  it('matches polygon shading, prioritises risk, and excludes pin-only places', () => {
+describe('keyAreas', () => {
+  it('names the areas that are drawn and leaves out places with a pin only', () => {
     expect(
-      keyAreaPurposes([
-        { type: 'FUEL_PUMP', purpose: 'pump' },
-        { polygon: [{}], purpose: 'general' },
-        { polygonParts: [[[]]], purpose: 'pump' },
-        { coreParts: [[[]]], purpose: 'pump', risk: true },
+      keyAreas([
+        { type: 'FUEL_PUMP' },
+        { polygon: [{}] },
+        { polygonParts: [[[]]] },
+        { coreParts: [[[]]], risk: true },
       ]),
-    ).toEqual(['theft', 'pump', 'general']);
-    expect(keyAreaPurposes([])).toEqual([]);
+    ).toEqual(['type', 'risk']);
+    expect(keyAreas([])).toEqual([]);
   });
 });

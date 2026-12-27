@@ -32,18 +32,17 @@ describe('TrackMapKey', () => {
       <TrackMapKey
         tab="places"
         places={[
-          { type: 'PLANT', polygon: [{}], purpose: 'general' },
-          { type: 'FUEL_PUMP', polygonParts: [[[]]], purpose: 'pump' },
-          { type: 'UNLOADING', coreParts: [[[]]], risk: true, purpose: 'general' },
+          { type: 'PLANT', polygon: [{}] },
+          { type: 'FUEL_PUMP', polygonParts: [[[]]] },
+          { type: 'UNLOADING', coreParts: [[[]]], risk: true },
         ]}
       />,
     );
     const areas = within(screen.getByRole('group', { name: 'Place areas' }));
-    expect(areas.getByText('Fuel-risk area')).toBeInTheDocument();
-    expect(areas.getByText('Fuel-pump area')).toBeInTheDocument();
-    expect(areas.getByText('Other place area')).toBeInTheDocument();
+    expect(areas.getByText('Fuel risk (red edge)')).toBeInTheDocument();
+    expect(areas.getByText('In the colour of the place type')).toBeInTheDocument();
     expect(areas.getByRole('button', { name: 'About place area shading' })).toBeInTheDocument();
-    expect(screen.queryByText(/Darker shading marks/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/The darker part/)).not.toBeInTheDocument();
   });
 
   it('leaves area shading out when only pins or routes are drawn', () => {

@@ -23,14 +23,14 @@ export function keyRouteSources(lines = []) {
   return ['DRIVEN', 'ENGINE', 'NONE'].filter((s) => present.has(s));
 }
 
-/** Only explain shading for polygon areas that are actually drawn. */
-export function keyAreaPurposes(places = []) {
-  const purposes = new Set(
+/** Only explain areas that are really drawn: 'risk' for a red edge, 'type' for the others. */
+export function keyAreas(places = []) {
+  const kinds = new Set(
     places
       .filter(
         (place) => place.polygon?.length || place.polygonParts?.length || place.coreParts?.length,
       )
-      .map((place) => (place.risk ? 'theft' : place.purpose || 'general')),
+      .map((place) => (place.risk ? 'risk' : 'type')),
   );
-  return ['theft', 'pump', 'general'].filter((purpose) => purposes.has(purpose));
+  return ['type', 'risk'].filter((kind) => kinds.has(kind));
 }
