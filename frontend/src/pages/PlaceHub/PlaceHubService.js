@@ -3,6 +3,7 @@ import VehicleWarehouseService from '../../services/VehicleWarehouseService.js';
 import PlaceIntelligenceService from './intelligence/PlaceIntelligenceService.js';
 import { listHotspots, getDrainMap } from '../../services/HotspotService.js';
 import IdlingConsoleService from '../IdlingConsole/IdlingConsoleService.js';
+import { allIdleHistory } from '../IdlingConsole/allIdleHistory.js';
 
 /**
  * Place Hub reads and writes through each store's existing API, so the page
@@ -13,8 +14,6 @@ import IdlingConsoleService from '../IdlingConsole/IdlingConsoleService.js';
  */
 
 const MAX_SITE_PAGES = 5;
-const MAX_IDLE_PAGES = 5;
-const IDLE_PAGE_SIZE = 100;
 
 const unwrap = (res) => res?.data?.data ?? res?.data ?? null;
 
@@ -168,21 +167,14 @@ export const PlaceHubService = {
       .then(unwrap)
       .catch(() => null),
 
-  /** Closed idle events for the last `days`, newest first, capped at 500. */
+  /** Every closed idle event of the last `days`, newest first. */
   loadIdleHistory: async ({ days = 7, signal } = {}) => {
     const from = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
     let truncated = false;
     const result = await layer(async () => {
-      const pages = await allPages(
-        (n) =>
-          IdlingConsoleService.getHistory(
-            { from, page: n, limit: IDLE_PAGE_SIZE },
-            { signal },
-          ).then((d) => ({ rows: d.data, totalPages: d.meta?.totalPages })),
-        MAX_IDLE_PAGES,
-      );
-      truncated = pages.truncated;
-      return pages.rows;
+      const all = await allIdleHistory({ from }, { signal });
+      truncated = all.truncated;
+      return all.rows;
     });
     return { ...result, truncated };
   },

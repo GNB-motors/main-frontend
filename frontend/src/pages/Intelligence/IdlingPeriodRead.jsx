@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { formatInr, formatNumber } from '@/utils/redesign/format';
 import { idlingDuration } from '../Idling/idlingDuration';
+import { MAX_IDLE_STOPS } from '../IdlingConsole/allIdleHistory.js';
 import { overLimitText } from '../Idling/idlingText';
 import './idlingMileageStyle.css';
 
@@ -164,7 +165,7 @@ export default function IdlingPeriodRead({
         <span className="idl-summary-meta">
           {runningKnown ? '' : 'Stops still going could not be loaded. '}
           {truncated
-            ? 'First 500 history records loaded; totals incomplete.'
+            ? `First ${formatNumber(MAX_IDLE_STOPS)} history records loaded; totals incomplete.`
             : 'Includes open stops in range.'}
         </span>
       </div>
