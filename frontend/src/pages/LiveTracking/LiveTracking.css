@@ -6179,6 +6179,11 @@ html.dark .wx-icon .wx-star,
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.vc-metric b[data-empty] {
+  color: var(--vehicle-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
 .vc-metric svg {
   color: var(--vehicle-accent);
   flex: none;
@@ -6478,6 +6483,10 @@ html.dark .wx-icon .wx-star,
 .vehicle-data-rows strong {
   color: var(--vehicle-ink, #343e49);
   font-weight: 600;
+}
+.vehicle-data-rows strong[data-empty] {
+  color: var(--vehicle-muted, #56616e);
+  font-weight: 500;
 }
 .vehicle-data-rows .vehicle-service-overdue {
   color: var(--vehicle-warning, #a13d33);
