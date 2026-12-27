@@ -820,6 +820,8 @@ html.dark .nova-rh {
   inset: 0;
 }
 .nova-rh .leaflet-container {
+  /* Leaflet stacks its panes up to 1000: keep them under the page's own popups. */
+  isolation: isolate;
   font-family: var(--font-ui);
   background: var(--morning-fog-800);
 }

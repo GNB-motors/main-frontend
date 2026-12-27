@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RouteHubService from '../../../services/RouteHubService';
 import { L, useLeafletMap } from '../routeHubMap';
-import { dkey } from '../routeHubFormat';
 import RoadService from '../../../services/RoadService';
 import { clipLayersAt, positionAt as roadPositionAt, toLatLngPairs } from '../../../lib/roadTrail';
 import { replayWindow } from '../overspeedReplay';
@@ -11,7 +10,7 @@ import {
   MAP_FIT,
   PLAYBACK_BASE_SEC,
 } from './replay/replayConstants.js';
-import { windowForRange, tripWindow } from './replay/replayWindows.js';
+import { shownDates, windowForRange, tripWindow } from './replay/replayWindows.js';
 import buildTrip from './replay/buildTrip.js';
 import { travelledPieces } from './replay/replayPath.js';
 import sampleAt from './replay/sampleAt.js';
@@ -44,8 +43,9 @@ export default function ReplayView({ params, toast }) {
   const [vehicles, setVehicles] = useState([]);
   const [reg, setReg] = useState('');
   const [range, setRange] = useState(linked ? 'custom' : 'today');
-  const [from, setFrom] = useState(dkey(linked?.from || new Date()));
-  const [to, setTo] = useState(dkey(linked?.to || new Date()));
+  const [dates, setDates] = useState(() =>
+    shownDates(linked || { from: new Date(), to: new Date() }, Boolean(linked)),
+  );
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(false);
   // What stands in the way of a replay: `input` (a choice to correct), `failed`
@@ -120,7 +120,13 @@ export default function ReplayView({ params, toast }) {
   );
 
   const load = useCallback(
-    async (nextReg = reg, nextRange = range, nextTripId = erpTripId, tripRow = null) => {
+    async (
+      nextReg = reg,
+      nextRange = range,
+      nextTripId = erpTripId,
+      tripRow = null,
+      picked = dates,
+    ) => {
       if (!nextReg) {
         setProblem({ kind: 'input', text: 'Select a vehicle to load its replay.' });
         return false;
@@ -134,7 +140,7 @@ export default function ReplayView({ params, toast }) {
         ? tripWindow(tripRow)
         : nextRange === 'linked' && linked
           ? { from: linked.from, to: linked.to }
-          : windowForRange(nextRange, from, to);
+          : windowForRange(nextRange, picked.from, picked.to);
       if (
         !Number.isFinite(win.from.getTime()) ||
         !Number.isFinite(win.to.getTime()) ||
@@ -143,10 +149,12 @@ export default function ReplayView({ params, toast }) {
         setProblem({ kind: 'input', text: 'Choose valid dates with From on or before To.' });
         return false;
       }
-      if (nextRange !== 'custom') {
-        setFrom(dkey(win.from));
-        setTo(dkey(win.to));
-      }
+      // A trip or a linked event has its own hours; the quick ranges are whole days.
+      setDates(
+        nextRange === 'custom' && !tripRow
+          ? picked
+          : shownDates(win, Boolean(tripRow) || nextRange === 'linked'),
+      );
       const requestId = ++requestRef.current;
       setLoading(true);
       setProblem(null);
@@ -196,14 +204,14 @@ export default function ReplayView({ params, toast }) {
         setProblem({
           kind: 'failed',
           cause: e,
-          retry: () => load(nextReg, nextRange, nextTripId, tripRow),
+          retry: () => load(nextReg, nextRange, nextTripId, tripRow, picked),
         });
         return false;
       } finally {
         if (requestId === requestRef.current) setLoading(false);
       }
     },
-    [reg, range, from, to, vehicles, erpTripId, linked, limitKmh, durMin],
+    [reg, range, dates, vehicles, erpTripId, linked, limitKmh, durMin],
   );
 
   useEffect(() => {
@@ -335,10 +343,7 @@ export default function ReplayView({ params, toast }) {
         range={range}
         setRange={setRange}
         vehicles={vehicles}
-        from={from}
-        setFrom={setFrom}
-        to={to}
-        setTo={setTo}
+        dates={dates}
         loading={loading}
         toast={toast}
       />

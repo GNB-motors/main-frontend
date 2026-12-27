@@ -3,6 +3,7 @@
  * drove, and the deep link from the overspeed audit into the replay. Pure.
  */
 import { layersBetween, toLatLngPairs } from '../../lib/roadTrail';
+import { momentEnd, momentStart } from '../../utils/istRange';
 
 const PAD_MS = 3600 * 1000;
 const ms = (d) => new Date(d).getTime();
@@ -44,8 +45,10 @@ export function replayParams({ vehicleId, event, limitKmh, durMin }) {
 
 /** The window a replay link carries, or null when it carries none. */
 export function replayWindow(params) {
-  const from = params.get('from') ? new Date(params.get('from')) : null;
-  const to = params.get('to') ? new Date(params.get('to')) : null;
+  // A plain day or a day with an hour is Indian time; anything else is an instant.
+  const [fromText, toText] = [params.get('from'), params.get('to')];
+  const from = momentStart(fromText) ?? (fromText ? new Date(fromText) : null);
+  const to = momentEnd(toText) ?? (toText ? new Date(toText) : null);
   if (!from || !to || Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || !(to > from)) {
     return null;
   }

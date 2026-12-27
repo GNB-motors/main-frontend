@@ -49,9 +49,9 @@ const EVENTS = [
   },
 ];
 
-function renderPage() {
+function renderPage(url = '/idling') {
   return render(
-    <MemoryRouter initialEntries={['/idling']}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/idling" element={<IdlingPage />} />
         <Route path="/idling/spot/:spotId" element={<p>spot route</p>} />
@@ -490,5 +490,22 @@ describe('IdlingPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '30 days' }));
     expect(await screen.findByText('New Centroid Place')).toBeInTheDocument();
+  });
+
+  it('asks for the chosen hours and names them', async () => {
+    renderPage('/idling?from=2026-11-05&to=2026-11-05');
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick dates' }));
+    fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '11:00' } });
+    fireEvent.change(screen.getByLabelText('To time'), { target: { value: '13:00' } });
+    getPeriod.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findAllByText(/5 Nov 2026, 11:00 – 13:00/)).not.toHaveLength(0);
+    expect(getPeriod).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: '2026-11-05T11:00:00.000+05:30',
+        to: '2026-11-05T13:00:00.000+05:30',
+      }),
+      expect.anything(),
+    );
   });
 });

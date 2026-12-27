@@ -976,9 +976,7 @@ html.dark,
   font-size: 12px;
 }
 .lt-trail-date-head,
-.lt-trail-date-options,
-.lt-trail-custom-date,
-.lt-trail-custom-date label {
+.lt-trail-date-options {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -992,8 +990,7 @@ html.dark,
   color: var(--fg-secondary);
   font-size: 11px;
 }
-.lt-trail-date-filter button,
-.lt-trail-custom-date input {
+.lt-trail-date-filter button {
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid var(--border-default);
@@ -1011,32 +1008,13 @@ html.dark,
   opacity: 0.6;
   cursor: default;
 }
-.lt-trail-custom-date,
+.lt-trail-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .lt-trail-notice {
   margin-top: 8px;
-}
-.lt-trail-custom-date {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.lt-trail-custom-date label {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  min-width: 0;
-}
-.lt-trail-custom-date input {
-  min-width: 0;
-  width: 100%;
-}
-.lt-trail-custom-date button,
-.lt-trail-range-error {
-  grid-column: 1 / -1;
-}
-.lt-trail-range-error {
-  color: var(--fg-secondary);
-}
-.lt-trail-notice {
   max-width: 280px;
   color: var(--fg-secondary);
 }
