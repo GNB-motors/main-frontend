@@ -3,7 +3,8 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { formatDuration, formatIst } from '../../utils/redesign/format';
 import { PLAYBACK_SPEEDS } from './trackPlayback';
 import { buildDistance, coveredKmAt, rangeEdges, trackSpan } from './trackTimeScale';
-import { isSilentAt, truckState } from './trackTimelineModel';
+import { buildPlayPath, playheadAt } from './trackPlayhead';
+import { truckState } from './trackTimelineModel';
 import TrackScrubber from './TrackScrubber.jsx';
 import TrackTimelineHeader from './TrackTimelineHeader.jsx';
 import TrackTimelineKey from './TrackTimelineKey.jsx';
@@ -40,6 +41,11 @@ export default function TrackTimeline({
   // The range can begin before the first fix; the truck's story does not.
   const currentTime = time ? new Date(Math.max(new Date(time), span?.from ?? 0)) : null;
 
+  // The same answer as the truck on the map, so the two never disagree.
+  const path = useMemo(() => buildPlayPath(points, events), [points, events]);
+  const head = currentTime ? playheadAt(path, currentTime) : null;
+  const canPlay = points.length > 1;
+
   const covered = currentTime ? coveredKmAt(distance, currentTime) : null;
   const distanceText = covered === null ? null : `${covered.toFixed(1)} of ${summary.km} km`;
 
@@ -49,7 +55,7 @@ export default function TrackTimeline({
     <div className="ov-track-bar track-replay-console flex flex-col gap-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 shadow-2xl shadow-slate-900/15 dark:shadow-black/50">
       <TrackTimelineHeader
         time={currentTime}
-        state={truckState(currentPoint, currentTime && isSilentAt(events, currentTime))}
+        state={truckState(head)}
         distanceText={distanceText}
         isPlaying={isPlaying}
         from={from}
@@ -65,9 +71,10 @@ export default function TrackTimeline({
           <button
             type="button"
             onClick={() => span && onSeekToTime?.(new Date(span.from))}
+            disabled={!span}
             title="Rewind to start"
             aria-label="Rewind to start"
-            className="flex size-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+            className="flex size-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors disabled:pointer-events-none disabled:opacity-45"
           >
             <RotateCcw size={15} aria-hidden="true" />
           </button>
@@ -76,8 +83,9 @@ export default function TrackTimeline({
           <button
             type="button"
             onClick={onTogglePlay}
+            disabled={!canPlay}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-indigo-700 text-white shadow-md shadow-blue-500/30 hover:from-blue-500 hover:to-indigo-600 active:scale-95 transition-all cursor-pointer"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-indigo-700 text-white shadow-md shadow-blue-500/30 hover:from-blue-500 hover:to-indigo-600 active:scale-95 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isPlaying ? (
               <Pause size={18} fill="currentColor" aria-hidden="true" />
@@ -128,6 +136,9 @@ export default function TrackTimeline({
 
       <div className="lt-replay-foot">
         <TrackTimelineKey track={track} />
+        {track && !points.length ? (
+          <p className="lt-replay-note">No GPS points for this period. Pick another date range.</p>
+        ) : null}
         {startsLate ? (
           <p className="lt-replay-note">No fix before {formatIst(startsLate)} in this range.</p>
         ) : null}
@@ -148,8 +159,9 @@ export default function TrackTimeline({
       {summary ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 border-t border-slate-100 dark:border-slate-800/60 text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
           <span className="flex flex-wrap items-center gap-1.5">
-            <strong>{summary.km == null ? 'Distance not known' : `${summary.km} km`}</strong> ·{' '}
-            {formatDuration(summary.driveMin)} driving · {formatDuration(summary.stopMin)} stopped
+            <strong>{summary.km == null ? 'Distance not known' : `${summary.km} km`}</strong>
+            {summary.driveMin == null ? '' : ` · ${formatDuration(summary.driveMin)} driving`}
+            {summary.stopMin == null ? '' : ` · ${formatDuration(summary.stopMin)} stopped`}
             {summary.maxKmh ? ` · top ${summary.maxKmh} km/h` : ''}
           </span>
           {tollStatus}
