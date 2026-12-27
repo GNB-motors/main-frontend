@@ -167,7 +167,7 @@ describe('IdlingPage', () => {
     expect(screen.getByText('₹68')).toBeInTheDocument();
     expect(screen.getByText(/28 h unpriced/)).toBeInTheDocument();
     expect(screen.getByText(/Cost is a partial total/)).toBeInTheDocument();
-    expect(screen.getByText(/Potential cost: ₹180/)).toBeInTheDocument();
+    expect(screen.getByText('Key on while standing: 2.0 h, up to ₹180')).toBeInTheDocument();
     expect(screen.getByText(/Unverified stop time: 4.0 h/)).toBeInTheDocument();
     expect(getPeriod).toHaveBeenCalledWith(
       expect.objectContaining({ from: expect.stringContaining('+05:30') }),
@@ -246,16 +246,86 @@ describe('IdlingPage', () => {
     renderPage();
     await screen.findByText('Cheap newer');
     const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
-    // The default descending sort cycles through none, then ascending.
-    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    // High first is the start; one click turns it around, there is no "off" state.
+    expect(rows()[0]).toHaveTextContent('Expensive older');
     fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
     expect(rows()[0]).toHaveTextContent('Cheap newer');
     expect(rows()[1]).toHaveTextContent('Expensive older');
+    // Another column starts high as well.
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
+    expect(rows()[0]).toHaveTextContent('Cheap newer');
     fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
     expect(rows()[0]).toHaveTextContent('Expensive older');
     expect(rows()[0]).toHaveTextContent('5% excess');
-    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
-    expect(rows()[0]).toHaveTextContent('Cheap newer');
+  });
+
+  it('says "Not measured" for a spot with key-on time only, last in both orders', async () => {
+    const spot = (id, name, over) => ({
+      id,
+      zoneNames: [name],
+      hours: 0,
+      allIdleHours: 0,
+      ignitionHours: 0,
+      unverifiedHours: 0,
+      excessRupees: 0,
+      events: 1,
+      trucks: ['WB01ZZ0001'],
+      ...over,
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: [],
+      spots: [
+        spot('a', 'Short stops only', { allIdleHours: 0.07 }),
+        spot('b', 'Key on only', { ignitionHours: 0.34, potentialRupees: 26 }),
+        spot('c', 'Long idling', {
+          hours: 0.5,
+          allIdleHours: 0.5,
+          excessEvents: 1,
+          excessRupees: 60,
+        }),
+      ],
+      totals: { hours: 0.5, allIdleHours: 0.57, ignitionHours: 0.34, excessRupees: 60, spots: 3 },
+    });
+    renderPage();
+    await screen.findByText('Key on only');
+    const names = () =>
+      within(screen.getByRole('table'))
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('strong').textContent);
+    expect(names()).toEqual(['Long idling', 'Short stops only', 'Key on only']);
+    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    expect(names()).toEqual(['Short stops only', 'Long idling', 'Key on only']);
+
+    const keyOnRow = within(screen.getByRole('row', { name: /Key on only/ }));
+    expect(keyOnRow.getAllByText('Not measured')).toHaveLength(3);
+    expect(keyOnRow.getByText('20 min')).toBeInTheDocument();
+    expect(keyOnRow.getByText('up to ₹26')).toBeInTheDocument();
+    expect(keyOnRow.queryByText('₹0')).toBeNull();
+    expect(
+      within(screen.getByRole('row', { name: /Long idling/ })).getByText('30 min'),
+    ).toBeInTheDocument();
+  });
+
+  it('starts again at page one after a header click', async () => {
+    getPeriod.mockResolvedValueOnce({
+      data: [],
+      spots: Array.from({ length: 30 }, (_, i) => ({
+        id: `s${i}`,
+        zoneNames: [`Spot ${String(i).padStart(2, '0')}`],
+        hours: i + 1,
+        excessRupees: i + 1,
+        events: 1,
+        trucks: [],
+      })),
+      totals: { hours: 465, excessRupees: 465, spots: 30, trucks: 1 },
+    });
+    renderPage();
+    await screen.findByText('Spot 29');
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    expect(screen.getByText('Spot 00')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Excess idle time' }));
+    expect(screen.getByText('Spot 29')).toBeInTheDocument();
   });
 
   it('names one row per site and shows the short stops on their own line', async () => {

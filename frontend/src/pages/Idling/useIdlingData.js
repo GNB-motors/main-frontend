@@ -44,6 +44,9 @@ export default function useIdlingData({ from, to, vehicle = '' }) {
     history: period?.data || [],
     spots: period?.spots || [],
     totals: period?.totals || emptyTotals,
+    // Key-on time truck by truck, and which trucks can be measured at all.
+    keyOn: period?.keyOn ?? null,
+    measured: period?.measured ?? null,
     // The idle limit the server used: a stop at or over it is excess.
     limitMin: period?.meta?.idleThresholdMin ?? null,
     loading,

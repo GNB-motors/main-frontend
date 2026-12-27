@@ -978,3 +978,34 @@
 .idle-cost-coverage p {
   margin: 0;
 }
+.idle-cost-coverage summary {
+  color: var(--ui-ink-2, #3b3b3d);
+  cursor: pointer;
+}
+.idle-key-on-scroll {
+  max-height: 280px;
+  margin: 8px 0;
+  overflow: auto;
+  border: 1px solid var(--ui-card-edge-on-grey, #dce1e8);
+  border-radius: var(--ui-r-control, 8px);
+}
+.idle-key-on-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.idle-truck-times {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--ui-ink-3, #5d5d5e);
+}
+.idle-truck-times li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+}

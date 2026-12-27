@@ -6,55 +6,8 @@
  * new backend section never turns a healthy response into a failed request.
  */
 import { z } from 'zod';
+import { idleMeasuredSchema, keyOnSchema } from './idleCoverage.schema.js';
 import { str, num, ref } from './primitives.js';
-
-/** One truck's key-on time while standing: an upper bound, never in a total. */
-export const keyOnTruckSchema = z
-  .object({
-    vehicleId: ref,
-    registrationNumber: str,
-    hours: num,
-    rupees: num,
-    unpricedHours: num,
-    longStops: num,
-    longHours: num,
-    longRupees: num,
-    shortStops: num,
-    shortHours: num,
-    shortRupees: num,
-  })
-  .passthrough();
-
-export const keyOnSchema = z
-  .object({
-    trucks: z.array(keyOnTruckSchema).nullish(),
-    truckCount: num,
-    hours: num,
-    rupees: num,
-    unpricedHours: num,
-    longStops: num,
-    longHours: num,
-    shortStops: num,
-    shortHours: num,
-  })
-  .passthrough();
-
-/** How the idling of the trucks is measured; every truck is in one of the groups. */
-export const idleMeasuredSchema = z
-  .object({
-    trucks: num,
-    engineTrucks: num,
-    keyOnTrucks: num,
-    notMeasured: z
-      .array(z.object({ registrationNumber: str, reason: str }).passthrough())
-      .nullish(),
-    signalsNotWorking: z
-      .array(
-        z.object({ registrationNumber: str, signals: z.array(z.string()).nullish() }).passthrough(),
-      )
-      .nullish(),
-  })
-  .passthrough();
 
 const briefVehicleSchema = z
   .object({
