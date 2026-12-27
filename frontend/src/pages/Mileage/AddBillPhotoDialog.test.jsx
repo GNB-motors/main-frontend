@@ -209,7 +209,15 @@ describe('compact bill-photo dialog', () => {
 describe('multi bill photo queue', () => {
   it('accepts multiple photos and leaves upload under user control', async () => {
     const queue = { add: vi.fn(), start: vi.fn() };
-    render(<AddBillPhotoDialog open onOpenChange={() => {}} queue={queue} />);
+    render(
+      <MemoryRouter>
+        <AddBillPhotoDialog open onOpenChange={() => {}} queue={queue} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Enter by hand' })).toHaveAttribute(
+      'href',
+      '/mileage-tracking/new',
+    );
     const input = await screen.findByLabelText('Bill photo');
     expect(input).toHaveAttribute('multiple');
     fireEvent.change(input, {

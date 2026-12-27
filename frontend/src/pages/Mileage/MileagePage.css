@@ -39,7 +39,7 @@
   gap: 12px;
 }
 
-/* Shared date and manufacturer controls sit inside the table workspace. */
+/* The dates row above a table (Tolls). */
 .mileage-hub-page .mhub-filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
@@ -58,27 +58,9 @@
   background: transparent;
   box-shadow: none;
 }
-.mhub-filters .manufacturer-filter {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 6px 10px;
-  min-width: 0;
-}
-.mhub-filters .manufacturer-filter small {
-  grid-column: 2;
-  margin: 0;
-  line-height: 1.5;
-}
-.mhub-filters .manufacturer-filter .manufacturer-filter-trigger {
-  min-height: 40px;
-}
 @media (max-width: 1050px) {
   .mileage-hub-page .mhub-filters {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .mhub-filters .manufacturer-filter {
-    width: min(100%, 310px);
   }
 }
 

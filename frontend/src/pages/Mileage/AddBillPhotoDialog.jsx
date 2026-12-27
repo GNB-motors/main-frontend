@@ -530,7 +530,10 @@ function BillQueueDialog({
             </p>
           ) : null}
           {!rows.length ? (
-            <p className="bp-help">Choose the bill photos, then press Upload.</p>
+            <p className="bp-help">
+              Choose the bill photos, then press Upload. No photo?{' '}
+              <Link to="/mileage-tracking/new">Enter by hand</Link>
+            </p>
           ) : null}
           {running ? (
             <div className="bp-uploads-progress" role="status">

@@ -1,0 +1,146 @@
+/* The toolbar of Diesel & Mileage: period, filters and their menus.
+   gnb-ui-design tokens; prefix mtool-. */
+.mtool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px/1.4 var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mtool-btn b {
+  font-weight: 500;
+}
+.mtool-btn b + span {
+  overflow: hidden;
+  color: var(--ui-ink-3);
+  text-overflow: ellipsis;
+}
+.mtool-btn svg {
+  flex: none;
+  color: var(--ui-ink-4);
+}
+.mtool-btn:hover {
+  background: var(--ui-sunk);
+}
+.mtool-btn--on {
+  border-color: var(--ui-link);
+  color: var(--ui-link);
+}
+.mtool-btn--on svg {
+  color: var(--ui-link);
+}
+.mtool-btn:focus-visible,
+.mtool-opt:focus-visible,
+.mtool-back:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+.mtool-pop {
+  border-color: var(--ui-line);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+}
+.mtool-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+}
+.mtool-list legend {
+  padding: 4px 10px;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.4 var(--ui-font);
+}
+.mtool-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-ink);
+  font: 400 13px/1.4 var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+}
+.mtool-opt:hover {
+  background: var(--ui-sunk);
+}
+.mtool-opt[aria-selected='true'],
+.mtool-opt:has(input:checked) {
+  background: var(--ui-brand-wash);
+  color: var(--ui-brand-strong);
+  font-weight: 500;
+}
+.mtool-opt input {
+  accent-color: var(--ui-brand);
+}
+.mtool-opt--last {
+  margin-top: 6px;
+}
+.mtool-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: 4px 0 0 8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-link);
+  font: 500 13px/1.4 var(--ui-font);
+  cursor: pointer;
+}
+.mileage-hub-page .mtool .manufacturer-filter label {
+  color: var(--ui-ink-3);
+  font: 400 12px/1.4 var(--ui-font);
+}
+.mileage-hub-page .mtool .manufacturer-filter .manufacturer-filter-trigger {
+  min-height: 40px;
+  border-color: var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px var(--ui-font);
+}
+/* Table or chart is an icon here; the words stay for screen readers. */
+.mtool .operational-view-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mtool .operational-view-switch button {
+  position: relative;
+  justify-content: center;
+  min-width: 40px;
+}
+@media (max-width: 600px) {
+  .mtool-period,
+  .mileage-hub-page .mtool .manufacturer-filter {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .mtool-period .mtool-btn {
+    width: 100%;
+  }
+  .mtool-period .mtool-btn svg:last-child {
+    margin-left: auto;
+  }
+}

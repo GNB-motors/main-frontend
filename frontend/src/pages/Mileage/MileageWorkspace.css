@@ -185,7 +185,7 @@
     right: -6px;
   }
 }
-/* One white workspace, one date row, and one shared row of view controls. */
+/* One white workspace and one shared row of controls. */
 .mileage-hub-page .mhub-workspace {
   min-width: 0;
   gap: 0;

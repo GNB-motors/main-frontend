@@ -5,6 +5,7 @@ import StatusChip from '../../../components/ui/StatusChip';
 import EmptyState from '../../../components/cluster/EmptyState';
 import { useApi } from '../../../hooks/useApi';
 import { formatKm, formatLitres } from '../../../utils/formatters';
+import { isOfMake } from '../makeScope';
 import { MileageApi } from '../mileageApi';
 import { dailyRollup, dieselUse } from '../cycleRows';
 import InfoTip from './InfoTip';
@@ -85,12 +86,7 @@ export default function ExpectedFuelView({ range, plate = '', toolbarTarget = nu
     },
   );
   const list = (Array.isArray(vehicles.data) ? vehicles.data : [])
-    .filter(
-      (v) =>
-        v._id &&
-        v.registrationNumber &&
-        (!range.manufacturer || (v.manufacturer || 'UNKNOWN') === range.manufacturer),
-    )
+    .filter((v) => v._id && v.registrationNumber && isOfMake(v, range.manufacturer))
     .sort((a, b) => a.registrationNumber.localeCompare(b.registrationNumber));
   const days = useMemo(
     () => (vehicleId ? dailyRollup(result.data?.windows || []) : []),
