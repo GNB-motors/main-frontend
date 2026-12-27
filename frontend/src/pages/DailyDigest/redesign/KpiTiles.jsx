@@ -42,7 +42,7 @@ export default function KpiTiles({ values, isToday, day }) {
         ) : (
           <>
             {delta(v.kmDelta)}
-            {v.kmPartial ? ` · ${t('stillCounting')}` : null}
+            {v.kmPartial ? ` · ${t(isToday ? 'stillCounting' : 'kmNotMeasured')}` : null}
           </>
         ),
       extra:

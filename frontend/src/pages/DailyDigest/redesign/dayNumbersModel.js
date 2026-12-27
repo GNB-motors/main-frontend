@@ -64,7 +64,8 @@ export function trendLines(trend, { day, locale, isToday }) {
     tripsLine(trend, open),
     kmLine(trend, open),
     weekdayLine(trend, day, locale),
-    trend.kmAveragesPartial ? ['kmPartial', null] : null,
+    // The averages are of finished days, whatever day is open.
+    trend.kmAveragesPartial ? ['kmPartialDay', null] : null,
   ].filter(Boolean);
 }
 

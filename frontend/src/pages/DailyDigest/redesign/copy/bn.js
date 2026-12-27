@@ -30,6 +30,7 @@ const bn = {
   estimated: 'আনুমানিক',
   noSignal: 'এখন GPS সিগন্যাল নেই',
   stillCounting: 'এখনও গোনা হচ্ছে',
+  kmNotMeasured: 'কিছু ট্রিপের km পাওয়া যায়নি',
 
   lossTitle: 'বাড়তি ডিজেল খরচ',
   lossBig: 'এই দিনের আনুমানিক হিসাব',
@@ -210,6 +211,7 @@ const bn = {
   emptyKm: '{km} km খালি চলেছে',
   plantTime: 'প্ল্যান্টে গড় সময়: {h}',
   kmPartial: 'কিছু ট্রিপের km এখনও গোনা হচ্ছে।',
+  kmPartialDay: 'কিছু ট্রিপের km পাওয়া যায়নি। তাদের দূরত্ব মাপা হয়নি।',
   dieselBills: 'ডিজেল বিল',
   tolls: 'টোল',
   expensesPending: 'খরচ বাকি',

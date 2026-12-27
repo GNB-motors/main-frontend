@@ -41,7 +41,8 @@ export default function DayNumbers({ byId, day, isToday, loading }) {
         work.avgTurnaroundHours != null
           ? t('plantTime', { h: `${decimal(work.avgTurnaroundHours)} h` })
           : null,
-        work.kmPartial ? t('kmPartial') : null,
+        // A finished day counts nothing any more: a missing km there was never measured.
+        work.kmPartial ? t(isToday ? 'kmPartial' : 'kmPartialDay') : null,
       ],
     },
     {

@@ -30,6 +30,7 @@ const en = {
   estimated: 'Estimated',
   noSignal: 'No GPS signal now',
   stillCounting: 'still counting',
+  kmNotMeasured: 'km missing for some trips',
 
   lossTitle: 'Extra diesel cost',
   lossBig: 'Estimated for this day',
@@ -211,6 +212,7 @@ const en = {
   emptyKm: '{km} km driven empty',
   plantTime: 'Average time at a plant: {h}',
   kmPartial: 'Km is still being counted for some trips.',
+  kmPartialDay: 'Some trips have no km. Their distance was not measured.',
   dieselBills: 'diesel bills',
   tolls: 'tolls',
   expensesPending: 'expenses pending',

@@ -30,6 +30,7 @@ const hi = {
   estimated: 'अंदाज़न',
   noSignal: 'अभी GPS सिग्नल नहीं',
   stillCounting: 'अभी गिन रहे',
+  kmNotMeasured: 'कुछ ट्रिप का km नहीं मिला',
 
   lossTitle: 'अतिरिक्त डीज़ल ख़र्च',
   lossBig: 'इस दिन का अनुमान',
@@ -211,6 +212,7 @@ const hi = {
   emptyKm: '{km} km ख़ाली चली',
   plantTime: 'प्लांट पर औसत समय: {h}',
   kmPartial: 'कुछ ट्रिप का km अभी गिना जा रहा है।',
+  kmPartialDay: 'कुछ ट्रिप का km नहीं मिला। उनकी दूरी मापी नहीं गई।',
   dieselBills: 'डीज़ल बिल',
   tolls: 'टोल',
   expensesPending: 'ख़र्चे बाकी',

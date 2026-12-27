@@ -66,6 +66,14 @@ describe('trendLines', () => {
     ).toEqual(['7 trips. There are no earlier days to compare with yet.']);
   });
 
+  it('never says that finished days are still being counted', () => {
+    [false, true].forEach((isToday) =>
+      expect(say({ ...TREND, kmAveragesPartial: true }, { isToday }).at(-1)).toBe(
+        'Some trips have no km. Their distance was not measured.',
+      ),
+    );
+  });
+
   it.each(['hinglish', 'hi', 'bn'])('fills every placeholder in %s', (lang) => {
     [TREND, { ...TREND, dayOpen: true }, { ...TREND, prevDays: 1, sameWeekdayDays: 1 }].forEach(
       (trend) => say(trend, {}, lang).forEach((text) => expect(text).not.toMatch(/[{}]/)),

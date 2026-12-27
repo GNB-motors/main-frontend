@@ -30,6 +30,7 @@ const hinglish = {
   estimated: 'Andaazan',
   noSignal: 'Abhi GPS signal nahi',
   stillCounting: 'abhi gin rahe',
+  kmNotMeasured: 'kuch trip ka km nahi mila',
 
   lossTitle: 'Extra diesel ka kharcha',
   lossBig: 'Is din ka andaaza',
@@ -212,6 +213,7 @@ const hinglish = {
   emptyKm: '{km} km khaali chali',
   plantTime: 'Plant par average samay: {h}',
   kmPartial: 'Kuch trip ka km abhi gina ja raha hai.',
+  kmPartialDay: 'Kuch trip ka km nahi mila. Unki doori maapi nahi gayi.',
   dieselBills: 'diesel bill',
   tolls: 'toll',
   expensesPending: 'kharche baaki',
