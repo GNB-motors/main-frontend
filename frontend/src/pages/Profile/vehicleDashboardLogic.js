@@ -45,54 +45,52 @@ export function formatDocumentExpiry(value) {
   }).format(new Date(value));
 }
 
-// Bucket a doc into one of: 'missing' | 'pending' | 'expired' | 'critical' | 'warning' | 'healthy' | 'verified' | 'rejected' | 'uploaded'.
+// Bucket a doc into one of: 'missing' | 'expired' | 'critical' | 'warning' | 'healthy' | 'verified' | 'rejected' | 'pending'.
 export function bucketFor(docEntry, now = new Date()) {
   if (!isUploadedDoc(docEntry)) return 'missing';
 
-  // Explicit rejection
-  if (
-    docEntry.isRejected ||
-    docEntry.status === 'REJECTED' ||
-    docEntry.verificationStatus === 'REJECTED'
-  ) {
-    return 'rejected';
-  }
-
+  // The date comes first: a paper past its date is expired, also when the machine could not
+  // read the photo and somebody typed the date.
   const days = daysUntil(docEntry.expiryDate, now);
-
-  // Expired
   if (days !== null && days < 0) return 'expired';
-
-  // Expiring soon
   if (days !== null && days < 15) return 'critical';
   if (days !== null && days <= 30) return 'warning';
 
-  // Uploaded but expiry unknown or pending review
-  if (days === null) {
-    if (docEntry.isVerified || docEntry.verificationStatus === 'VERIFIED') {
-      return 'verified';
-    }
-    return 'pending'; // uploaded, pending OCR / verification
-  }
+  if (docEntry.isVerified || docEntry.verificationStatus === 'VERIFIED') return 'verified';
+  if (days !== null) return 'healthy';
 
-  // Valid / healthy beyond 30 days
-  if (docEntry.isVerified || docEntry.verificationStatus === 'VERIFIED') {
-    return 'verified';
-  }
-  return 'healthy';
+  const unreadable =
+    docEntry.isRejected ||
+    docEntry.status === 'REJECTED' ||
+    docEntry.verificationStatus === 'REJECTED';
+  return unreadable ? 'rejected' : 'pending';
 }
 
-export const BUCKET_STYLES = {
-  missing: { bg: '#f1f5f9', fg: '#475569', dot: '#94a3b8', label: 'Missing' },
-  uploaded: { bg: '#f0fdf4', fg: '#15803d', dot: '#22c55e', label: 'Uploaded' },
-  pending: { bg: '#eff6ff', fg: '#1e40af', dot: '#3b82f6', label: 'Pending Verification' },
-  verified: { bg: '#dcfce7', fg: '#166534', dot: '#16a34a', label: 'Verified' },
-  expired: { bg: '#fee2e2', fg: '#991b1b', dot: '#dc2626', label: 'Expired' },
-  rejected: { bg: '#fef2f2', fg: '#b91c1c', dot: '#ef4444', label: 'Rejected' },
-  critical: { bg: '#fee2e2', fg: '#991b1b', dot: '#dc2626', label: '< 15 days' },
-  warning: { bg: '#fef3c7', fg: '#92400e', dot: '#f59e0b', label: '15-30 days' },
-  healthy: { bg: '#dcfce7', fg: '#166534', dot: '#16a34a', label: 'Healthy' },
+/** Uploaded, no date known, nobody looked at it: what the machine did with it so far. */
+const pendingLabel = (docEntry) => {
+  if (docEntry?.readAutomatically || docEntry?.ocrStatus === 'SUCCESS') return 'Read automatically';
+  if (['PENDING', 'PROCESSING'].includes(docEntry?.ocrStatus)) return 'Being read';
+  return 'To check';
 };
+
+const WORDS = {
+  missing: { label: 'Not uploaded', tone: 'missing' },
+  expired: { label: 'Expired', tone: 'expired' },
+  critical: { label: 'Expiring soon', tone: 'critical' },
+  warning: { label: 'Expiring soon', tone: 'warning' },
+  healthy: { label: 'Valid', tone: 'valid' },
+  // Only a person makes a paper "Verified".
+  verified: { label: 'Verified', tone: 'valid' },
+  rejected: { label: 'Could not read', tone: 'pending' },
+  pending: { label: null, tone: 'pending' },
+};
+
+/** The state of a paper in words, the same everywhere: table, card and detail panel. */
+export function paperStatus(docEntry, now = new Date()) {
+  const bucket = bucketFor(docEntry, now);
+  const { label, tone } = WORDS[bucket];
+  return { bucket, tone, label: label || pendingLabel(docEntry) };
+}
 
 // KPI rollups (document-level counts across the whole fleet).
 export function computeVehicleDashboardKpis(rows, now = new Date()) {
@@ -100,7 +98,7 @@ export function computeVehicleDashboardKpis(rows, now = new Date()) {
   let critical = 0; // <15 days
   let warning = 0; // 15-30 days
   let healthy = 0; // >30 days (healthy or verified)
-  let pending = 0; // uploaded, pending verification
+  let pending = 0; // uploaded, date unknown and not checked by a person
   let missing = 0; // genuinely not uploaded
   let totalDocSlots = 0;
 
@@ -111,7 +109,7 @@ export function computeVehicleDashboardKpis(rows, now = new Date()) {
       if (bucket === 'expired') expired++;
       else if (bucket === 'critical') critical++;
       else if (bucket === 'warning') warning++;
-      else if (bucket === 'healthy' || bucket === 'verified' || bucket === 'uploaded') healthy++;
+      else if (bucket === 'healthy' || bucket === 'verified') healthy++;
       else if (bucket === 'pending' || bucket === 'rejected') pending++;
       else missing++;
     });

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import { istDayString } from '../../utils/dateUtils';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { VehicleService } from './VehicleService.js';
 import PageShell from '../../components/ui/PageShell';
 import FilterBar from '../../components/ui/FilterBar';
 import DataTable from '../../components/ui/DataTable';
-import { computeVehicleDashboardKpis, DOC_COLS, bucketFor } from './vehicleDashboardLogic';
+import { computeVehicleDashboardKpis, DOC_COLS } from './vehicleDashboardLogic';
+import { matchesPaperFilter, paperChips, paperFilterValue, parsePaperFilter } from './paperFilter';
 import { LegendDot } from './vehicleDashboardCells';
 import { normalizeVehicleDashboardRow } from './vehicleDocNormalization';
-import VehicleDashboardDocFilter from './VehicleDashboardDocFilter.jsx';
+import PaperDocSelect from './PaperDocSelect.jsx';
 import VehicleDashboardKpis from './VehicleDashboardKpis.jsx';
 import { buildVehicleDashboardColumns } from './vehicleDashboardColumns';
 import VehicleDashboardPanel from './VehicleDashboardPanel';
@@ -19,7 +19,8 @@ import ChallanModal from './ChallanModal';
 import './VehiclesPage.css';
 import './VehicleDashboardPage.css';
 
-const VehicleDashboardPage = () => {
+/** `tabs`: the Vehicles | Employees switch, when this person may see both (DocumentsPage). */
+const VehicleDashboardPage = ({ tabs = null }) => {
   const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -83,107 +84,44 @@ const VehicleDashboardPage = () => {
 
   const kpis = useMemo(() => computeVehicleDashboardKpis(rows), [rows]);
 
-  // Count vehicles across compliance buckets for the dropdown options
-  const filterOptionsWithCounts = useMemo(() => {
-    let anyExpiredCount = 0;
-    let anyExpiringSoonCount = 0;
-    let anyMissingCount = 0;
-
-    const expiredByDoc = {};
-    const soonByDoc = {};
-
-    DOC_COLS.forEach(({ key }) => {
-      expiredByDoc[key] = 0;
-      soonByDoc[key] = 0;
-    });
-
-    rows.forEach((r) => {
-      let hasExpired = false;
-      let hasSoon = false;
-      let hasMissing = false;
-
-      DOC_COLS.forEach(({ key }) => {
-        const b = bucketFor(r.documents?.[key]);
-        if (b === 'expired') {
-          hasExpired = true;
-          expiredByDoc[key] += 1;
-        } else if (b === 'critical' || b === 'warning') {
-          hasSoon = true;
-          soonByDoc[key] += 1;
-        } else if (b === 'missing') {
-          hasMissing = true;
-        }
-      });
-
-      if (hasExpired) anyExpiredCount += 1;
-      if (hasSoon) anyExpiringSoonCount += 1;
-      if (hasMissing) anyMissingCount += 1;
-    });
-
-    return {
-      anyExpiredCount,
-      anyExpiringSoonCount,
-      anyMissingCount,
-      expiredByDoc,
-      soonByDoc,
-    };
-  }, [rows]);
-
-  // Filter rows based on active dropdown document filter
-  const displayRows = useMemo(() => {
+  // Search first, then the filter: the number on a chip is the number of rows it lists.
+  const found = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const matching = term
-      ? rows.filter((row) =>
-          [row.registrationNumber, row.chassisNumber].some((value) =>
-            String(value || '')
-              .toLowerCase()
-              .includes(term),
-          ),
-        )
-      : rows;
-    if (docFilter === 'ALL') return matching;
+    if (!term) return rows;
+    return rows.filter((row) =>
+      [row.registrationNumber, row.chassisNumber].some((value) =>
+        String(value || '')
+          .toLowerCase()
+          .includes(term),
+      ),
+    );
+  }, [rows, search]);
+  const filter = useMemo(() => parsePaperFilter(docFilter), [docFilter]);
+  const options = useMemo(
+    () => ({ cols: DOC_COLS, range: { from: expiryFrom, to: expiryTo } }),
+    [expiryFrom, expiryTo],
+  );
+  const displayRows = useMemo(
+    () => found.filter((row) => matchesPaperFilter(row, filter, options)),
+    [found, filter, options],
+  );
+  const chips = useMemo(() => paperChips(found, filter.doc, options), [found, filter, options]);
 
-    if (docFilter === 'EXPIRING_SOON') {
-      return matching.filter((r) =>
-        DOC_COLS.some((col) => {
-          if (expiryFrom && expiryTo) {
-            const expiry = r.documents?.[col.key]?.expiryDate;
-            const day = expiry ? istDayString(expiry) : null;
-            return day && day >= expiryFrom && day <= expiryTo;
-          }
-          const b = bucketFor(r.documents?.[col.key]);
-          return b === 'critical' || b === 'warning';
-        }),
-      );
-    }
-
-    if (docFilter === 'EXPIRED_ANY') {
-      return matching.filter((r) =>
-        DOC_COLS.some((col) => bucketFor(r.documents?.[col.key]) === 'expired'),
-      );
-    }
-
-    if (docFilter === 'MISSING_ANY') {
-      return matching.filter((r) =>
-        DOC_COLS.some((col) => bucketFor(r.documents?.[col.key]) === 'missing'),
-      );
-    }
-
-    if (docFilter.startsWith('EXPIRED_')) {
-      const docKey = docFilter.replace('EXPIRED_', '');
-      return matching.filter((r) => bucketFor(r.documents?.[docKey]) === 'expired');
-    }
-
-    if (docFilter.startsWith('SOON_')) {
-      const docKey = docFilter.replace('SOON_', '');
-      return matching.filter((r) => {
-        const b = bucketFor(r.documents?.[docKey]);
-        return b === 'critical' || b === 'warning';
-      });
-    }
-
-    return matching;
-  }, [rows, search, docFilter, expiryFrom, expiryTo]);
+  // The check is saved; the row says so without loading the fleet again.
+  const markPaperChecked = (docKey, isVerified) =>
+    setRows((current) =>
+      current.map((row) =>
+        row._id === selectedVehicle?._id
+          ? {
+              ...row,
+              documents: {
+                ...row.documents,
+                [docKey]: { ...row.documents[docKey], isVerified },
+              },
+            }
+          : row,
+      ),
+    );
 
   const goEdit = useCallback(
     (row) =>
@@ -250,12 +188,12 @@ const VehicleDashboardPage = () => {
           }
           actions={
             <div className="v-dash-header-tools" aria-busy={loading}>
-              <VehicleDashboardDocFilter
-                docFilter={docFilter}
-                setDocFilter={changeDocFilter}
-                rows={rows}
-                displayRows={displayRows}
-                filterOptionsWithCounts={filterOptionsWithCounts}
+              <PaperDocSelect
+                cols={DOC_COLS}
+                value={docFilter}
+                onChange={changeDocFilter}
+                shown={displayRows.length}
+                total={rows.length}
               />
               <FilterBar
                 searchValue={search}
@@ -264,9 +202,19 @@ const VehicleDashboardPage = () => {
               />
             </div>
           }
+          filters={
+            <>
+              {tabs}
+              <FilterBar
+                chips={chips}
+                selectedKeys={[filter.state]}
+                onToggleChip={(state) => changeDocFilter(paperFilterValue({ ...filter, state }))}
+              />
+            </>
+          }
         >
           {/* Metric Summary Cards */}
-          <VehicleDashboardKpis kpis={kpis} />
+          <VehicleDashboardKpis kpis={kpis} docFilter={docFilter} setDocFilter={changeDocFilter} />
 
           {/* WheelsEye-Inspired Split Layout Container */}
           <div className="v-dash-split-container">
@@ -333,6 +281,7 @@ const VehicleDashboardPage = () => {
                 onClose={handleClosePanel}
                 onManageVehicle={goEdit}
                 onOpenChallanModal={() => setChallanModalOpen(true)}
+                onPaperChecked={markPaperChecked}
               />
             </div>
           </div>
@@ -342,7 +291,7 @@ const VehicleDashboardPage = () => {
             <LegendDot color="#16a34a" label=">30 days" />
             <LegendDot color="#f59e0b" label="15-30 days" />
             <LegendDot color="#dc2626" label="<15 days or expired" />
-            <LegendDot color="#94a3b8" label="Not uploaded / OCR pending" />
+            <LegendDot color="#94a3b8" label="Not uploaded or not read yet" />
           </div>
 
           {/* Challan Modal */}
