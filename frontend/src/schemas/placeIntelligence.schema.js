@@ -389,6 +389,28 @@ export const regionListSchema = z
           radiusM: num,
           roleSet: z.array(str).nullish(),
           coVisitScore: num,
+          decidedBy: str,
+          // Why the points were grouped, their visits and the points themselves,
+          // most visited first. Missing on an older backend.
+          evidence: str,
+          visits: num,
+          members: z
+            .array(
+              z
+                .object({
+                  _id: str,
+                  name: str,
+                  locality: localitySchema.nullish(),
+                  siteType: str,
+                  status: str,
+                  lat: num,
+                  lng: num,
+                  radiusM: num,
+                  visits: num,
+                })
+                .passthrough(),
+            )
+            .nullish(),
         })
         .passthrough(),
     ),
