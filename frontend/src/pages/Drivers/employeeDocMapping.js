@@ -104,6 +104,7 @@ export function mapFetchedEmployeeDocs(fetchedDocs) {
           originalName: filename,
           documentId: docId,
           isUploaded: Boolean(docId || url || filename),
+          isPdf: doc.mimeType === 'application/pdf' || /\.pdf$/i.test(doc.fileKey || ''),
           isVerified: Boolean(doc.isVerified),
           verifiedAt: doc.verifiedAt || null,
           verifiedBy: doc.verifiedBy || null,

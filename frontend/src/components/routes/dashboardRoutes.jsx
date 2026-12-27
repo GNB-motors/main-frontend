@@ -28,7 +28,7 @@ const TripDetailPage = lazy(() => import('../../pages/Trip/TripDetailPage.jsx'))
 const FleetApprovalsPage = lazy(() => import('../../pages/Approvals/ApprovalsPage.jsx'));
 const VehiclesPage = lazy(() => import('../../pages/Profile/VehiclesPage.jsx'));
 const AddVehiclePage = lazy(() => import('../../pages/Profile/AddVehiclePage.jsx'));
-const VehicleDashboardPage = lazy(() => import('../../pages/Profile/VehicleDashboardPage.jsx'));
+const DocumentsPage = lazy(() => import('../../pages/Profile/DocumentsPage.jsx'));
 const ServiceIntelligencePage = lazy(
   () => import('../../pages/Maintenance/ServiceIntelligencePage.jsx'),
 );
@@ -263,7 +263,7 @@ const dashboardRoutes = (
     <Route path="/fuel-spend" element={<RedirectWithState to="/mileage?tab=live" />} />
     <Route path="/profile" element={<ProfilePage />} />
     <Route path="/vehicles" element={<VehiclesPage />} />
-    <Route path="/vehicles/dashboard" element={<VehicleDashboardPage />} />
+    <Route path="/vehicles/dashboard" element={<DocumentsPage />} />
     <Route path="/vehicles/service-intelligence" element={<ServiceIntelligencePage />} />
     {/* D3 (00_PLAN item 19) — service done, where's the bill? */}
     <Route path="/vehicles/service-bills" element={<ServiceBillPage />} />
