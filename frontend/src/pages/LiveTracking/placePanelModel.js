@@ -34,6 +34,22 @@ export function isOurPlace(place) {
 }
 
 /**
+ * Whose place this is, in two or three words. A place learned from our own
+ * trips is not ours until someone confirms it, but it is no map landmark
+ * either: our trucks stopped there, that is how we know it. Null while the
+ * place's own record is still loading.
+ */
+export function placeOwnership(place) {
+  if (isOurPlace(place)) return { key: 'ours', label: 'Our place' };
+  if (place?.source === 'site' && !place.status) return null;
+  if (place?.source === 'site')
+    return place.status === 'REJECTED'
+      ? { key: 'learned', label: 'Not a place' }
+      : { key: 'learned', label: 'Learned from your trips, not confirmed' };
+  return { key: 'landmark', label: 'Map landmark' };
+}
+
+/**
  * The numbers about one place.
  *
  * The site's report is the first answer (visits, vehicles, dwell, idle cost);

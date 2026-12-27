@@ -1084,7 +1084,7 @@ const LiveTrackingPage = () => {
       const fallback = {
         id: `${place.kind === 'SITE' ? 'site' : 'poi'}:${place.id}`,
         sourceId: place.id,
-        source: 'landmark',
+        source: place.kind === 'SITE' ? 'site' : 'landmark',
         name: place.name,
         type: place.category,
         lat: place.lat,

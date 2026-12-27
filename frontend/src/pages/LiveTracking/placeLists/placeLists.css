@@ -65,6 +65,17 @@
   color: var(--rd-ink-2);
 }
 
+.pl-save__as {
+  margin: 0 4px 4px 25px;
+  overflow: hidden;
+  color: var(--rd-ink-3);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pl-save__about,
 .pl-save__empty,
 .pl-save__error {
   margin: 0 0 8px;
@@ -73,8 +84,13 @@
   line-height: 16px;
 }
 
+.pl-save__error,
+.pl-lists .pl-lists__error {
+  color: var(--rd-act-ink);
+}
+
 .pl-save__error {
-  color: var(--rd-danger, #ef4444);
+  margin: 8px 0 0;
 }
 
 .pl-save__create {
@@ -120,7 +136,8 @@
 
 /* The Saved tab of the Places rail. */
 
-.pl-lists__about {
+.pl-lists__about,
+.pl-lists .pl-lists__error {
   margin: 0 0 8px;
   color: var(--rd-ink-3);
   font-size: 11px;

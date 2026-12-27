@@ -115,6 +115,19 @@ describe('SaveToListButton', () => {
     await waitFor(() => expect(api.removeItem).toHaveBeenCalledWith('l1', 'i1'));
   });
 
+  it('says under which name the spot is already saved', async () => {
+    api.list.mockResolvedValue([
+      {
+        ...emptyList,
+        items: [{ id: 'i1', name: 'Plant gate', lat: 22.5001, lng: 88.3, source: 'PIN' }],
+      },
+    ]);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked());
+    expect(screen.getByText('This spot is saved here as “Plant gate”')).toBeTruthy();
+  });
+
   it('creates a list and saves the place into it in one go', async () => {
     api.create.mockResolvedValue({ id: 'l2', name: 'Depots', color: '#10b981', items: [] });
     render(<Harness />);

@@ -127,7 +127,7 @@ describe('mergePlaces — the backend label for a place with no name', () => {
     });
     const yard = places.find((p) => p.sourceId === 'yard');
     expect(yard.name).toBe(
-      'Own yard, near Bhadutala (1.0 km), Medinipur, Paschim Medinipur, West Bengal',
+      'Probably a yard, near Bhadutala (1.0 km), Medinipur, Paschim Medinipur, West Bengal',
     );
     expect(yard.name).not.toContain('Ambuja Plant');
   });

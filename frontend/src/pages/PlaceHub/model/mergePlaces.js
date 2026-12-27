@@ -6,7 +6,7 @@
  * events — folds them into one list for one map, and sends every edit back to
  * the store it came from.
  */
-import { effectiveType } from '../intelligence/model/siteType.js';
+import { effectiveType, siteTypeText } from '../intelligence/model/siteType.js';
 import { hasRisk, nearestKnownPlace, placeTitle } from '../intelligence/model/siteSummary.js';
 import { groupOfType } from './placeGroups.js';
 import { isNum, partsOf, ringOf, toNum } from './placeGeometry.js';
@@ -80,6 +80,7 @@ export function fromSite(s) {
     sourceId: String(s._id),
     name: placeTitle(s),
     type,
+    typeText: siteTypeText(s),
     // Low evidence: nothing names the place yet and no trip ends there (backend reviewReady).
     group:
       status === 'PROPOSED' && s.lowEvidence

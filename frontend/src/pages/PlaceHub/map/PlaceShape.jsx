@@ -1,5 +1,5 @@
 import PlaceHoverTooltip from './PlaceHoverTooltip.jsx';
-import { placeTypeLabel } from '../model/placeGroups.js';
+import { placeTypeText } from '../model/placeGroups.js';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { CircleF, PolygonF } from '@react-google-maps/api';
 import { RISK_COLOR, styleOfType } from '../placeHubStyle.js';
@@ -122,10 +122,7 @@ export default memo(function PlaceShape(props) {
         <PlaceHoverTooltip
           position={position}
           label={place.name || 'Unnamed place'}
-          details={[
-            placeTypeLabel(place.type),
-            props.highlightRisk && place.risk ? 'Fuel risk' : null,
-          ]}
+          details={[placeTypeText(place), props.highlightRisk && place.risk ? 'Fuel risk' : null]}
         />
       )}
     </>

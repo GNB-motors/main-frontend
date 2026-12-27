@@ -2,7 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { num } from '../../../utils/formatMoney.js';
 import { TypeTile } from '../PlaceHubPanels.jsx';
 import { alertSummary } from '../model/mergePlaces.js';
-import { placeTypeLabel } from '../model/placeGroups.js';
+import { placeTypeText } from '../model/placeGroups.js';
 import { radiusLabel } from '../model/placeLabels.js';
 import { isNum, areaM2Of } from '../model/placeGeometry.js';
 import Frame from './Frame.jsx';
@@ -63,7 +63,7 @@ export default function PlaceDetail({
   return (
     <Frame
       icon={<TypeTile type={place.type} size={40} />}
-      eyebrow={placeTypeLabel(place.type)}
+      eyebrow={placeTypeText(place)}
       title={place.name}
       onClose={onClose}
       footer={
