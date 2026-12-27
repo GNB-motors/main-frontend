@@ -24,6 +24,13 @@ afterEach(() => {
 });
 
 describe('Track playback completion', () => {
+  it('does not start to play when the period has no fix', async () => {
+    const { result } = renderHook(() => useTrackMode({ searchParams: params() }));
+    await waitFor(() => expect(result.current.track).not.toBeNull());
+    act(() => result.current.setIsPlaying((playing) => !playing));
+    expect(result.current.isPlaying).toBe(false);
+  });
+
   it('stays at the final recorded position until playback is explicitly restarted', async () => {
     const points = [
       { t: '2026-11-03T00:00:00Z', lat: 22, lng: 88 },
