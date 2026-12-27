@@ -25,7 +25,7 @@ export default function TripPnlTable({ trips, first, error, className = '' }) {
   return (
     <div className={`card ${className}`.trim()}>
       <div className="card-head">
-        <span style={{ color: 'var(--nova-rage-600)', display: 'flex' }}>
+        <span style={{ color: 'var(--tone-info)', display: 'flex' }}>
           <Ico n="ledger" />
         </span>
         <h3>Trip running cost</h3>
@@ -79,7 +79,7 @@ export default function TripPnlTable({ trips, first, error, className = '' }) {
               colSpan={6}
               title={error ? 'Trip cost unavailable' : 'No detected trips in this window'}
               sub={error || 'Detected trips and their running cost appear here once trucks run.'}
-              tone={error ? '#C56200' : '#4B5563'}
+              tone={error ? 'var(--tone-warn)' : 'var(--fg-secondary)'}
               icon={error ? 'alert' : 'ledger'}
             />
           )}

@@ -15,13 +15,14 @@ const OverspeedView = lazy(() => import('./views/OverspeedView.jsx'));
 const IntelligenceView = lazy(() => import('./views/IntelligenceView.jsx'));
 const OptimalSpeedPage = lazy(() => import('../OptimalSpeed/OptimalSpeedPage.jsx'));
 
+// The keys are the ?tab= of every link that was sent out: a label can change, a key cannot.
 const VIEWS = [
   { key: 'overview', label: 'Overview', Component: OverviewView },
   { key: 'deviation', label: 'Route deviation', badge: 'deviation', Component: DeviationView },
   { key: 'replay', label: 'Route replay', Component: ReplayView },
-  { key: 'profitability', label: 'Profitability', Component: ProfitabilityView },
+  { key: 'profitability', label: 'Running cost', Component: ProfitabilityView },
   { key: 'overspeed', label: 'Overspeed audit', badge: 'overspeed', Component: OverspeedView },
-  { key: 'intelligence', label: 'Intelligence', Component: IntelligenceView },
+  { key: 'intelligence', label: 'Slow roads', Component: IntelligenceView },
   { key: 'optimal-speed', label: 'Optimal Speed', Component: OptimalSpeedPage },
 ];
 
@@ -33,6 +34,7 @@ export default function RouteHubPage() {
   const activeKey = VIEWS.some((v) => v.key === searchParams.get('tab'))
     ? searchParams.get('tab')
     : 'overview';
+  const active = VIEWS.find((v) => v.key === activeKey);
 
   // Badges published by loaded views
   const [badges, setBadges] = useState({});
@@ -175,7 +177,7 @@ export default function RouteHubPage() {
     if (/^(trp|trip|wb|jh|nl|od|dl)/i.test(searchQuery.trim()) || searchQuery.trim().length >= 4) {
       matches.push({
         key: `direct-trip-${searchQuery.trim()}`,
-        title: `Filter "${searchQuery.trim()}" in ${activeKey.charAt(0).toUpperCase() + activeKey.slice(1)}`,
+        title: `Filter "${searchQuery.trim()}" in ${active.label}`,
         sub: 'Apply instant query to active console',
         category: 'Quick Filter',
         icon: 'search',
@@ -188,7 +190,16 @@ export default function RouteHubPage() {
     }
 
     return matches;
-  }, [searchQuery, vehiclesCache, corridorsCache, activeKey, searchParams, setSearchParams, go]);
+  }, [
+    searchQuery,
+    vehiclesCache,
+    corridorsCache,
+    activeKey,
+    active,
+    searchParams,
+    setSearchParams,
+    go,
+  ]);
 
   const handleSearchKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
@@ -214,7 +225,6 @@ export default function RouteHubPage() {
     }
   };
 
-  const active = VIEWS.find((v) => v.key === activeKey);
   const ActiveComponent = active.Component;
 
   return (

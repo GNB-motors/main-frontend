@@ -83,7 +83,7 @@ export function Plate({ children, style }) {
   );
 }
 
-export function Empty({ title, sub, tone = '#187A32', icon = 'check' }) {
+export function Empty({ title, sub, tone = 'var(--tone-ok)', icon = 'check' }) {
   return (
     <div className="empty">
       <span style={{ color: tone }}>

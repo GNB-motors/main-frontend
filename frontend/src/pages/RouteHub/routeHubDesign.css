@@ -103,14 +103,26 @@
 
   --fg-primary: var(--midnight-black-900);
   --fg-secondary: var(--midnight-black-500);
-  --fg-tertiary: var(--morning-fog-300);
+  --fg-tertiary: #6b6b72;
   --fg-inverse: #ffffff;
   --fg-brand: var(--nova-rage-600);
   --fg-on-brand: #ffffff;
-  --fg-success: var(--nova-fern-600);
-  --fg-warning: var(--nova-bronze-600);
-  --fg-danger: var(--nova-blaze-700);
-  --fg-info: var(--nova-sky-600);
+  /* Text on a tint of its own colour (tags, count badges, figures). They follow
+     the app theme, so they stay readable in the dark one (at least 4.5:1). */
+  --tone-bad: var(--ui-bad-ink);
+  --tone-bad-tint: var(--ui-bad-tint);
+  --tone-warn: var(--ui-warn-ink);
+  --tone-warn-tint: var(--ui-warn-tint);
+  --tone-ok: var(--ui-ok);
+  --tone-ok-tint: var(--ui-ok-tint);
+  --tone-info: var(--ui-brand-deep);
+  --tone-info-tint: var(--ui-brand-wash);
+  --tone-insight: #6a43d8;
+  --tone-insight-tint: #efeafd;
+  --fg-success: var(--tone-ok);
+  --fg-warning: var(--tone-warn);
+  --fg-danger: var(--tone-bad);
+  --fg-info: var(--tone-info);
 
   --border-subtle: rgba(5, 8, 22, 0.05);
   --border-default: rgba(5, 8, 22, 0.1);
@@ -211,9 +223,11 @@ html.dark .nova-rh {
 
   --fg-primary: #f8f8fb;
   --fg-secondary: #b9b9c3;
-  --fg-tertiary: #6d7299;
+  --fg-tertiary: #8f95bd;
   --fg-inverse: var(--midnight-navy-900);
-  --fg-brand: var(--nova-rage-300);
+  --fg-brand: var(--nova-rage-100);
+  --tone-insight: #b9a2ff;
+  --tone-insight-tint: rgba(139, 109, 232, 0.18);
 
   --border-subtle: rgba(248, 248, 251, 0.05);
   --border-default: rgba(248, 248, 251, 0.1);
@@ -249,7 +263,7 @@ html.dark .nova-rh {
   text-decoration: none;
 }
 .nova-rh a:hover {
-  color: var(--nova-rage-700);
+  color: var(--tone-info);
 }
 .nova-rh ::-webkit-scrollbar {
   width: 8px;
@@ -271,12 +285,14 @@ html.dark .nova-rh {
 .nova-rh .appbar-in {
   max-width: none;
   margin: 0;
-  padding: 0 var(--space-8);
-  height: 60px;
+  padding: var(--space-2) var(--space-8);
+  min-height: 60px;
   display: flex;
+  /* No room for both: the search goes to its own line and no tab is cut off. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
 }
 .nova-rh .appbar h1 {
   margin: 0;
@@ -289,9 +305,9 @@ html.dark .nova-rh {
 /* Universal Search Bar */
 .nova-rh .rh-search-wrapper {
   position: relative;
-  min-width: 280px;
+  flex: 1 1 280px;
+  min-width: 0;
   max-width: 440px;
-  width: 100%;
 }
 .nova-rh .rh-search-bar {
   display: flex;
@@ -383,7 +399,7 @@ html.dark .nova-rh {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2563eb;
+  color: var(--fg-brand);
   flex-shrink: 0;
 }
 .nova-rh .rh-item-body {
@@ -406,8 +422,8 @@ html.dark .nova-rh {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(37, 99, 235, 0.12);
-  color: #2563eb;
+  background: var(--tone-info-tint);
+  color: var(--tone-info);
 }
 .nova-rh .rh-item-sub {
   font-size: 11px;
@@ -417,21 +433,23 @@ html.dark .nova-rh {
   text-overflow: ellipsis;
   margin-top: 2px;
 }
-/* No track behind the tabs — the active pill and the hover state are enough
-   to say which is which, and they read against the page just as well. */
+/* Every tab has a surface and an edge, so it looks like something to press. On
+   a small screen the tabs wrap: none hides behind a sideways scroll. */
 .nova-rh .nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   padding: 4px 0;
-  overflow-x: auto;
 }
 .nova-rh .nav a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 13px;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
+  background: var(--bg-surface);
   font-size: var(--type-2xs);
   font-weight: 500;
   color: var(--fg-secondary);
@@ -440,10 +458,11 @@ html.dark .nova-rh {
 }
 .nova-rh .nav a:hover {
   color: var(--fg-primary);
-  background: var(--bg-surface);
+  border-color: var(--border-strong);
 }
 .nova-rh .nav a[aria-current='page'] {
   background: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
   font-weight: 600;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
@@ -453,12 +472,12 @@ html.dark .nova-rh {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(229, 104, 107, 0.18);
-  color: #c2323a;
+  background: var(--tone-bad-tint);
+  color: var(--tone-bad);
 }
 .nova-rh .nav a[aria-current='page'] b {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  background: #fff;
+  color: #2563eb;
 }
 .nova-rh .appbar .sp {
   flex: 1;
@@ -765,8 +784,8 @@ html.dark .nova-rh {
 }
 .nova-rh .go:hover,
 .nova-rh .card[data-href]:hover .go {
-  background: var(--nova-rage-a10);
-  color: var(--nova-rage-700);
+  background: var(--tone-info-tint);
+  color: var(--tone-info);
 }
 .nova-rh a.card,
 .nova-rh a.card:hover {
@@ -837,22 +856,6 @@ html.dark .nova-rh {
 }
 .nova-rh .leaflet-bar a {
   color: var(--fg-secondary) !important;
-}
-.nova-rh .leaflet-tooltip.city {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--midnight-black-800);
-  text-shadow:
-    0 0 3px #fff,
-    0 0 3px #fff,
-    0 0 3px #fff;
-  padding: 0;
-}
-.nova-rh .leaflet-tooltip.city::before {
-  display: none;
 }
 .nova-rh .leaflet-tooltip.tag {
   background: var(--bg-surface);
@@ -952,13 +955,6 @@ html.dark .nova-rh {
   color: #fff;
   border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(30, 34, 56, 0.3);
-}
-.cdot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2.5px solid var(--midnight-black-800, #1e1e20);
 }
 
 /* ---------- tables ---------- */
@@ -2153,12 +2149,6 @@ html.dark .nova-rh {
 html.dark .nova-rh .leaflet-tile-pane {
   filter: invert(0.94) hue-rotate(185deg) saturate(0.55) brightness(1.02) contrast(0.95);
 }
-html.dark .nova-rh .leaflet-tooltip.city {
-  color: #f8f8fb;
-  text-shadow:
-    0 0 3px #0f1428,
-    0 0 3px #0f1428;
-}
 html.dark .nova-rh .nav a[aria-current='page'],
 html.dark .nova-rh .chip[aria-pressed='true'],
 html.dark .nova-rh .playbtn {
@@ -2216,7 +2206,7 @@ html.dark .nova-rh .persp::before {
     justify-self: center;
   }
   .nova-rh .appbar-in {
-    padding: 0 var(--space-4);
+    padding: var(--space-2) var(--space-4);
   }
   .nova-rh .page {
     padding: var(--space-4) var(--space-4) 48px;

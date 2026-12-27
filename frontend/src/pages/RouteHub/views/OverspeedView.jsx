@@ -178,7 +178,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
         rangeLabel,
       });
 
-  const { containerRef, mapRef } = useLeafletMap({ scrollWheelZoom: false }, [Boolean(detail)]);
+  const { containerRef, mapRef } = useLeafletMap({}, [Boolean(detail)]);
 
   const mapEvents = useMemo(
     () =>
@@ -338,7 +338,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
       {error ? (
         <div className="card">
           <div className="empty">
-            <span style={{ color: '#C56200' }}>
+            <span style={{ color: 'var(--tone-warn)' }}>
               <Ico n="alert" s={28} />
             </span>
             <b>Audit unavailable</b>

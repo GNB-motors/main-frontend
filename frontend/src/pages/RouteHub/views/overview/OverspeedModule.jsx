@@ -1,20 +1,24 @@
 import Ico from '../../routeHubIcons.jsx';
 import { RowsSkeleton } from '../../routeHubShared.jsx';
-import { OS_MAX_HOURS, OS_THRESHOLD } from './overviewConstants.js';
+import { OS_THRESHOLD } from './overviewConstants.js';
 import Gauge from './Gauge.jsx';
 import GaugeSkeleton from './GaugeSkeleton.jsx';
 
-export default function OverspeedModule({ go, first, hours, osTotals, overspeed, vehicles }) {
+export default function OverspeedModule({ go, first, periodLabel, overspeed, vehicles }) {
+  const totals = overspeed?.totals || {};
   return (
     <div className="card">
-      <div className="mhead" style={{ '--c': '#C56200', '--tint': 'rgba(240,170,72,.16)' }}>
+      <div
+        className="mhead"
+        style={{ '--c': 'var(--tone-warn)', '--tint': 'var(--tone-warn-tint)' }}
+      >
         <span className="mic">
           <Ico n="gauge" s={18} />
         </span>
         <div className="mt">
           <h3>Overspeed audit</h3>
           <div className="ms">
-            Sustained over {OS_THRESHOLD} km/h · last {Math.min(hours, OS_MAX_HOURS)} h
+            Sustained over {OS_THRESHOLD} km/h · last {periodLabel}
           </div>
         </div>
         <button
@@ -31,13 +35,18 @@ export default function OverspeedModule({ go, first, hours, osTotals, overspeed,
           <GaugeSkeleton />
           <RowsSkeleton n={3} />
         </>
-      ) : (
+      ) : overspeed ? (
         <Gauge
-          peak={osTotals.peakSpeedKmh || 0}
-          eventCount={osTotals.eventCount || 0}
-          flagged={osTotals.vehiclesFlagged || 0}
-          vehicleCount={osTotals.vehicleCount || vehicles.length}
+          peak={totals.peakSpeedKmh || 0}
+          eventCount={totals.eventCount || 0}
+          flagged={totals.vehiclesFlagged || 0}
+          vehicleCount={totals.vehicleCount || vehicles.length}
         />
+      ) : (
+        <div className="empty">
+          <b>Overspeed could not be loaded</b>
+          <span>This is not an all-clear. Press refresh to try again.</span>
+        </div>
       )}
       <div className="rows">
         {(overspeed?.vehicles || [])
@@ -50,7 +59,7 @@ export default function OverspeedModule({ go, first, hours, osTotals, overspeed,
                 {v.eventCount} event{v.eventCount > 1 ? 's' : ''}
               </span>
               <span className="sp" />
-              <b style={{ color: '#C56200' }}>{v.peakSpeedKmh} km/h</b>
+              <b style={{ color: 'var(--tone-warn)' }}>{v.peakSpeedKmh} km/h</b>
             </div>
           ))}
       </div>

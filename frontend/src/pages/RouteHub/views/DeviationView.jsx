@@ -183,9 +183,9 @@ export default function DeviationView({ params, scope = null, toast, setBadge })
       l: 'Open — please review',
       v: summary?.open ?? 0,
       s: 'detours nobody has looked at yet',
-      c: '#C56200',
-      tint: 'rgba(240,170,72,.16)',
-      vc: '#C56200',
+      c: 'var(--tone-warn)',
+      tint: 'var(--tone-warn-tint)',
+      vc: 'var(--tone-warn)',
     },
     {
       ic: 'split',
@@ -196,16 +196,16 @@ export default function DeviationView({ params, scope = null, toast, setBadge })
         : summary.trips
           ? `on ${summary.trips} trip${summary.trips === 1 ? '' : 's'}`
           : 'none on a recorded trip',
-      c: 'var(--nova-rage-600)',
-      tint: 'var(--nova-rage-a10)',
+      c: 'var(--tone-info)',
+      tint: 'var(--tone-info-tint)',
     },
     {
       ic: 'truck',
       l: 'While loaded',
       v: summary?.byLeg?.LADEN ?? 0,
       s: 'detours with goods on board',
-      c: '#C2323A',
-      tint: 'rgba(229,104,107,.14)',
+      c: 'var(--tone-bad)',
+      tint: 'var(--tone-bad-tint)',
     },
     {
       ic: 'rupee',
@@ -217,9 +217,9 @@ export default function DeviationView({ params, scope = null, toast, setBadge })
           : summary.openCostCount != null && summary.openCostCount < summary.open
             ? `estimated fuel and wear · ${summary.openCostCount} of ${summary.open} open detours priced`
             : 'estimated fuel and wear · open only',
-      c: '#C2323A',
-      tint: 'rgba(229,104,107,.14)',
-      vc: hasOpenCost && summary?.openCostInr != null ? '#C2323A' : 'var(--rd-ink-3)',
+      c: 'var(--tone-bad)',
+      tint: 'var(--tone-bad-tint)',
+      vc: hasOpenCost && summary?.openCostInr != null ? 'var(--tone-bad)' : 'var(--rd-ink-3)',
     },
   ];
 

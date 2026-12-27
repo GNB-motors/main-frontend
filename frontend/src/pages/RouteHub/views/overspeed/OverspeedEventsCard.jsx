@@ -29,7 +29,7 @@ export default function OverspeedEventsCard({ events, selected, appliedThr, dur,
                 <tr key={e.startAt}>
                   <td className="mono">{fmtDT(new Date(e.startAt))}</td>
                   <td className="num mono strong">{minsOf(e.durationSec)} min</td>
-                  <td className="num mono strong" style={{ color: '#C2323A' }}>
+                  <td className="num mono strong" style={{ color: 'var(--tone-bad)' }}>
                     {e.maxSpeedKmh} km/h
                   </td>
                   <td className="num mono">{e.avgSpeedKmh} km/h</td>
