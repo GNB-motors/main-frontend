@@ -82,7 +82,7 @@
 .mtool-opt[aria-selected='true'],
 .mtool-opt:has(input:checked) {
   background: var(--ui-brand-wash);
-  color: var(--ui-brand-strong);
+  color: var(--ui-brand-deep);
   font-weight: 500;
 }
 .mtool-opt input {
@@ -104,6 +104,16 @@
   color: var(--ui-link);
   font: 500 13px/1.4 var(--ui-font);
   cursor: pointer;
+}
+.mileage-hub-page .mtool .mhub-search-field {
+  flex-basis: 170px;
+}
+.mileage-hub-page .mtool .mhub-field select {
+  max-width: 180px;
+}
+.mileage-hub-page .mtool .manufacturer-filter {
+  flex-basis: 170px;
+  min-width: 150px;
 }
 .mileage-hub-page .mtool .manufacturer-filter label {
   color: var(--ui-ink-3);
@@ -131,11 +141,17 @@
   justify-content: center;
   min-width: 40px;
 }
+.mileage-hub-page .mtool .operational-view-switch button[aria-pressed='true'] {
+  color: var(--ui-brand-deep);
+}
 @media (max-width: 600px) {
   .mtool-period,
   .mileage-hub-page .mtool .manufacturer-filter {
     flex: 1 1 100%;
     max-width: 100%;
+  }
+  .mileage-hub-page .mtool .mhub-field select {
+    max-width: none;
   }
   .mtool-period .mtool-btn {
     width: 100%;
