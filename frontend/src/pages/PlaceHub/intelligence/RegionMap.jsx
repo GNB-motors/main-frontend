@@ -12,6 +12,7 @@ export default function RegionMap({ region }) {
         lat: m.lat,
         lng: m.lng,
         label: String(i + 1),
+        numbered: true,
         hoverLabel: memberTitle(m),
         details: [visitsLabel(m.visits)].filter(Boolean),
         color: '#4469f0',

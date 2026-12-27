@@ -1,8 +1,9 @@
 /* Joined places: the rows, the drawing in a row and the review dialog. */
 
-.pi-region-about {
+/* .ph-page scoped: the page resets the margin of every paragraph. */
+.ph-page .pi-region-about {
   max-width: 720px;
-  margin: 0 0 12px;
+  margin: 10px 0 12px;
   color: var(--ui-ink-3);
   font-size: 12.5px;
   line-height: 18px;
@@ -24,6 +25,16 @@
 
 .pi-region-table td {
   white-space: nowrap;
+}
+
+/* The answer stays in reach while the table scrolls sideways on a phone. */
+.pi-region-table :is(th, td):last-child {
+  position: sticky;
+  right: 0;
+}
+
+.pi-region-table td:last-child {
+  background: var(--ui-card);
 }
 
 /* One line each; the rest is in the tooltip. */
@@ -69,6 +80,8 @@
   padding: 0 0 0 20px;
   overflow-y: auto;
   border-block: 1px solid var(--ui-line);
+  /* The numbers are the ones on the map. */
+  list-style: decimal;
 }
 
 .pi-region-members li {
@@ -103,4 +116,10 @@
   color: var(--ui-ink);
   font-size: 13.5px;
   font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .pi-region-name {
+    max-width: 150px;
+  }
 }

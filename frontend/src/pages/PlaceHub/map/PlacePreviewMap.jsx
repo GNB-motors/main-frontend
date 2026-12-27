@@ -19,11 +19,23 @@ const AREA_OPTIONS = {
   strokeWeight: 1.5,
   clickable: false,
 };
+/** Distance of a name from its dot, in pixels. Google multiplies a label's origin by the scale. */
+const LABEL_GAP_PX = 20;
+const labelStyle = (point) =>
+  point.numbered
+    ? { text: point.label, color: '#ffffff', fontSize: '11px', fontWeight: '600' }
+    : {
+        text: point.label,
+        className: 'ph-preview-map__label',
+        fontSize: '12px',
+        fontWeight: '500',
+      };
 const MAP_STYLE = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
 /**
  * The same road/satellite renderer as Live Tracking, sized for Place Hub previews.
  * `circle` marks one risk area in red; `circles` are the sizes of the places shown.
+ * A `numbered` point carries its number inside the dot.
  */
 export default function PlacePreviewMap({
   points,
@@ -134,6 +146,8 @@ export default function PlacePreviewMap({
             ))}
             {points.map((point, index) => {
               const pid = point.id || String(index);
+              const scale = point.numbered ? 10 : point.isVehicle ? 9 : 8;
+              const labelY = point.numbered ? 0 : (index ? LABEL_GAP_PX : -LABEL_GAP_PX) / scale;
               return (
                 <MarkerF
                   key={pid}
@@ -144,24 +158,15 @@ export default function PlacePreviewMap({
                   onMouseOut={() => setHoveredId((cur) => (cur === pid ? null : cur))}
                   icon={{
                     path: window.google.maps.SymbolPath.CIRCLE,
-                    scale: point.isVehicle ? 9 : 8,
+                    scale,
                     fillColor:
                       point.color || (point.isVehicle ? '#dc2626' : index ? '#c56200' : '#4469f0'),
                     fillOpacity: 0.9,
                     strokeColor: '#ffffff',
                     strokeWeight: 2,
-                    labelOrigin: new window.google.maps.Point(0, index ? 20 : -20),
+                    labelOrigin: new window.google.maps.Point(0, labelY),
                   }}
-                  label={
-                    point.label
-                      ? {
-                          text: point.label,
-                          className: 'ph-preview-map__label',
-                          fontSize: '12px',
-                          fontWeight: '500',
-                        }
-                      : undefined
-                  }
+                  label={point.label ? labelStyle(point) : undefined}
                 />
               );
             })}

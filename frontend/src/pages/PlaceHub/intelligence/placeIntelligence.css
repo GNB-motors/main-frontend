@@ -3,6 +3,21 @@
    driver-homes tables. Built on the --ds-* tokens so it reads like the rest
    of the app. */
 
+/* The --ds-* inks are light only; in the dark theme Place Hub and its dialogs take the shared ones. */
+.dark :is(.ph-page, .pi-modal-body, .pi-modal-foot) {
+  --ds-ink: var(--ui-ink);
+  --ds-ink2: var(--ui-ink-2);
+  --ds-ink3: var(--ui-ink-3);
+  --ds-line: var(--ui-line);
+  --ds-line2: var(--ui-line-strong);
+  --ds-sunk: var(--ui-sunk);
+  --ds-ok-ink: var(--ui-ok);
+  --ds-warn-ink: var(--ui-warn-ink);
+  --ds-warn-tint: var(--ui-warn-tint);
+  --ds-crit-ink: var(--ui-bad-ink);
+  --ds-info-tint: var(--ui-brand-wash);
+}
+
 /* ─── Filter chips (table views) ───────────────────────────────────────── */
 
 .pi-filters {
@@ -290,7 +305,7 @@
   padding: 7px 10px;
   border: 1px solid var(--ds-line);
   border-radius: 9px;
-  background: #fff;
+  background: var(--ui-card);
   font-size: 13px;
   font-weight: 600;
   color: var(--ds-ink2);
@@ -305,7 +320,7 @@
 
 .pi-chip:hover {
   border-color: var(--pi-type);
-  background: color-mix(in srgb, var(--pi-type) 8%, #fff);
+  background: color-mix(in srgb, var(--pi-type) 8%, var(--ui-card));
 }
 
 .pi-chip.is-current {
@@ -340,7 +355,7 @@
   padding: 36px 16px;
   border: 1px dashed var(--ds-line2);
   border-radius: 12px;
-  background: #fff;
+  background: var(--ui-card);
   color: var(--ds-ink3);
   font-size: 13px;
 }
@@ -418,7 +433,7 @@
 }
 
 .pi-table tr.is-open td {
-  background: #fafbff;
+  background: var(--ui-sunk);
 }
 
 .pi-leg {
