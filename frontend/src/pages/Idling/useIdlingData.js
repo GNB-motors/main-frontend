@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import IdlingConsoleService from '../IdlingConsole/IdlingConsoleService.js';
-import { filterIdleEvents } from '../Intelligence/idlingDriverFilter';
 import { istWindow } from '../Intelligence/idlingWindow';
 
 const emptyTotals = { hours: 0, excessRupees: null, spots: 0, trucks: 0, events: 0 };
@@ -9,7 +8,6 @@ const isCanceled = (error) => error?.name === 'CanceledError' || error?.code ===
 /** Complete period and its coverage come from one backend valuation. */
 export default function useIdlingData({ from, to, vehicle = '' }) {
   const [period, setPeriod] = useState(null);
-  const [live, setLive] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const controllerRef = useRef(null);
@@ -24,19 +22,12 @@ export default function useIdlingData({ from, to, vehicle = '' }) {
     setPeriod(null);
     try {
       const range = istWindow(from, to);
-      const [result, liveRows] = await Promise.all([
-        IdlingConsoleService.getPeriod(
-          { ...range, ...(vehicle ? { registrationNumber: vehicle } : {}) },
-          { signal },
-        ),
-        IdlingConsoleService.getLive({ signal }).catch((err) => {
-          if (isCanceled(err)) throw err;
-          return [];
-        }),
-      ]);
+      const result = await IdlingConsoleService.getPeriod(
+        { ...range, ...(vehicle ? { registrationNumber: vehicle } : {}) },
+        { signal },
+      );
       if (signal.aborted) return;
       setPeriod(result);
-      setLive(filterIdleEvents(liveRows, { vehicle }));
     } catch (err) {
       if (!isCanceled(err)) setError(err);
     } finally {
@@ -52,10 +43,12 @@ export default function useIdlingData({ from, to, vehicle = '' }) {
   return {
     history: period?.data || [],
     spots: period?.spots || [],
-    totals: { ...(period?.totals || emptyTotals), liveCount: live.length },
+    totals: period?.totals || emptyTotals,
+    // Key-on time truck by truck, and which trucks can be measured at all.
+    keyOn: period?.keyOn ?? null,
+    measured: period?.measured ?? null,
     // The idle limit the server used: a stop at or over it is excess.
     limitMin: period?.meta?.idleThresholdMin ?? null,
-    live,
     loading,
     error,
     truncated: false,

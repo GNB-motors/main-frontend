@@ -45,6 +45,9 @@ export default function OdometerVarianceCard({ day, picked = [], refreshTick = 0
 
   const data = variance$.data;
   const rows = keepPicked(data?.rows || [], picked, (r) => r.registrationNumber);
+  // A meter that stands still while the truck drives shows no extra km either,
+  // so it has to be said: its km are worth nothing.
+  const dead = keepPicked(data?.metersNotWorking || [], picked, (plate) => plate);
 
   return (
     <div className="dr-card">
@@ -76,7 +79,7 @@ export default function OdometerVarianceCard({ day, picked = [], refreshTick = 0
         />
       ) : null}
 
-      {data && !rows.length ? (
+      {data && !rows.length && !dead.length ? (
         <DrEmpty
           icon={Gauge}
           title={data.vehiclesWithWindows ? t('varianceNone') : t('varianceNoData')}
@@ -94,13 +97,24 @@ export default function OdometerVarianceCard({ day, picked = [], refreshTick = 0
               >
                 <span className="dr-plate">{spacedPlate(r.registrationNumber)}</span>
                 <span className="dr-small">
-                  {t('varianceRowSub', { km: `${count(r.odometerKm)} km` })}
+                  {t('varianceRowSub', { x: count(r.unexplainedKm), km: count(r.odometerKm) })}
                 </span>
                 <strong>{`+${count(r.unexplainedKm)} km`}</strong>
               </button>
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {dead.length ? (
+        <p className="dr-small">
+          {t('varianceDead', {
+            list: [
+              ...dead.slice(0, SHOWN).map(spacedPlate),
+              ...(dead.length > SHOWN ? [t('more', { n: dead.length - SHOWN })] : []),
+            ].join(', '),
+          })}
+        </p>
       ) : null}
 
       {data?.truncated ? <p className="dr-small">{t('varianceTruncated')}</p> : null}

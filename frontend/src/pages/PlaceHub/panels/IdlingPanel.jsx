@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PlaceLabel from '../../../components/ui/PlaceLabel';
 import { inr, num } from '../../../utils/formatMoney.js';
 import { formatInrCompact } from '../../../utils/formatters.js';
+import { MAX_IDLE_STOPS } from '../../IdlingConsole/allIdleHistory.js';
 import { durationLabel, hoursLabel } from '../model/placeLabels.js';
 import { idleVerdict } from '../model/idleSpots.js';
 import { IDLE_COLOR, idleTone } from '../placeHubStyle.js';
@@ -127,7 +128,9 @@ export default function IdlingPanel({
         )
       ) : spots.length ? (
         <>
-          {truncated && <p className="ph-note">Built from the latest 500 idle events.</p>}
+          {truncated && (
+            <p className="ph-note">Built from the latest {num(MAX_IDLE_STOPS)} idle stops.</p>
+          )}
           <ol className="ph-list">
             {spots.map((s, i) => (
               <li key={s.id}>
