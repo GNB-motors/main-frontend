@@ -1,0 +1,104 @@
+/* One truck's days (Mileage › By truck › a truck). gnb-ui-design tokens; prefix tdays-. */
+.tdays {
+  color: var(--ui-ink);
+  background: var(--ui-card);
+}
+.tdays-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.tdays-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+}
+.tdays-loading {
+  display: grid;
+  gap: 8px;
+}
+.tdays-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+.tdays-totals dt {
+  color: var(--ui-ink-3);
+  font: 400 12px/1.5 var(--ui-font);
+}
+.tdays-totals dd {
+  margin: 2px 0 0;
+  color: var(--ui-ink);
+  font: 500 16px/1.3 var(--ui-font-figure);
+  white-space: nowrap;
+}
+.tdays-box {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-2);
+  font: 400 12.5px/1.5 var(--ui-font);
+}
+.tdays-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 13px/1.45 var(--ui-font);
+}
+.tdays-table :is(th, td) {
+  padding: 9px 0 9px 12px;
+  border-top: 1px solid var(--ui-divider);
+  text-align: left;
+  vertical-align: top;
+}
+.tdays-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.tdays-table thead th {
+  border-top: 0;
+  color: var(--ui-ink-4);
+  font-size: 11px;
+  font-weight: 400;
+}
+.tdays-table tbody th {
+  font-weight: 500;
+}
+.tdays-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.tdays-table tbody .is-num {
+  font: 13px/1.45 var(--ui-font-mono);
+}
+.tdays-table small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.45 var(--ui-font);
+}
+.tdays-table .is-empty .is-num {
+  color: var(--ui-ink-5);
+}
+.tdays-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font: 500 13px/1.5 var(--ui-font);
+  cursor: pointer;
+}
+.tdays-link:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.tdays-link:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}

@@ -1,4 +1,4 @@
-import { canonicalManufacturer } from '../Profile/vehicleManufacturerOptions';
+import { isOfMake } from './makeScope';
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -16,7 +16,7 @@ export default function telematicsRows(
   const sign = order === 'asc' ? 1 : -1;
   return (Array.isArray(vehicles) ? vehicles : [])
     .filter((v) => v?.registrationNumber)
-    .filter((v) => !manufacturer || canonicalManufacturer(v.manufacturer) === manufacturer)
+    .filter((v) => isOfMake(v, manufacturer))
     .filter(
       (v) => !needle || v.registrationNumber.replace(/\s+/g, '').toUpperCase().includes(needle),
     )

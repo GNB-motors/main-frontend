@@ -18,8 +18,11 @@ import {
 } from './tripListModel';
 
 describe('isShortCompletedRun', () => {
-  it('flags measured zero and a very short completed run, but not missing or partial data', () => {
-    expect(isShortCompletedRun({ status: 'COMPLETE', km: { laden: 0 } })).toBe(true);
+  it('flags a very short completed run, but not missing or partial data', () => {
+    // 0 km on a trip that drove is not a short run: it was not measured.
+    expect(
+      isShortCompletedRun({ status: 'COMPLETE', km: { laden: 0 }, durations: { ladenMin: 900 } }),
+    ).toBe(false);
     expect(
       isShortCompletedRun({ status: 'COMPLETE', km: { laden: 7 }, durations: { ladenMin: 900 } }),
     ).toBe(true);

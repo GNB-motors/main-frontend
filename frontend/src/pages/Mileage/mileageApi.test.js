@@ -43,7 +43,7 @@ it('requests multiple selected makes in one backend call instead of client fan-o
   apiClient.get.mockResolvedValue({ data: response });
 
   const result = await MileageApi.unifiedFeed(
-    { from: '2026-12-01', to: '2026-12-12', manufacturers: 'EICHER,TATA' },
+    { from: '2026-12-01', to: '2026-12-12', manufacturer: 'EICHER,TATA' },
     { page: 2, limit: 2 },
   );
   expect(apiClient.get).toHaveBeenCalledTimes(1);

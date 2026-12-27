@@ -115,6 +115,27 @@
   color: var(--ui-ink);
   white-space: nowrap;
 }
+.tmil-plate--open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font-family: inherit;
+  cursor: pointer;
+}
+.tmil-plate--open:hover {
+  color: var(--ui-link-hover);
+  text-decoration: underline;
+}
+.tmil-plate--open:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}
+.tmil-hint {
+  display: inline-flex;
+  justify-content: flex-end;
+  text-align: right;
+}
 .tmil-now,
 .tmil-num,
 .tmil-cell-split {
@@ -181,10 +202,48 @@
   white-space: nowrap;
 }
 .tmil-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: -8px 0 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--ui-ink-3);
+}
+.tmil-foot p {
+  margin: 0;
+}
+.tmil-why summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-link);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.tmil-why summary::-webkit-details-marker {
+  display: none;
+}
+.tmil-why summary:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 3px;
+}
+.tmil-why[open] summary svg {
+  transform: rotate(180deg);
+}
+.tmil-why ul {
+  display: grid;
+  gap: 6px;
+  max-width: 820px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.tmil-why b {
+  color: var(--ui-ink-2);
+  font-weight: 600;
 }
 
 @media (max-width: 1100px) {

@@ -17,46 +17,19 @@ const get = (url, params, signal, schema) =>
     .get(url, { params, signal })
     .then((res) => parseSafe(schema, hubSchemas, res.data ?? null));
 
-const makesOf = (range) => range.manufacturers?.split(',') ?? [];
-const feedPage = (range, params, signal) =>
+/** `range.manufacturer` may name several makes, as a comma list, on every read. */
+const unifiedFeed = (range, params, signal) =>
   get(
     '/api/fuel-logs/unified',
-    {
-      ...rangeToParams({
-        ...range,
-        manufacturer: range.manufacturers || range.manufacturer || '',
-      }),
-      ...params,
-    },
+    { ...rangeToParams(range), ...params },
     signal,
     'unifiedFeedSchema',
   );
 
-async function unifiedFeed(range, params, signal) {
-  return feedPage(range, params, signal);
-}
-
-const modelForMake = (range) =>
+const modelComparison = (range) =>
   MileageTrackingService.getModelComparison(rangeToParams(range)).then((data) =>
     parseSafe('modelComparisonSchema', hubSchemas, data ?? null),
   );
-
-async function modelComparison(range) {
-  const makes = makesOf(range);
-  if (!makes.length) return modelForMake(range);
-  const groups = await Promise.all(
-    makes.map((manufacturer) => modelForMake({ ...range, manufacturer })),
-  );
-  return {
-    data: groups.flatMap((group) => group?.data ?? []),
-    meta: {
-      excludedCycleCount: groups.reduce(
-        (sum, group) => sum + (group?.meta?.excludedCycleCount ?? 0),
-        0,
-      ),
-    },
-  };
-}
 
 export const MileageApi = {
   pumpOptions: (refuelId, signal) =>
@@ -68,7 +41,6 @@ export const MileageApi = {
       .post(`/api/fuel-logs/${encodeURIComponent(refuelId)}/pump`, body)
       .then((res) => res.data.data),
   unifiedFeed,
-  // Shares the By-model view's per-manufacturer request.
   modelComparison,
   // Optional from/to bounds match the closing full-tank timestamp, inclusive.
   intervals: (params, signal) => get('/api/mileage/intervals', params, signal, 'intervalsSchema'),
@@ -101,15 +73,19 @@ export const MileageApi = {
     get(
       '/api/fleet-view/mileage/telematics',
       {
-        ...rangeToParams({
-          from: range.from,
-          to: range.to,
-          manufacturer: range.manufacturers || range.manufacturer || '',
-        }),
+        ...rangeToParams(range),
         ...query,
       },
       signal,
       'telematicsMileageSchema',
+    ).then((body) => body?.data ?? body),
+  /** GET /api/fleet-view/mileage/telematics/days — one truck's days, each empty one with its reason. */
+  telematicsDays: (range, vehicle, signal) =>
+    get(
+      '/api/fleet-view/mileage/telematics/days',
+      { ...rangeToParams({ from: range.from, to: range.to }), vehicle },
+      signal,
+      'telematicsDaysSchema',
     ).then((body) => body?.data ?? body),
   expected: (range, vehicleId, signal) =>
     get(
