@@ -19,6 +19,9 @@ export default function AlertBadge({ count, alerts = [], registrationNumber, sho
   const total = Number(count ?? alerts.length);
   if (!Number.isFinite(total) || total <= 0) return null;
   const label = `${total} unacknowledged alert${total === 1 ? '' : 's'}`;
+  // The alerts had news in the last day, but a fault can be days old: each one
+  // says itself since when.
+  const heading = `${total} open alert${total === 1 ? '' : 's'}`;
   return (
     <Dialog>
       <DialogTrigger
@@ -43,9 +46,7 @@ export default function AlertBadge({ count, alerts = [], registrationNumber, sho
             <DialogTitle className="text-[15px] text-[var(--rd-ink)]">
               {registrationNumber ? `Alerts for ${registrationNumber}` : 'Truck alerts'}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-[12px]">
-              {label} · last 24 hours
-            </DialogDescription>
+            <DialogDescription className="mt-1 text-[12px]">{heading}</DialogDescription>
           </div>
           <DialogClose
             aria-label="Close alert details"

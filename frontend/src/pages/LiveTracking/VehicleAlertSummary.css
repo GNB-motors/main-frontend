@@ -31,19 +31,77 @@
   font-size: 12px;
   text-transform: capitalize;
 }
-.lt-truck-alert-reason {
-  margin: 6px 0;
-  color: var(--rd-ink-2);
+.lt-truck-alert-list > li > p {
+  margin: 4px 0 0;
   font-size: 13px;
-  line-height: 1.55;
-  white-space: pre-wrap;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.lt-truck-alert-list time {
-  display: block;
-  margin-top: 6px;
+.lt-truck-alert-list .lt-truck-alert-what {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rd-ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.lt-truck-alert-list .lt-truck-alert-todo {
+  color: var(--rd-ink-2);
+}
+.lt-truck-alert-todo span {
+  font-weight: 600;
+}
+.lt-truck-alert-list .lt-truck-alert-meta {
   color: var(--rd-ink-3);
   font-size: 12px;
+}
+.lt-truck-alert-list .lt-truck-alert-error {
+  color: var(--rd-act-ink);
+  font-size: 12px;
+}
+.lt-truck-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lt-truck-alert-actions button {
+  padding: 5px 10px;
+  border: 1px solid var(--rd-line);
+  border-radius: 6px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lt-truck-alert-actions button.is-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rd-brand);
+}
+.lt-truck-alert-actions button:disabled {
+  color: var(--rd-ink-3);
+  cursor: default;
+}
+.lt-truck-alert-actions button:focus-visible {
+  outline: 2px solid var(--rd-brand);
+  outline-offset: 2px;
+}
+.lt-truck-alert-earlier {
+  margin: 8px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rd-line);
+  list-style: none;
+}
+.lt-truck-alert-earlier li {
+  padding-top: 6px;
+  color: var(--rd-ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.lt-truck-alert-earlier li span {
+  margin-right: 6px;
+  color: var(--rd-ink-3);
 }
 .lt-truck-alert-content > a {
   align-self: flex-start;
