@@ -17,6 +17,7 @@ export const VEHICLE_COLUMNS = [
     key: 'chassis_number',
     label: 'Chassis No',
     placeholder: 'MAT828113S2C05629',
-    required: true,
+    // Some GPS boxes send no chassis number, and the truck can be added without it.
+    required: false,
   },
 ];

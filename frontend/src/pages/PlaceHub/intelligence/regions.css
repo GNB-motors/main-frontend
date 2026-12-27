@@ -1,0 +1,125 @@
+/* Joined places: the rows, the drawing in a row and the review dialog. */
+
+/* .ph-page scoped: the page resets the margin of every paragraph. */
+.ph-page .pi-region-about {
+  max-width: 720px;
+  margin: 10px 0 12px;
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.pi-region-sketch {
+  display: block;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-chip);
+  background: var(--ui-sunk);
+}
+
+.pi-region-sketch circle {
+  fill: var(--ui-link);
+  fill-opacity: 0.22;
+  stroke: var(--ui-link);
+  stroke-width: 1.25;
+}
+
+.pi-region-table td {
+  white-space: nowrap;
+}
+
+/* The answer stays in reach while the table scrolls sideways on a phone. */
+.pi-region-table :is(th, td):last-child {
+  position: sticky;
+  right: 0;
+}
+
+.pi-region-table td:last-child {
+  background: var(--ui-card);
+}
+
+/* One line each; the rest is in the tooltip. */
+.pi-region-name,
+.pi-region-reason {
+  max-width: 300px;
+}
+
+.pi-region-name {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+
+.pi-region-name .cell-hint,
+.pi-region-reason .cell-hint {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pi-region-spread {
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-region-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0;
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.pi-region-review p {
+  margin: 0;
+}
+
+.pi-region-members {
+  max-height: 220px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  overflow-y: auto;
+  border-block: 1px solid var(--ui-line);
+  /* The numbers are the ones on the map. */
+  list-style: decimal;
+}
+
+.pi-region-members li {
+  padding: 8px 0;
+}
+
+.pi-region-members li + li {
+  border-top: 1px solid var(--ui-divider);
+}
+
+.pi-region-members li span {
+  display: block;
+  overflow: hidden;
+  color: var(--ui-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pi-region-members li em {
+  color: var(--ui-ink-3);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-region-question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pi-region-question strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .pi-region-name {
+    max-width: 150px;
+  }
+}

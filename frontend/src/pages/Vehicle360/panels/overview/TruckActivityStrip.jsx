@@ -41,6 +41,8 @@ function TruckMetric({ definition, range, vehicle }) {
     [kind, from, to, vehicle],
     { enabled: Boolean(vehicle), scopeKey: `${kind}:${from}:${to}:${vehicle}` },
   );
+  // The box sends nothing to measure this from. That is not a clean zero.
+  const notMeasured = result.data?.summary?.measured === false;
   const value =
     result.loading || result.error || result.data?.held || result.data?.truncated
       ? '—'
@@ -48,7 +50,9 @@ function TruckMetric({ definition, range, vehicle }) {
   return (
     <Link to={`/intelligence?${new URLSearchParams({ tab, vehicle, from, to, ...params })}`}>
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong className={notMeasured ? 'vdo-not-measured' : undefined}>
+        {notMeasured ? 'Not measured' : value}
+      </strong>
       {result.data?.truncated ? <small>Incomplete records</small> : null}
     </Link>
   );

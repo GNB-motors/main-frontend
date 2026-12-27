@@ -71,21 +71,28 @@ beforeEach(() => {
 const mount = () =>
   render(<ReplayView params={new URLSearchParams('v=WB11T0662')} toast={toast} />);
 describe('Replay loading', () => {
-  it('loads the edited dates and confirms only a successfully built replay', async () => {
-    mount();
+  it('loads the chosen hours and confirms only a successfully built replay', async () => {
+    const hours = 'v=WB11T0662&from=2026-11-01T11:00&to=2026-11-01T13:00';
+    render(<ReplayView params={new URLSearchParams(hours)} toast={toast} />);
     await screen.findByText('Replay ready');
+    fireEvent.click(screen.getByRole('button', { name: '1 Nov 2026, 11:00 – 13:00' }));
+    fireEvent.change(await screen.findByLabelText('To time'), { target: { value: '15:30' } });
     RouteHubService.getTrail.mockClear();
-    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } });
-    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-11-02' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await screen.findByRole('button', { name: '1 Nov 2026, 11:00 – 15:30' });
+    await waitFor(() =>
+      expect(RouteHubService.getTrail).toHaveBeenCalledWith(
+        'WB11T0662',
+        expect.objectContaining({
+          from: '2026-11-01T05:30:00.000Z',
+          to: '2026-11-01T10:00:00.000Z',
+        }),
+      ),
+    );
+    await screen.findByText('Replay ready');
+    expect(toast).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Replay loaded · WB11T0662'));
-    expect(RouteHubService.getTrail).toHaveBeenCalledWith(
-      'WB11T0662',
-      expect.objectContaining({
-        from: new Date('2026-11-01T00:00:00+05:30').toISOString(),
-        to: new Date('2026-11-02T23:59:59+05:30').toISOString(),
-      }),
-    );
   });
   it('says a replay could not be loaded, and loads it on Retry', async () => {
     mount();
@@ -103,16 +110,9 @@ describe('Replay loading', () => {
     expect(await screen.findByText('Replay ready')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
-  it('rejects reversed dates and explains an empty trail', async () => {
+  it('explains an empty trail', async () => {
     mount();
     await screen.findByText('Replay ready');
-    RouteHubService.getTrail.mockClear();
-    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-07' } });
-    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-11-01' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Choose valid dates');
-    expect(RouteHubService.getTrail).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } });
     buildTrip.mockReturnValue(null);
     fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
     // Nothing failed: the truck simply sent nothing in these days.

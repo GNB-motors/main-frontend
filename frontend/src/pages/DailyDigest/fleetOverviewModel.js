@@ -221,6 +221,8 @@ export function buildFuelTrend(payload, endDay) {
     day: shiftDay(endDay, i - 6),
     litres: null,
     measuredTrucks: 0,
+    windowTrucks: null,
+    fleetTrucks: null,
     partial: false,
   }));
   for (const item of payload.items) {
@@ -228,6 +230,8 @@ export function buildFuelTrend(payload, endDay) {
     if (!row) continue;
     row.litres = numeric(item.litres) != null && item.litres >= 0 ? item.litres : null;
     row.measuredTrucks = item.measuredTrucks ?? 0;
+    row.windowTrucks = numeric(item.windowTrucks);
+    row.fleetTrucks = numeric(item.fleetTrucks);
     row.partial = Boolean(item.partial);
   }
   return days;

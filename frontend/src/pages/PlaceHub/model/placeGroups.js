@@ -44,3 +44,8 @@ export function placeTypeLabel(type) {
   if (type === 'HOTSPOT') return 'Fuel risk hotspot';
   return typeLabel(type);
 }
+
+/** The same for one place: a guess is worded as a guess ("Probably a yard"). */
+export function placeTypeText(place) {
+  return place?.typeText || placeTypeLabel(place?.type);
+}

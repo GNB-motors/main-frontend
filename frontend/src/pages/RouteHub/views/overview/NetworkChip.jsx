@@ -1,10 +1,15 @@
 import Ico from '../../routeHubIcons.jsx';
 import { Skel } from '../../routeHubShared.jsx';
 import { inr } from '../../routeHubFormat';
+import { costBand } from './networkMap.js';
 
 const money = (n) => (typeof n === 'number' && Number.isFinite(n) ? inr(n) : '—');
 
-export default function NetworkChip({ chip, setChip, go, first, routes }) {
+const totalKm = (routes) =>
+  Math.round(routes.reduce((sum, r) => sum + (r.distanceKm || 0), 0)).toLocaleString('en-IN');
+
+/** The box on the map: what it shows, or the route that was clicked. */
+export default function NetworkChip({ chip, setChip, go, first, routes, failed, note }) {
   return (
     <div className="ov chipcard" style={{ top: 14, left: 14, maxWidth: 280 }}>
       {chip ? (
@@ -41,7 +46,7 @@ export default function NetworkChip({ chip, setChip, go, first, routes }) {
               km
             </span>
             <span>
-              <b style={{ color: '#C56200', fontSize: 'var(--type-xs)' }}>
+              <b style={{ color: 'var(--tone-warn)', fontSize: 'var(--type-xs)' }}>
                 {money(chip.runningCostInr)}
               </b>{' '}
               cost
@@ -52,6 +57,9 @@ export default function NetworkChip({ chip, setChip, go, first, routes }) {
               </b>{' '}
               trips
             </span>
+          </div>
+          <div style={{ marginTop: 6, fontSize: 11, color: 'var(--fg-secondary)' }}>
+            Cost per km: {money(chip.costPerKmInr)} · {costBand(chip).label.toLowerCase()}
           </div>
           <button
             type="button"
@@ -66,7 +74,7 @@ export default function NetworkChip({ chip, setChip, go, first, routes }) {
               color: 'var(--fg-brand)',
             }}
           >
-            Open in profitability <Ico n="arrowR" s={12} />
+            Open in running cost <Ico n="arrowR" s={12} />
           </button>
         </>
       ) : first ? (
@@ -79,12 +87,9 @@ export default function NetworkChip({ chip, setChip, go, first, routes }) {
         <>
           <div className="eyebrow">Network</div>
           <div style={{ fontSize: 'var(--type-m)', fontWeight: 600, marginTop: 4 }}>
-            {routes.length} routes ·{' '}
-            {routes.reduce((a, r) => a + (r.distanceKm || 0), 0).toLocaleString('en-IN')} km
+            {failed ? 'Not loaded' : `${routes.length} routes · ${totalKm(routes)} km`}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--fg-secondary)', marginTop: 2 }}>
-            {routes.length ? 'Open the running cost view for details' : 'No detected routes yet'}
-          </div>
+          <div style={{ fontSize: 11, color: 'var(--fg-secondary)', marginTop: 2 }}>{note}</div>
         </>
       )}
     </div>

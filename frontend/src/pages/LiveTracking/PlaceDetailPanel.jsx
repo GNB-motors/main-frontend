@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { openInGoogleMaps } from '../../utils/googleMapsLink.js';
 import { styleOfType } from '../PlaceHub/placeHubStyle.js';
-import { placeTypeLabel } from '../PlaceHub/model/placeGroups.js';
+import { placeTypeText } from '../PlaceHub/model/placeGroups.js';
 import { radiusLabel } from '../PlaceHub/model/placeLabels.js';
 import { vehiclesAtPlace } from './trackPlaces.js';
 import { NOVA_STATUS } from './statusPalettes.js';
@@ -21,7 +21,7 @@ import PlaceStatRow from './PlaceStatRow';
 import PlaceLandmarkActions from './PlaceLandmarkActions';
 import PlaceRecentVisits from './PlaceRecentVisits';
 import PlaceCampusList from './PlaceCampusList';
-import { isOurPlace } from './placePanelModel.js';
+import { isOurPlace, placeOwnership } from './placePanelModel.js';
 import useSiteAnswer from '../PlaceHub/intelligence/useSiteAnswer.js';
 import { canReopen } from '../PlaceHub/intelligence/model/siteSummary.js';
 import SaveToListButton from './placeLists/SaveToListButton.jsx';
@@ -43,6 +43,7 @@ export default function PlaceDetailPanel({
 }) {
   const here = useMemo(() => vehiclesAtPlace(place, vehicles), [place, vehicles]);
   const ours = isOurPlace(place);
+  const ownership = placeOwnership(place);
   const answer = useSiteAnswer((id) => onReopened?.(id));
   const { stats, loading: statsLoading } = usePlaceStats(place);
 
@@ -73,7 +74,7 @@ export default function PlaceDetailPanel({
             </div>
             <div className="pd-title">
               <div className="pd-type">
-                {place.type ? placeTypeLabel(place.type) : place.category || 'Place'}
+                {place.type ? placeTypeText(place) : place.category || 'Place'}
               </div>
               <div className="pd-title-row">
                 <h2>{place.name || 'Location not known'}</h2>
@@ -97,12 +98,14 @@ export default function PlaceDetailPanel({
               {place.subtitle}
             </p>
           ) : null}
-          <div className="pd-meta">
-            <span className={`pd-ownership ${ours ? 'is-ours' : ''}`}>
-              <span aria-hidden="true" />
-              {ours ? 'Our place' : 'Map landmark'}
-            </span>
-          </div>
+          {ownership ? (
+            <div className="pd-meta">
+              <span className={`pd-ownership ${ours ? 'is-ours' : ''}`}>
+                <span aria-hidden="true" />
+                {ownership.label}
+              </span>
+            </div>
+          ) : null}
           <div className="pd-actions">
             <button
               type="button"
@@ -125,7 +128,7 @@ export default function PlaceDetailPanel({
                 onClick={() => answer.reopen(place.raw)}
                 title="Saved by mistake? It goes back to the review list. Nothing is deleted."
               >
-                <Undo2 size={14} aria-hidden="true" /> Put back for review
+                <Undo2 size={14} aria-hidden="true" /> Review again
               </button>
             ) : null}
             {placeLists && canEdit ? (

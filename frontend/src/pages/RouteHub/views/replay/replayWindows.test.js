@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { windowForRange } from './replayWindows';
+import { shownDates, windowForRange } from './replayWindows';
 import { dkey, fmtDT, fmtT } from '../../routeHubFormat';
 
 /** The owner's day is the IST day, wherever the browser thinks it is. */
@@ -21,7 +21,18 @@ describe('replay days are IST days', () => {
   it('chosen dates', () => {
     const { from, to } = windowForRange('custom', '2026-12-24', '2026-12-25');
     expect(from.toISOString()).toBe('2026-12-23T18:30:00.000Z');
-    expect(to.toISOString()).toBe('2026-12-25T18:29:59.000Z');
+    expect(to.toISOString()).toBe('2026-12-25T18:29:59.999Z');
+  });
+
+  it('chosen hours', () => {
+    const { from, to } = windowForRange('custom', '2026-12-24T11:00', '2026-12-24T13:00');
+    expect(from.toISOString()).toBe('2026-12-24T05:30:00.000Z');
+    expect(to.toISOString()).toBe('2026-12-24T07:30:00.000Z');
+    expect(shownDates({ from, to }, true)).toEqual({
+      from: '2026-12-24T11:00',
+      to: '2026-12-24T13:00',
+    });
+    expect(shownDates({ from, to }, false)).toEqual({ from: '2026-12-24', to: '2026-12-24' });
   });
 
   it('the words around them', () => {

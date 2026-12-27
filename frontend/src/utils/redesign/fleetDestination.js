@@ -23,6 +23,7 @@ const FLEET_ROUTES = [
   '/mileage',
   '/mileage-tracking/vehicle/:id',
   '/mileage-tracking/:id',
+  '/idling',
   '/fuel-integrity',
   '/def-ledger',
   '/route-hub',

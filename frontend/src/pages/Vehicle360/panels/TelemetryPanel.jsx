@@ -139,54 +139,15 @@ export default function TelemetryPanel({ registrationNumber, assignedDriver }) {
             <OverviewCardSkeleton />
           </div>
         ) : telemetry.error ? (
-          <>
-            <section className="vdo-card">
-              <div className="vtelemetry-head">
-                <h3>Data connection</h3>
-                <span className="vtelemetry-badge">Data unavailable</span>
-              </div>
-              <div className="vtelemetry-age">
-                <strong>0</strong>
-                <span>observations available</span>
-              </div>
-              <p>
-                Telemetry could not be retrieved. Values below are placeholders until data is
-                available.
-              </p>
-              <button className="vtelemetry-button" onClick={telemetry.refetch}>
-                Refresh
+          <section className="vdo-card" role="alert">
+            <h3>The readings could not be loaded</h3>
+            <p>This says nothing about the truck. Try again in a moment.</p>
+            <div>
+              <button type="button" className="vtelemetry-button" onClick={telemetry.refetch}>
+                Try again
               </button>
-            </section>
-            <section className="vdo-card">
-              <div className="vtelemetry-head">
-                <h3>Engine &amp; electrical · readings</h3>
-                <span className="vtelemetry-badge">Data unavailable</span>
-              </div>
-              <div className="vtelemetry-readings">
-                {[
-                  ['Odometer', 'km'],
-                  ['Engine hours', 'h'],
-                  ['Engine speed', 'rpm'],
-                  ['Gear', ''],
-                  ['Coolant temperature', '°C'],
-                  ['Exhaust temperature', '°C'],
-                  ['Battery voltage', 'V'],
-                  ['Diesel tank', 'L'],
-                  ['DEF level', '%'],
-                  ['Vehicle speed', 'km/h'],
-                ].map(([label, unit]) => (
-                  <div key={label}>
-                    <span>{label}</span>
-                    <div>
-                      <strong className="vtelemetry-muted">0</strong>
-                      <span>{unit}</span>
-                    </div>
-                    <small>Data unavailable</small>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
+            </div>
+          </section>
         ) : (
           <>
             <div className="vtelemetry-top">

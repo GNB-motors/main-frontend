@@ -86,7 +86,7 @@ describe('Place Hub area labels', () => {
     (tab) => {
       const view = render(<PlaceHubMap {...base} tab={tab} />);
       expect(VectorGoogleMap.mock.lastCall[0]).toMatchObject({
-        options: { mapTypeId: 'roadmap' },
+        options: { mapTypeId: 'roadmap', disableDefaultUI: true, zoomControl: true },
       });
       expect(VectorGoogleMap.mock.lastCall[0].osmBasemap).toBeFalsy();
       expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).not.toBeInTheDocument();

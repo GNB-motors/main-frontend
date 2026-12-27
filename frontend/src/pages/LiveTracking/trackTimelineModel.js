@@ -117,25 +117,20 @@ export function timelineKey(track) {
   };
 }
 
-/** Whether a moment falls inside a stretch with no GPS. */
-export function isSilentAt(events, time) {
-  const at = ms(time);
-  return list(events).some(
-    (event) => isGapEvent(event) && ms(event.at) < at && at < ms(event.endAt),
-  );
-}
-
 /**
- * What the truck was doing at the playhead. Null when there is no fix, and
- * "No speed reading" when the fix has none: neither is a stopped truck.
+ * What the truck was doing at the playhead (trackPlayhead.playheadAt). Null when
+ * there is no fix, and "No speed reading" when the fix has none: neither is a
+ * stopped truck. A speed counted from the ground is marked and is never called
+ * overspeed: it is an average, not a reading.
  */
-export function truckState(point, silent) {
-  if (!point) return null;
-  if (silent) return { kind: 'silent', label: 'No GPS' };
-  if (point.speedKmh == null) return { kind: 'silent', label: 'No speed reading' };
-  const kmh = Math.round(Number(point.speedKmh));
-  if (point.speedKmh > 60) return { kind: 'overspeed', label: `Overspeed · ${kmh} km/h` };
-  if (point.speedKmh > 3) return { kind: 'moving', label: `Moving · ${kmh} km/h` };
-  if (point.ign === true) return { kind: 'idling', label: 'Idling · Engine ON' };
+export function truckState(head) {
+  if (!head) return null;
+  if (head.silent) return { kind: 'silent', label: 'No GPS' };
+  if (head.speedKmh == null) return { kind: 'silent', label: 'No speed reading' };
+  const kmh = Math.round(Number(head.speedKmh));
+  if (head.estimated) return { kind: 'moving', label: `Moving · ≈ ${kmh} km/h` };
+  if (head.speedKmh > 60) return { kind: 'overspeed', label: `Overspeed · ${kmh} km/h` };
+  if (head.speedKmh > 3) return { kind: 'moving', label: `Moving · ${kmh} km/h` };
+  if (head.ign === true) return { kind: 'idling', label: 'Idling · Engine ON' };
   return { kind: 'stopped', label: `Stopped · ${kmh} km/h` };
 }

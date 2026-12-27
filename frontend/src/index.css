@@ -223,31 +223,39 @@ body {
    ─────────────────────────────────────────────────────────
    The app used to mix Montserrat, DM Sans, Space Grotesk, Archivo
    and JetBrains Mono on the same screen, so every page read as a
-   patchwork. Inside the dashboard shell every one of those font
-   variables now points at Inter, so the whole app speaks in one
-   voice. The marketing pages (landing, sign-up, login) live outside
-   .dashboard-layout and keep the faces they had.
+   patchwork. While the logged-in app is on screen every one of those
+   font variables points at Inter, so the whole app speaks in one voice.
+   DashboardLayout puts .in-app on <body>, because dialogs, menus and
+   popovers are drawn directly under <body> and not inside the layout.
+   The marketing pages (landing, sign-up, login) never have the class
+   and keep the faces they had.
    ───────────────────────────────────────────────────────── */
-.dashboard-layout {
+.in-app {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-cluster-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-eyebrow: var(--font-sans);
   font-family: var(--font-sans);
+
+  /* The accent the older pages read. It is the same for every user. */
+  --color-primary-100: rgba(79, 70, 229, 0.12);
+  --color-primary-600: #271ebd;
+  --primary-light: rgba(79, 70, 229, 0.12);
+  --primary-dark: #271ebd;
 }
 
 /* Tailwind's font-* utilities and every "mono" class resolve to the same
    face; the figures stay aligned with tabular numbers. */
-.dashboard-layout .font-sans,
-.dashboard-layout .font-display,
-.dashboard-layout .font-mono,
-.dashboard-layout [class*='mono'] {
+.in-app .font-sans,
+.in-app .font-display,
+.in-app .font-mono,
+.in-app [class*='mono'] {
   font-family: var(--font-sans);
 }
 
-.dashboard-layout .font-mono,
-.dashboard-layout [class*='mono'] {
+.in-app .font-mono,
+.in-app [class*='mono'] {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
@@ -812,6 +820,17 @@ body {
   --inert: #7c8aa0;
 }
 
+/* A dialog is dark in the dark theme, but the --ds-* inks are light only: its footer
+   stayed white and the text of an outline button there could not be seen. */
+.dark [data-slot='dialog-footer'] {
+  --ds-ink: var(--ui-ink);
+  --ds-ink2: var(--ui-ink-2);
+  --ds-ink3: var(--ui-ink-3);
+  --ds-line: var(--ui-line);
+  --ds-line2: var(--ui-line-strong);
+  --ds-sunk: var(--ui-sunk);
+}
+
 /* Glass panel — panels only, never nested (backdrop-filter is
    expensive; cap ≈6 concurrent per viewport). */
 .cluster-panel {
@@ -841,6 +860,13 @@ body {
   border-radius: 20px;
   padding: 0;
   min-height: 100%;
+}
+
+/* These pages have white panels in both themes, so their text stays dark in both. */
+.dark .cluster-page {
+  --cluster-text: #0b1220;
+  --cluster-text-dim: #475569;
+  --hairline: #cbd5e1;
 }
 
 .cluster-eyebrow {

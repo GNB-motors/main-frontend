@@ -13,9 +13,7 @@ vi.mock('../hooks/useApprovalBadges', () => ({ default: () => ({ approvals: 0, b
 vi.mock('../utils/session', async (actual) => ({
   ...(await actual()),
   getUserRole: () => 'OWNER',
-  getThemeColor: () => null,
 }));
-vi.mock('../utils/colorTheme', () => ({ applyThemeToRoot: vi.fn() }));
 
 function Harness({ initialOpen = true }) {
   const [open, setOpen] = useState(initialOpen);

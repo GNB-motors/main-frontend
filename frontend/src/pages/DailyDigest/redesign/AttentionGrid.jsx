@@ -9,7 +9,7 @@ import { count } from './drFormat';
 export default function AttentionGrid({ rows, loading, day }) {
   const { t } = useCopy(DIGEST_COPY);
   function statusLine(row) {
-    if (row.state === 'unmeasured') return t('notTracked');
+    if (row.state === 'unmeasured') return t(row.kind === 'idling' ? 'notMeasured' : 'notTracked');
     if (row.state === 'pending') return t('afterDay');
     if (row.state === 'error' || row.count == null) return t('failed');
     if (row.count > 0) return t(`a_${row.kind}`);

@@ -141,9 +141,12 @@ export const createVehicleMarkerIcon = (arg1, arg2, arg3, arg4) => {
   }
 
   const theme = STATUS_THEME[statusKey] || STATUS_THEME.offline;
-  const course =
-    v.courseDegrees != null ? Number(v.courseDegrees) : v.heading != null ? Number(v.heading) : 0;
-  const heading = isNaN(course) ? 0 : course;
+  // The beam says "it points this way". When the box sent no direction the truck
+  // is drawn without the beam, rather than pointing north for every such truck.
+  const rawCourse = v.courseDegrees ?? v.heading ?? null;
+  const course = rawCourse === null || rawCourse === '' ? NaN : Number(rawCourse);
+  const hasHeading = Number.isFinite(course);
+  const heading = hasHeading ? course : 0;
   const plateText = (v.plate || v.registrationNumber || '').toString().trim();
 
   // To avoid unreadable clutter across India when zoomed out (< 10),
@@ -189,8 +192,12 @@ export const createVehicleMarkerIcon = (arg1, arg2, arg3, arg4) => {
     <!-- Rotated Vehicle Assembly with Flashlight Beam -->
     <g transform="rotate(${Math.round(heading)}, 48, 48)" filter="url(#fl-glow)">
       <g transform="translate(21, 11)">
-        <!-- Forward Flashlight Beam (conical ray pointing along travel heading) -->
-        <path d="M53.1321 14.2725C54.2984 13.0672 54.3053 11.1033 53.0552 9.99141C49.8448 7.13608 46.2104 4.82224 42.2854 3.14213C37.4394 1.0677 32.2454 1.10333e-07 27 0C21.7546 -1.10333e-07 16.5606 1.0677 11.7146 3.14213C7.78963 4.82224 4.1552 7.13607 0.944803 9.99141C-0.305306 11.1033 -0.298404 13.0672 0.867852 14.2725L24.8883 39.0961C26.0545 40.3013 27.9455 40.3013 29.1117 39.0961L53.1321 14.2725Z" fill="${theme.primary}" fill-opacity="${theme.beamOpacity}"/>
+        ${
+          hasHeading
+            ? `<!-- Forward Flashlight Beam (conical ray pointing along travel heading) -->
+        <path d="M53.1321 14.2725C54.2984 13.0672 54.3053 11.1033 53.0552 9.99141C49.8448 7.13608 46.2104 4.82224 42.2854 3.14213C37.4394 1.0677 32.2454 1.10333e-07 27 0C21.7546 -1.10333e-07 16.5606 1.0677 11.7146 3.14213C7.78963 4.82224 4.1552 7.13607 0.944803 9.99141C-0.305306 11.1033 -0.298404 13.0672 0.867852 14.2725L24.8883 39.0961C26.0545 40.3013 27.9455 40.3013 29.1117 39.0961L53.1321 14.2725Z" fill="${theme.primary}" fill-opacity="${theme.beamOpacity}"/>`
+            : ''
+        }
 
         <!-- Rear Bumper & Chassis Elements -->
         <path fill-rule="evenodd" clip-rule="evenodd" d="M36.725 73.833H17.9717C17.7241 73.8251 17.4895 73.7251 17.3172 73.5541C17.145 73.3831 17.0487 73.1545 17.0487 72.9165C17.0487 72.6785 17.145 72.4499 17.3172 72.2789C17.4895 72.1079 17.7241 72.0079 17.9717 72H36.725C36.9726 72.0079 37.2072 72.1079 37.3795 72.2789C37.5517 72.4499 37.648 72.6785 37.648 72.9165C37.648 73.1545 37.5517 73.3831 37.3795 73.5541C37.2072 73.7251 36.9726 73.8251 36.725 73.833Z" fill="#2E2E2E"/>

@@ -3,6 +3,7 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Timer } from 'lucide-react';
 import IdlingConsoleService from '../IdlingConsole/IdlingConsoleService.js';
+import { allIdleHistory } from '../IdlingConsole/allIdleHistory.js';
 import DriverVehicleAssignmentService from '@/services/DriverVehicleAssignmentService';
 import { filterIdleEvents } from './idlingDriverFilter';
 import { istWindow, openIdlesInWindow } from './idlingWindow';
@@ -24,9 +25,6 @@ import './idlingMileageStyle.css';
 import RiskMapCanvas from './RiskMapCanvas';
 import '../PlaceHub/PlaceHub.css';
 import './IntelligencePage.css';
-
-const IDLE_PAGE_SIZE = 100;
-const MAX_IDLE_PAGES = 5;
 
 const isCanceled = (error) => error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED';
 
@@ -68,27 +66,11 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
           setErrors((e) => ({ ...e, 'live idling': 'Could not load live idling' }));
           return [];
         }),
-        (async () => {
-          let rows = [];
-          let wasTruncated = false;
-          try {
-            for (let page = 1; page <= MAX_IDLE_PAGES; page++) {
-              const res = await IdlingConsoleService.getHistory(
-                { from: range.from, to: range.to, page, limit: IDLE_PAGE_SIZE },
-                { signal },
-              );
-              rows = rows.concat(res.data || []);
-              if (page >= (res.meta?.totalPages || 1)) break;
-              if (page === MAX_IDLE_PAGES && res.meta?.totalPages > MAX_IDLE_PAGES) {
-                wasTruncated = true;
-              }
-            }
-          } catch (err) {
-            if (isCanceled(err)) throw err;
-            setErrors((e) => ({ ...e, 'idle history': 'Could not load idle history' }));
-          }
-          return { rows, wasTruncated };
-        })(),
+        allIdleHistory({ from: range.from, to: range.to }, { signal }).catch((err) => {
+          if (isCanceled(err)) throw err;
+          setErrors((e) => ({ ...e, 'idle history': 'Could not load idle history' }));
+          return { rows: [], truncated: false };
+        }),
         PlaceHubService.loadIdleSetting({ signal }).catch((err) => {
           if (isCanceled(err)) throw err;
           return null;
@@ -120,7 +102,7 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
       if (signal.aborted) return;
       setLive(liveRes || []);
       setHistory(historyPages.rows || []);
-      setTruncated(historyPages.wasTruncated);
+      setTruncated(historyPages.truncated);
       setIdleSetting(settingRes);
       setAssignments(driverAssignments);
       setLoading(false);

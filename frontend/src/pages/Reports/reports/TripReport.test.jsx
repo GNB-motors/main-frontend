@@ -50,6 +50,7 @@ vi.mock('../../../services/manufacturerService', () => ({
 }));
 
 const TripReport = (await import('./TripReport')).default;
+const { ReportsService } = await import('../ReportsService.js');
 
 describe('TripReport', () => {
   it('lists the trips, and shares and exports exactly the rows on screen', async () => {
@@ -72,5 +73,26 @@ describe('TripReport', () => {
       minutes: null,
     });
     expect(captured.file.rows).toEqual(captured.share.rows);
+  });
+
+  it('starts with the period and the truck of the Trips page, and leads back to it', async () => {
+    ReportsService.getTrips.mockClear();
+    const list = '/auto-trips?range=custom&from=2026-11-01&to=2026-11-07&vehicleId=v1';
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/reports?report=trips&from=2026-11-01&to=2026-11-07&vehicle=v1&vehicleLabel=WB01ZZ0001&returnTo=${encodeURIComponent(list)}`,
+        ]}
+      >
+        <TripReport />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(ReportsService.getTrips).toHaveBeenCalled());
+    const linked = JSON.stringify(ReportsService.getTrips.mock.calls[0][0]);
+    expect(linked).toContain('2026-11-01');
+    expect(linked).toContain('2026-11-07');
+    expect(linked).toContain('v1');
+    expect(screen.getByText('WB01ZZ0001')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to trips' })).toHaveAttribute('href', list);
   });
 });

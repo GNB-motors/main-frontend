@@ -30,6 +30,8 @@ import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 export default function ReportFrame({
   title,
   subtitle = null,
+  // A way back to the page that opened the report, left of the title.
+  back = null,
   filters = null,
   actions = null,
   notice = null,
@@ -39,11 +41,19 @@ export default function ReportFrame({
   className = '',
   children,
 }) {
-  const heading = (
+  const text = (
     <div className="rpt-head-text">
       {title ? <h2>{title}</h2> : null}
       {subtitle ? <p>{subtitle}</p> : null}
     </div>
+  );
+  const heading = back ? (
+    <div className="rpt-head-back">
+      {back}
+      {text}
+    </div>
+  ) : (
+    text
   );
 
   return (

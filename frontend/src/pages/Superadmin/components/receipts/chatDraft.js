@@ -11,26 +11,6 @@
 export const isChatRow = (row) => row?.source === 'CHAT_IMPORT';
 
 /**
- * Who sent the photo.
- *
- * A chat row names its sender; a guided receipt carries the user who uploaded
- * it. This is the uploader — never called the driver, because the person who
- * sends a photo is not always the person who drove the truck.
- */
-export const uploaderOf = (row) => {
-  if (isChatRow(row)) {
-    const sender = row?.sender;
-    const name =
-      typeof sender === 'string'
-        ? sender.trim()
-        : [sender?.name, sender?.firstName, sender?.lastName].filter(Boolean).join(' ').trim();
-    return name || row?.phoneE164 || '—';
-  }
-  const name = [row?.userId?.firstName, row?.userId?.lastName].filter(Boolean).join(' ').trim();
-  return name || row?.phoneE164 || '—';
-};
-
-/**
  * The driver, only when the row says who drove. Most rows do not, and then
  * the drawer says so instead of calling the uploader the driver.
  */

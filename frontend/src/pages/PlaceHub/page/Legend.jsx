@@ -1,7 +1,6 @@
 import PlaceIcon from '../../../components/Icons/PlaceIcon.jsx';
 import { PLACE_ICON_SIZES } from '../../../config/placeIcons.js';
 import { placeTypeLabel } from '../model/placeGroups.js';
-import { PURPOSE_COLOR, PURPOSE_LABEL } from '../model/placePurpose.js';
 import {
   styleOfType,
   IDLE_COLOR,
@@ -81,7 +80,7 @@ export default function Legend({
     const hasUnknown = places.some((p) => p.type === 'UNKNOWN');
     const proposed = places.some((p) => p.status === 'PROPOSED');
     const risk = places.some((p) => p.risk);
-    const purposes = new Set(places.map((p) => p.purpose || 'general'));
+    const hasArea = places.some((p) => p.polygon || p.polygonParts?.length);
     const hasCore = places.some((p) => p.coreParts?.length);
     return (
       <div className="ph-legend">
@@ -104,23 +103,13 @@ export default function Legend({
         )}
         {risk && (
           <span className="ph-legend-item">
-            <i className="is-ring" style={{ borderColor: RISK_COLOR }} /> Fuel risk
+            <i className="is-ring" style={{ borderColor: RISK_COLOR }} /> Fuel risk (red edge)
           </span>
         )}
-        {purposes.has('theft') && (
+        {hasArea && (
           <span className="ph-legend-item">
-            <i style={{ background: PURPOSE_COLOR.theft }} /> {PURPOSE_LABEL.theft}
-          </span>
-        )}
-        {purposes.has('pump') && (
-          <span className="ph-legend-item">
-            <PlaceIcon layer="pumps" size={18} style={{ color: PURPOSE_COLOR.pump }} />{' '}
-            {PURPOSE_LABEL.pump}
-          </span>
-        )}
-        {purposes.has('general') && (
-          <span className="ph-legend-item">
-            <i style={{ background: PURPOSE_COLOR.general }} /> {PURPOSE_LABEL.general}
+            <i className="is-square" style={{ background: CONTEXT_COLOR, opacity: 0.45 }} /> Area,
+            in the colour of its type
           </span>
         )}
         {hasCore && (

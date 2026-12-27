@@ -25,7 +25,7 @@ export default function PlaceVerdict({ site }) {
           <div className="pi-callout pi-callout--info">
             <Info size={15} aria-hidden="true" />
             <span>
-              The data looks more like <b>{typeLabel(e.siteType).toLowerCase()}</b>:{' '}
+              The data looks more like <b>{aType(e.siteType)}</b>:{' '}
               {(evidenceLines(e)[0] || {}).text || 'see below'}. Worth a second look if trips here
               are reported wrong.
             </span>

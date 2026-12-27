@@ -6,6 +6,7 @@ import { fmtLitres, hasNumber } from './receiptFormat';
 import { photoReadsOf } from './comparisonRows';
 import PhotoReading from './PhotoReading';
 import ProofRow from './ProofRow';
+import { senderOf } from './sender';
 
 const fmtNumber = (value) => Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
@@ -35,7 +36,10 @@ const ChatProofCard = ({ draft }) => {
   const proof = draft?.chatProof;
   if (!isPlainObject(proof)) return null;
 
-  const sender = plainText(proof.sender);
+  // The person when we know them; the raw WhatsApp name stays in the tooltip.
+  const person = senderOf(draft);
+  const sentFrom = plainText(proof.sender);
+  const sender = person.known ? person.name : sentFrom;
   const text = typeof proof.text === 'string' ? proof.text : '';
   const sentAt = proof.sentAt ? formatIst(proof.sentAt, { withDate: true }) : '';
 
@@ -64,7 +68,11 @@ const ChatProofCard = ({ draft }) => {
       {/* The message, word for word. */}
       <div className="ra-proof-section">
         <div className="ra-proof-section__title">WhatsApp message</div>
-        {sender ? <div className="ra-proof-note">From {sender}</div> : null}
+        {sender ? (
+          <div className="ra-proof-note" title={sentFrom}>
+            From {sender}
+          </div>
+        ) : null}
         {sentAt ? <div className="ra-proof-note">Message sent: {sentAt}</div> : null}
         {text ? (
           <div className="ra-caption">{text}</div>

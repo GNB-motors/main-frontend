@@ -16,8 +16,6 @@ import {
   setSession,
   setBranchId,
   setOrgId,
-  getThemeColor,
-  setThemeColor,
   getOnboardingStep,
   setOnboardingStep,
   getOnboardingDraft,
@@ -47,7 +45,6 @@ describe('session.js — the sole localStorage gateway', () => {
     expect(getUserRole()).toBeNull();
     expect(getOrgId()).toBeNull();
     expect(getBranchId()).toBeNull();
-    expect(getThemeColor()).toBeNull();
     expect(getUiTheme()).toBeNull();
   });
 
@@ -114,13 +111,9 @@ describe('session.js — the sole localStorage gateway', () => {
     expect(isAuthenticated()).toBe(false);
   });
 
-  it('setSession with user.primaryThemeColor stores the theme color', () => {
-    const listener = vi.fn();
-    window.addEventListener('themeColorChange', listener);
+  it('setSession does not keep the colour an old profile still carries', () => {
     setSession({ token: 't', user: { _id: 'u1', primaryThemeColor: '#ff0000' } });
-    expect(getThemeColor()).toBe('#ff0000');
-    expect(listener).toHaveBeenCalled();
-    window.removeEventListener('themeColorChange', listener);
+    expect(localStorage.getItem('primaryThemeColor')).toBeNull();
   });
 
   it('getUserName joins first and last name, falls back to email', () => {
@@ -149,21 +142,6 @@ describe('session.js — the sole localStorage gateway', () => {
     expect(getOrgId()).toBe('o9');
     setOrgId(undefined);
     expect(getOrgId()).toBeNull();
-  });
-
-  it('setThemeColor stores the colour and dispatches themeColorChange', () => {
-    const listener = vi.fn();
-    window.addEventListener('themeColorChange', listener);
-    setThemeColor('#22cc88');
-    expect(getThemeColor()).toBe('#22cc88');
-    expect(listener).toHaveBeenCalledTimes(1);
-    window.removeEventListener('themeColorChange', listener);
-  });
-
-  it('setThemeColor ignores empty values', () => {
-    setThemeColor('');
-    setThemeColor(undefined);
-    expect(getThemeColor()).toBeNull();
   });
 
   it('UI theme round-trips through the gnb-theme key', () => {
@@ -213,7 +191,6 @@ describe('session.js — the sole localStorage gateway', () => {
         throw new Error('quota exceeded');
       });
       expect(() => setPref('k', 'v')).not.toThrow();
-      expect(() => setThemeColor('#123456')).not.toThrow();
       expect(() => setSession({ token: 't' })).not.toThrow();
       spy.mockRestore();
     });
@@ -229,11 +206,13 @@ describe('session.js — the sole localStorage gateway', () => {
   });
 
   describe('clearSession', () => {
-    it('clears auth, user, profile and theme-color keys', () => {
+    it('clears auth, user, profile and the old colour key', () => {
       setSession({
         token: 't',
-        user: { _id: 'u1', email: 'a@b.c', primaryThemeColor: '#00ff00' },
+        user: { _id: 'u1', email: 'a@b.c' },
       });
+      // Left in the browser by a build that still had a colour per user.
+      localStorage.setItem('primaryThemeColor', '#00ff00');
       setBranchId('b1');
       setProfileField('gstin', 'GST123');
       localStorage.setItem('profile_id', 'p1');
@@ -246,15 +225,7 @@ describe('session.js — the sole localStorage gateway', () => {
       expect(getBranchId()).toBeNull();
       expect(getProfileField('gstin')).toBeNull();
       expect(hasProfileData()).toBe(false);
-      // primaryThemeColor is part of KEYS, so clearSession removes it too
-      // (the "leaves theme color untouched" docstring is stale).
-      expect(getThemeColor()).toBeNull();
-    });
-  });
-
-  describe('onboarding draft', () => {
-    beforeEach(() => {
-      sessionStorage.clear();
+      expect(localStorage.getItem('primaryThemeColor')).toBeNull();
     });
 
     it('round-trips the step and each part of the draft', () => {

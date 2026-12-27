@@ -2,6 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FleetDataService from '../../services/FleetDataService';
+import FleetLinkContext from '../../contexts/fleetLinkContext';
+import { indexLinkHealth } from '../../lib/fleetLink';
 import VehicleHeaderCard from './VehicleHeaderCard';
 
 vi.mock('../../services/FleetDataService', () => ({
@@ -110,5 +112,57 @@ describe('the header card with a shared overview', () => {
     expect(await screen.findByText(/Tata Signa 5530.S 4×2 · 50% diesel/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Preview 6×4' }));
     expect(await screen.findByText(/Tata Signa 5530.S 6×4 · 50% diesel/)).toBeInTheDocument();
+  });
+
+  it('opens every detail of the truck once, from one button', () => {
+    render(
+      <MemoryRouter>
+        <VehicleHeaderCard
+          reg="WB01ZZ0001"
+          profile={{
+            fleetMaster: { status: 'AVAILABLE', model: 'Test 4825', vehicleCategory: 'UNKNOWN' },
+            telematicsProvider: 'WHEELSEYE',
+            trackingDevices: [{ provider: 'WHEELSEYE', deviceId: null, lastReportedAt: null }],
+          }}
+          onGoTab={vi.fn()}
+          overview={shared}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Available')).toBeInTheDocument();
+    expect(screen.queryByText('UNKNOWN')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Vehicle details' }));
+    expect(screen.getByText('WheelsEye')).toBeInTheDocument();
+    expect(screen.getByText(/Not set/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('says which account is disconnected when that is why the truck is silent', () => {
+    const lastDataAt = new Date(Date.now() - 26 * 3600000).toISOString();
+    const index = indexLinkHealth({
+      accounts: [],
+      otherAccounts: [
+        {
+          accountId: 'we1',
+          provider: 'WHEELSEYE',
+          state: 'NEEDS_RELINK',
+          vehicles: [{ registrationNumber: 'WB01ZZ0001', lastDataAt }],
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <FleetLinkContext.Provider value={{ index }}>
+          <VehicleHeaderCard
+            reg="WB01ZZ0001"
+            profile={{ fleetMaster: {} }}
+            onGoTab={vi.fn()}
+            overview={shared}
+          />
+        </FleetLinkContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/WheelsEye account is disconnected/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reconnect' })).toBeInTheDocument();
   });
 });

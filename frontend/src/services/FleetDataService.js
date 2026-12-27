@@ -61,8 +61,13 @@ export const FleetDataService = {
     return ledgerForSource(parsed, source);
   },
 
-  /** FleetEdge directory vs fleet master join (the onboarding gap). */
-  getFleetCoverage: (signal) => get('/api/fleet-coverage', {}, signal),
+  /** Every truck once: in the fleet, on which GPS accounts, and its last signal. */
+  getFleetCoverage: async (signal) =>
+    parseSafe(
+      'FleetCoverageSchema',
+      () => import('../schemas/fleetCoverage.schema.js'),
+      await get('/api/fleet-coverage', {}, signal),
+    ),
 
   /** Trucks that are not sending, and why (one reason per truck). */
   getFleetSignal: (signal) => get('/api/fleet-coverage/signal', {}, signal),

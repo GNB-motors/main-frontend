@@ -11,7 +11,7 @@ export default function DeviationReview({ event, busy, onReview }) {
   if (!isOpen(event)) {
     return (
       <div className="dev-review">
-        <span className="pill" style={{ '--c': '#187A32', '--tint': 'rgba(37,186,76,.12)' }}>
+        <span className="pill" style={{ '--c': 'var(--tone-ok)', '--tint': 'var(--tone-ok-tint)' }}>
           <Ico n="check" s={11} />
           Reviewed
         </span>

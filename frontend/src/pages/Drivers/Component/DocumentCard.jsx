@@ -20,6 +20,7 @@ const DocumentCard = ({
   onSelect,
   onRemove,
   onView,
+  isPdf = false,
   isDisabled = false,
   digilockerStatus,
 }) => {
@@ -68,12 +69,12 @@ const DocumentCard = ({
         {isUploaded ? (
           <div className="document-card-preview-container">
             <div className="document-card-preview">
-              {preview ? (
+              {preview && !isPdf ? (
                 <img src={preview} alt={label} className="document-preview-image" />
               ) : (
                 <div className="document-preview-fallback">
                   <FileText size={40} className="doc-fallback-icon" />
-                  <span className="doc-fallback-text">{label}</span>
+                  <span className="doc-fallback-text">{isPdf ? `${label} (PDF)` : label}</span>
                 </div>
               )}
               <div className="document-preview-overlay">
@@ -162,7 +163,7 @@ const DocumentCard = ({
                 </div>
                 <div className="document-upload-text-content">
                   <div className="document-upload-main-text">
-                    <span className="document-upload-span">Drop an image or</span>
+                    <span className="document-upload-span">Add a photo or a PDF,</span>
                     <span className="document-upload-span-bold"> browse files</span>
                   </div>
                 </div>
@@ -170,7 +171,7 @@ const DocumentCard = ({
               <div className="document-upload-footer">
                 <span className="document-upload-size">up to 10 MB</span>
                 <div className="document-upload-divider" />
-                <span className="document-upload-formats">.jpg, .jpeg, .png</span>
+                <span className="document-upload-formats">.jpg, .png, .pdf</span>
               </div>
             </button>
 

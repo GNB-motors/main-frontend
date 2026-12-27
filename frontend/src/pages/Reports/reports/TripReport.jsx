@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, Route, Truck, Waypoints } from 'lucide-react';
 import ManufacturerFilter from '../../../components/filters/ManufacturerFilter';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
@@ -19,7 +19,9 @@ import ReportFrame, {
 } from './ReportFrame';
 import { VehiclePicker } from './ReportEntityPicker';
 import { matchesSearch, pageCount, pageSlice } from './reportFilters';
+import { ALL, readFilterParams, resolveRange } from './reportFilterParams';
 import useReportPage from './useReportPage';
+import TripReturnButton from '../../AutoTrips/TripReturnButton';
 import {
   buildTripFilterParams,
   defaultTripRange,
@@ -33,9 +35,15 @@ import { TRIP_FILE_COLUMNS, TRIP_TABLE_COLUMNS, tripFileRow, tripTotals } from '
 export default function TripReport() {
   const navigate = useNavigate();
   const { manufacturer, setManufacturer } = useManufacturerFilter();
-  const [range, setRange] = useState(defaultTripRange);
+  // The Trips page opens this report with its own period and truck in the link.
+  const [searchParams] = useSearchParams();
+  const [linked] = useState(() => readFilterParams(searchParams));
+  const [range, setRange] = useState(() => {
+    const { from, to } = resolveRange(linked);
+    return from ? { from, to } : defaultTripRange();
+  });
   const [search, setSearch] = useState('');
-  const [vehicleId, setVehicleId] = useState('all');
+  const [vehicleId, setVehicleId] = useState(linked.vehicle);
 
   const params = useMemo(
     () => buildTripFilterParams({ ...range, manufacturer, vehicleId }),
@@ -69,10 +77,10 @@ export default function TripReport() {
     (manufacturer ? 1 : 0) +
     rangeFilterCount(range, defaultTripRange()) +
     (search ? 1 : 0) +
-    (vehicleId !== 'all' ? 1 : 0);
+    (vehicleId !== ALL ? 1 : 0);
   const entityLabel =
     [
-      vehicleId !== 'all' && rows[0] ? rows[0].vehicleNumber : null,
+      vehicleId !== ALL && rows[0] ? rows[0].vehicleNumber : null,
       search.trim() ? `“${search.trim()}”` : null,
     ]
       .filter(Boolean)
@@ -101,12 +109,17 @@ export default function TripReport() {
   return (
     <ReportFrame
       title="Trip Report"
+      back={<TripReturnButton />}
       subtitle="Finished trips: where each truck loaded and unloaded, when, and how far. Trips still on the road or waiting for your check are on the Trips page."
       filters={
         <>
           <ReportDateRange from={range.from} to={range.to} onChange={setRange} />
           <ManufacturerFilter value={manufacturer} onChange={setManufacturer} />
-          <VehiclePicker value={vehicleId} onChange={setVehicleId} />
+          <VehiclePicker
+            value={vehicleId}
+            valueLabel={vehicleId === linked.vehicle ? linked.vehicleLabel : undefined}
+            onChange={setVehicleId}
+          />
           <ReportSearch
             value={search}
             onChange={setSearch}
@@ -118,7 +131,7 @@ export default function TripReport() {
               setRange(defaultTripRange());
               setSearch('');
               setManufacturer('');
-              setVehicleId('all');
+              setVehicleId(ALL);
             }}
           />
         </>

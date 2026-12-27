@@ -14,6 +14,16 @@
   gap: 12px;
 }
 
+.v-dash-page .pshell-filters {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.v-dash-page .pshell-filters > .fbar {
+  justify-self: stretch;
+}
+
 .v-dash-page .pshell-head-main {
   flex: 1;
   min-width: 0;
@@ -1557,4 +1567,108 @@
     height: auto;
     min-height: auto;
   }
+}
+
+/* ── Figures above the table ── */
+.v-dash-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+.v-dash-stat {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 14px;
+  min-width: 200px;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: 12px;
+  background: var(--ui-card);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  font: inherit;
+  text-align: left;
+}
+.v-dash-stat--button {
+  cursor: pointer;
+}
+.v-dash-stat--button:hover,
+.v-dash-stat--button[aria-pressed='true'] {
+  border-color: var(--ui-brand);
+}
+.v-dash-stat__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.v-dash-stat__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.v-dash-stat__title {
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.v-dash-stat__value {
+  color: var(--ui-ink);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.v-dash-stat__sub {
+  color: var(--ui-ink-4);
+  font-size: 12px;
+}
+
+/* ── Employees tab ── */
+.v-dash-employee {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--ui-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-dash-panel--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  color: var(--ui-ink-3);
+  font-size: 13px;
+  text-align: center;
+}
+.v-dash-employee-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: 10px;
+}
+.v-dash-employee-paper__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v-dash-employee-paper__actions .v-dash-action-btn {
+  padding: 7px 10px;
+}
+
+/* The table and the side panel stay white in the dark theme, so their text stays dark too. */
+.v-dash-page :is(.dt, .v-dash-panel) {
+  --ui-ink: #121214;
+  --ui-ink-3: #5d5d5e;
+  --ui-card-edge-on-grey: #dce1e8;
 }

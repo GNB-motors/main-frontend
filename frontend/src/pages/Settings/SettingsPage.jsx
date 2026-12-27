@@ -4,6 +4,7 @@ import { useActiveBranch } from '../../contexts/BranchContext.jsx';
 import useApi from '../../hooks/useApi';
 import { useFullPageLayout } from '../../hooks/usePageLayout';
 import FleetDataService from '../../services/FleetDataService';
+import { coverageNumbers } from '../FleetCoverage/coverageModel.js';
 import { hasFleetAccess } from '../../utils/moduleAccess';
 import { getUserRole } from '../../utils/session.js';
 import { formatNum } from '../../utils/formatters';
@@ -37,15 +38,15 @@ export default function SettingsPage() {
   const sections = visibleSections(access);
   const active = sections.find((s) => s.key === searchParams.get('section')) || sections[0];
 
-  // Fetched here, not in the section, so the nav can show the offline count too.
+  // Fetched here, not in the section, so the nav can show the trucks without GPS too.
   const coverage = useApi((signal) => FleetDataService.getFleetCoverage(signal), [], {
     enabled: access.coverage,
   });
-  const offline = coverage.data?.summary?.onlyFleetMaster ?? 0;
+  const noGps = coverageNumbers(coverage.data).inFleetNoGps ?? 0;
 
   const badges = {
     locations: branches?.length ? { text: formatNum(branches.length) } : null,
-    'fleet-data': offline > 0 ? { text: `${formatNum(offline)} offline`, tone: 'warn' } : null,
+    'fleet-data': noGps > 0 ? { text: `${formatNum(noGps)} without GPS`, tone: 'warn' } : null,
   };
 
   const open = (key) => setSearchParams({ section: key }, { replace: true });

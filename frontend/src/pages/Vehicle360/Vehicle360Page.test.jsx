@@ -150,6 +150,17 @@ it('does not ask for the screen read again once it is known to be missing', asyn
   expect(FleetDataService.getVehicleScreen).toHaveBeenCalledTimes(1);
 });
 
+it('has no Telemetry tab for a box that never sent an engine reading', async () => {
+  FleetDataService.getVehicleProfile.mockResolvedValue({
+    fleetMaster: { id: 'v1', registrationNumber: 'REGISTERED' },
+    signals: { position: 'OK', odometer: 'NEVER_SENT', fuel: 'NEVER_SENT' },
+  });
+  renderPage();
+  expect(await screen.findByText('Profile for REGISTERED')).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'Telemetry' })).not.toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Fuel' })).toBeInTheDocument();
+});
+
 it('adds the Downtime and Compliance tabs after the existing ones, on trip access alone', async () => {
   FleetDataService.getVehicleProfile.mockResolvedValue({
     fleetMaster: { id: 'v1', registrationNumber: 'REGISTERED' },

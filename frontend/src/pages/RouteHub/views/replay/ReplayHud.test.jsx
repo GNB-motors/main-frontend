@@ -15,12 +15,12 @@ describe('replay HUD speed', () => {
     const { container } = render(<ReplayHud frame={frame(null)} limitKmh={50} />);
     expect(container.textContent).toContain('—');
     expect(container.textContent).not.toContain('0 km/h');
-    expect(speedBlock(container).style.color).not.toBe('rgb(194, 50, 58)');
+    expect(speedBlock(container).style.color).not.toBe('var(--tone-bad)');
   });
 
   it('colours a real speed above the limit', () => {
     const { container } = render(<ReplayHud frame={frame(80)} limitKmh={50} />);
-    expect(speedBlock(container).style.color).toBe('rgb(194, 50, 58)');
+    expect(speedBlock(container).style.color).toBe('var(--tone-bad)');
   });
 
   it('does not name a signal source the position never told us', () => {
