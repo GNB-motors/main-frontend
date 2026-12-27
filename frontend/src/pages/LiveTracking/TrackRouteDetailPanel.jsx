@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import PlaceRouteSkeletons from './PlaceRouteSkeletons.jsx';
-import { ArrowLeft, ArrowUpRight, Clock3, Route, Truck, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Clock3, Route } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi.js';
 import PlaceIntelligenceService from '../PlaceHub/intelligence/PlaceIntelligenceService.js';
 import { kmLabel, minutesLabel } from '../PlaceHub/intelligence/model/unitLabels.js';
-import { formatDateTimeIST } from '../../utils/dateUtils.js';
+import RouteRunHistory from './RouteRunHistory.jsx';
+
+const NO_RUNS = [];
 
 /** Delivery and movement IDs use their own APIs; no ID is reinterpreted across stores. */
 export default function TrackRouteDetailPanel({
@@ -27,8 +29,6 @@ export default function TrackRouteDetailPanel({
     [id, kind, showSap],
     { enabled: Boolean(id), scopeKey: `${kind}:${id}` },
   );
-  const [runLimit, setRunLimit] = useState(5);
-  useEffect(() => setRunLimit(5), [id, kind]);
   const detail = String(query.data?._id) === String(id) ? query.data : null;
   useEffect(() => {
     onDetail?.(detail);
@@ -44,9 +44,7 @@ export default function TrackRouteDetailPanel({
           path: detail.path || leg?.path,
         }
       : detail || leg;
-  const runs = [...((delivery ? detail?.samples : detail?.traversals) || [])].sort(
-    (a, b) => (Date.parse(b.departedAt) || 0) - (Date.parse(a.departedAt) || 0),
-  );
+  const runs = (delivery ? detail?.samples : detail?.traversals) || NO_RUNS;
   const count = delivery ? (detail?.n ?? leg?.n) : (detail?.count ?? leg?.traversals);
   const names = leg?.title?.split(' → ') || [];
   const source = focus?.source || route?.path?.source;
@@ -134,6 +132,7 @@ export default function TrackRouteDetailPanel({
                 <dd>{minutesLabel(route.stats?.minutes?.p90)}</dd>
               </div>
             </dl>
+            <p className="lt-route-time-note">Times are door to door, stops included.</p>
             <div className="lt-route-road-note">
               <span className="lt-route-road-dot" />
               <div>
@@ -204,74 +203,12 @@ export default function TrackRouteDetailPanel({
           </div>
         ) : null}
         {detail ? (
-          <div className="lt-route-history">
-            <div className="lt-route-section-heading">
-              <h4>{delivery ? 'Recent trips' : 'Recent runs'}</h4>
-              <span>Latest first</span>
-            </div>
-            {!runs.length ? (
-              <p className="lt-route-empty">
-                {delivery
-                  ? 'No trips yet. This configured route remains available.'
-                  : 'No recent runs recorded.'}
-              </p>
-            ) : (
-              <>
-                <ul className="lt-route-run-cards">
-                  {runs.slice(0, runLimit).map((run, index) => (
-                    <li
-                      key={`${run.autoTripId || run.tourId || run.registrationNumber}:${run.departedAt}:${index}`}
-                    >
-                      <div className="lt-route-run-head">
-                        <span className="lt-route-truck">
-                          <Truck size={15} aria-hidden="true" />
-                        </span>
-                        {run.autoTripId ? (
-                          <Link to={`/auto-trips/${run.autoTripId}`} className="lt-route-trip-link">
-                            {run.registrationNumber || 'Vehicle unknown'}
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </Link>
-                        ) : (
-                          <strong>{run.registrationNumber || 'Vehicle unknown'}</strong>
-                        )}
-                      </div>
-                      <time className="lt-route-run-time">{formatDateTimeIST(run.departedAt)}</time>
-                      <div className="lt-route-run-metrics">
-                        <span>
-                          <Route size={13} aria-hidden="true" />
-                          {kmLabel(run.km)}
-                        </span>
-                        <span>
-                          <Clock3 size={13} aria-hidden="true" />
-                          {minutesLabel(run.minutes)}
-                        </span>
-                      </div>
-                      {run.why?.length ? (
-                        <details className="lt-route-run-notes">
-                          <summary>
-                            Run notes
-                            <ChevronDown size={13} aria-hidden="true" />
-                          </summary>
-                          <p>{run.why.join('; ')}</p>
-                        </details>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                <div className="lt-route-history-footer">
-                  <span>
-                    Showing {Math.min(runLimit, runs.length)} of {runs.length} available{' '}
-                    {delivery ? 'trips' : 'runs'}
-                  </span>
-                  {runLimit < runs.length ? (
-                    <button type="button" onClick={() => setRunLimit((n) => n + 10)}>
-                      Show more
-                    </button>
-                  ) : null}
-                </div>
-              </>
-            )}
-          </div>
+          <RouteRunHistory
+            key={`${kind}:${id}`}
+            runs={runs}
+            count={Number.isFinite(count) ? count : null}
+            delivery={delivery}
+          />
         ) : null}
       </div>
     </section>

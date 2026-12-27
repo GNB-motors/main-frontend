@@ -4507,6 +4507,12 @@ html.dark .wx-icon .wx-star,
   font-size: 12px;
   font-weight: 600;
 }
+.gnb-lt-page .lt-route-time-note {
+  margin: 0 0 14px;
+  color: var(--rd-ink-2);
+  font-size: 11px;
+  line-height: 16px;
+}
 .gnb-lt-page .lt-route-road-note {
   display: flex;
   gap: 9px;
@@ -4607,20 +4613,40 @@ html.dark .wx-icon .wx-star,
 }
 .gnb-lt-page .lt-route-history-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
-  font-size: 10px;
-  color: var(--rd-ink-3);
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 .gnb-lt-page .lt-route-history-footer button {
-  background: transparent;
-  border: 0;
-  color: var(--rd-brand-2);
-  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 140px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--rd-line-strong);
+  border-radius: 7px;
+  color: var(--rd-ink);
+  background: var(--rd-card-2);
+  font-family: inherit;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+}
+.gnb-lt-page .lt-route-history-footer button:hover {
+  background: var(--rd-brand-tint);
+}
+.gnb-lt-page .lt-route-history-footer button:focus-visible {
+  outline: 2px solid var(--rd-brand-2);
+  outline-offset: 2px;
+}
+.gnb-lt-page .lt-route-history-footer p {
+  margin: 0;
+  color: var(--rd-ink-2);
+  font-size: 11px;
+  line-height: 16px;
 }
 .gnb-lt-page .lt-route-feedback,
 .gnb-lt-page .lt-route-empty {

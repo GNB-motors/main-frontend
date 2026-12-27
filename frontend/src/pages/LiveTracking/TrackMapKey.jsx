@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import InfoTip from '../../components/redesign/InfoTip';
-import { PURPOSE_COLOR } from '../PlaceHub/model/placePurpose';
 import PlaceIcon from '../../components/Icons/PlaceIcon.jsx';
 import { PLACE_ICON_SIZES } from '../../config/placeIcons.js';
 import { placeTypeLabel } from '../PlaceHub/model/placeGroups.js';
-import { styleOfType } from '../PlaceHub/placeHubStyle.js';
+import { CONTEXT_COLOR, RISK_COLOR, styleOfType } from '../PlaceHub/placeHubStyle.js';
 import { mapPlaceIconUrl } from './mapPlaceIcon.js';
-import { keyAreaPurposes, keyPlaceTypes, keyRouteSources } from './trackMapKeyModel.js';
+import { keyAreas, keyPlaceTypes, keyRouteSources } from './trackMapKeyModel.js';
 import { reviewPlaceIconUrl } from './reviewPlaceIcon.js';
 import './TrackMapKey.css';
 
@@ -31,7 +30,7 @@ export default function TrackMapKey({
   const contentId = useId();
   const [compact, setCompact] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const areas = tab === 'routes' ? [] : keyAreaPurposes(places);
+  const areas = tab === 'routes' ? [] : keyAreas(places);
   const items =
     tab === 'routes'
       ? routeItems(routeLines, routeKind)
@@ -75,25 +74,21 @@ export default function TrackMapKey({
         {areas.length ? (
           <div className="lt-map-key-areas" role="group" aria-label="Place areas">
             <span className="lt-map-key-title">Areas</span>
-            {areas.map((purpose) => (
-              <span className="lt-map-key-item" key={purpose}>
+            {areas.map((kind) => (
+              <span className="lt-map-key-item" key={kind}>
                 <i
                   className="lt-map-key-area"
                   style={{
-                    borderColor: PURPOSE_COLOR[purpose],
-                    backgroundColor: `${PURPOSE_COLOR[purpose]}1f`,
+                    borderColor: kind === 'risk' ? RISK_COLOR : CONTEXT_COLOR,
+                    backgroundColor: `${CONTEXT_COLOR}2e`,
                   }}
                 />
-                {
-                  { theft: 'Fuel-risk area', pump: 'Fuel-pump area', general: 'Other place area' }[
-                    purpose
-                  ]
-                }
+                {kind === 'risk' ? 'Fuel risk (red edge)' : 'In the colour of the place type'}
               </span>
             ))}
             <InfoTip
               label="About place area shading"
-              text="Darker shading marks the busiest part. Pin icons show the place type."
+              text="An area has the colour of its place type, the same as its pin. A red edge means a fuel risk was seen there. The darker part is where trucks stop most."
             />
           </div>
         ) : null}

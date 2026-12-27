@@ -19,7 +19,7 @@
   padding: 0 9px;
   border: 1px solid var(--ds-line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ui-card);
   font-size: 12px;
   font-weight: 600;
   color: var(--ds-ink2);
@@ -269,57 +269,6 @@
   cursor: pointer;
 }
 
-.pi-region-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.pi-region-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 82px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    box-shadow 150ms;
-}
-
-.pi-region-action--keep {
-  background: var(--ds-ok-tint, #e9f6ee);
-  color: var(--ds-ok-ink, #166534);
-}
-
-.pi-region-action--reject {
-  background: var(--ph-crit-tint, #fdeceb);
-  color: var(--ph-crit, #c62828);
-}
-
-.pi-region-action:not(:disabled):hover {
-  background: color-mix(in srgb, currentColor 18%, var(--ph-surface, #fff));
-  box-shadow: 0 2px 5px rgb(15 23 42 / 12%);
-}
-
-.pi-region-action:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
-.pi-region-action:disabled {
-  opacity: 0.5;
-  cursor: progress;
-}
-
 .pi-btn-yes:disabled,
 .pi-btn-quiet:disabled,
 .pi-chip:disabled {
@@ -433,14 +382,14 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  background: #fff;
+  background: var(--ui-card);
 }
 
 .pi-table-wrap {
   border: 1px solid var(--ds-line);
   border-radius: 12px;
   overflow-x: auto;
-  background: #fff;
+  background: var(--ui-card);
 }
 
 .pi-table th {
