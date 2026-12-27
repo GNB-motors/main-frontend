@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Droplet, IndianRupee, Search, RefreshCw, FileText, Plus } from 'lucide-react';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { formatDateTimeIST } from '../../utils/dateUtils';
 import LottieLoader from '../../components/LottieLoader';
 import { FieldAgentFuelService } from './FieldAgentFuelService';
@@ -36,7 +35,6 @@ const KpiCard = ({ icon, label, value }) => (
 
 const FieldAgentFuelPage = () => {
   const navigate = useNavigate();
-  const [themeColors] = useState(getThemeCSS());
   const [logs, setLogs] = useState([]);
   const [stats, setStats] = useState({ totalUploads: 0, totalLitres: 0, totalSpend: 0 });
   const [meta, setMeta] = useState({ total: 0, page: 1, totalPages: 1 });
@@ -91,7 +89,7 @@ const FieldAgentFuelPage = () => {
   const selectedVehicle = vehicles.find((v) => v._id === filters.vehicleId) || null;
 
   return (
-    <div className="fa-fuel-page" style={themeColors}>
+    <div className="fa-fuel-page">
       <PageShell
         title="Field Agent Fuel Uploads"
         subtitle="Standalone fuel logs uploaded from the field — filter by vehicle and date."

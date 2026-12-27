@@ -29,10 +29,10 @@ describe('Vehicle Compliance Documents — 12 Audit Scenarios', () => {
     const row = normalizeVehicleDashboardRow(vehicle);
     expect(row.documents.RC.uploaded).toBe(true);
     expect(row.documents.RC.publicUrl).toBe('https://s3/rc.jpg');
-    expect(row.documents.RC.isVerified).toBe(true);
-
-    const bucket = bucketFor(row.documents.RC, NOW);
-    expect(bucket).toBe('verified');
+    // The machine read it. That does not make it "Verified": no person looked at it.
+    expect(row.documents.RC.isVerified).toBe(false);
+    expect(row.documents.RC.readAutomatically).toBe(true);
+    expect(bucketFor(row.documents.RC, NOW)).toBe('healthy');
   });
 
   // Scenario 2: Vehicle with a document stored in the central Document collection

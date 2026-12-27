@@ -3,10 +3,8 @@ import { toast } from 'react-toastify';
 import CompanyLogoUploader from '../../../components/CompanyLogoUploader.jsx';
 import { getOrgId, getOnboardingDraft, setOnboardingDraft } from '../../../utils/session.js';
 
-const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
+const StepCompany = ({ onNext, onBack, onDataChange }) => {
   const [companyName, setCompanyName] = useState('');
-  const [selectedColor, setSelectedColor] = useState('#2940d3');
-  const [customHex, setCustomHex] = useState('');
   const [gstin, setGstin] = useState('');
   // The org row already exists at this point (created at owner registration),
   // so the logo can be uploaded against it immediately rather than being held
@@ -14,51 +12,21 @@ const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
   const [orgId] = useState(() => getOrgId() || '');
   const [logoUrl, setLogoUrl] = useState(null);
 
-  // Predefined color swatches matching the app theme
-  const colorSwatches = [
-    { name: 'Blue', hex: '#2940d3' },
-    { name: 'Yellow', hex: '#F59E0B' },
-    { name: 'Red', hex: '#EF4444' },
-    { name: 'Green', hex: '#10B981' },
-  ];
-
   useEffect(() => {
     const parsed = getOnboardingDraft('company');
     if (Object.keys(parsed).length) {
       setCompanyName(parsed.companyName || '');
-      setSelectedColor(parsed.selectedColor || '#2940d3');
-      setCustomHex(parsed.selectedColor || '');
       setGstin(parsed.gstin || '');
     }
   }, []);
 
   // Update parent component when data changes - REMOVE onDataChange from dependencies
   useEffect(() => {
-    if (companyName || selectedColor || gstin) {
-      onDataChange({
-        companyName,
-        selectedColor,
-        gstin,
-      });
+    if (companyName || gstin) {
+      onDataChange({ companyName, gstin });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyName, selectedColor, gstin]);
-
-  const handleColorSelect = (hex) => {
-    setSelectedColor(hex);
-    setCustomHex(hex);
-  };
-
-  const handleCustomHexChange = (e) => {
-    const value = e.target.value;
-    setCustomHex(value);
-
-    // Validate hex color
-    const hexRegex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
-    if (hexRegex.test(value)) {
-      setSelectedColor(value);
-    }
-  };
+  }, [companyName, gstin]);
 
   const handleSave = () => {
     // Validation
@@ -76,7 +44,7 @@ const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
     }
 
     // Read back by the finish step and the final submission
-    setOnboardingDraft('company', { companyName, selectedColor, gstin });
+    setOnboardingDraft('company', { companyName, gstin });
 
     toast.success('Company details saved', { autoClose: 1500 });
     onNext();
@@ -85,8 +53,8 @@ const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
   return (
     <div className="ob-step-body">
       <div className="ob-step-header">
-        <h2>Company &amp; Theme</h2>
-        <p>Set up your company details and choose your brand colour.</p>
+        <h2>Company</h2>
+        <p>Set up your company details.</p>
       </div>
 
       <div className="form-section">
@@ -136,66 +104,6 @@ const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
             Shown in the sidebar. You can add or change this later from your profile.
           </small>
         </div>
-
-        <div className="form-group">
-          {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- captions the swatch button group (tied via aria-labelledby), not a single control */}
-          <label id="ob-theme-color-label">
-            Primary Theme Color <span className="required">*</span>
-          </label>
-
-          <div className="color-swatches" role="group" aria-labelledby="ob-theme-color-label">
-            {colorSwatches.map((color) => (
-              <button
-                key={color.hex}
-                type="button"
-                className={`color-swatch ${selectedColor === color.hex ? 'selected' : ''}`}
-                style={{ backgroundColor: color.hex }}
-                onClick={() => handleColorSelect(color.hex)}
-                title={color.name}
-              >
-                {selectedColor === color.hex && (
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="white">
-                    <path d="M7 10L9 12L13 8" stroke="white" strokeWidth="2" fill="none" />
-                  </svg>
-                )}
-              </button>
-            ))}
-          </div>
-
-          <div className="custom-color-input">
-            <label htmlFor="customHex" className="custom-hex-label">
-              Or enter custom hex color:
-            </label>
-            <div className="hex-input-group">
-              <input
-                type="text"
-                id="customHex"
-                aria-label="Custom hex color"
-                className="form-input hex-input"
-                value={customHex}
-                onChange={handleCustomHexChange}
-                placeholder="#2940d3"
-                maxLength={7}
-              />
-              <div className="color-preview" style={{ backgroundColor: selectedColor }}></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="theme-preview">
-          <h4>Live Preview</h4>
-          <div className="preview-card" style={{ borderTopColor: selectedColor }}>
-            <div className="preview-header" style={{ backgroundColor: selectedColor }}>
-              <span>{companyName || 'Your Company'}</span>
-            </div>
-            <div className="preview-body">
-              <p>This is how your theme will look</p>
-              <button className="preview-button" style={{ backgroundColor: selectedColor }}>
-                Sample Button
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="step-notice">
@@ -238,4 +146,4 @@ const StepCompanyTheme = ({ onNext, onBack, onDataChange }) => {
   );
 };
 
-export default StepCompanyTheme;
+export default StepCompany;

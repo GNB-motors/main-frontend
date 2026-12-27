@@ -82,7 +82,7 @@ export default function NewRequestDialog({ initialSubject = '', onClose, onCreat
 
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
-      <DialogContent forceBackdrop className="max-h-[92dvh] overflow-y-auto sm:max-w-[620px]">
+      <DialogContent forceBackdrop className="sp-request max-h-[92dvh] overflow-y-auto sm:max-w-[620px]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>Submit a request</DialogTitle>
@@ -106,7 +106,7 @@ export default function NewRequestDialog({ initialSubject = '', onClose, onCreat
                 id="sp-subject"
                 value={values.subject}
                 onChange={(e) => set('subject')(e.target.value.slice(0, 150))}
-                placeholder="e.g. Fuel entry won't save for MH12AB1234"
+                placeholder="e.g. Fuel entry won't save for WB01ZZ0001"
                 aria-invalid={Boolean(errors.subject) || undefined}
               />
             </SupportField>

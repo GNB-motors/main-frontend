@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   X,
   ArrowLeft,
@@ -16,8 +15,21 @@ import {
   Truck,
   RefreshCw,
 } from 'lucide-react';
-import { DOC_COLS, bucketFor, formatDocumentExpiry } from './vehicleDashboardLogic';
+import { DOC_COLS, formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 import { normalizeDocType } from './vehicleDocNormalization';
+import PaperActions from '../../components/papers/PaperActions';
+import { PaperFilesService } from '../../services/PaperFilesService';
+import PaperCheckButton from './PaperCheckButton';
+import PaperFullView from './PaperFullView';
+
+const TONE_ICON = {
+  valid: CheckCircle2,
+  expired: XCircle,
+  critical: AlertTriangle,
+  warning: AlertTriangle,
+  pending: HelpCircle,
+  missing: HelpCircle,
+};
 
 export default function VehicleDocumentDetail({
   selectedVehicle,
@@ -31,6 +43,7 @@ export default function VehicleDocumentDetail({
   onBackToOverview,
   onClose,
   onManageVehicle,
+  onPaperChecked,
 }) {
   const docMeta = DOC_COLS.find((d) => d.key === selectedDocKey) || {
     key: selectedDocKey,
@@ -40,7 +53,6 @@ export default function VehicleDocumentDetail({
   };
 
   const docEntry = selectedVehicle.documents?.[selectedDocKey];
-  const bucket = bucketFor(docEntry);
 
   // Find the full document from fetched list using canonical type matching
   const fullDoc = fullDocs.find(
@@ -63,46 +75,15 @@ export default function VehicleDocumentDetail({
   );
 
   const ocrFields = fullDoc?.ocr?.fields || docEntry?.ocr?.fields || {};
-  const ocrStatus =
-    fullDoc?.ocr?.status || docEntry?.ocrStatus || (docEntry?.uploaded ? 'PENDING' : 'NONE');
 
-  let badgeStatusText = '';
-  let badgeColorClass = '';
-  let badgeIcon = null;
-
-  if (bucket === 'expired') {
-    badgeStatusText = 'Expired';
-    badgeColorClass = 'v-dash-status-pill--expired';
-    badgeIcon = <XCircle size={14} />;
-  } else if (bucket === 'verified') {
-    badgeStatusText = 'Verified';
-    badgeColorClass = 'v-dash-status-pill--valid';
-    badgeIcon = <CheckCircle2 size={14} />;
-  } else if (bucket === 'healthy') {
-    badgeStatusText = 'Valid';
-    badgeColorClass = 'v-dash-status-pill--valid';
-    badgeIcon = <CheckCircle2 size={14} />;
-  } else if (bucket === 'warning' || bucket === 'critical') {
-    badgeStatusText = 'Expiring Soon';
-    badgeColorClass = 'v-dash-status-pill--warning';
-    badgeIcon = <AlertTriangle size={14} />;
-  } else if (bucket === 'rejected') {
-    badgeStatusText = 'Verification Rejected';
-    badgeColorClass = 'v-dash-status-pill--expired';
-    badgeIcon = <XCircle size={14} />;
-  } else if (bucket === 'pending') {
-    badgeStatusText = docEntry?.ocrStatus === 'FAILED' ? 'Verification Needed' : 'OCR In Progress';
-    badgeColorClass = 'v-dash-status-pill--pending';
-    badgeIcon = <HelpCircle size={14} />;
-  } else if (bucket === 'uploaded') {
-    badgeStatusText = 'Document Uploaded';
-    badgeColorClass = 'v-dash-status-pill--valid';
-    badgeIcon = <CheckCircle2 size={14} />;
-  } else {
-    badgeStatusText = 'Document Missing';
-    badgeColorClass = 'v-dash-status-pill--missing';
-    badgeIcon = <HelpCircle size={14} />;
-  }
+  const { bucket, label: statusLabel, tone } = paperStatus(docEntry);
+  const StatusIcon = TONE_ICON[tone];
+  const paperId = docEntry?.id || fullDoc?._id || null;
+  const checkedText = docEntry?.isVerified
+    ? 'Checked by a person'
+    : docEntry?.readAutomatically
+      ? 'Read automatically, not checked by a person'
+      : 'Not checked by a person';
 
   return (
     <aside className="v-dash-panel" aria-label="Document detail panel">
@@ -141,9 +122,11 @@ export default function VehicleDocumentDetail({
         </div>
 
         {/* Status Banner */}
-        <div className={`v-dash-status-pill-banner ${badgeColorClass}`}>
-          {badgeIcon}
-          <span className="v-dash-status-pill-text">{badgeStatusText}</span>
+        <div
+          className={`v-dash-status-pill-banner v-dash-status-pill--${tone === 'critical' ? 'warning' : tone}`}
+        >
+          <StatusIcon size={14} />
+          <span className="v-dash-status-pill-text">{statusLabel}</span>
         </div>
 
         {/* Scanned Document Preview Card */}
@@ -260,7 +243,7 @@ export default function VehicleDocumentDetail({
 
         {/* Document Dates & OCR Information */}
         <div className="v-dash-metadata-section" style={{ flexShrink: 0 }}>
-          <h4 className="v-dash-section-subhead">Verification &amp; OCR Metadata</h4>
+          <h4 className="v-dash-section-subhead">Document details</h4>
           <div className="v-dash-metadata-grid">
             <div className="v-dash-meta-row">
               <span className="v-dash-meta-label">
@@ -291,14 +274,9 @@ export default function VehicleDocumentDetail({
 
             <div className="v-dash-meta-row">
               <span className="v-dash-meta-label">
-                <CheckCircle2 size={13} /> Verification
+                <CheckCircle2 size={13} /> Checked
               </span>
-              <span className="v-dash-meta-value">
-                {docEntry?.isVerified || fullDoc?.isVerified
-                  ? 'VERIFIED'
-                  : docEntry?.verificationStatus ||
-                    (docEntry?.ocrStatus === 'FAILED' ? 'REJECTED / MANUAL REVIEW' : 'PENDING')}
-              </span>
+              <span className="v-dash-meta-value">{docEntry?.uploaded ? checkedText : '—'}</span>
             </div>
             <div className="v-dash-meta-row">
               <span className="v-dash-meta-label">
@@ -320,7 +298,7 @@ export default function VehicleDocumentDetail({
 
             <div className="v-dash-meta-row">
               <span className="v-dash-meta-label">
-                <User size={13} /> Owner Name (OCR)
+                <User size={13} /> Owner Name
               </span>
               <span className="v-dash-meta-value">
                 {ocrFields.ownerName || selectedVehicle.ownerName || '—'}
@@ -335,20 +313,28 @@ export default function VehicleDocumentDetail({
                 {ocrFields.chassisNumber || selectedVehicle.chassisNumber || '—'}
               </span>
             </div>
-
-            <div className="v-dash-meta-row">
-              <span className="v-dash-meta-label">
-                <FileText size={13} /> OCR Status
-              </span>
-              <span className={`v-dash-ocr-chip v-dash-ocr-chip--${ocrStatus.toLowerCase()}`}>
-                {ocrStatus}
-              </span>
-            </div>
           </div>
         </div>
 
         {/* Action Bar */}
         <div className="v-dash-detail-actions" style={{ flexShrink: 0 }}>
+          {bucket !== 'missing' && paperId && (
+            <>
+              <PaperActions
+                buttonClass="v-dash-action-btn v-dash-action-btn--secondary"
+                getLink={() =>
+                  PaperFilesService.vehiclePaperLink(selectedVehicle._id, paperId, {
+                    side: currentFile?.side,
+                  })
+                }
+              />
+              <PaperCheckButton
+                vehicleId={selectedVehicle._id}
+                paper={{ id: paperId, isVerified: Boolean(docEntry?.isVerified) }}
+                onChecked={(isVerified) => onPaperChecked?.(selectedDocKey, isVerified)}
+              />
+            </>
+          )}
           <button
             type="button"
             className="v-dash-action-btn v-dash-action-btn--secondary"
@@ -366,46 +352,8 @@ export default function VehicleDocumentDetail({
         </div>
       </div>
 
-      {/* Modal for full screen image/PDF preview */}
       {fullImageModal && (
-        <div
-          className="v-dash-image-modal-overlay"
-          onClick={() => setFullImageModal(null)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setFullImageModal(null);
-          }}
-          role="presentation"
-          tabIndex={-1}
-        >
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- onClick only keeps clicks inside the dialog from reaching the backdrop's close; Escape is handled on the backdrop */}
-          <div
-            className="v-dash-image-modal-inner"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <button
-              type="button"
-              className="v-dash-image-modal-close"
-              onClick={() => setFullImageModal(null)}
-            >
-              <X size={20} />
-            </button>
-            {isPdf ? (
-              <iframe
-                src={fullImageModal}
-                title="Enlarged PDF document"
-                style={{ width: '85vw', height: '85vh', border: 'none', background: '#ffffff' }}
-              />
-            ) : (
-              <img
-                src={fullImageModal}
-                alt="Enlarged document scan"
-                className="v-dash-image-modal-img"
-              />
-            )}
-          </div>
-        </div>
+        <PaperFullView url={fullImageModal} isPdf={isPdf} onClose={() => setFullImageModal(null)} />
       )}
     </aside>
   );

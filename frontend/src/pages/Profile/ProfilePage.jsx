@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext.jsx';
 import PageShell from '../../components/ui/PageShell';
 import { ProfileCard, ProfileSkeleton } from './profileCard';
@@ -10,7 +9,6 @@ import { DetailsPanel } from './profileDetailsPanel';
 // ({ user, organization }), and DashboardLayout copies it into the session.
 const ProfilePage = () => {
   const { profile, ready, refresh } = useFeatureFlags();
-  const [themeColors] = useState(getThemeCSS());
   // The logo upload answers with the updated organization; show it before the
   // context refresh lands.
   const [uploadedOrganization, setUploadedOrganization] = useState(null);
@@ -49,7 +47,7 @@ const ProfilePage = () => {
   }
 
   return (
-    <div className="h-full w-full bg-slate-50 p-6" style={themeColors}>
+    <div className="h-full w-full bg-slate-50 p-6">
       <PageShell title="Profile">
         <div className="flex flex-col lg:flex-row w-full gap-6 items-stretch">
           {/* Left sidebar */}

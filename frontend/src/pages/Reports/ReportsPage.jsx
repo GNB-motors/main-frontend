@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom';
 import ReportsSidebar from '../../components/ReportsSidebar';
 import '../PageStyles.css';
 import './ReportsPage.css';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { DEFAULT_REPORT, resolveReport } from './reportCatalog';
 import { FULL_TANK_REPORT_ID, useFullTankAvailable } from './fullTankAvailability';
@@ -49,7 +48,6 @@ const ReportsPage = () => {
   const [reportNavOpen, setReportNavOpen] = useState(false);
   const [scopeNotice, setScopeNotice] = useState('');
   const [isMainSidebarCollapsed, setIsMainSidebarCollapsed] = useState(false);
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEnabled, loading: flagsLoading } = useFeatureFlags();
   const { available: fullTankAvailable } = useFullTankAvailable();
@@ -85,10 +83,6 @@ const ReportsPage = () => {
     setSearchParams(next, { replace: true });
   };
 
-  useEffect(() => {
-    setThemeColors(getThemeCSS());
-  }, []);
-
   // Remove global page-content padding only for this page
   useEffect(() => {
     const pageContentEl = document.querySelector('.page-content');
@@ -121,7 +115,7 @@ const ReportsPage = () => {
   const renderReport = REPORT_COMPONENTS[activeReport] || REPORT_COMPONENTS[DEFAULT_REPORT];
 
   return (
-    <div className="reports-page-container" style={themeColors}>
+    <div className="reports-page-container">
       <ReportsSidebar
         isOpen
         mobileOpen={reportNavOpen}
