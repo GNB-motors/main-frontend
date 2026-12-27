@@ -2,16 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-const { getPeriod, getLive, resolvePlace } = vi.hoisted(() => ({
+const { getPeriod, resolvePlace, live } = vi.hoisted(() => ({
+  live: { positions: [], isLoading: false },
   getPeriod: vi.fn(),
-  getLive: vi.fn(),
   resolvePlace: vi.fn(),
 }));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
-  default: { getPeriod, getLive },
+  default: { getPeriod },
 }));
+vi.mock('../../hooks/useLivePositions', () => ({ useLivePositions: () => live }));
 vi.mock('../../services/PlaceService', () => ({
   resolvePlace,
 }));
@@ -89,7 +90,6 @@ describe('IdlingPage', () => {
       },
       meta: { complete: true },
     });
-    getLive.mockResolvedValue([]);
     resolvePlace.mockResolvedValue(null);
   });
   afterEach(() => {
@@ -110,6 +110,31 @@ describe('IdlingPage', () => {
     expect(screen.getAllByText('Excess idle time').length).toBeGreaterThan(0);
     // Two trucks idled, grouped into one spot.
     expect(screen.getByText('1 spot')).toBeInTheDocument();
+  });
+
+  it('opens the live list of the trucks it counts', async () => {
+    const at = new Date().toISOString();
+    const row = (registrationNumber, status, over = {}) => ({
+      registrationNumber,
+      eventDateTime: at,
+      latitude: 22.5,
+      longitude: 88.3,
+      view: { status, isOffline: false, lastFixAt: at, hasPosition: true, offlineAfterMin: 60 },
+      ...over,
+    });
+    live.positions = [
+      row('WB01ZZ0001', 'idling'),
+      row('WB01ZZ0002', 'idling'),
+      row('WB01ZZ0003', 'moving'),
+      row('WB01ZZ0004', 'stopped'),
+    ];
+    try {
+      renderPage();
+      const link = await screen.findByRole('link', { name: /2 trucks idling now/ });
+      expect(link).toHaveAttribute('href', '/live-tracking?status=idling');
+    } finally {
+      live.positions = [];
+    }
   });
 
   it('routes to the spot detail on row click', async () => {

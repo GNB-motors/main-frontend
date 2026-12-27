@@ -3,15 +3,14 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 
-const { getPeriod, getLive, resolvePlace } = vi.hoisted(() => ({
+const { getPeriod, resolvePlace } = vi.hoisted(() => ({
   getPeriod: vi.fn(),
-  getLive: vi.fn(),
   resolvePlace: vi.fn(),
 }));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
-  default: { getPeriod, getLive },
+  default: { getPeriod },
 }));
 vi.mock('../../services/PlaceService', () => ({
   resolvePlace,
@@ -102,7 +101,6 @@ describe('IdlingSpotPage', () => {
       },
       meta: { complete: true },
     });
-    getLive.mockResolvedValue([]);
     resolvePlace.mockResolvedValue(null);
   });
   afterEach(() => {

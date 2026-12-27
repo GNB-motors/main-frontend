@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Columns3, Search } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
 import DataTable from '@/components/ui/DataTable';
@@ -15,6 +15,7 @@ import { HUB_DATE_PRESETS, presetRange } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
+import useIdlingNow from './useIdlingNow.js';
 import { idlingDuration } from './idlingDuration.js';
 import { idlingPeriodText, overLimitText, spotIdOf, spotName } from './idlingText.js';
 import IdlingCoverage from './IdlingCoverage.jsx';
@@ -129,6 +130,8 @@ export default function IdlingPage() {
     to,
     vehicle,
   });
+
+  const idlingNow = useIdlingNow();
 
   // Fallback client-side lookup for spots the backend did not name yet.
   // Keyed by rounded coordinate (~11 m) so centroid shifts re-resolve cleanly.
@@ -385,11 +388,11 @@ export default function IdlingPage() {
           <h1 className="idle-ml-title">Idling</h1>
           <p className="idle-ml-subtitle">{`Where your fleet idles · ${idlingPeriodText({ from, to })}`}</p>
         </div>
-        {totals.liveCount ? (
-          <a href="/live-tracking" className="idle-ml-live-btn">
+        {idlingNow ? (
+          <Link to="/live-tracking?status=idling" className="idle-ml-live-btn">
             <span className="idle-ml-live-dot" aria-hidden="true" />
-            {totals.liveCount} {totals.liveCount === 1 ? 'truck' : 'trucks'} idling now →
-          </a>
+            {idlingNow} {idlingNow === 1 ? 'truck' : 'trucks'} idling now →
+          </Link>
         ) : null}
       </header>
 
@@ -454,8 +457,8 @@ export default function IdlingPage() {
         <div className="idle-ml-kpi">
           <div className="idle-ml-kpi-head">
             <span className="idle-ml-kpi-label">Trucks idling</span>
-            {totals.liveCount ? (
-              <span className="idle-ml-kpi-alert">{`${totals.liveCount} idling now`}</span>
+            {idlingNow && !vehicle ? (
+              <span className="idle-ml-kpi-alert">{`${idlingNow} idling now`}</span>
             ) : null}
           </div>
           <div className="idle-ml-kpi-valrow">
