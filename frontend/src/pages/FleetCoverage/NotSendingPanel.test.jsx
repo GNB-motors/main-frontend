@@ -135,10 +135,10 @@ describe('NotSendingPanel', () => {
   it('says what to do for each reason', () => {
     render(<NotSendingPanel signal={SIGNAL} />);
 
-    expect(screen.getByText(/Relink the account\./)).toBeInTheDocument();
+    expect(screen.getByText(/Sign in to the GPS account again\./)).toBeInTheDocument();
     expect(screen.getByText(/Renew the subscription\./)).toBeInTheDocument();
     expect(screen.getAllByText(/Fit or check the device\./)).toHaveLength(2);
-    expect(screen.getAllByText(/Ask FleetEdge/)).toHaveLength(2);
+    expect(screen.getAllByText(/Ask your GPS provider/)).toHaveLength(2);
   });
 
   it('renders unknown values as a dash, never as 0', () => {

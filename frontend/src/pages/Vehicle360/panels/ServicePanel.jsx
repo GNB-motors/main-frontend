@@ -3,6 +3,7 @@ import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import { formatKm, formatNum } from '../../../utils/formatters';
 import { formatDateIST, formatDateTimeIST } from '../../../utils/dateUtils';
 import { serviceDistance } from '../serviceDistance';
+import { neverSent } from '../../../utils/vehicleSignals';
 import { serviceState } from '../vehicle360Logic';
 import { ServiceCentreCard } from './ServiceInsights';
 import { numeric } from './overview/referenceOverviewModel';
@@ -13,8 +14,11 @@ const HISTORY = '/vehicles/service-intelligence';
 const km = (value) => (value == null ? '—' : formatKm(value));
 const date = (value) => (value ? formatDateIST(value) : 'Not recorded');
 
-export default function ServicePanel({ prediction, health, vehicleId, livePosition }) {
+export default function ServicePanel({ prediction, health, vehicleId, livePosition, signals }) {
   const svc = serviceState(prediction, health);
+  // No box reading and no entered record: there is nothing to forecast from.
+  const nothingToForecast =
+    neverSent(signals, 'service') && svc.km == null && svc.days == null && !svc.projectedAt;
   const { current, last, next, remaining, percent: used } = serviceDistance(prediction, health);
   const interval = last != null && next != null ? next - last : null;
   const pace = numeric(prediction?.avgKmPerDay);
@@ -64,6 +68,29 @@ export default function ServicePanel({ prediction, health, vehicleId, livePositi
         : '—',
     ],
   ];
+  if (nothingToForecast) {
+    return (
+      <PanelErrorBoundary name="vehicle-service">
+        <div className="vdo-overview vsvc">
+          <section className="vdo-card">
+            <h3>Next service</h3>
+            <p className="vdo-missing">
+              No service readings from this GPS box. Add a service record to track this.
+            </p>
+            <div className="vsvc-actions">
+              <Link className="vsvc-button" to={HISTORY}>
+                Service history
+              </Link>
+              <Link className="vsvc-button vsvc-button--primary" to={`${HISTORY}/add-service`}>
+                Add service record
+              </Link>
+            </div>
+          </section>
+          <ServiceCentreCard vehicleId={vehicleId} livePosition={livePosition} />
+        </div>
+      </PanelErrorBoundary>
+    );
+  }
   return (
     <PanelErrorBoundary name="vehicle-service">
       <div className="vdo-overview vsvc">

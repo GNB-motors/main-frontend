@@ -81,6 +81,7 @@ export function fluidLevels(overview, health, fleetMaster, ialert) {
   const defPct = overview?.def ? numeric(overview.def.percent) : fallbackDef;
   return [
     {
+      signal: 'fuel',
       label: 'Diesel · sensor',
       percent: fuelPct,
       litres:
@@ -92,6 +93,7 @@ export function fluidLevels(overview, health, fleetMaster, ialert) {
       source: overview?.fuel?.source ?? null,
     },
     {
+      signal: 'def',
       label: 'DEF (AdBlue) · sensor',
       percent: defPct,
       litres:

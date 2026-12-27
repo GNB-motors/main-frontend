@@ -2,8 +2,9 @@
  * Telematics-provider surfacing for Vehicle 360 (iALERT F1).
  *
  * The backend (vehicleProfile B9) returns `telematicsProvider` ('FLEETEDGE' |
- * 'IALERT' | null) and an `ialert` block ({ isBs6, … }) for vehicles in the
- * customer's iALERT directory. A dual-reported truck stays 'FLEETEDGE'.
+ * 'IALERT' | 'WHEELSEYE' | null) and an `ialert` block ({ isBs6, … }) for
+ * vehicles in the customer's iALERT directory. A dual-reported truck stays
+ * 'FLEETEDGE'; every box of the truck is in `trackingDevices`.
  */
 
 // Exact allowlist after dropping case, spaces and hyphens — a vendor string

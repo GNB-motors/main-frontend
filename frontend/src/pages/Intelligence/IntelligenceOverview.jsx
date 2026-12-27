@@ -49,6 +49,8 @@ function useInstanceSummary(kind, { from, to, vehicle, driver }, enabled) {
   );
   if (loading) return { state: 'loading' };
   if (error || !data || data.held || !data.summary) return { state: 'unknown', why: data?.why };
+  // Not measured is not "none": the tile says why instead of showing a number.
+  if (data.summary.measured === false) return { state: 'unknown', why: data.summary.why };
   return { state: 'ok', summary: data.summary, truncated: data.truncated };
 }
 
@@ -150,7 +152,7 @@ export default function IntelligenceOverview({
           : overspeed.state === 'loading'
             ? 'Loading…'
             : 'Not available for this period',
-      why: overspeedSummary?.why ?? null,
+      why: overspeedSummary?.why ?? overspeed.why ?? null,
       onOpen: () => onOpenTab?.('overspeed'),
       openLabel: 'Overspeed. Open the overspeed list',
     },

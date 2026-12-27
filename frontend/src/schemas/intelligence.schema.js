@@ -149,7 +149,9 @@ export const InstancesPayloadSchema = z
     kind: z.string(),
     summary: z
       .object({
-        count: z.number(),
+        // null with measured:false = the truck's box sends no reading to count from.
+        count: z.number().nullable(),
+        measured: z.boolean().nullish(),
         totalMin: z.number().nullable(),
         totalL: z.number().nullable(),
         totalInr: z.number().nullable(),

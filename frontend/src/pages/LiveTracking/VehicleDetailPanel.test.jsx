@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import VehicleDetailPanel from './VehicleDetailPanel';
+import FleetLinkContext from '../../contexts/fleetLinkContext';
+import { indexLinkHealth } from '../../lib/fleetLink';
 
 const { getWhereNext } = vi.hoisted(() => ({
   getWhereNext: vi.fn(),
@@ -95,6 +97,31 @@ describe('VehicleDetailPanel', () => {
       expect.stringContaining('/alert-inbox?'),
     );
     expect(screen.queryByText('FLEETEDGE_ALERT_FUEL_DRAIN')).not.toBeInTheDocument();
+  });
+
+  it('says which account is disconnected when its login died, and opens that account', () => {
+    const openPanel = vi.fn();
+    const data = {
+      accounts: [],
+      otherAccounts: [
+        {
+          accountId: 'w1',
+          provider: 'WHEELSEYE',
+          state: 'NEEDS_RELINK',
+          vehicles: [{ registrationNumber: 'WB01AB1234', lastDataAt: '2026-11-01T09:00:00Z' }],
+        },
+      ],
+    };
+    render(
+      <FleetLinkContext.Provider value={{ enabled: true, index: indexLinkHealth(data), openPanel }}>
+        <MemoryRouter>
+          <VehicleDetailPanel selectedVehicle={releaseVehicle} setSelectedId={() => {}} />
+        </MemoryRouter>
+      </FleetLinkContext.Provider>,
+    );
+    expect(screen.getByText(/WheelsEye account is disconnected/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Account needs re-link' }));
+    expect(openPanel).toHaveBeenCalledWith('w1');
   });
 
   it('shows the truck and what it is doing now', () => {
