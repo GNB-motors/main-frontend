@@ -1800,6 +1800,36 @@
   }
 }
 
+/* The map over the whole window. It lies above the menu (z-index 1004) and below
+   dialogs and messages. An opened place still shows its details next to the map. */
+.ph-body.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1010;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--ph-bg);
+}
+
+.ph-body.is-full.has-panel {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+
+.ph-body.is-full .ph-side {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .ph-body.is-full,
+  .ph-body.is-full.has-panel {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ph-body.is-full.has-panel {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 /* Routes share the map, docked drawer and responsive layout with other map tabs. */
 .ph-route-kpis {
   display: grid;
