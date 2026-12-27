@@ -5,6 +5,7 @@ import { OSM_MAP_TYPE_ID } from '../../LiveTracking/osmGoogleMapType.js';
 import OsmAttribution from '../../../components/map/OsmAttribution.jsx';
 import PlaceHoverTooltip from './PlaceHoverTooltip.jsx';
 import { googleMapsLoaderOptions } from '../../../utils/googleMapsLoader.js';
+import { BASE_MAP_OPTIONS } from '../../../utils/baseMapOptions.js';
 import { boundsOf } from '../intelligence/model/mapBounds.js';
 import './PlacePreviewMap.css';
 
@@ -41,8 +42,7 @@ export default function PlacePreviewMap({
   const center = useMemo(() => ({ lat: points[0].lat, lng: points[0].lng }), [points]);
   const options = useMemo(
     () => ({
-      disableDefaultUI: true,
-      zoomControl: true,
+      ...BASE_MAP_OPTIONS,
       isFractionalZoomEnabled: false,
       mapTypeId: satellite ? 'hybrid' : osm ? OSM_MAP_TYPE_ID : 'roadmap',
       clickableIcons: false,
