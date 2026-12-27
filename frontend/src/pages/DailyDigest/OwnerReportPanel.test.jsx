@@ -370,10 +370,9 @@ describe('OwnerReportPanel', () => {
     // Fuel loss opens the selected truck and day in Fuel checks.
     const chip = screen.getByText('MH12AB1234').closest('a');
     const destination = new URL(chip.getAttribute('href'), 'https://fleet.invalid');
-    expect(destination.pathname).toBe('/intelligence');
+    expect(destination.pathname).toBe('/fuel-checks');
     expect(Object.fromEntries(destination.searchParams)).toMatchObject({
-      tab: 'fuel',
-      fuelView: 'drain',
+      result: 'DAY_SHORT',
       vehicle: 'MH12AB1234',
       from: TODAY_IST,
       to: TODAY_IST,

@@ -130,7 +130,7 @@ export function buildOverview(digest, legacy = null, work = null) {
               cards.fuel?.why?.text ||
               'Check unexplained fuel loss and tank discrepancies.',
           tone: cards.fuel?.tone || 'info',
-          to: cards.fuel?.link?.to || '/intelligence?tab=fuel',
+          to: cards.fuel?.link?.to || '/fuel-checks',
         },
         {
           id: 'questions',

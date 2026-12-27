@@ -135,6 +135,13 @@ describe('Fuel checks', () => {
     );
   });
 
+  it('keeps the trucks picked in the Digest until the owner asks for all', async () => {
+    show('/fuel-checks?result=DAY_SHORT&trucks=WB01ZZ0002');
+    fireEvent.click(await screen.findByRole('button', { name: 'Show all trucks' }));
+    await waitFor(() => expect(getFuelChecks).toHaveBeenCalledTimes(2));
+    expect(getFuelChecks.mock.calls.map(([query]) => query.trucks)).toEqual(['WB01ZZ0002', '']);
+  });
+
   it('opens a case from a link and takes the answer of the owner', async () => {
     show('/fuel-checks?case=c1');
     const drawer = await screen.findByRole('dialog');

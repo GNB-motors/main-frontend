@@ -29,9 +29,10 @@ describe('Digest filter handoff', () => {
       '/intelligence?tab=idling',
       { tab: 'idling', idleView: 'spots', from: '2026-11-04', to: '2026-11-04' },
     ],
+    ['/intelligence?tab=fuel', { tab: 'fuel', from: '2026-11-04', to: '2026-11-04' }],
     [
-      '/intelligence?tab=fuel',
-      { tab: 'fuel', fuelView: 'drain', from: '2026-11-04', to: '2026-11-04' },
+      '/fuel-checks?result=DAY_SHORT',
+      { result: 'DAY_SHORT', from: '2026-11-04', to: '2026-11-04' },
     ],
     [
       '/alert-inbox?inboxView=INCIDENTS&incidentStatus=ACTIVE',

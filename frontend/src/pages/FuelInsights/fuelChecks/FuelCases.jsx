@@ -18,9 +18,11 @@ export default function FuelCases({ from, to, vehicle, driver }) {
   const [params, setParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [openRow, setOpenRow] = useState(null);
-  const scope = JSON.stringify([from, to, vehicle, driver, result, page]);
+  // Trucks picked in the Digest travel with its link, so both count the same trucks.
+  const trucks = params.get('trucks') || '';
+  const scope = JSON.stringify([from, to, vehicle, trucks, driver, result, page]);
   const read = useApi(
-    (signal) => getFuelChecks({ from, to, vehicle, driver, result, page, signal }),
+    (signal) => getFuelChecks({ from, to, vehicle, trucks, driver, result, page, signal }),
     [scope],
     { scopeKey: scope },
   );
@@ -43,6 +45,14 @@ export default function FuelCases({ from, to, vehicle, driver }) {
       else next.delete('case');
       return next;
     });
+  const showAllTrucks = () => {
+    setPage(1);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('trucks');
+      return next;
+    });
+  };
   const open = (row) => {
     setOpenRow(row);
     if (row.caseId) setCaseParam(row.caseId);
@@ -66,6 +76,14 @@ export default function FuelCases({ from, to, vehicle, driver }) {
         onRetry={read.refetch}
       >
         <FuelCoverage coverage={data?.coverage} />
+        {trucks ? (
+          <p className="fck-note">
+            Only the trucks you picked in the Daily Digest are shown.{' '}
+            <button type="button" className="fck-truck" onClick={showAllTrucks}>
+              Show all trucks
+            </button>
+          </p>
+        ) : null}
         <div className="rpt fck-plain">
           <ReportKpis
             items={[

@@ -120,8 +120,9 @@ const LIVE_KINDS = new Set(['papersWaiting', 'documentsExpiring', 'broadcastNotA
 /** Where each "Needs attention" box opens. Day events carry the date. */
 export const ATTENTION_DESTINATION = {
   sos: '/alert-inbox?inboxView=INCIDENTS',
-  moneyTheft: '/intelligence?tab=fuel',
-  fuelOrRoute: '/intelligence?tab=fuel',
+  // The page lists the same truck-days this box counts.
+  moneyTheft: '/fuel-checks?result=DAY_SHORT',
+  fuelOrRoute: '/fuel-checks',
   routeDeviations: '/intelligence?tab=detours',
   idling: '/intelligence?tab=idling&idleSubview=instances',
   stuckAtPlant: '/auto-trips?tab=history&minDwellMin=180',
@@ -142,6 +143,7 @@ export function attentionRows(section) {
         period: r.period || 'day',
         state: r.state || 'ok',
         trucks: (r.rows || []).map((x) => x?.registrationNumber).filter(Boolean),
+        numbers: r.numbers || {},
       };
     }
     const count = num(r.count);
@@ -154,6 +156,18 @@ export function attentionRows(section) {
       trucks: [],
     };
   });
+}
+
+/**
+ * Where a box opens. Trucks picked in the Digest stay picked on the page, which
+ * otherwise lists more trucks than the box counted.
+ */
+export function attentionDestination(kind, picked = []) {
+  const to = ATTENTION_DESTINATION[kind];
+  if (!to || !picked.length || !to.startsWith('/fuel-checks')) return to;
+  const url = new URL(to, 'https://fleet.invalid');
+  url.searchParams.set('trucks', picked.join(','));
+  return `${url.pathname}${url.search}`;
 }
 
 /** The tone of a box: red for fuel loss and SOS, amber for the rest, quiet when none. */
