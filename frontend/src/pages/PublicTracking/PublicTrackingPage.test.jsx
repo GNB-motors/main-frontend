@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PublicTrackingPage from './PublicTrackingPage.jsx';
 import { ShareService } from '../../services/ShareService';
@@ -47,7 +47,8 @@ describe('PublicTrackingPage', () => {
     expect(screen.queryByText('Speed')).toBeNull();
     expect(screen.queryByText('Offline')).toBeNull();
     expect(screen.queryByText(/waiting for a GPS fix/)).toBeNull();
-    expect(ShareService.getPublicShareTrail).toHaveBeenCalledTimes(1);
+    // The trail is asked for in an effect after the text is on the page.
+    await waitFor(() => expect(ShareService.getPublicShareTrail).toHaveBeenCalledTimes(1));
   });
 
   it('tells a failed trail from an empty one', async () => {
