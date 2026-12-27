@@ -155,7 +155,7 @@ export default function DigestRedesign({
           </p>
         ) : null}
 
-        <DayNumbers byId={byId} loading={reportLoading} />
+        <DayNumbers byId={byId} day={date} isToday={isToday} loading={reportLoading} />
 
         <RunningSection
           fuelTrend={fuelTrend}

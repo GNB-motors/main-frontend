@@ -237,7 +237,7 @@ describe('DigestRedesign', () => {
     expect(screen.getByText('+49% vs last 7 days')).toBeInTheDocument();
     expect(screen.getByText('Not tracked yet: Money in.')).toBeInTheDocument();
     expect(await screen.findByText('₹45,960')).toBeInTheDocument();
-    expect(screen.getByText('2 refuels · 460 L')).toBeInTheDocument();
+    expect(screen.getByText('2 refuels, 460 L')).toBeInTheDocument();
   });
 
   it('shows the short stops beside the excess idling cost, not inside it', () => {

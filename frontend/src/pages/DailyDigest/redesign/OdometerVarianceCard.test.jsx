@@ -77,7 +77,9 @@ describe('OdometerVarianceCard', () => {
       expect.anything(),
     );
     expect(screen.getByText('+197 km')).toBeInTheDocument();
-    expect(screen.getByText('of 1,324 km on the meter')).toBeInTheDocument();
+    expect(
+      screen.getByText('197 km more than the road driven, out of 1,324 km on the meter'),
+    ).toBeInTheDocument();
   });
 
   it('keeps only the picked trucks', async () => {
@@ -103,7 +105,9 @@ describe('OdometerVarianceCard', () => {
   it('tells "all matched" apart from "nothing was checked"', async () => {
     FleetDataService.getFleetOdometerVariance.mockResolvedValueOnce(answer([]));
     const { unmount } = renderCard();
-    expect(await screen.findByText('Every meter matched the road in these 14 days.')).toBeTruthy();
+    expect(
+      await screen.findByText('No meter was clearly above the GPS km in these 14 days.'),
+    ).toBeTruthy();
     unmount();
     apiMemo.clear();
     FleetDataService.getFleetOdometerVariance.mockResolvedValueOnce(
@@ -111,8 +115,19 @@ describe('OdometerVarianceCard', () => {
     );
     renderCard();
     expect(
-      await screen.findByText('No odometer readings were checked in these 14 days.'),
+      await screen.findByText('No meter readings were checked in these 14 days.'),
     ).toBeTruthy();
+  });
+
+  it('names the trucks whose meter does not move instead of saying all is fine', async () => {
+    FleetDataService.getFleetOdometerVariance.mockResolvedValue(
+      answer([], { metersNotWorking: ['WB01ZZ0001', 'WB01ZZ0002'] }),
+    );
+    renderCard({ picked: ['WB01ZZ0001'] });
+    expect(
+      await screen.findByText(/meter does not move while the truck drives: WB 01 ZZ 0001\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No meter was clearly above/)).toBeNull();
   });
 
   it('shows a failure with a retry instead of an empty list', async () => {
@@ -120,8 +135,10 @@ describe('OdometerVarianceCard', () => {
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce(answer([varianceRow('WB11F0362', 197)]));
     renderCard();
-    expect(await screen.findByText('Odometer variance could not load.')).toBeInTheDocument();
-    expect(screen.queryByText('Every meter matched the road in these 14 days.')).toBeNull();
+    expect(await screen.findByText('The meter check could not load.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('No meter was clearly above the GPS km in these 14 days.'),
+    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('WB 11 F 0362')).toBeInTheDocument();
   });

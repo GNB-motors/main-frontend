@@ -34,5 +34,9 @@ export const OdometerVarianceSchema = z
     vehiclesWithWindows: z.number(),
     truncated: z.boolean(),
     rows: z.array(OdometerVarianceRowSchema),
+    // A row is listed only above both limits. Older servers send neither field.
+    limits: z.object({ sharePct: z.number(), km: z.number() }).passthrough().nullish(),
+    // Trucks whose meter stands still while they drive; null when not checked.
+    metersNotWorking: z.array(z.string()).nullish(),
   })
   .passthrough();
