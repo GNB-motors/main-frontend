@@ -1655,3 +1655,10 @@
 .v-dash-employee-paper__actions .v-dash-action-btn {
   padding: 7px 10px;
 }
+
+/* The table and the side panel stay white in the dark theme, so their text stays dark too. */
+.v-dash-page :is(.dt, .v-dash-panel) {
+  --ui-ink: #121214;
+  --ui-ink-3: #5d5d5e;
+  --ui-card-edge-on-grey: #dce1e8;
+}
