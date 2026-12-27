@@ -1,10 +1,29 @@
 import { decodePolyline6 } from '../../../lib/polyline6.js';
 import { legEndTitle } from '../intelligence/model/siteSummary.js';
 
+/** One blue, from the least to the most driven route: darker on a light map, lighter on a dark one. */
 export const RUN_COLORS = {
-  light: ['#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'],
-  dark: ['#1c5cab', '#2a78d6', '#5598e7', '#86b6ef', '#b7d3f6'],
+  light: ['#256abf', '#1f5ba8', '#184f95', '#123f7c', '#0d366b'],
+  dark: ['#5598e7', '#74aaec', '#93bdf1', '#b2d0f6', '#d2e4fb'],
 };
+/** The band under a line. It keeps the line readable on roads, rivers and satellite pictures. */
+export const ROUTE_CASING = { light: '#ffffff', dark: '#0d111e' };
+/**
+ * How strong a line is drawn at rest. Below 0.75 the least driven route falls
+ * under 3:1 against its band, which is where a line stops being easy to see.
+ */
+const REST_OPACITY = { min: 0.75, max: 0.95 };
+const FADED_OPACITY = 0.25;
+/** Up to this many lines nothing has to step back for the chosen one. */
+export const FADE_ABOVE_LINES = 50;
+
+/** Opacity of one line. Only a chosen route among many makes the others fade. */
+export function routeOpacity({ runs, max, active = false, otherSelected = false, lines = 1 }) {
+  if (active) return 1;
+  if (otherSelected && lines > FADE_ABOVE_LINES) return FADED_OPACITY;
+  const share = Math.min(1, Math.max(0, runs) / Math.max(1, max));
+  return REST_OPACITY.min + (REST_OPACITY.max - REST_OPACITY.min) * share;
+}
 export const routeWidth = (runs, max) => 2 + 6 * Math.sqrt(Math.max(0, runs) / Math.max(1, max));
 export const routeColor = (runs, dark) =>
   RUN_COLORS[dark ? 'dark' : 'light'][

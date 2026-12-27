@@ -5,6 +5,8 @@ import {
   drawableRoutes,
   routeWidth,
   routeColor,
+  routeOpacity,
+  ROUTE_CASING,
   routeFitPoints,
   linkArc,
 } from './routes.js';
@@ -43,13 +45,39 @@ describe('routes map model', () => {
     expect(routeWidth(0, 0)).toBe(2);
     expect(routeWidth(25, 100)).toBe(5);
     expect([3, 6, 12, 24, 25].map((n) => routeColor(n, false))).toEqual([
-      '#6da7ec',
-      '#3987e5',
       '#256abf',
+      '#1f5ba8',
       '#184f95',
+      '#123f7c',
       '#0d366b',
     ]);
-    expect(routeColor(25, true)).toBe('#b7d3f6');
+    expect(routeColor(25, true)).toBe('#d2e4fb');
+  });
+  it('keeps the least driven route at 3:1 against the band under it, light and dark', () => {
+    const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const light = (rgb) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const opacity = routeOpacity({ runs: 2, max: 1000, lines: 300 });
+    for (const theme of ['light', 'dark']) {
+      const line = channels(routeColor(2, theme === 'dark'));
+      const band = channels(ROUTE_CASING[theme]);
+      const seen = line.map((v, i) => opacity * v + (1 - opacity) * band[i]);
+      const [hi, lo] = [light(seen), light(band)].sort((x, y) => y - x);
+      expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('fades the others only for a chosen route among many', () => {
+    const rest = { runs: 5, max: 10 };
+    const plain = routeOpacity({ ...rest, lines: 300 });
+    expect(plain).toBeGreaterThan(0.75);
+    expect(routeOpacity({ ...rest, lines: 6, otherSelected: true })).toBe(plain);
+    expect(routeOpacity({ ...rest, lines: 300, otherSelected: true })).toBeLessThan(0.3);
+    expect(routeOpacity({ ...rest, lines: 300, active: true })).toBe(1);
   });
   it('excludes in-plant legs from every chip except its own', () => {
     const legs = [
