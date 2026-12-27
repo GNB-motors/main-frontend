@@ -135,6 +135,21 @@ describe('TrackLog', () => {
     expect(screen.getAllByText('Not known')).toHaveLength(3);
   });
 
+  it('shows Not known when summary distance is null or undefined', () => {
+    render(
+      <TrackLog
+        track={{
+          points: [],
+          stops: [],
+          events: [],
+          summary: { km: null, driveMin: 10, stopMin: 5 },
+        }}
+      />,
+    );
+    expect(screen.getByText('Not known')).toBeInTheDocument();
+    expect(screen.queryByText(/null km/i)).not.toBeInTheDocument();
+  });
+
   it('displays active moving and final status when track continues past last event', () => {
     const onSeek = vi.fn();
     const trackWithExtendedDrive = {

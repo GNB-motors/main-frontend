@@ -27,7 +27,11 @@ export default function LiveIdleDetail({ event, canEdit, onClose, onAdd }) {
           { label: 'Idling for', value: durationLabel(event.durationMin) },
           { label: 'Burned so far', value: inr(event.rupees), tone: excess ? 'crit' : null },
           { label: 'Fuel', value: `${(Number(event.litres) || 0).toFixed(1)} L` },
-          { label: 'Verdict', value: idleVerdict(event), tone: excess ? 'crit' : 'ok' },
+          {
+            label: 'Verdict',
+            value: idleVerdict(event),
+            tone: excess ? 'crit' : event.legitimacy === 'refuel' ? 'warn' : null,
+          },
         ]}
       />
       <Where

@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { fromHotspot, drainCellsOf, fuelTotals } from './model/fuelRisk.js';
-import { clusterIdleEvents, liveIdleTotals, idleHistoryTotals } from './model/idleSpots.js';
+import {
+  clusterIdleEvents,
+  inKnownPlace,
+  liveIdleTotals,
+  idleHistoryTotals,
+} from './model/idleSpots.js';
 import { mergePlaces } from './model/mergePlaces.js';
 import {
   newDraft,
@@ -303,6 +308,13 @@ describe('idling', () => {
       ['site:1', 'AMBUJA PLANT', 2],
       ['idle:9004:35320', null, 1],
     ]);
+  });
+
+  it('recognizes clusterIdleEvents output and key-shaped site records as known places', () => {
+    const [siteSpot, gridSpot] = clusterIdleEvents([ev({ spotId: 'site:1' }), ev({ lat: 22.51 })]);
+    expect(inKnownPlace(siteSpot)).toBe(true);
+    expect(inKnownPlace(gridSpot)).toBe(false);
+    expect(inKnownPlace({ key: 'site:2' })).toBe(true);
   });
 
   it('ignores events without a position', () => {

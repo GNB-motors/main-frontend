@@ -119,6 +119,7 @@ describe('IdlingSpotPage', () => {
     expect(screen.getAllByText('WB11B2222').length).toBeGreaterThan(0);
     expect(screen.getByText('Excess')).toBeInTheDocument();
     expect(screen.getByText('Refuel')).toBeInTheDocument();
+    expect(screen.getByText('All stops')).toBeInTheDocument();
     expect(screen.getByText('Idle events (2)')).toBeInTheDocument();
     expect(
       screen.queryByText(/Registration state|Matching-truck estimate|Own-rate estimate/),

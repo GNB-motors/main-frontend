@@ -152,7 +152,7 @@
   gap: 10px;
 }
 .dr-wait {
-  flex: 1;
+  flex: none;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;

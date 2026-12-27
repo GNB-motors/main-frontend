@@ -331,10 +331,10 @@ describe('costBasisLabel', () => {
 });
 
 describe('dayRange', () => {
-  it('covers whole local days', () => {
+  it('covers whole IST days regardless of browser timezone', () => {
     const { from, to } = dayRange('2026-10-01', '2026-10-02');
-    expect(new Date(from)).toEqual(new Date(2026, 9, 1, 0, 0, 0, 0));
-    expect(new Date(to)).toEqual(new Date(2026, 9, 2, 23, 59, 59, 999));
+    expect(from).toBe(new Date('2026-10-01T00:00:00+05:30').toISOString());
+    expect(to).toBe(new Date('2026-10-02T23:59:59.999+05:30').toISOString());
     expect(dayRange('', '')).toEqual({ from: undefined, to: undefined });
   });
 });

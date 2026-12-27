@@ -148,7 +148,7 @@ export default function MileageDefTab({ from, to, vehicle = '' }) {
               [
                 'DEF outliers',
                 model.defJudged ? defOutliers.length : '—',
-                `of ${model.defJudged} judged`,
+                model.defJudged ? `of ${model.defJudged} judged` : 'No truck judged',
               ],
             ].map(([label, value, note]) => (
               <div className="intel-mileage-kpi" key={label}>

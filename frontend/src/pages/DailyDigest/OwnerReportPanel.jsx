@@ -498,7 +498,9 @@ function TrucksCard({ groups, live, reconnect, accountsSummary, health, day }) {
                           <span>
                             {feed.problem === 'LOGIN'
                               ? 'The login no longer works'
-                              : 'No truck has sent data in the last 24 hours'}
+                              : feed.problem === 'SILENT' || feed.problem === 'NO_DATA'
+                                ? 'No truck has sent data in the last 24 hours'
+                                : 'Check this account'}
                           </span>
                         </>
                       ) : (
