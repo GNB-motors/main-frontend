@@ -9,11 +9,11 @@ const FleetLinkSheet = lazy(() => import('../components/FleetLinkSheet.jsx'));
 
 const announceRecovered = (accounts) => {
   const names = accounts.map((a) => a.friendlyName || a.fleetId).join(', ');
-  toast.success(`${names} reconnected — FleetEdge data resumes within a minute.`);
+  toast.success(`${names} reconnected — live data resumes within a minute.`);
 };
 
 /**
- * Holds FleetEdge link health for the dashboard shell and renders the relink
+ * Holds GPS account link health for the dashboard shell and renders the relink
  * panel, so the header icon, vehicles table, Vehicle 360 and Settings all read
  * one payload and open one panel. Every role sees the link state, whoever can
  * act on it.

@@ -30,8 +30,21 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
   const [renamingId, setRenamingId] = useState(null);
   const [renameValue, setRenameValue] = useState('');
   const [confirmingId, setConfirmingId] = useState(null);
+  const [failure, setFailure] = useState('');
 
   const toggle = (id) => setExpanded((current) => ({ ...current, [id]: !current[id] }));
+
+  /** Do it, and say so when it did not work: the list stays as it was then. */
+  const attempt = async (action, message) => {
+    setFailure('');
+    try {
+      await action();
+      return true;
+    } catch (err) {
+      setFailure(typeof message === 'function' ? message(err) : message);
+      return false;
+    }
+  };
 
   const startRename = (list) => {
     setRenamingId(list.id);
@@ -43,14 +56,27 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
     event.preventDefault();
     const name = renameValue.trim();
     const id = renamingId;
-    setRenamingId(null);
-    if (!id || !name) return;
-    await renameList(id, { name });
+    if (!id || !name) {
+      setRenamingId(null);
+      return;
+    }
+    const done = await attempt(
+      () => renameList(id, { name }),
+      (err) =>
+        err?.response?.status === 409
+          ? 'A list with that name already exists.'
+          : 'Could not rename the list. Try again.',
+    );
+    // On a failure the field stays open, so the typed name is not lost.
+    if (done) setRenamingId(null);
   };
 
   const confirmDelete = async (list) => {
     setConfirmingId(null);
-    await deleteList(list.id);
+    await attempt(
+      () => deleteList(list.id),
+      `Could not delete ${list.name}. Nothing was changed. Try again.`,
+    );
   };
 
   return (
@@ -67,6 +93,15 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
       </div>
 
       <div className="flist">
+        <p className="pl-lists__about">
+          Lists shared with your team. Owners and managers can edit. Saved places show as pins on
+          this map.
+        </p>
+        {failure ? (
+          <p className="pl-lists__error" role="alert">
+            {failure}
+          </p>
+        ) : null}
         {error ? <div className="fempty">Could not load your saved lists.</div> : null}
         {!error && !loading && lists.length === 0 ? (
           <div className="fempty">No saved lists yet. Open any place on the map and press Save.</div>
@@ -118,7 +153,7 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
                     onChange={(event) => setRenameValue(event.target.value)}
                   />
                   <button type="submit">Save</button>
-                  <button type="button" onClick={() => setRenamingId(null)}>
+                  <button type="button" onClick={() => { setRenamingId(null); setFailure(''); }}>
                     Cancel
                   </button>
                 </form>
@@ -156,7 +191,12 @@ export default function SavedListsView({ placeLists, canEdit = false, onPick }) 
                           type="button"
                           className="pl-list__remove"
                           aria-label={`Remove ${item.name} from ${list.name}`}
-                          onClick={() => removeItem(list.id, item.id)}
+                          onClick={() =>
+                            attempt(
+                              () => removeItem(list.id, item.id),
+                              `Could not remove ${item.name}. Try again.`,
+                            )
+                          }
                         >
                           <X size={13} aria-hidden="true" />
                         </button>

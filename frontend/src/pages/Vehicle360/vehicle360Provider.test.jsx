@@ -28,6 +28,7 @@ describe('vehicle360Provider', () => {
   it('provider pill/label only for known providers', () => {
     expect(providerPill('IALERT')).toEqual({ id: 'tp-IALERT', tone: 'grey', label: 'iALERT' });
     expect(providerPill('FLEETEDGE').label).toBe('FleetEdge');
+    expect(providerLabel('WHEELSEYE')).toBe('WheelsEye');
     expect(providerPill(null)).toBeNull();
     expect(providerLabel(undefined)).toBeNull();
   });

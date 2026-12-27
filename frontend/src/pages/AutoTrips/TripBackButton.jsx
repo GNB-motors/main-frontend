@@ -1,6 +1,7 @@
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { tripListHref } from './tripWorkspace';
+import './TripBackButton.css';
 
 export default function TripBackButton() {
   const location = useLocation();

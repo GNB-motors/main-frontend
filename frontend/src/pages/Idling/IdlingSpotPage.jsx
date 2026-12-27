@@ -9,12 +9,12 @@ import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
 import PlaceLabel from '@/components/ui/PlaceLabel';
 import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
-import { presetRange, rangeLabel } from '../Mileage/mileageDates';
+import { presetRange } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
-import { CLASS_LABEL, shortStopsText, spotIdOf, spotName } from './idlingText.js';
+import { CLASS_LABEL, idlingPeriodText, shortStopsText, spotIdOf, spotName } from './idlingText.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
@@ -203,7 +203,7 @@ export default function IdlingSpotPage() {
           {spot
             ? `${resolvedPlace?.sub ? `${resolvedPlace.sub} · ` : ''}${coordsLabel(spot.lat, spot.lng)} · `
             : ''}
-          {rangeLabel({ from, to })}
+          {idlingPeriodText({ from, to })}
         </p>
       </header>
 

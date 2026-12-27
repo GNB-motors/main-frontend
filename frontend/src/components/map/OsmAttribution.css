@@ -1,6 +1,7 @@
 .osm-map-attribution {
   position: absolute;
-  right: 8px;
+  /* Left, above the Google logo: the zoom buttons are on the right. */
+  left: 8px;
   bottom: 26px;
   z-index: 2;
   padding: 2px 5px;

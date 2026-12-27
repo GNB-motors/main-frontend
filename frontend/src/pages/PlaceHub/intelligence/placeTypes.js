@@ -1,29 +1,43 @@
 import { placeTypeIcon } from '../../../utils/placeTypeIcon.js';
 
 /**
- * One look per place type — icon and colour — shared by map markers, list
- * cards, the legend and the answer chips, so a pump looks like a pump
- * everywhere. The colours avoid the status tones: green/amber/red stay
- * reserved for confirmed / needs an answer / risk. Labels live in
- * model/siteVocabulary.js so they stay testable without React.
+ * One look per place type, shared by the pins, the areas, the list cards, the
+ * legend and the answer chips, so a pump looks like a pump everywhere.
+ *
+ * The colour says the group, the icon says the exact type. The colours keep
+ * away from red, amber and green, which mean risk, fuel drops and confirmed,
+ * and they can be seen on the light and on the dark map. They are plain hex
+ * because Google Maps cannot read a CSS variable; `token` names the colour of
+ * styles/redesign/tokens.css it has to be equal to (tested).
+ * Labels live in model/siteVocabulary.js so they stay testable without React.
  */
-const TYPE_STYLE = {
-  FUEL_PUMP: { color: '#0ea5e9' }, // sky blue — matches the pump map layer
-  LOADING: { color: '#2563eb' }, // blue
-  UNLOADING: { color: '#7c3aed' }, // violet
-  PLANT: { color: '#1f3fbf' }, // royal blue — matches the plant map layer
-  WAREHOUSE: { color: '#1e3a8a' }, // navy
-  YARD: { color: '#334155' }, // slate
-  PARKING: { color: '#0891b2' }, // cyan
-  VEHICLE_HABIT: { color: '#64748b' }, // grey
-  WORKSHOP: { color: '#be123c' }, // crimson
-  SERVICE: { color: '#be123c' },
-  DHABA: { color: '#d97706' }, // amber — matches the dhaba map layer
-  TOLL: { color: '#6b7280' }, // grey — matches the toll map layer
-  CHECKPOST: { color: '#0e7490' }, // dark cyan
-  UNKNOWN: { color: '#9ca3af' },
+export const PLACE_GROUP = {
+  work: { color: '#2f6bea', token: '--rd-pl-plant' },
+  storage: { color: '#b13cc0', token: '--rd-pl-warehouse' },
+  fuel: { color: '#0ea5e9', token: '--rd-pl-pump' },
+  roadside: { color: '#0d8577', token: '--rd-pl-parking' },
+  // The same grey as the toll layer: it draws the same booths.
+  toll: { color: '#6b7280', token: '--rd-pl-toll' },
+  unknown: { color: '#7c8698', token: null },
+};
+
+const GROUP_OF_TYPE = {
+  LOADING: 'work',
+  UNLOADING: 'work',
+  PLANT: 'work',
+  WAREHOUSE: 'storage',
+  YARD: 'storage',
+  FUEL_PUMP: 'fuel',
+  PARKING: 'roadside',
+  VEHICLE_HABIT: 'roadside',
+  DHABA: 'roadside',
+  WORKSHOP: 'roadside',
+  SERVICE: 'roadside',
+  CHECKPOST: 'roadside',
+  TOLL: 'toll',
 };
 
 export default function typeStyle(type) {
-  return { ...(TYPE_STYLE[type] || TYPE_STYLE.UNKNOWN), Icon: placeTypeIcon(type) };
+  const { color } = PLACE_GROUP[GROUP_OF_TYPE[type] || 'unknown'];
+  return { color, Icon: placeTypeIcon(type) };
 }

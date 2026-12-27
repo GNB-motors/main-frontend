@@ -12,7 +12,6 @@ const StepFinish = ({ onFinish, onBack }) => {
   const firstName = getUserFirstName() || '';
   const company = getOnboardingDraft('company');
   const companyName = company.companyName || 'your company';
-  const themeColor = company.selectedColor || '#1e293b';
 
   const handleLaunch = async () => {
     setIsLaunching(true);
@@ -22,7 +21,6 @@ const StepFinish = ({ onFinish, onBack }) => {
   const SUMMARY = [
     { icon: '👤', label: 'Profile', value: firstName ? `Confirmed as ${firstName}` : 'Confirmed' },
     { icon: '🏢', label: 'Company', value: companyName },
-    { icon: '🎨', label: 'Theme', value: themeColor },
     { icon: '🔌', label: 'Extension', value: 'GNB Edge ready to sync' },
   ];
 
@@ -59,16 +57,7 @@ const StepFinish = ({ onFinish, onBack }) => {
             <span className="ob-finish-card-icon">{item.icon}</span>
             <div className="ob-finish-card-body">
               <span className="ob-finish-card-label">{item.label}</span>
-              <span className="ob-finish-card-value">
-                {item.label === 'Theme' ? (
-                  <span className="ob-finish-swatch-row">
-                    <span className="ob-finish-swatch" style={{ backgroundColor: item.value }} />
-                    {item.value}
-                  </span>
-                ) : (
-                  item.value
-                )}
-              </span>
+              <span className="ob-finish-card-value">{item.value}</span>
             </div>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <circle cx="7" cy="7" r="6.5" fill="#D1FAE5" />

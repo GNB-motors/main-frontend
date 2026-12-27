@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MarkerClustererF } from '@react-google-maps/api';
-import { placeTypeLabel } from '../model/placeGroups.js';
+import { placeTypeText } from '../model/placeGroups.js';
 import PlaceHoverTooltip from './PlaceHoverTooltip.jsx';
 
 const coordinateKey = (lat, lng) => `${lat},${lng}`;
@@ -37,7 +37,7 @@ export default function PlaceClusterer({ places, children, ...props }) {
           details={[
             ...hovered.members
               .slice(0, 6)
-              .map((place) => `${place.name || 'Unnamed place'} · ${placeTypeLabel(place.type)}`),
+              .map((place) => `${place.name || 'Unnamed place'} · ${placeTypeText(place)}`),
             hovered.members.length > 6 ? `+${hovered.members.length - 6} more places` : null,
             'Click to zoom in',
           ]}

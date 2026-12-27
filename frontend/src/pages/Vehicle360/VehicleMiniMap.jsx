@@ -3,15 +3,16 @@ import { useMemo } from 'react';
 import { GoogleMap, useLoadScript, MarkerF } from '@react-google-maps/api';
 import { INDIA_CENTER } from '../LiveTracking/liveTrackingConstants.js';
 import { getStateMeta, NOVA_STATUS } from '../LiveTracking/statusPalettes.js';
-import { pinIcon } from '../LiveTracking/mapIcons.js';
+import { compactVehicleIcon } from '../LiveTracking/compactVehicleIcon.js';
 import { formatNum, timeAgo } from '../../utils/formatters';
 
+const MAP_ZOOM = 13;
 const MAP_CONTAINER_STYLE = { width: '100%', height: '100%', borderRadius: 'inherit' };
 
 /**
- * Small single-vehicle map for the hero card — same marker styling as the
- * full Live Tracking page and the org-wide dashboard mini-map
- * (`LiveTracking/mapIcons.js`), so a pin means the same thing everywhere.
+ * Small single-vehicle map for the hero card. The truck is drawn with the very
+ * marker of Live Tracking: the same shape, status colour and direction. When the
+ * box sent no direction the marker shows none.
  *
  * `livePosition` arrives once with the rest of the vehicle profile fetch; this
  * widget does not poll on its own, and it never reverse-geocodes the pin (see
@@ -81,7 +82,7 @@ export default function VehicleMiniMap({ livePosition }) {
       <GoogleMap
         mapContainerStyle={MAP_CONTAINER_STYLE}
         center={center}
-        zoom={13}
+        zoom={MAP_ZOOM}
         options={{
           disableDefaultUI: true,
           zoomControl: true,
@@ -90,7 +91,12 @@ export default function VehicleMiniMap({ livePosition }) {
       >
         <MarkerF
           position={center}
-          icon={pinIcon(color, isOffline)}
+          icon={compactVehicleIcon(
+            { status: statusKey, courseDegrees: livePosition.courseDegrees },
+            false,
+            false,
+            MAP_ZOOM,
+          )}
           title={speed != null && speed > 0 ? `${formatNum(speed)} km/h` : label}
         />
       </GoogleMap>

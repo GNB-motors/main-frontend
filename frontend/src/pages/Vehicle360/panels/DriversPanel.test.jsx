@@ -108,3 +108,10 @@ it('sends assignment actions to the assignments ledger', async () => {
     '/khata-ledger?tab=assignments',
   );
 });
+
+it('shows one line for a box that sends no safety alerts, not a list of empty counts', () => {
+  renderPanel({ safetyToday: { status: 'UNAVAILABLE', supported: false, counts: null } });
+  expect(screen.getByText(/sends no harsh braking, turning or overspeed alerts/)).toBeVisible();
+  expect(screen.queryByText('Harsh braking')).not.toBeInTheDocument();
+  expect(screen.queryByText('Daily counts unavailable')).not.toBeInTheDocument();
+});

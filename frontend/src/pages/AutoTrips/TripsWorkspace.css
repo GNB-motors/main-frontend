@@ -343,27 +343,6 @@
   gap: 12px;
   min-width: 0;
 }
-.trip-back-circle {
-  display: inline-flex;
-  flex: 0 0 36px;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ds-line);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--ds-ink2);
-  text-decoration: none;
-}
-.trip-back-circle:hover {
-  background: var(--ds-sunk);
-  color: var(--ds-ink);
-}
-.trip-back-circle:focus-visible {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: 2px;
-}
 .trip-workspace .dt {
   border-radius: 12px;
   overflow: hidden;

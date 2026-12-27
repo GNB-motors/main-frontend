@@ -41,6 +41,18 @@ describe('DrivingPanel', () => {
     ).toHaveAttribute('href', '/intelligence?tab=drivingDna&view=fair&kind=driver&subject=d1');
   });
 
+  it('shows one line when the box sends nothing from the engine', () => {
+    const signals = { position: 'OK', odometer: 'NEVER_SENT', fuel: 'NEVER_SENT' };
+    render(
+      <MemoryRouter>
+        <DrivingPanel vehicleId="v1" driverId="d1" reg="WB01" signals={signals} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/this GPS box does not send them/)).toBeInTheDocument();
+    expect(screen.queryByText('dna score v1')).not.toBeInTheDocument();
+    expect(screen.queryByText('driver card d1')).not.toBeInTheDocument();
+  });
+
   it('loads the 3D model only when asked', async () => {
     render(
       <MemoryRouter>

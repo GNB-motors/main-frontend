@@ -289,8 +289,9 @@ export const validateVehicleRow = (row) => {
   if (!row.model || row.model.trim().length < 2) {
     issues.push('Model is required (at least 2 characters).');
   }
-  if (!row.chassis_number || !CHASSIS_REGEX.test(row.chassis_number)) {
-    issues.push('Chassis number is required (at least 6 alphanumeric characters).');
+  // Optional, but a value that is there must look like a chassis number.
+  if (row.chassis_number && !CHASSIS_REGEX.test(row.chassis_number)) {
+    issues.push('Chassis number must be at least 6 letters or digits, or left empty.');
   }
   return issues;
 };

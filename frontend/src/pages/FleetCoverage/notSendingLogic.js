@@ -10,6 +10,7 @@
 import { formatDateIST } from '../../utils/dateUtils';
 import { formatNum } from '../../utils/formatters';
 import { daysAgoLabel } from '../../lib/reportFreshness';
+import { providerName } from '../../lib/fleetLink';
 
 const DAY_MS = 86400000;
 
@@ -38,13 +39,13 @@ export const SIGNAL_REASONS = [
     key: 'NEVER_SENT',
     label: 'Never sent',
     meaning: 'Linked, but not one fix has ever arrived.',
-    action: 'Ask FleetEdge to check the feed.',
+    action: 'Ask your GPS provider to check the box.',
   },
   {
     key: 'ACCOUNT_LINK_LOST',
     label: 'Account link lost',
-    meaning: "The telematics account's link is down — one relink fixes every truck on it.",
-    action: 'Relink the account.',
+    meaning: 'The login of the GPS account ended. Signing in again brings back every truck on it.',
+    action: 'Sign in to the GPS account again.',
   },
   {
     key: 'SUBSCRIPTION_EXPIRED',
@@ -62,7 +63,7 @@ export const SIGNAL_REASONS = [
     key: 'SPARSE',
     label: 'Sparse',
     meaning: 'Sending, but far less often than the rest of the fleet.',
-    action: 'Ask FleetEdge to check the feed.',
+    action: 'Ask your GPS provider to check the box.',
   },
   {
     key: 'MARKET',
@@ -162,7 +163,8 @@ export const formatFixRate = (row) => {
 /** The telematics account a truck reports through. */
 export const accountLabel = (account) => {
   if (!account) return DASH;
-  const parts = [account.provider, account.name || account.id].filter(Boolean);
+  const provider = account.provider ? providerName(account) : null;
+  const parts = [provider, account.name || account.id].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : DASH;
 };
 

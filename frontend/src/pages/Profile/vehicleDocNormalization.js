@@ -183,17 +183,17 @@ export function normalizeSingleDocEntry(rawDoc, canonicalKey) {
     rawDoc.ocrData?.processingStatus ||
     null;
 
+  // Only a person verifies a paper. A machine that could read it is a different thing.
   const isVerified = Boolean(
-    rawDoc.isVerified ||
-    rawDoc.verificationStatus === 'VERIFIED' ||
-    rawDoc.status === 'VERIFIED' ||
-    ocrStatus === 'SUCCESS',
+    rawDoc.isVerified || rawDoc.verificationStatus === 'VERIFIED' || rawDoc.status === 'VERIFIED',
   );
+  const readAutomatically = Boolean(rawDoc.readAutomatically ?? ocrStatus === 'SUCCESS');
 
   const isRejected = Boolean(
     rawDoc.verificationStatus === 'REJECTED' ||
     rawDoc.status === 'REJECTED' ||
-    ocrStatus === 'FAILED',
+    // Papers in the documents collection say ERROR, papers inside the vehicle say FAILED.
+    ['FAILED', 'ERROR'].includes(ocrStatus),
   );
 
   // File list resolution
@@ -229,6 +229,7 @@ export function normalizeSingleDocEntry(rawDoc, canonicalKey) {
     expiryDate,
     ocrStatus,
     isVerified,
+    readAutomatically,
     isRejected,
     acknowledged: Boolean(rawDoc.acknowledged),
     acknowledgedAt: rawDoc.acknowledgedAt || null,

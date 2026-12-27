@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import DriverCardsBriefing from './DriverCardsBriefing';
 
 const card = (id, kmInPeriod, trucks) => ({
@@ -12,21 +12,20 @@ const card = (id, kmInPeriod, trucks) => ({
 });
 
 describe('DriverCardsBriefing', () => {
-  it('counts distinct trucks and real zero distance without inventing scores', () => {
-    const onGrade = vi.fn();
+  it('counts distinct trucks and real zero distance, and promises no scores', () => {
     render(
       <DriverCardsBriefing
         cards={[card('a', 0, ['WB11T0662']), card('b', null, ['WB11T0662'])]}
-        onGrade={onGrade}
+        onGrade={vi.fn()}
       />,
     );
     expect(
-      screen.getByRole('button', { name: /Measured distance 0 km 1 drivers/ }),
+      within(screen.getByRole('group', { name: 'Measured distance' })).getByText('0 km'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Assigned trucks 1 Distinct/ })).toBeInTheDocument();
-    expect(screen.queryByText('Average score')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Insufficient data 2/ }));
-    expect(onGrade).toHaveBeenCalledWith('NOT_ENOUGH_DATA');
+    expect(
+      within(screen.getByRole('group', { name: 'Assigned trucks' })).getByText('1'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/score|insufficient/i)).not.toBeInTheDocument();
   });
   it('keeps missing measurements and older API coverage unknown', () => {
     render(
@@ -36,10 +35,10 @@ describe('DriverCardsBriefing', () => {
       />,
     );
     expect(
-      within(screen.getByRole('button', { name: /Measured distance/ })).getByText('—'),
+      within(screen.getByRole('group', { name: 'Measured distance' })).getByText('—'),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole('button', { name: /Assigned trucks/ })).getByText('—'),
+      within(screen.getByRole('group', { name: 'Assigned trucks' })).getByText('—'),
     ).toBeInTheDocument();
   });
   it('shows measured performance assessments when supplied by the API', () => {
@@ -47,6 +46,5 @@ describe('DriverCardsBriefing', () => {
       <DriverCardsBriefing cards={[{ id: 'a', grade: 'GOOD', score: 72 }]} onGrade={vi.fn()} />,
     );
     expect(screen.getByRole('button', { name: /Average score 72/ })).toBeInTheDocument();
-    expect(screen.queryByText('Performance scores are not available yet')).not.toBeInTheDocument();
   });
 });

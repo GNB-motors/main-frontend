@@ -8,8 +8,15 @@ import logger from '../../utils/logger';
 import extractLocationDetails from './extractLocationDetails';
 import GoogleMapsLoadError from './GoogleMapsLoadError';
 import GoogleMapsLoading from './GoogleMapsLoading';
+import { BASE_MAP_OPTIONS } from '../../utils/baseMapOptions.js';
 
-// Static libraries array to prevent performance warnings
+const MAP_OPTIONS = {
+  ...BASE_MAP_OPTIONS,
+  // The satellite picture helps to find the right gate.
+  mapTypeControl: true,
+  draggableCursor: 'pointer',
+  draggingCursor: 'pointer',
+};
 
 const GoogleMapsModal = ({ isOpen, onClose, onApply, initialLocation = null }) => {
   const [selectedLocation, setSelectedLocation] = useState(
@@ -268,11 +275,8 @@ const GoogleMapsModal = ({ isOpen, onClose, onApply, initialLocation = null }) =
               onClick={handleMapClick}
               onLoad={(map) => {
                 mapRef.current = map;
-                map.setOptions({
-                  draggableCursor: 'pointer',
-                  draggingCursor: 'pointer',
-                });
               }}
+              options={MAP_OPTIONS}
             >
               <GoogleMapsSearch
                 isLoaded={isMapsReady}

@@ -38,6 +38,24 @@ describe('trail calendar windows in IST', () => {
       ),
     ).toBe('20 Oct 2026 – 22 Oct 2026');
   });
+  it('takes an hour for each end, in Indian time', () => {
+    const hours = {
+      period: 'custom',
+      startDate: '2026-11-02T11:00',
+      endDate: '2026-11-02T13:00',
+    };
+    expect(trailDateWindow.resolve(hours, now)).toEqual({
+      from: '2026-11-02T05:30:00.000Z',
+      to: '2026-11-02T07:30:00.000Z',
+    });
+    expect(trailDateWindow.label(hours, now)).toBe('2 Nov 2026, 11:00 – 13:00');
+    expect(() =>
+      trailDateWindow.resolve(
+        { ...hours, startDate: '2026-11-02T14:00', endDate: '2026-11-02' },
+        now,
+      ),
+    ).toThrow('earlier');
+  });
   it('supports a single day and caps a range ending today at now', () => {
     expect(
       trailDateWindow.resolve(

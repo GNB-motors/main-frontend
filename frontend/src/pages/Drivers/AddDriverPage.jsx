@@ -5,7 +5,6 @@ import { DriverService } from './DriverService.js';
 import AccessControlApi from '../AccessControl/accessControlService';
 import DriverVehicleAssignmentService from '../../services/DriverVehicleAssignmentService';
 import { useActiveBranch } from '../../contexts/BranchContext';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { getProfileField } from '../../utils/session.js';
 import PageHeader from './Component/PageHeader.jsx';
 import BasicInformationForm from './Component/BasicInformationForm.jsx';
@@ -26,7 +25,6 @@ const AddDriverPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [driverId, setDriverId] = useState(null);
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [initialFormData, setInitialFormData] = useState({});
   // RBAC roles available to this enterprise — dynamic source for the role
   // selectors (Enterprise Role / Branch Role). New roles show up automatically.
@@ -45,13 +43,6 @@ const AddDriverPage = () => {
   });
 
   const businessRefId = getProfileField('business_ref_id') || null;
-
-  useEffect(() => {
-    const updateTheme = () => setThemeColors(getThemeCSS());
-    updateTheme();
-    window.addEventListener('storage', updateTheme);
-    return () => window.removeEventListener('storage', updateTheme);
-  }, []);
 
   // Load the enterprise's available roles for the role selectors.
   useEffect(() => {
@@ -421,7 +412,7 @@ const AddDriverPage = () => {
   };
 
   return (
-    <div className="drivers-page add-employee-page entity-form-page" style={themeColors}>
+    <div className="drivers-page add-employee-page entity-form-page">
       <div className="drivers-content-wrapper entity-form-content">
         <PageHeader
           backLabel="Employees"

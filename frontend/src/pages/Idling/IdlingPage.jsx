@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, Columns3, Search } from 'lucide-react';
+import { Columns3, Search } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
 import DataTable from '@/components/ui/DataTable';
 import { OperationalView } from '@/components/operationalCharts/OperationalView';
@@ -10,12 +10,13 @@ import { inr, num } from '@/utils/formatMoney';
 import { formatIst } from '@/utils/redesign/format';
 import { ReportFooter } from '../Reports/reports/ReportFrame';
 import { VehiclePicker } from '../Reports/reports/ReportEntityPicker';
-import { HUB_DATE_PRESETS, presetRange, rangeLabel } from '../Mileage/mileageDates';
+import EventRangePicker from '@/components/EventRange/EventRangePicker';
+import { HUB_DATE_PRESETS, presetRange } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import { idlingDuration } from './idlingDuration.js';
-import { overLimitText, spotIdOf, spotName } from './idlingText.js';
+import { idlingPeriodText, overLimitText, spotIdOf, spotName } from './idlingText.js';
 import IdlingCoverage from './IdlingCoverage.jsx';
 import './Idling.css';
 
@@ -106,7 +107,6 @@ export default function IdlingPage() {
   const [sortBy, setSortBy] = useState('excessRupees');
   const [sortOrder, setSortOrder] = useState('desc');
   const [viewToolbar, setViewToolbar] = useState(null);
-  const [pickOpen, setPickOpen] = useState(false);
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [hiddenCols, setHiddenCols] = useState(() => new Set());
   const [resolvedNames, setResolvedNames] = useState({});
@@ -212,7 +212,6 @@ export default function IdlingPage() {
 
   const applyPreset = (key) => {
     const r = presetRange(key);
-    setPickOpen(false);
     updateParams({ dates: key, from: r.from, to: r.to });
   };
 
@@ -384,7 +383,7 @@ export default function IdlingPage() {
       <header className="idle-ml-header">
         <div>
           <h1 className="idle-ml-title">Idling</h1>
-          <p className="idle-ml-subtitle">{`Where your fleet idles · ${rangeLabel({ from, to })}`}</p>
+          <p className="idle-ml-subtitle">{`Where your fleet idles · ${idlingPeriodText({ from, to })}`}</p>
         </div>
         {totals.liveCount ? (
           <a href="/live-tracking" className="idle-ml-live-btn">
@@ -487,20 +486,17 @@ export default function IdlingPage() {
                   {preset.label}
                 </button>
               ))}
-              <button
-                type="button"
-                aria-pressed={pickOpen}
-                className={`idle-ml-seg-btn${pickOpen ? ' is-on' : ''}`}
-                onClick={() => setPickOpen((o) => !o)}
-              >
-                <Calendar size={13} aria-hidden="true" />
-                Pick dates
-              </button>
+              <EventRangePicker
+                value={{ from, to }}
+                align="start"
+                className={`idle-ml-seg-btn${activePreset ? '' : ' is-on'}`}
+                onChange={(range) => updateParams({ dates: '', ...range })}
+              />
             </div>
           </div>
 
           <div className="idle-ml-dates-right">
-            <span className="idle-ml-range-text">{rangeLabel({ from, to })}</span>
+            <span className="idle-ml-range-text">{idlingPeriodText({ from, to })}</span>
             <div className="idle-ml-select-wrap">
               <span className="idle-ml-row-label">Min idle</span>
               <select
@@ -520,31 +516,6 @@ export default function IdlingPage() {
             </div>
           </div>
         </div>
-
-        {pickOpen ? (
-          <div className="idle-ml-custom-dates">
-            <label>
-              From{' '}
-              <input
-                type="date"
-                aria-label="From"
-                value={from}
-                max={to || undefined}
-                onChange={(e) => updateParams({ dates: '', from: e.target.value })}
-              />
-            </label>
-            <label>
-              To{' '}
-              <input
-                type="date"
-                aria-label="To"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => updateParams({ dates: '', to: e.target.value })}
-              />
-            </label>
-          </div>
-        ) : null}
 
         {/* Row 2: Search records + Vehicle + Table/Chart View + Columns */}
         <div className="idle-ml-controls-block">

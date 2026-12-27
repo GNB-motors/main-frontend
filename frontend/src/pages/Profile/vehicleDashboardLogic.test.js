@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   daysUntil,
   bucketFor,
+  paperStatus,
   computeVehicleDashboardKpis,
   DOC_COLS,
   EXPIRED_FILTER_PILLS,
@@ -44,6 +45,24 @@ describe('bucketFor', () => {
     expect(bucketFor({ uploaded: true, expiryDate: '2026-03-20' }, NOW)).toBe('critical'); // 5d
     expect(bucketFor({ uploaded: true, expiryDate: '2026-03-30' }, NOW)).toBe('warning'); // 15d
     expect(bucketFor({ uploaded: true, expiryDate: '2026-05-01' }, NOW)).toBe('healthy'); // 47d
+  });
+});
+
+describe('a date beats a failed reading, and only a person verifies', () => {
+  it('counts a paper past its date as expired although the machine could not read it', () => {
+    const paper = { uploaded: true, expiryDate: '2026-03-01', isRejected: true };
+    expect(bucketFor(paper, NOW)).toBe('expired');
+    expect(bucketFor({ ...paper, expiryDate: '2026-03-20' }, NOW)).toBe('critical');
+    expect(bucketFor({ ...paper, expiryDate: null }, NOW)).toBe('rejected');
+  });
+
+  it('says who or what looked at the paper', () => {
+    const label = (paper) => paperStatus({ uploaded: true, ...paper }, NOW).label;
+    expect(label({ readAutomatically: true, ocrStatus: 'SUCCESS' })).toBe('Read automatically');
+    expect(label({ ocrStatus: 'PENDING' })).toBe('Being read');
+    expect(label({ isRejected: true })).toBe('Could not read');
+    expect(label({ ocrStatus: 'MANUAL_REVIEW' })).toBe('To check');
+    expect(label({ readAutomatically: true, isVerified: true })).toBe('Verified');
   });
 });
 

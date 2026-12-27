@@ -3,6 +3,7 @@
  * GET /api/intelligence/issues  (contract §4.2)
  * GET /api/intelligence/report-cards  (contract §4.3)
  * GET /api/intelligence/instances  (contract §4.4)
+ * GET /api/intelligence/views
  */
 import { z } from 'zod';
 import {
@@ -148,7 +149,9 @@ export const InstancesPayloadSchema = z
     kind: z.string(),
     summary: z
       .object({
-        count: z.number(),
+        // null with measured:false = the truck's box sends no reading to count from.
+        count: z.number().nullable(),
+        measured: z.boolean().nullish(),
         totalMin: z.number().nullable(),
         totalL: z.number().nullable(),
         totalInr: z.number().nullable(),
@@ -217,5 +220,15 @@ export const HomeResponseSchema = z
           .passthrough(),
       )
       .default([]),
+  })
+  .passthrough();
+
+/** Which views can have data for this fleet; decided by what its trucks sent. */
+export const IntelligenceViewsSchema = z
+  .object({
+    trucks: z.number().nullish(),
+    trucksWithEngineData: z.number().nullish(),
+    hidden: z.array(z.object({ id: z.string(), why: z.string() }).passthrough()).nullish(),
+    driverScores: z.boolean().nullish(),
   })
   .passthrough();

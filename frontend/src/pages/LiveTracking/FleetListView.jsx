@@ -8,18 +8,17 @@ import VehicleCardSkeleton from './VehicleCardSkeleton.jsx';
 import AddWheelseyeVehicleDialog from './AddWheelseyeVehicleDialog.jsx';
 import renderIconSvg from './renderIconSvg.jsx';
 import { NOVA_STATUS } from './statusPalettes.js';
-import { formatAgoText } from './minutesAgoFormat.js';
 import VehicleLocation from './VehicleLocation.jsx';
 import TrackLoadError from './TrackLoadError.jsx';
 import AlertBadge from './AlertBadge.jsx';
 import { plateKey } from './trackIdlingModel.js';
-import { fuelTileValues, modelLabel } from './vehiclePanelModel.js';
-import { formatFuelValue, fuelUnitTitle } from '../../utils/liveView.js';
+import { modelLabel } from './vehiclePanelModel.js';
 import { sortFleet } from './fleetSortModel.js';
 import { alertsForVehicle } from './trackAlertsModel';
 import { trackAlertView } from './trackAlertPresentation';
-import { DASH, formatKm } from '../../utils/redesign/format';
-import { activityDuration, cardSpeed, isWheelsEye, todayReadings } from './vehicleCardReadings';
+import { activityLine } from './vehicleCardReadings';
+import { distanceSlot, fuelSlot, speedSlot } from './vehicleCardSlots';
+import VehicleCardMetric from './VehicleCardMetric.jsx';
 
 const SKEL_CARD_COUNT = 6;
 
@@ -102,17 +101,8 @@ export default function FleetListView({
             const isSel = v.id === selectedId;
             const vehicleAlerts = alertsForVehicle(alerts, v.plate);
             const fuelState = refuelState(advisoriesByPlate.get(plateKey(v.plate)), refuel);
-            const speed = cardSpeed(v);
-            const activity = activityDuration(v);
-            const today = todayReadings(v);
-            const wheelsEye = isWheelsEye(v);
-            const fuel = fuelTileValues(v.readings).main;
-            const fuelUnit = { litres: 'L', pct: '%' };
-            const fuelReading = wheelsEye
-              ? null
-              : fuel
-                ? { value: fuel.value, unit: fuelUnit[fuel.kind] ?? null }
-                : v.fuelReading;
+            const fuel = fuelSlot(v);
+            const engineOn = fuel.kind === 'engine';
             const vehicleModel = [v.manufacturer, modelLabel(v.model)].filter(Boolean).join(' · ');
 
             return (
@@ -154,45 +144,19 @@ export default function FleetListView({
                 </div>
 
                 <div className="vc-meta">
-                  <div className="vc-metric vc-speed">
-                    <span>
-                      <Gauge size={13} aria-hidden="true" />
-                      Speed
-                    </span>
-                    <b title={speed.estimated ? 'GPS estimate' : undefined}>
-                      {speed.estimated ? '≈ ' : ''}
-                      {speed.text}
-                      {speed.estimated ? <span className="sr-only"> GPS estimate</span> : null}
-                    </b>
-                  </div>
-                  <div className="vc-metric">
-                    <span>
-                      <Route size={13} aria-hidden="true" />
-                      Today
-                    </span>
-                    <b>
-                      {today.distanceKm == null
-                        ? DASH
-                        : `${today.distanceEstimated ? '≈ ' : ''}${formatKm(today.distanceKm, { digits: 1 })}`}
-                    </b>
-                  </div>
-                  <div
-                    className="vc-metric vc-fuel"
-                    title={
-                      wheelsEye
-                        ? 'WheelsEye doesn’t send fuel data'
-                        : fuelUnitTitle(fuelReading) || undefined
-                    }
-                  >
-                    <span>
-                      <Droplet size={13} aria-hidden="true" />
-                      Fuel
-                    </span>
-                    <b>{formatFuelValue(fuelReading)}</b>
-                    {wheelsEye ? (
-                      <span className="sr-only">WheelsEye doesn’t send fuel data</span>
-                    ) : null}
-                  </div>
+                  <VehicleCardMetric
+                    className="vc-speed"
+                    icon={Gauge}
+                    label="Speed"
+                    slot={speedSlot(v)}
+                  />
+                  <VehicleCardMetric icon={Route} label="Today" slot={distanceSlot(v)} />
+                  <VehicleCardMetric
+                    className={engineOn ? '' : 'vc-fuel'}
+                    icon={engineOn ? Zap : Droplet}
+                    label={engineOn ? 'Engine on' : 'Fuel'}
+                    slot={fuel}
+                  />
                   {canViewRefuel ? (
                     <button
                       type="button"
@@ -215,10 +179,7 @@ export default function FleetListView({
                         {v.ignition === 'ON' ? 'Engine on' : 'Engine off'}
                       </span>
                     ) : null}
-                    <span className="vc-last-update">
-                      {activity ||
-                        (v.ago != null ? `Updated ${formatAgoText(v.ago)}` : 'No update yet')}
-                    </span>
+                    <span className="vc-last-update">{activityLine(v)}</span>
                   </div>
                   {v.inVehicleList === false ? (
                     <button

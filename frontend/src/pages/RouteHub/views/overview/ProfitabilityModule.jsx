@@ -9,18 +9,21 @@ const money = (n) => (typeof n === 'number' && Number.isFinite(n) ? inr(n) : '�
  * revenue is recorded for detected trips, so there is no margin here; the bar is
  * each lane's running cost against the dearest lane in view.
  */
-export default function ProfitabilityModule({ go, first, routes }) {
+export default function ProfitabilityModule({ go, first, failed = false, routes }) {
   const top = (routes || []).slice(0, 6);
   const maxCost = top.reduce((m, r) => Math.max(m, r.runningCostInr || 0), 0) || 1;
   return (
     <div className="card s7">
-      <div className="mhead" style={{ '--c': '#C56200', '--tint': 'rgba(240,170,72,.16)' }}>
+      <div
+        className="mhead"
+        style={{ '--c': 'var(--tone-warn)', '--tint': 'var(--tone-warn-tint)' }}
+      >
         <span className="mic">
           <Ico n="trend" s={18} />
         </span>
         <div className="mt">
           <h3>Route running cost</h3>
-          <div className="ms">Top lanes by running cost · from telemetry</div>
+          <div className="ms">Top routes by running cost · last 30 days</div>
         </div>
         <button
           type="button"
@@ -34,14 +37,14 @@ export default function ProfitabilityModule({ go, first, routes }) {
       {first ? <BarsSkeleton /> : null}
       <div className="bars" hidden={first}>
         {top.map((r) => (
-          <div className="bar" key={r.routeId} style={{ '--c': '#C56200' }}>
+          <div className="bar" key={r.routeId} style={{ '--c': 'var(--tone-warn)' }}>
             <span className="n">
               {r.origin || '—'} → {r.destination || '—'}{' '}
               <span style={{ color: 'var(--fg-tertiary)', fontWeight: 400 }}>
                 · {r.tripCount ?? 0} trips
               </span>
             </span>
-            <span className="a" style={{ color: '#C56200' }}>
+            <span className="a" style={{ color: 'var(--tone-warn)' }}>
               {money(r.runningCostInr)}
             </span>
             <span className="track">
@@ -56,8 +59,12 @@ export default function ProfitabilityModule({ go, first, routes }) {
         ))}
         {!top.length ? (
           <div className="empty">
-            <b>No detected trips yet</b>
-            <span>Route running cost appears once trucks run detected trips.</span>
+            <b>{failed ? 'Running cost could not be loaded' : 'No detected trips yet'}</b>
+            <span>
+              {failed
+                ? 'Press refresh to try again.'
+                : 'Route running cost appears once trucks run detected trips.'}
+            </span>
           </div>
         ) : null}
       </div>

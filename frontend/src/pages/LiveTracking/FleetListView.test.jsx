@@ -126,28 +126,40 @@ it('keeps the list focused on the truck, speed and location', async () => {
   expect(screen.queryByText(/TEST-VIN/)).not.toBeInTheDocument();
 });
 
-it('shows WheelsEye speed, time stopped and today’s distance alongside the fuel message', () => {
+it('shows speed, time stopped, today’s distance and engine time of a box without fuel', () => {
   const lastFixAt = Date.now();
-  const today = new Date(lastFixAt).toISOString();
   const truck = {
-    id: 'we',
-    plate: 'WB11AB1234',
-    provider: 'WHEELSEYE',
+    id: 'gps-only',
+    plate: 'WB01ZZ0001',
     status: 'stopped',
     speed: null,
     ignition: 'OFF',
+    ago: 0,
     lastFixAt,
+    signals: { position: 'OK', fuel: 'NEVER_SENT' },
     cardActivity: {
       speedKmh: 0,
       sinceAt: lastFixAt - 344 * 60000,
-      today: { dayStart: today, distanceKm: 22 },
+      today: { dayStart: new Date(lastFixAt).toISOString(), distanceKm: 22, engineOnMin: 305 },
     },
   };
   renderRail({ vehicles: [truck], filteredVehicles: [truck] });
-  expect(screen.getByText('≈ 0 km/h')).toHaveAttribute('title', 'GPS estimate');
-  expect(screen.getByText('Stopped since 5 hrs : 44 min')).toBeVisible();
-  expect(screen.getByText('≈ 22 km')).toBeVisible();
-  expect(screen.getByTitle('WheelsEye doesn’t send fuel data')).toHaveTextContent('Fuel—');
+  expect(screen.getByText('Speed').parentElement).toHaveTextContent('≈ 0 km/h');
+  expect(screen.getByText('Stopped for 5 h 44 min · updated just now')).toBeVisible();
+  expect(screen.getByText('Today').parentElement).toHaveTextContent('≈ 22 km');
+  expect(screen.getByText('Engine on').parentElement).toHaveTextContent('5 h 5 min');
+  expect(screen.queryByText('Fuel')).toBeNull();
+});
+
+it('explains every place it cannot fill', () => {
+  const truck = { id: 'quiet', plate: 'WB01ZZ0002', status: 'offline', live: false, ago: 6000 };
+  renderRail({ vehicles: [truck], filteredVehicles: [truck] });
+  for (const label of ['Speed', 'Today', 'Fuel']) {
+    const place = screen.getByText(label).parentElement;
+    expect(place).toHaveTextContent('No data');
+    expect(place).toHaveAttribute('title');
+  }
+  expect(screen.queryByText('—')).toBeNull();
 });
 
 it('puts trucks with red alert badges first in All without an extra sort control', () => {

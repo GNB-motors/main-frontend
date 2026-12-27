@@ -2,8 +2,8 @@ import { mapPlaceIcon } from '../../LiveTracking/mapPlaceIcon.js';
 import { useEffect, useRef, useState } from 'react';
 import DataTooltip from '../../../components/ui/DataTooltip.jsx';
 import { decodePolyline6 } from '../../../lib/polyline6.js';
-import { routeColor, routeWidth } from '../model/routes.js';
-import { placeTitle } from '../intelligence/model/siteSummary.js';
+import { ROUTE_CASING, routeColor, routeOpacity, routeWidth } from '../model/routes.js';
+import { legEndTitle } from '../intelligence/model/siteSummary.js';
 import { effectiveType } from '../intelligence/model/siteType.js';
 import typeStyle from '../intelligence/placeTypes.js';
 import { kmLabel, minutesLabel } from '../intelligence/model/unitLabels.js';
@@ -46,14 +46,17 @@ export default function RouteLayer({
   callbacks.current = { onPick, onHover, onSite };
   const [tooltip, setTooltip] = useState(null);
   const ink = isDark ? '#e2e8f0' : '#1e293b';
-  const land = isDark ? '#0d111e' : '#ffffff';
+  const land = isDark ? ROUTE_CASING.dark : ROUTE_CASING.light;
 
   useEffect(() => {
     if (!map) return undefined;
     const max = Math.max(1, ...lines.map((l) => l.runs));
     const records = [];
     const listeners = [];
-    for (const line of lines.filter((l) => !l.legs[0].inPlant)) {
+    // Lines come sorted from the least to the most driven, so each one's band
+    // lies over the quieter routes and under its own line.
+    for (const [index, line] of lines.filter((l) => !l.legs[0].inPlant).entries()) {
+      const zIndex = 2 * index + 1;
       const color = neutral ? (isDark ? '#60a5fa' : '#2563eb') : routeColor(line.runs, isDark);
       const width = neutral
         ? Math.min(4, Math.max(2, 2 + (line.runs / max) * 2))
@@ -66,7 +69,7 @@ export default function RouteLayer({
           strokeWeight: width + 3,
           strokeOpacity: 0,
           clickable: false,
-          zIndex: 10000,
+          zIndex: zIndex - 1,
         });
         const visible = new window.google.maps.Polyline({
           map,
@@ -76,14 +79,14 @@ export default function RouteLayer({
           strokeOpacity: line.source === 'DRIVEN' ? 0.75 : 0,
           clickable: false,
           icons: pattern(line.source, color),
-          zIndex: line.runs,
+          zIndex,
         });
         const hit = new window.google.maps.Polyline({
           map,
           path,
           strokeWeight: Math.max(14, width),
           strokeOpacity: 0,
-          zIndex: line.runs + 1,
+          zIndex,
         });
         listeners.push(hit.addListener('click', () => callbacks.current.onPick(line.id)));
         listeners.push(hit.addListener('mouseover', () => callbacks.current.onHover(line.id)));
@@ -105,7 +108,7 @@ export default function RouteLayer({
             setTooltip(null);
           }),
         );
-        records.push({ line, visible, hit, casing, color, width });
+        records.push({ line, visible, hit, casing, color, zIndex });
       }
     }
     objects.current = records;
@@ -126,18 +129,23 @@ export default function RouteLayer({
     for (const obj of objects.current) {
       const selected = obj.line.legs.some((l) => String(l._id) === selectedId);
       const hovered = obj.line.legs.some((l) => String(l._id) === hoveredId);
-      // Share of the busiest corridor's run count: the lever that de-tangles the
-      // Routes overview. The many one-off legs fade to almost nothing while the
-      // handful of trunk corridors stay readable — like Google Maps keeping the
-      // main route bold and alternates faint. The Track backdrop keeps its own
-      // flat, quiet opacities unchanged.
-      const share = obj.line.runs / max;
-      let opacity;
-      if (selected || hovered) opacity = 1;
-      else if (neutral) opacity = selectedId ? 0.25 : dimmed ? 0.25 : hoveredId ? 0.9 : 0.8;
-      else if (selectedId) opacity = 0.06;
-      else if (hoveredId) opacity = 0.05 + 0.1 * share;
-      else opacity = 0.1 + 0.2 * share;
+      const active = selected || hovered;
+      // The Track backdrop keeps its own flat, quiet look.
+      const opacity = !neutral
+        ? routeOpacity({
+            runs: obj.line.runs,
+            max,
+            active,
+            otherSelected: Boolean(selectedId),
+            lines: lines.length,
+          })
+        : active
+          ? 1
+          : selectedId || dimmed
+            ? 0.25
+            : hoveredId
+              ? 0.9
+              : 0.8;
       const icons = pattern(obj.line.source, obj.color).map((i) => ({
         ...i,
         icon: { ...i.icon, strokeOpacity: opacity },
@@ -145,10 +153,14 @@ export default function RouteLayer({
       obj.visible.setOptions({
         strokeOpacity: obj.line.source === 'DRIVEN' ? opacity : 0,
         icons,
-        zIndex: selected ? 10002 : hovered ? 9000 : obj.line.runs,
+        zIndex: selected ? 10002 : hovered ? 9001 : obj.zIndex,
       });
-      obj.casing.setOptions({ strokeOpacity: selected ? 1 : 0 });
-      obj.hit.setOptions({ zIndex: selected ? 10005 : hovered ? 9001 : obj.line.runs + 1 });
+      const quiet = neutral ? !selected : opacity < 0.5;
+      obj.casing.setOptions({
+        strokeOpacity: quiet ? 0 : 1,
+        zIndex: selected ? 10001 : hovered ? 9000 : obj.zIndex - 1,
+      });
+      obj.hit.setOptions({ zIndex: selected ? 10005 : hovered ? 9002 : obj.zIndex });
     }
   }, [selectedId, hoveredId, lines, isDark, neutral, dimmed]);
 
@@ -181,7 +193,7 @@ export default function RouteLayer({
       const marker = new window.google.maps.Marker({
         map,
         position: { lat: site.lat, lng: site.lng },
-        title: `${placeTitle(site)}${plant ? ` · ${plant} in-plant legs` : ''}`,
+        title: `${legEndTitle(site)}${plant ? ` · ${plant} in-plant legs` : ''}`,
         icon: {
           ...mapPlaceIcon({ type }, { size, color: typeStyle(type).color, hollow: Boolean(plant) }),
           labelOrigin: new window.google.maps.Point(size / 2, -8),
@@ -190,7 +202,7 @@ export default function RouteLayer({
           ? { text: String(plant), color: ink, fontSize: '11px' }
           : zoom >= 11 || (zoom >= 8 && busiest.has(id))
             ? {
-                text: placeTitle(site),
+                text: legEndTitle(site),
                 color: ink,
                 className: isDark ? 'ph-route-label is-dark' : 'ph-route-label',
                 fontSize: '11px',

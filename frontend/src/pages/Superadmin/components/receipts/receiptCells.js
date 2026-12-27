@@ -2,15 +2,8 @@
  * What each cell of the receipts list says: a short text for the row, and the
  * rest for its tooltip. Every source we know is named; nothing is guessed. Pure.
  */
-import {
-  driverAssignedOf,
-  driverOf,
-  isChatRow,
-  mileageLine,
-  pumpOf,
-  truckChip,
-  uploaderOf,
-} from './chatDraft';
+import { driverAssignedOf, driverOf, isChatRow, mileageLine, pumpOf, truckChip } from './chatDraft';
+import { uploadedByLine } from './sender';
 import {
   fillTimeFromDraft,
   fillTimeText,
@@ -86,7 +79,7 @@ export const driverCell = (row) => {
     details: [
       assigned ? 'Assigned to the truck. The bill does not say who drove.' : null,
       driver ? null : 'Driver not known.',
-      `Uploaded by ${uploaderOf(row)}.`,
+      `${uploadedByLine(row)}.`,
     ].filter(Boolean),
   };
 };

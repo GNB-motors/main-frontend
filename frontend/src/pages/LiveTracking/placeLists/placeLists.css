@@ -1,31 +1,24 @@
 /* placeLists.css — the saved place lists: the Save button, its popover, and
    the Saved tab of the Places rail. */
 
-.pl-save {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-
 .pl-save__button.is-saved {
   border-color: transparent;
   background: var(--rd-brand-tint);
   color: var(--rd-brand-2, #3b82f6);
 }
 
+/* Drawn on top of the page. The same panel also opens inside a dialog
+   (z-index 10051), so the box has to sit above that one too. */
+.pl-save__positioner {
+  z-index: 10060;
+}
+
 .pl-save__pop {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
-  width: 236px;
-  max-width: 78vw;
-  padding: 10px;
-  border: 1px solid var(--rd-line);
-  border-radius: 9px;
+  gap: 0;
+  width: 260px;
+  max-width: calc(100vw - 16px);
+  border-color: var(--rd-line);
   background: var(--rd-card);
-  box-shadow: 0 12px 28px rgb(15 23 42 / 18%);
   color: var(--rd-ink);
 }
 
@@ -72,6 +65,17 @@
   color: var(--rd-ink-2);
 }
 
+.pl-save__as {
+  margin: 0 4px 4px 25px;
+  overflow: hidden;
+  color: var(--rd-ink-3);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pl-save__about,
 .pl-save__empty,
 .pl-save__error {
   margin: 0 0 8px;
@@ -80,8 +84,13 @@
   line-height: 16px;
 }
 
+.pl-save__error,
+.pl-lists .pl-lists__error {
+  color: var(--rd-act-ink);
+}
+
 .pl-save__error {
-  color: var(--rd-danger, #ef4444);
+  margin: 8px 0 0;
 }
 
 .pl-save__create {
@@ -119,22 +128,21 @@
   cursor: default;
 }
 
-/* The Saved popover, drawn inside the map's click menu. */
+/* The same lists, drawn inside the map's click menu. */
 
 .lt-location-menu-save {
   padding: 4px 10px 10px;
 }
 
-.lt-location-menu-save .pl-save {
-  flex: none;
-}
-
-.lt-location-menu-save .pl-save__button {
-  flex: none;
-  width: 100%;
-}
-
 /* The Saved tab of the Places rail. */
+
+.pl-lists__about,
+.pl-lists .pl-lists__error {
+  margin: 0 0 8px;
+  color: var(--rd-ink-3);
+  font-size: 11px;
+  line-height: 16px;
+}
 
 .pl-lists .pl-list {
   border-bottom: 1px solid var(--rd-line);

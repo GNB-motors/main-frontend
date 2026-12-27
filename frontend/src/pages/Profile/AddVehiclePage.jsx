@@ -5,7 +5,6 @@ import { toast } from 'react-toastify';
 import { VehicleService } from './VehicleService.js';
 import { listAccounts, reassignVehicleAccount } from './FleetEdgeAccountService.js';
 import { useActiveBranch } from '../../contexts/BranchContext.jsx';
-import { getThemeCSS } from '../../utils/colorTheme';
 import VehicleBasicInformationForm from './Component/VehicleBasicInformationForm.jsx';
 import VehicleDocumentUpload, {
   VEHICLE_DOC_TYPES,
@@ -29,7 +28,6 @@ const AddVehiclePage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [vehicleId, setVehicleId] = useState(null);
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const [initialFormData, setInitialFormData] = useState({});
   const [documents, setDocuments] = useState(emptyDocsState);
   const [liveRegNumber, setLiveRegNumber] = useState('');
@@ -69,13 +67,6 @@ const AddVehiclePage = () => {
     if (isEdit) return; // location transfer on edit is a deferred feature
     setSelectedBranchId(activeBranchId ? String(activeBranchId) : '');
   }, [activeBranchId, isEdit]);
-
-  useEffect(() => {
-    const updateTheme = () => setThemeColors(getThemeCSS());
-    updateTheme();
-    window.addEventListener('storage', updateTheme);
-    return () => window.removeEventListener('storage', updateTheme);
-  }, []);
 
   useEffect(() => {
     if (!getToken() || !canAssignAccount) return undefined;
@@ -306,7 +297,7 @@ const AddVehiclePage = () => {
   };
 
   return (
-    <div className="vehicles-page-container add-vehicle-page entity-form-page" style={themeColors}>
+    <div className="vehicles-page-container add-vehicle-page entity-form-page">
       <div className="add-vehicle-container entity-form-content">
         {saveMessage && (
           <div className="vehicle-save-message" role="alert">

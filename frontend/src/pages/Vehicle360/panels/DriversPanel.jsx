@@ -46,6 +46,8 @@ export default function DriversPanel({
     safetyToday?.window?.day && safetyToday.window.day !== toISTDateString(new Date())
       ? 'Refresh to load today’s safety counts.'
       : safetyToday?.reason || 'Daily safety counts are unavailable.';
+  // The box sends no safety alerts at all: one line, no list of empty counts.
+  const safetyNotSent = safetyToday?.supported === false;
   const windowStart = start - 29 * 86400000;
   const period = now - windowStart;
   const activeRows = rows.filter(
@@ -136,7 +138,7 @@ export default function DriversPanel({
               </>
             ) : (
               <div className="vdrivers-empty">
-                <h3>No driver currently assigned</h3>
+                <h3>No driver assigned yet</h3>
                 <p>Assign a driver to keep a record of who operates this vehicle.</p>
               </div>
             )}
@@ -159,80 +161,90 @@ export default function DriversPanel({
               <div>
                 <h3>Safety today</h3>
                 <p>
-                  {safetyAvailable ? 'Recorded native safety telemetry today · IST' : safetyReason}
+                  {safetyAvailable
+                    ? 'Recorded native safety telemetry today · IST'
+                    : safetyNotSent
+                      ? 'This GPS box sends no harsh braking, turning or overspeed alerts.'
+                      : safetyReason}
                 </p>
               </div>
-              <span className="vdrivers-badge vdrivers-badge--warn">
-                {Number.isFinite(dailyCounts?.total)
-                  ? `${dailyCounts.total} recorded events`
-                  : 'Daily counts unavailable'}
-              </span>
+              {safetyNotSent ? null : (
+                <span className="vdrivers-badge vdrivers-badge--warn">
+                  {Number.isFinite(dailyCounts?.total)
+                    ? `${dailyCounts.total} recorded events`
+                    : 'Daily counts unavailable'}
+                </span>
+              )}
             </div>
-            <div>
-              <div className="vdrivers-safety-timeline">
-                <span className="vdrivers-night vdrivers-night--early" />
-                <span className="vdrivers-night vdrivers-night--late" />
-                <span className="vdrivers-safety-track" />
-                {safety.map((alert, index) => {
-                  const left = ((stamp(alert.eventDateTime) - start) / 86400000) * 100;
-                  return (
-                    <button
-                      key={alert.id || index}
-                      style={{ left: `${left}%` }}
-                      aria-label={`${alert.type} · ${formatDateTimeIST(alert.eventDateTime)}`}
-                    >
-                      <DataTooltip
-                        className={`vdrivers-tooltip${left > 50 ? ' vdrivers-tooltip--end' : ''}`}
-                        aria-hidden="true"
-                        label={alert.type}
-                        details={[
-                          formatDateTimeIST(alert.eventDateTime),
-                          'Returned vehicle alert; driver attribution not verified',
-                        ]}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="vdrivers-ticks">
-                <span>12 am</span>
-                <span>6 am</span>
-                <span>12 pm</span>
-                <span>6 pm</span>
-                <span>12 am</span>
-              </div>
-              <p className="vdrivers-timeline-note">
-                Night window · 11 pm–5 am · dots show returned alerts
-              </p>
-            </div>
-            <div className="vdrivers-safety-rows">
-              {counts.map(([label, key]) => {
-                const count = Number.isFinite(dailyCounts?.[key]) ? dailyCounts[key] : null;
-                return (
-                  <div key={label}>
-                    <span>{label}</span>
-                    <strong>{count ?? '—'}</strong>
-                    <small>
-                      {count != null ? 'Recorded today · IST' : 'Daily count unavailable'}
-                    </small>
+            {safetyNotSent ? null : (
+              <>
+                <div>
+                  <div className="vdrivers-safety-timeline">
+                    <span className="vdrivers-night vdrivers-night--early" />
+                    <span className="vdrivers-night vdrivers-night--late" />
+                    <span className="vdrivers-safety-track" />
+                    {safety.map((alert, index) => {
+                      const left = ((stamp(alert.eventDateTime) - start) / 86400000) * 100;
+                      return (
+                        <button
+                          key={alert.id || index}
+                          style={{ left: `${left}%` }}
+                          aria-label={`${alert.type} · ${formatDateTimeIST(alert.eventDateTime)}`}
+                        >
+                          <DataTooltip
+                            className={`vdrivers-tooltip${left > 50 ? ' vdrivers-tooltip--end' : ''}`}
+                            aria-hidden="true"
+                            label={alert.type}
+                            details={[
+                              formatDateTimeIST(alert.eventDateTime),
+                              'Returned vehicle alert; driver attribution not verified',
+                            ]}
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
-                );
-              })}
-              <div>
-                <span>Night driving</span>
-                <strong>—</strong>
-                <small>Driving duration unavailable</small>
-              </div>
-            </div>
-            <div className="vdrivers-insight">
-              Harsh-event and coasting counts are summed from stored native safety telemetry
-              (30-minute windows) in today’s IST window; overspeed is counted from native alerts.
-              Timeline dots show only recent returned alerts. No recorded event does not prove zero
-              incidents. Driver attribution is not verified.
-              {safetyAvailable && safetyToday.undatedAlertsReceivedToday > 0
-                ? ` ${safetyToday.undatedAlertsReceivedToday} overspeed alerts received today have no event timestamp and are excluded from daily counts.`
-                : ''}
-            </div>
+                  <div className="vdrivers-ticks">
+                    <span>12 am</span>
+                    <span>6 am</span>
+                    <span>12 pm</span>
+                    <span>6 pm</span>
+                    <span>12 am</span>
+                  </div>
+                  <p className="vdrivers-timeline-note">
+                    Night window · 11 pm–5 am · dots show returned alerts
+                  </p>
+                </div>
+                <div className="vdrivers-safety-rows">
+                  {counts.map(([label, key]) => {
+                    const count = Number.isFinite(dailyCounts?.[key]) ? dailyCounts[key] : null;
+                    return (
+                      <div key={label}>
+                        <span>{label}</span>
+                        <strong>{count ?? '—'}</strong>
+                        <small>
+                          {count != null ? 'Recorded today · IST' : 'Daily count unavailable'}
+                        </small>
+                      </div>
+                    );
+                  })}
+                  <div>
+                    <span>Night driving</span>
+                    <strong>—</strong>
+                    <small>Driving duration unavailable</small>
+                  </div>
+                </div>
+                <div className="vdrivers-insight">
+                  Harsh-event and coasting counts are summed from stored native safety telemetry
+                  (30-minute windows) in today’s IST window; overspeed is counted from native
+                  alerts. Timeline dots show only recent returned alerts. No recorded event does not
+                  prove zero incidents. Driver attribution is not verified.
+                  {safetyAvailable && safetyToday.undatedAlertsReceivedToday > 0
+                    ? ` ${safetyToday.undatedAlertsReceivedToday} overspeed alerts received today have no event timestamp and are excluded from daily counts.`
+                    : ''}
+                </div>
+              </>
+            )}
           </section>
         </div>
         {loading && !data ? (

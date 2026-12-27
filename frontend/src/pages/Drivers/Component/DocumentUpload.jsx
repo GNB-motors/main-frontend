@@ -5,6 +5,9 @@ import { toast } from 'react-toastify';
 import './DocumentUpload.css';
 import logger from '../../../utils/logger';
 
+/** The server refuses larger files. */
+const MAX_FILE_MB = 10;
+
 const DocumentUpload = ({
   initialData = {},
   onDocumentsChange = () => {},
@@ -108,14 +111,19 @@ const DocumentUpload = ({
   const handleDocumentSelect = (documentType) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/*,application/pdf';
     input.onchange = (e) => {
       const files = e.target.files;
       if (files && files.length > 0) {
         const file = files[0];
 
-        if (file.size > 5 * 1024 * 1024) {
-          toast.error('File size should be less than 5MB');
+        if (file.size > MAX_FILE_MB * 1024 * 1024) {
+          toast.error(`File size should be less than ${MAX_FILE_MB} MB`);
+          return;
+        }
+        // There is nothing to crop in a PDF.
+        if (file.type === 'application/pdf') {
+          putFile(documentType, file, file.name, true);
           return;
         }
 
@@ -133,44 +141,30 @@ const DocumentUpload = ({
     input.click();
   };
 
-  // Handle crop completion
-  const handleCropComplete = (croppedBlob) => {
-    const { currentDocument } = cropperState;
-
-    if (!currentDocument) return;
-
-    const preview = URL.createObjectURL(croppedBlob);
-    const oldDocId = documents[currentDocument]?.documentId;
-
+  /** The new file takes the place of the old one; it is uploaded with the form. */
+  const putFile = (documentType, file, name, isPdf) => {
+    const preview = URL.createObjectURL(file);
     const updated = {
-      file: croppedBlob,
-      preview: preview,
+      file,
+      preview,
       imageUrl: preview,
-      name: `${currentDocument}-${Date.now()}.jpg`,
+      name,
+      isPdf,
       documentId: null, // New file replaces old; will get new ID after upload
-      _previousDocumentId: oldDocId || null, // Track old doc for deletion on save
+      _previousDocumentId: documents[documentType]?.documentId || null, // deleted on save
       isUploaded: true,
       isVerified: false, // New upload is unverified
-      licenseNumber: documents[currentDocument]?.licenseNumber || null,
+      licenseNumber: documents[documentType]?.licenseNumber || null,
     };
+    setDocuments((prev) => ({ ...prev, [documentType]: updated }));
+    onDocumentsChange({ ...documents, [documentType]: updated });
+  };
 
-    setDocuments((prev) => ({
-      ...prev,
-      [currentDocument]: updated,
-    }));
-
-    // Call parent callback with updated documents
-    onDocumentsChange({
-      ...documents,
-      [currentDocument]: updated,
-    });
-
-    // Close cropper
-    setCropperState({
-      isOpen: false,
-      currentDocument: null,
-      imageSrc: null,
-    });
+  const handleCropComplete = (croppedBlob) => {
+    const { currentDocument } = cropperState;
+    if (!currentDocument) return;
+    putFile(currentDocument, croppedBlob, `${currentDocument}-${Date.now()}.jpg`, false);
+    setCropperState({ isOpen: false, currentDocument: null, imageSrc: null });
   };
 
   const handleRemoveDocument = async (documentType) => {
@@ -239,8 +233,9 @@ const DocumentUpload = ({
             <DocumentCard
               documentType="driverLicense"
               label="Driver License"
-              description="Upload a clear image of your driver license"
+              description="Upload a clear photo or a PDF of the driver license"
               preview={documents.driverLicense.preview}
+              isPdf={documents.driverLicense.isPdf}
               fileName={documents.driverLicense.name}
               isUploaded={
                 documents.driverLicense.isUploaded ||
@@ -263,8 +258,9 @@ const DocumentUpload = ({
             <DocumentCard
               documentType="panCard"
               label="PAN Card"
-              description="Upload a clear image of your PAN card"
+              description="Upload a clear photo or a PDF of the PAN card"
               preview={documents.panCard.preview}
+              isPdf={documents.panCard.isPdf}
               fileName={documents.panCard.name}
               isUploaded={
                 documents.panCard.isUploaded ||
@@ -284,8 +280,9 @@ const DocumentUpload = ({
             <DocumentCard
               documentType="aadharCard"
               label="Aadhar Card"
-              description="Upload a clear image of your Aadhar card"
+              description="Upload a clear photo or a PDF of the Aadhar card"
               preview={documents.aadharCard.preview}
+              isPdf={documents.aadharCard.isPdf}
               fileName={documents.aadharCard.name}
               isUploaded={
                 documents.aadharCard.isUploaded ||

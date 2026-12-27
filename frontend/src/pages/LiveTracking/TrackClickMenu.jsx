@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MapPin, MapPinPlus, BellRing, Bookmark, ExternalLink } from 'lucide-react';
 import { clickMenuItems } from './trackClickModel';
-import SaveToListButton from './placeLists/SaveToListButton.jsx';
+import SaveToListPanel from './placeLists/SaveToListPanel.jsx';
 
 const ACTION_STYLE = {
   makePlace: { Icon: MapPinPlus, description: 'Add a named place to your map' },
@@ -20,7 +20,6 @@ export default function TrackClickMenu({
   onClose,
   placeLists = null,
   savingSpot = null,
-  onSaveSpotDone,
 }) {
   const ref = useRef(null);
   const [position, setPosition] = useState({ left: 8, top: 8 });
@@ -38,7 +37,8 @@ export default function TrackClickMenu({
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [click]);
+    // The lists make the menu taller, so it is placed again when they open.
+  }, [click, savingSpot]);
 
   useEffect(() => {
     if (!click) return undefined;
@@ -58,6 +58,8 @@ export default function TrackClickMenu({
 
   if (!click) return null;
   const onKeyDown = (event) => {
+    // Inside the lists the keys belong to the boxes and the name field.
+    if (event.key !== 'Escape' && event.target.closest('.lt-location-menu-save')) return;
     const items = Array.from(ref.current.querySelectorAll('[role="menuitem"]'));
     const index = items.indexOf(document.activeElement);
     let next;
@@ -121,12 +123,10 @@ export default function TrackClickMenu({
       })}
       {savingSpot && placeLists ? (
         <div className="lt-location-menu-save">
-          <SaveToListButton
+          <SaveToListPanel
             key={`${savingSpot.lat},${savingSpot.lng}`}
             place={savingSpot}
             placeLists={placeLists}
-            defaultOpen
-            onClose={onSaveSpotDone}
           />
         </div>
       ) : null}

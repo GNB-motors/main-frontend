@@ -32,6 +32,7 @@ import useTollLayer from './map/useTollLayer.js';
 import TollLayer from './map/TollLayer.jsx';
 import RouteLayer from './map/RouteLayer.jsx';
 import { POI_LABEL_STYLES } from '../../utils/mapLabelStyles';
+import { BASE_MAP_OPTIONS } from '../../utils/baseMapOptions.js';
 
 const MAP_STYLE = { width: '100%', height: '100%' };
 const INDIA = { lat: 22.5, lng: 82 };
@@ -120,11 +121,8 @@ export default function PlaceHubMap({
     () => ({
       backgroundColor: isDark ? '#252a31' : '#f0eee8',
       mapTypeId: satellite ? 'hybrid' : 'roadmap',
+      ...BASE_MAP_OPTIONS,
       isFractionalZoomEnabled: false,
-      streetViewControl: false,
-      mapTypeControl: false,
-      fullscreenControl: false,
-      zoomControl: true,
       gestureHandling: 'greedy',
       styles: satellite ? SATELLITE_STYLES : isDark ? DARK_MAP_STYLE : LIGHT_MAP_STYLE,
       draggableCursor: drafting ? 'crosshair' : undefined,

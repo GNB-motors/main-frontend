@@ -6,6 +6,32 @@
  */
 const TONE_COLOR = { raw: '#64748b', inferred: '#94a3b8' };
 
+const DASH_PATH = 'M 0,-1 0,1';
+
+/**
+ * The white edge under a line, so the route stands out on the satellite map too.
+ * Dashes get dashes: a guess never looks like a road. Null for dots.
+ */
+export function casingOptions(layer) {
+  const edge = { strokeColor: '#ffffff', strokeOpacity: 0.9 };
+  if (layer.pattern === 'solid') {
+    return { ...edge, strokeWeight: 8, zIndex: 0, clickable: false };
+  }
+  if (layer.pattern !== 'dashed') return null;
+  return {
+    strokeOpacity: 0,
+    zIndex: 0,
+    clickable: false,
+    icons: [
+      {
+        icon: { path: DASH_PATH, ...edge, strokeWeight: 6, scale: 3 },
+        offset: '0',
+        repeat: '14px',
+      },
+    ],
+  };
+}
+
 export function polylineOptions(
   layer,
   { color = '#0284c7', fleetColor = '#7c3aed', symbolCircle = 0 } = {},
@@ -20,7 +46,7 @@ export function polylineOptions(
       zIndex: 2,
       icons: [
         {
-          icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.9, strokeColor: stroke, scale: 3 },
+          icon: { path: DASH_PATH, strokeOpacity: 0.9, strokeColor: stroke, scale: 3 },
           offset: '0',
           repeat: '14px',
         },

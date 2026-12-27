@@ -1,5 +1,13 @@
 import PlaceIcon from '../../../components/Icons/PlaceIcon.jsx';
-import { MapPinned, Satellite, Map as MapIcon, Maximize2, Building2 } from 'lucide-react';
+import {
+  Building2,
+  Focus,
+  Map as MapIcon,
+  MapPinned,
+  Maximize2,
+  Minimize2,
+  Satellite,
+} from 'lucide-react';
 import LocationSearch from '../LocationSearch.jsx';
 
 export default function MapToolbar({
@@ -17,6 +25,8 @@ export default function MapToolbar({
   satellite,
   setSatellite,
   setFitNonce,
+  fullScreen,
+  onFullScreen,
 }) {
   return (
     <div className="ph-map-top">
@@ -80,10 +90,23 @@ export default function MapToolbar({
           type="button"
           className="ph-tool"
           onClick={() => setFitNonce((n) => n + 1)}
-          title="Fit everything in view"
-          aria-label="Fit everything in view"
+          title="Zoom out until everything in the list is on the map"
         >
-          <Maximize2 size={15} />
+          <Focus size={15} aria-hidden="true" /> Fit all
+        </button>
+        <button
+          type="button"
+          className={`ph-tool${fullScreen ? ' is-on' : ''}`}
+          onClick={onFullScreen}
+          aria-pressed={fullScreen}
+          title={fullScreen ? 'Back to the list (Esc)' : 'Only the map, without the menu and list'}
+        >
+          {fullScreen ? (
+            <Minimize2 size={15} aria-hidden="true" />
+          ) : (
+            <Maximize2 size={15} aria-hidden="true" />
+          )}
+          {fullScreen ? 'Exit full screen' : 'Full screen'}
         </button>
       </div>
     </div>

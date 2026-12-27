@@ -20,7 +20,10 @@ export default function ReplayHud({ frame, limitKmh }) {
         >
           Speed · device
         </div>
-        <div className="v" style={{ color: hasSpeed && speed > limitKmh ? '#C2323A' : 'inherit' }}>
+        <div
+          className="v"
+          style={{ color: hasSpeed && speed > limitKmh ? 'var(--tone-bad)' : 'inherit' }}
+        >
           {hasSpeed ? speed : '—'}{' '}
           <span style={{ fontSize: 11, color: 'var(--fg-secondary)', fontWeight: 500 }}>km/h</span>
         </div>

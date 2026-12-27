@@ -6,8 +6,8 @@ import { MIN_MILEAGE_KM, MIN_SAMPLE, shareText } from './tripListModel';
 /**
  * The Trips KPI strip. The four status tiles are also the list's status tabs:
  * the count you read is the filter you click, so the page never shows the same
- * number twice. The last two tiles, the typical loaded run and the loaded
- * mileage, are measured on the latest delivered trips of the period.
+ * number twice. The last two, the typical loaded run and the loaded mileage, are
+ * plain numbers measured on the latest delivered trips of the period.
  */
 function KpiTab({ tabKey, label, count, sub, tone, selected, onSelect }) {
   return (
@@ -42,7 +42,7 @@ function RunTile({ run, loading, failed }) {
     sub = `Needs ${MIN_SAMPLE} delivered trips in this period`;
   }
   return (
-    <div className="atx-kpi">
+    <div className="atx-kpi atx-kpi--plain">
       <span className="atx-kpi-label">
         Typical loaded run
         <InfoTip
@@ -74,7 +74,7 @@ function MileageTile({ mileage, loading, failed }) {
     sub = `Needs ${MIN_SAMPLE} trips with a fuel reading`;
   }
   return (
-    <div className="atx-kpi">
+    <div className="atx-kpi atx-kpi--plain">
       <span className="atx-kpi-label">
         Loaded mileage
         <InfoTip

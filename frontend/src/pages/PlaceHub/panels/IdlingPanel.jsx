@@ -119,7 +119,11 @@ export default function IdlingPanel({
           <Empty
             icon={Truck}
             title="No truck is idling right now"
-            body="Live idling shows here the moment an engine runs while parked."
+            body={
+              spots.length
+                ? `“Idle spots · ${historyLabel}” above lists ${num(spots.length)}.`
+                : 'Live idling shows here the moment an engine runs while parked.'
+            }
           />
         )
       ) : spots.length ? (

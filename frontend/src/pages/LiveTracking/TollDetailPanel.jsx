@@ -38,7 +38,7 @@ export default function TollDetailPanel({
       <div className="pd-body">
         <header className="pd-hero">
           <div className="pd-identity">
-            <div className="pd-place-icon" style={{ '--pd-type-color': '#0891b2' }}>
+            <div className="pd-place-icon" style={{ '--pd-type-color': 'var(--rd-pl-toll)' }}>
               <MapPin size={23} aria-hidden />
             </div>
             <div className="pd-title">

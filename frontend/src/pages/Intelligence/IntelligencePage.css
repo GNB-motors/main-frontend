@@ -93,7 +93,7 @@
 /* KPI strip --------------------------------------------------------- */
 .intel-kpi-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 22px;
 }
@@ -1112,11 +1112,6 @@ button.intel-kpi-hit:focus-visible {
 }
 
 /* Responsive --------------------------------------------------------- */
-@media (max-width: 1180px) {
-  .intel-kpi-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media (max-width: 720px) {
   .intelligence-page {
     padding: 16px;
