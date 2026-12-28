@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Droplets, Gauge, IndianRupee, MessageCircleQuestion } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import DataTable from '@/components/ui/DataTable';
@@ -65,6 +65,10 @@ export default function FuelCases({ from, to, vehicle, driver }) {
   const kpis = kpiValues(data?.totals);
   const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || 1)));
   const nothingChecked = data?.coverage?.trucks > 0 && data.coverage.checked === 0;
+  useEffect(() => {
+    // An answer can remove the last row of the last page from the active filter.
+    if (data && !read.loading && !read.error && page > totalPages) setPage(totalPages);
+  }, [data, read.loading, read.error, page, totalPages]);
 
   return (
     <section aria-label="Fuel checks" aria-busy={read.loading}>
@@ -152,7 +156,7 @@ export default function FuelCases({ from, to, vehicle, driver }) {
                 : 'Every truck that could be checked is fine here.'
             }
           />
-          {items.length ? (
+          {data && (items.length || page > 1) ? (
             <ReportFooter
               summary={`${data.total} in this period${data.truncated ? ', the newest ones only' : ''}`}
               page={page}

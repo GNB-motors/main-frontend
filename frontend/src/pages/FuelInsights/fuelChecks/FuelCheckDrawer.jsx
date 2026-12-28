@@ -49,7 +49,16 @@ export default function FuelCheckDrawer({ row: listed, caseId, onClose, onAnswer
     scopeKey: `fuel-case:${caseId}`,
   });
   // The list row knows the place, the price and the trip; the case itself knows the rest.
-  const row = listed || read.data?.check || null;
+  const check = read.data?.check;
+  const row = check
+    ? {
+        ...listed,
+        ...check,
+        place: listed?.place ?? check.place,
+        trip: listed?.trip ?? check.trip,
+        inr: listed?.inr ?? check.inr,
+      }
+    : listed || null;
   const view = row ? checkView(row) : null;
   const answered = () => {
     read.refetch();

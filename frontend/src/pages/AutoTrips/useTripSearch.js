@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { withParams } from './tripViews';
 
@@ -8,11 +8,23 @@ import { withParams } from './tripViews';
  * a link that can be kept.
  */
 export default function useTripSearch(params, setParams) {
-  const [input, setInput] = useState(params.get('search') || '');
+  const search = params.get('search') || '';
+  const [input, setInput] = useState(search);
+  const pending = useRef(false);
   const settled = useDebouncedValue(input.trim(), 350);
+  // History and incoming links own the input until the user types again.
   useEffect(() => {
-    if (settled === (params.get('search') || '')) return;
-    setParams(withParams(params, { search: settled }), { replace: true });
-  }, [settled, params, setParams]);
-  return { input, setInput };
+    pending.current = false;
+    setInput(search);
+  }, [search]);
+  useEffect(() => {
+    if (!pending.current || settled !== input.trim() || settled === search) return;
+    pending.current = false;
+    setParams((current) => withParams(current, { search: settled }), { replace: true });
+  }, [settled, input, search, setParams]);
+  const edit = useCallback((value) => {
+    pending.current = true;
+    setInput(value);
+  }, []);
+  return { input, setInput: edit };
 }
