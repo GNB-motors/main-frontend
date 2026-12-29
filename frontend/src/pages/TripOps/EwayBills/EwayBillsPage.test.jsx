@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import AutoTripService from '../../../services/AutoTripService';
 import TripOpsService from '../../../services/TripOpsService';
 import EwayBillsPage from './EwayBillsPage';
 
@@ -34,6 +36,7 @@ vi.mock('../../../services/TripOpsService', () => ({
     unlinkedLoads: vi.fn(),
     linkLoad: vi.fn(),
     listPasses: vi.fn(),
+    tripLoads: vi.fn(),
   },
 }));
 
@@ -144,6 +147,135 @@ describe('E-way Bills page', () => {
       ),
     );
     await waitFor(() => expect(screen.queryByText('331234567890')).toBeNull());
+  });
+
+  it('asks which load when the trip has several, then attaches to that one', async () => {
+    TripOpsService.attachEwb.mockRejectedValueOnce({
+      status: 409,
+      body: { data: { loadIds: ['l1', 'l2'] } },
+    });
+    TripOpsService.attachEwb.mockResolvedValueOnce({ ewb: { ...ewb, matchStatus: 'LINKED' } });
+    TripOpsService.tripLoads.mockResolvedValue({
+      loads: [
+        { _id: 'l1', material: { text: 'Coal' } },
+        { _id: 'l2', material: { text: 'Fly ash' } },
+      ],
+    });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Attach e-way bill 331234567890 to the suggested trip',
+      }),
+    );
+    const submit = await screen.findByRole('button', { name: 'Attach to load' });
+    expect(submit).toBeDisabled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Load 2 · Fly ash' }));
+    fireEvent.click(submit);
+    await waitFor(() => expect(TripOpsService.attachEwb).toHaveBeenCalledTimes(2));
+    expect(TripOpsService.tripLoads).toHaveBeenCalledWith('trip-1', expect.anything());
+    const [first, second] = TripOpsService.attachEwb.mock.calls;
+    expect(second[0]).toEqual({ id: 'e1', loadId: 'l2' });
+    // Another choice is another request, never a repeat of the refused one.
+    expect(second[1].idempotencyKey).not.toBe(first[1].idempotencyKey);
+    expect(toast.error).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('331234567890')).toBeNull());
+  });
+
+  it('can put the bill on a new load of the same trip', async () => {
+    TripOpsService.attachEwb.mockRejectedValueOnce({
+      status: 409,
+      body: { data: { loadIds: ['l1', 'l2'] } },
+    });
+    TripOpsService.attachEwb.mockResolvedValueOnce({ ewb: { ...ewb, matchStatus: 'LINKED' } });
+    TripOpsService.tripLoads.mockResolvedValue({ loads: [{ _id: 'l1' }, { _id: 'l2' }] });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Attach e-way bill 331234567890 to the suggested trip',
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'A new load for this bill' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Attach to load' }));
+    await waitFor(() =>
+      expect(TripOpsService.attachEwb).toHaveBeenLastCalledWith(
+        { id: 'e1', tripKey: 'trip-1', newLoad: true },
+        expect.anything(),
+      ),
+    );
+  });
+
+  it('a bill with no truck: type the truck, pick its trip', async () => {
+    TripOpsService.listEwbs.mockResolvedValue({
+      items: [{ ...ewb, vehicleNumber: null, matchStatus: 'UNMATCHED', suggestedTrip: null }],
+      nextCursor: null,
+    });
+    TripOpsService.attachEwb.mockResolvedValue({ ewb: { ...ewb, matchStatus: 'LINKED' } });
+    AutoTripService.list.mockResolvedValue({
+      items: [{ key: 'trip-7', pickupName: 'Plant A', dropName: 'Site B' }],
+    });
+    renderPage();
+    const row = (await screen.findByText('331234567890')).closest('tr');
+    fireEvent.click(within(row).getByRole('button', { name: /Attach/ }));
+    expect(await screen.findByText(/The bill names no truck/)).toBeInTheDocument();
+    expect(AutoTripService.list).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Truck to look for'), {
+      target: { value: 'WB11J7362' },
+    });
+    await waitFor(() =>
+      expect(AutoTripService.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: 'WB11J7362' }),
+        expect.anything(),
+      ),
+    );
+    const dialog = screen.getByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: /^Attach/ });
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Plant A/ }));
+    expect(submit).toBeEnabled();
+    // Another truck: the trip picked for the first one must not go along unseen.
+    fireEvent.change(screen.getByLabelText('Truck to look for'), {
+      target: { value: 'WB11J736' },
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Plant A/ }));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(TripOpsService.attachEwb).toHaveBeenCalledWith(
+        { id: 'e1', tripKey: 'trip-7' },
+        expect.anything(),
+      ),
+    );
+  });
+
+  it('offers no Attach on a cancelled bill', async () => {
+    TripOpsService.listEwbs.mockResolvedValue({
+      items: [{ ...ewb, ewbStatus: 'CNL' }],
+      nextCursor: null,
+    });
+    renderPage();
+    const row = (await screen.findByText('331234567890')).closest('tr');
+    expect(within(row).getByText('Cancelled')).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /Attach/ })).toBeNull();
+    expect(within(row).getByRole('button', { name: /Ignore/ })).toBeInTheDocument();
+  });
+
+  it('Sync now: says a long pull is still running, not that it is done', async () => {
+    TripOpsService.gstBranches.mockResolvedValue({ branches: [branchB] });
+    TripOpsService.syncGstBranch.mockResolvedValue({ running: true });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sync now' }));
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('still pulling')),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('says when pulls are switched off at GNB, and offers no Sync now', async () => {
+    TripOpsService.gstBranches.mockResolvedValue({
+      branches: [{ ...branchB, integrationOn: false }],
+    });
+    renderPage();
+    expect(await screen.findByText('Switched off at GNB')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
   });
 
   it('ignores a bill with a reason', async () => {

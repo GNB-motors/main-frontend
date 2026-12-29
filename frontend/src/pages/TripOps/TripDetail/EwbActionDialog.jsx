@@ -29,7 +29,14 @@ export default function EwbActionDialog({ action, load, ewb, tripReg, onClose, o
           ? { id: load._id, ewbId: ewb._id, vehicleReg: vehicleReg.trim() }
           : { id: load._id, ewbId: ewb._id, reason },
       );
-      if (!partB && res?.ewb?.extend?.status === 'NOT_AVAILABLE') {
+      const extend = partB ? null : res?.ewb?.extend;
+      if (extend?.status === 'UNCONFIRMED') {
+        toast.warn(
+          'The portal answered but gave no new end date. Check the bill on the portal before the truck moves on.',
+        );
+      } else if (extend?.status === 'FAILED') {
+        toast.error(`The bill was not extended: ${extend.error || 'no reason given'}`);
+      } else if (extend?.status === 'NOT_AVAILABLE') {
         toast.info(
           'Extending through the GST network is not available yet. Extend it on the e-way bill portal; the new validity arrives with the next pull.',
         );

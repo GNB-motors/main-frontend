@@ -1,6 +1,6 @@
 import OpsPill from '../shared/OpsPill';
 import { day, qtyText } from '../shared/opsFormat';
-import { matchStateOf, routeText, tripOptionLabel, validityOf } from './ewbModel';
+import { isCancelledBill, matchStateOf, routeText, tripOptionLabel, validityOf } from './ewbModel';
 import './ewb.css';
 
 /**
@@ -21,8 +21,11 @@ export default function EwbRow({ ewb, busy, onAttachSuggested, onAttach, onIgnor
   ]
     .filter(Boolean)
     .join(' · ');
+  const cancelled = isCancelledBill(ewb.ewbStatus);
   const suggested =
-    ewb.matchStatus === 'SUGGESTED' && ewb.suggestedTrip?.key ? ewb.suggestedTrip : null;
+    !cancelled && ewb.matchStatus === 'SUGGESTED' && ewb.suggestedTrip?.key
+      ? ewb.suggestedTrip
+      : null;
   return (
     <tr>
       <td>
@@ -69,15 +72,17 @@ export default function EwbRow({ ewb, busy, onAttachSuggested, onAttach, onIgnor
                 Attach
               </button>
             ) : null}
-            <button
-              type="button"
-              className="tops-link"
-              disabled={busy}
-              aria-label={`Attach e-way bill ${ewb.ewbNumber} to a trip`}
-              onClick={() => onAttach(ewb)}
-            >
-              {suggested ? 'Other trip…' : 'Attach…'}
-            </button>
+            {cancelled ? null : (
+              <button
+                type="button"
+                className="tops-link"
+                disabled={busy}
+                aria-label={`Attach e-way bill ${ewb.ewbNumber} to a trip`}
+                onClick={() => onAttach(ewb)}
+              >
+                {suggested ? 'Other trip…' : 'Attach…'}
+              </button>
+            )}
             <button
               type="button"
               className="tops-link"

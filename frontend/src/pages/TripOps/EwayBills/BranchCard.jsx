@@ -7,7 +7,7 @@ import OpsPill from '../shared/OpsPill';
 import OpsRows from '../shared/OpsRows';
 import { ago, dayTime } from '../shared/opsFormat';
 import { opsErrorMessage } from '../shared/opsErrors';
-import { nextStep, setupState, syncState } from './gstStatus';
+import { nextStep, pullsSwitchedOff, setupState, syncState } from './gstStatus';
 
 const SETTINGS_LINK = '/settings?section=locations';
 
@@ -21,10 +21,16 @@ export default function BranchCard({ branch, selected, onSelect, onSynced }) {
   const setup = setupState(branch.setup);
   const pull = syncState(branch.sync);
   const step = nextStep(branch);
+  const off = pullsSwitchedOff(branch);
 
   const runSync = async () => {
     try {
       const res = await sync.mutate({ id: branch._id });
+      if (res?.running) {
+        toast.info(`${branch.name}: still pulling. The result shows on this card when it ends.`);
+        onSynced?.();
+        return;
+      }
       const pulled = res?.pulled;
       toast.success(
         pulled == null
@@ -61,8 +67,8 @@ export default function BranchCard({ branch, selected, onSelect, onSynced }) {
         <OpsPill tone={setup.tone} small>
           {setup.text}
         </OpsPill>
-        <OpsPill tone={pull.tone} small>
-          {pull.text}
+        <OpsPill tone={off ? 'warn' : pull.tone} small>
+          {off ? 'Switched off at GNB' : pull.text}
         </OpsPill>
       </div>
       <OpsRows
@@ -87,9 +93,15 @@ export default function BranchCard({ branch, selected, onSelect, onSynced }) {
         ]}
       />
       {branch.sync?.lastError ? <p className="ewb-branch-error">{branch.sync.lastError}</p> : null}
+      {off ? (
+        <p className="ewb-branch-step">
+          E-way bill pulls are switched off at GNB, so no bill arrives yet. Contact GNB support to
+          turn them on.
+        </p>
+      ) : null}
       {step ? <p className="ewb-branch-step">{step}</p> : null}
       <div className="ewb-branch-foot">
-        {branch.canSync ? (
+        {branch.canSync && !off ? (
           <button
             type="button"
             className="tops-btn tops-btn--tinted tops-btn--sm"
