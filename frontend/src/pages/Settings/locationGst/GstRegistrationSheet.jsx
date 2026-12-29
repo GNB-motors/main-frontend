@@ -16,7 +16,7 @@ import OpsRows from '../../TripOps/shared/OpsRows';
 import { opsErrorMessage } from '../../TripOps/shared/opsErrors';
 import { tripOpsOn } from '../../TripOps/shared/tripOpsAccess';
 import { checkGstin } from './gstin';
-import { formFromSettings, formProblems } from './locationGstModel';
+import { formFromSettings, formProblems, loginTestWords } from './locationGstModel';
 import { assignmentPlan, defaultSelection, needsPassword, savePatches } from './gstRegistrations';
 import GstFields from './GstFields';
 import GstLocationPicker from './GstLocationPicker';
@@ -99,8 +99,23 @@ export default function GstRegistrationSheet({
   const passwordNeeded = needsPassword(registration, plan, values.ewbPassword);
   const nothingChanged =
     mode !== 'new' && !plan.add.length && !plan.remove.length && sameValues(values, initial);
-  const canSave = !save.loading && !problems.length && !passwordNeeded && !nothingChanged;
+  // The test reads the SAVED login, so it says nothing about what is only typed.
+  const loginTyped =
+    Boolean(values.ewbPassword) || values.ewbUsername.trim() !== initial.ewbUsername.trim();
+  const canSave =
+    !save.loading && !test.loading && !problems.length && !passwordNeeded && !nothingChanged;
   const nameOf = (id) => branches.find((b) => String(b._id) === String(id))?.name || 'a location';
+
+  /** Try the login that was just saved; null when it could not be tried at all. */
+  const testSavedLogin = async (branchId) => {
+    try {
+      return await test.mutate(branchId);
+    } catch {
+      // The save itself went through. A test that cannot run (pulls switched off,
+      // no access to the live state) says nothing about the login.
+      return null;
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -113,7 +128,12 @@ export default function GstRegistrationSheet({
         toast.error(opsErrorMessage(res.failed[0].error));
         return;
       }
-      toast.success(`GST saved for ${res.saved} location${res.saved === 1 ? '' : 's'}`);
+      const saved = `GST saved for ${res.saved} location${res.saved === 1 ? '' : 's'}`;
+      const testId = loginTyped ? [...plan.keep, ...plan.add][0] : null;
+      const login = testId ? await testSavedLogin(testId) : null;
+      const told = loginTestWords(login);
+      if (told.refused) toast.warn(`${saved}. ${told.text}`);
+      else toast.success(told.text ? `${saved}. ${told.text}` : saved);
       onClose();
     } catch (error) {
       toast.error(opsErrorMessage(error));
@@ -156,7 +176,7 @@ export default function GstRegistrationSheet({
                   id="lgst-test"
                   type="button"
                   className="tops-btn tops-btn--sm"
-                  disabled={test.loading}
+                  disabled={test.loading || loginTyped}
                   onClick={async () => {
                     try {
                       const res = await test.mutate(firstId);
@@ -176,8 +196,15 @@ export default function GstRegistrationSheet({
                 >
                   {test.loading ? 'Testing…' : 'Test the login'}
                 </button>
-                {testResult ? (
-                  <span className={`lgst-check${testResult.ok ? ' is-ok' : ' is-bad'}`} role="status">
+                {loginTyped ? (
+                  <span className="lgst-check">
+                    The login you typed is tested when you save it.
+                  </span>
+                ) : testResult ? (
+                  <span
+                    className={`lgst-check${testResult.ok ? ' is-ok' : ' is-bad'}`}
+                    role="status"
+                  >
                     {testResult.text}
                   </span>
                 ) : null}
@@ -257,7 +284,13 @@ export default function GstRegistrationSheet({
               className="tops-btn tops-btn--primary tops-btn--sm"
               disabled={!canSave}
             >
-              {save.loading ? 'Saving…' : mode === 'assign' ? 'Save locations' : 'Save GST'}
+              {save.loading
+                ? 'Saving…'
+                : test.loading
+                  ? 'Testing the login…'
+                  : mode === 'assign'
+                    ? 'Save locations'
+                    : 'Save GST'}
             </button>
           </div>
         </form>

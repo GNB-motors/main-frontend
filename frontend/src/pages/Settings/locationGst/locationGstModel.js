@@ -31,3 +31,19 @@ export function formProblems(form) {
   }
   return problems;
 }
+
+/** Answers of the login test that mean the portal was never asked. */
+const NOT_ASKED = ['SWITCHED_OFF', 'NOT_CONFIGURED'];
+
+/**
+ * What to say about the login test that follows a save. Only a real answer of
+ * the portal counts as a refusal; a test that did not run says so, or nothing.
+ */
+export function loginTestWords(result) {
+  if (!result) return { refused: false, text: null };
+  if (result.ok) return { refused: false, text: 'The portal accepted the login.' };
+  if (NOT_ASKED.includes(result.kind)) {
+    return { refused: false, text: `The login was not tested: ${result.message}` };
+  }
+  return { refused: true, text: `The portal login did not work: ${result.message}` };
+}
