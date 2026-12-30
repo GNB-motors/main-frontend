@@ -1,0 +1,470 @@
+/* Shared Mileage layout & visual tokens for fleet lists (Alert Inbox, DEF Ledger).
+   Mirrors MileagePage.css + MileageWorkspace.css with crisp, visible borders. */
+.ui-design:is(.alert-inbox, .def-ledger) {
+  --fw-card-edge: #cbd5e1;
+  --fw-control-edge: #cbd5e1;
+  --fw-control-edge-hover: #94a3b8;
+  --fw-line: #e2e8f0;
+  --fw-divider: #e8edf3;
+  --fw-brand-ring: rgba(47, 88, 238, 0.32);
+}
+
+.dark .ui-design:is(.alert-inbox, .def-ledger) {
+  --fw-card-edge: rgba(255, 255, 255, 0.16);
+  --fw-control-edge: rgba(255, 255, 255, 0.22);
+  --fw-control-edge-hover: rgba(255, 255, 255, 0.36);
+  --fw-line: rgba(255, 255, 255, 0.14);
+  --fw-divider: rgba(255, 255, 255, 0.1);
+  --fw-brand-ring: rgba(122, 162, 255, 0.45);
+}
+
+/* ── Uniform buttons matching Mileage's blue outline/primary/tinted set ─── */
+.ui-design:is(.alert-inbox, .def-ledger) .pshell-btn {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--fw-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-link);
+  font: 500 13px / normal var(--ui-font);
+  box-shadow: none;
+  transform: none;
+}
+
+.ui-design:is(.alert-inbox, .def-ledger) .pshell-btn:hover:not(:disabled) {
+  border-color: var(--ui-link);
+  background: var(--ui-brand-wash);
+  color: var(--ui-link-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+.ui-design:is(.alert-inbox, .def-ledger) .pshell-btn--primary {
+  border: 1px solid var(--ui-link);
+  background: var(--ui-brand);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.ui-design:is(.alert-inbox, .def-ledger) .pshell-btn--primary:hover:not(:disabled) {
+  border-color: var(--ui-brand-strong);
+  background: var(--ui-brand-strong);
+  color: #ffffff;
+}
+
+.ui-design:is(.alert-inbox, .def-ledger) .pshell-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fleet-btn-tinted {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--fw-brand-ring, rgba(47, 88, 238, 0.32));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-brand-tint);
+  color: var(--ui-brand-strong);
+  font: 500 13px / normal var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.fleet-btn-tinted:hover:not(:disabled) {
+  background: var(--ui-brand-tint-2);
+  border-color: var(--ui-link);
+}
+
+.fleet-btn-tinted:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+}
+
+.fleet-btn-tinted:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dark .fleet-btn-tinted {
+  color: var(--ui-link);
+}
+
+/* ── Peer KPI Stat Cards (Mileage .mhub-kpis / .mhub-kpi) ───────────────── */
+.fleet-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fleet-metric,
+.fleet-workspace,
+.ai-controls-bar {
+  min-width: 0;
+  border: 1px solid var(--fw-card-edge, var(--ui-card-edge-on-grey));
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+}
+
+.ui-design .fleet-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--fw-card-edge, var(--ui-card-edge-on-grey));
+  border-radius: var(--ui-r-card);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-card);
+  color: var(--ui-ink);
+  font: 600 13px/1.4 var(--ui-font);
+}
+
+.fleet-metric-label {
+  color: var(--ui-ink);
+  font: 600 13px/1.4 var(--ui-font);
+}
+
+.fleet-figure {
+  color: var(--ui-ink);
+  font: 500 26px/1.1 var(--ui-font-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.fleet-figure small {
+  margin-left: 6px;
+  color: var(--ui-ink-3);
+  font: 400 12.5px var(--ui-font);
+  letter-spacing: 0;
+}
+
+.fleet-metric-note {
+  margin-top: auto;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.45 var(--ui-font);
+}
+
+/* ── Single white bordered workspace card ───────────────────────────────── */
+.fleet-workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: visible;
+}
+
+.fleet-workspace > :first-child {
+  border-top-left-radius: calc(var(--ui-r-card) - 1px);
+  border-top-right-radius: calc(var(--ui-r-card) - 1px);
+}
+
+.fleet-toolbar,
+.fleet-workspace .operational-view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 20px;
+  min-width: 0;
+  background: var(--ui-card);
+  border-bottom: 1px solid var(--fw-line, var(--ui-line));
+}
+
+.fleet-field {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 180px;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ui-ink-3);
+  font: 500 12px/1.4 var(--ui-font);
+}
+
+.fleet-field.fleet-search {
+  flex: 1 1 220px;
+}
+
+.fleet-workspace .fleet-field [role='combobox'],
+.fleet-search-box {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--fw-control-edge, var(--ui-control-edge));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px var(--ui-font);
+  box-shadow: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.fleet-workspace .fleet-field [role='combobox'] {
+  padding: 0 12px;
+}
+
+.fleet-workspace .fleet-field [role='combobox']:hover:not(:disabled),
+.fleet-search-box:hover {
+  border-color: var(--fw-control-edge-hover, #94a3b8);
+}
+
+.fleet-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.fleet-search svg {
+  flex: none;
+  color: var(--ui-ink-4);
+}
+
+.ui-design .fleet-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--ui-ink);
+  font: 400 13px var(--ui-font);
+}
+
+.ui-design .fleet-search input::placeholder {
+  color: var(--ui-ink-4);
+}
+
+.fleet-search-box:focus-within,
+.fleet-workspace .fleet-field [role='combobox']:focus-visible {
+  border-color: var(--ui-link);
+  outline: 2px solid var(--ui-link);
+  outline-offset: 1px;
+}
+
+/* ── Segmented controls (exact Mileage rounded-rect style) ──────────────── */
+.fleet-workspace .operational-view {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fleet-workspace .operational-view-switch,
+.fleet-workspace .aiq-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 3px;
+  border: 1px solid var(--fw-control-edge, var(--ui-control-edge));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  margin-inline-start: 0;
+}
+
+.fleet-workspace :is(.operational-view-switch, .aiq-segment) button {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ui-ink-3);
+  font: 500 12.5px var(--ui-font);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.fleet-workspace :is(.operational-view-switch, .aiq-segment) button:hover {
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+
+.fleet-workspace .operational-view-switch button[aria-pressed='true'] {
+  color: var(--ui-brand-strong);
+  background: var(--ui-brand-wash);
+  box-shadow: inset 0 0 0 1px var(--fw-brand-ring, var(--ui-brand-tint-2));
+  font-weight: 600;
+}
+
+.dark .fleet-workspace .operational-view-switch button[aria-pressed='true'] {
+  color: var(--ui-link);
+}
+
+/* ── Portaled DataTable toolbar controls (Columns button) ───────────────── */
+.fleet-toolbar .dt-tools-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.fleet-toolbar .dt-tool,
+.ui-design .fleet-workspace .dt-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--fw-control-edge, var(--ui-control-edge));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-ink-2);
+  font: 500 12.5px var(--ui-font);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fleet-toolbar .dt-tool:hover,
+.ui-design .fleet-workspace .dt-tool:hover {
+  border-color: var(--fw-control-edge-hover, #94a3b8);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+
+/* ── Flush DataTable inside workspace (Mileage .mhub-view .dt) ──────────── */
+.ui-design .fleet-workspace .dt {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 calc(var(--ui-r-card) - 1px) calc(var(--ui-r-card) - 1px);
+  background: var(--ui-card);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.ui-design .fleet-workspace .dt-tools {
+  padding: 10px 20px;
+  background: var(--ui-card);
+  border-bottom: 1px solid var(--fw-line, var(--ui-line));
+}
+
+.ui-design .fleet-workspace .dt-scroll {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: 0;
+}
+
+.ui-design .fleet-workspace .dt-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ui-ink);
+  font: 400 13px/1.5 var(--ui-font);
+}
+
+.ui-design .fleet-workspace .dt-table thead th {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--fw-line, var(--ui-line));
+  background: var(--ui-sunk);
+  color: var(--ui-ink-4);
+  font: 500 12px/1.5 var(--ui-font);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.ui-design .fleet-workspace .dt-table tbody td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--fw-divider, var(--ui-divider));
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 400 13px/1.5 var(--ui-font);
+  vertical-align: middle;
+}
+
+.ui-design .fleet-workspace .dt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ui-design .fleet-workspace .dt-table tbody tr:hover td {
+  background: var(--ui-sunk);
+}
+
+.ui-design .fleet-workspace .dt-cols-menu {
+  border: 1px solid var(--fw-card-edge, var(--ui-tooltip-edge));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-pop);
+  color: var(--ui-ink);
+}
+
+/* ── Pagination footer aligned to Mileage tokens ────────────────────────── */
+.ui-design .fleet-workspace .dt-foot {
+  padding: 0;
+  background: var(--ui-card);
+  border-top: 1px solid var(--fw-line, var(--ui-line));
+  border-radius: 0 0 calc(var(--ui-r-card) - 1px) calc(var(--ui-r-card) - 1px);
+  overflow: hidden;
+}
+
+.ui-design .fleet-workspace .dt-pagination > div {
+  background: var(--ui-card);
+  border-top: 0;
+  color: var(--ui-ink-3);
+  font: 400 12px/1.5 var(--ui-font);
+  padding: 12px 20px;
+}
+
+.ui-design .fleet-workspace .dt-pagination strong {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+
+.ui-design .fleet-workspace .dt-pagination button,
+.ui-design .fleet-workspace .dt-pagination input[type='number'],
+.ui-design .fleet-workspace .dt-pagination [role='combobox'] {
+  border: 1px solid var(--fw-control-edge, var(--ui-control-edge));
+  border-radius: 6px;
+  background: var(--ui-card);
+  color: var(--ui-ink-2);
+}
+
+.ui-design .fleet-workspace .dt-pagination button:hover:not(:disabled) {
+  border-color: var(--ui-link);
+  background: var(--ui-sunk);
+  color: var(--ui-link);
+}
+
+.ui-design .fleet-workspace .dt-pagination button[aria-current='page'] {
+  border: 1px solid var(--ui-link);
+  background: var(--ui-brand);
+  color: #ffffff;
+}
+
+.ui-design .fleet-workspace .dt-pagination button:disabled {
+  opacity: 0.4;
+}
+
+@media (max-width: 1100px) {
+  .fleet-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .fleet-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fleet-toolbar,
+  .fleet-workspace .aiq,
+  .fleet-workspace .operational-view-controls {
+    padding: 14px 16px;
+  }
+  .fleet-workspace .fleet-field {
+    flex: 1 1 100%;
+  }
+  .fleet-toolbar .dt-tools-right {
+    margin-inline-start: 0;
+  }
+  .fleet-workspace .operational-view-switch {
+    margin-inline-start: 0;
+  }
+}

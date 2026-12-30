@@ -28,7 +28,7 @@ const TYPE_ICON = {
  * "Fuel 243", "Safety and driving 92", ...), with a unified Priority filter
  * and table rendered underneath.
  */
-export default function AlertTypeTabs({ groups, total, active, onChange, children }) {
+export default function AlertTypeTabs({ groups, total, active, onChange }) {
   const tabs = [
     {
       key: '',
@@ -45,39 +45,33 @@ export default function AlertTypeTabs({ groups, total, active, onChange, childre
   ];
 
   const currentKey = tabs.some((t) => t.key === active) ? active : '';
-  const panelId = `ait-panel-${currentKey || 'all'}`;
 
   return (
-    <div className="ait">
-      <div className="ait-tabs" role="tablist" aria-label="Alert types">
-        {tabs.map((tab) => {
-          const Icon = tab.isAll ? Layers : TYPE_ICON[tab.key] || Bell;
-          const selected = tab.key === currentKey;
-          return (
-            <button
-              key={tab.key || 'all'}
-              type="button"
-              role="tab"
-              id={`ait-tab-${tab.key || 'all'}`}
-              aria-selected={selected}
-              aria-controls={selected ? panelId : undefined}
-              onClick={() => onChange(tab.key)}
+    <div className="ait-tabs" role="tablist" aria-label="Alert types">
+      {tabs.map((tab) => {
+        const Icon = tab.isAll ? Layers : TYPE_ICON[tab.key] || Bell;
+        const selected = tab.key === currentKey;
+        return (
+          <button
+            key={tab.key || 'all'}
+            type="button"
+            role="tab"
+            id={`ait-tab-${tab.key || 'all'}`}
+            aria-selected={selected}
+            aria-controls={selected ? 'ait-panel' : undefined}
+            onClick={() => onChange(tab.key)}
+          >
+            <span
+              className={`ait-icon ${tab.isAll ? 'ait-icon--all' : `ait-icon--${tab.key}`}`}
+              aria-hidden="true"
             >
-              <span
-                className={`ait-icon ${tab.isAll ? 'ait-icon--all' : `ait-icon--${tab.key}`}`}
-                aria-hidden="true"
-              >
-                <Icon size={14} />
-              </span>
-              {tab.label}
-              <span className="ait-count">{tab.count}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div id={panelId} role="tabpanel" aria-labelledby={`ait-tab-${currentKey || 'all'}`}>
-        {children}
-      </div>
+              <Icon size={14} />
+            </span>
+            {tab.label}
+            <span className="ait-count">{tab.count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

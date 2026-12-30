@@ -5,7 +5,7 @@ import useApi from '../../hooks/useApi';
 import { describeError } from '../../errors/errorMessages';
 import FleetDataService from '../../services/FleetDataService';
 import ExportButton from '../../components/ui/ExportButton';
-import PageShell from '../../components/ui/PageShell';
+import DesignPage from '../../components/ui/DesignPage';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import { formatLitres, formatNum } from '../../utils/formatters';
 import { formatInIST } from '../../utils/dateUtils';
@@ -16,7 +16,7 @@ import DefLedgerTable from './DefLedgerTable';
 import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { bandDeviation } from '@/components/operationalCharts/chartData';
 import DefLedgerFilters from './DefLedgerFilters';
-import KpiTile from './KpiTile';
+import { FleetMetric } from '../../components/ui/FleetWorkspace';
 import './DefLedger.css';
 
 const CHIPS = [
@@ -76,6 +76,7 @@ export default function DefLedgerPage() {
   const [freshId, setFreshId] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const [toolbarTarget, setToolbarTarget] = useState(null);
 
   const { data, loading, error, refetch } = useApi(
     (signal) => FleetDataService.getDefLedger(signal, source ? { source } : {}),
@@ -159,7 +160,8 @@ export default function DefLedgerPage() {
 
   return (
     <>
-      <PageShell
+      <DesignPage
+        className="def-ledger"
         title="DEF & AdBlue"
         actions={
           <>
@@ -189,129 +191,137 @@ export default function DefLedgerPage() {
         }
       >
         {loadFailed ? (
-          <div
-            className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-            role="alert"
-          >
-            {loadError?.title
-              ? `${loadError.title} ${loadError.message}`
-              : 'The DEF ledger could not be loaded.'}{' '}
-            <button type="button" onClick={refetch} className="underline">
+          <div className="def-ledger-alert" role="alert">
+            <span>
+              {loadError?.title
+                ? `${loadError.title} ${loadError.message}`
+                : 'The DEF ledger could not be loaded.'}
+            </span>
+            <button type="button" onClick={refetch} className="def-ledger-alert-retry">
               Retry
             </button>
           </div>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiTile
+        <div className="fleet-metrics">
+          <FleetMetric
             label="Registered vehicles"
             loading={firstLoad}
             value={loadFailed ? '—' : formatNum(totals.vehicles)}
           />
-          <KpiTile
+          <FleetMetric
             label="AdBlue logged"
             loading={firstLoad}
             value={!loadFailed && claimsTracked ? formatLitres(totals.claimedAdblueL) : '—'}
           />
-          <KpiTile
+          <FleetMetric
             label="DEF burned"
             title="Fresh telemetry"
             loading={firstLoad}
             value={loadFailed ? '—' : formatLitres(freshDefBurnedL)}
           />
-          <KpiTile
+          <FleetMetric
             label="Needs review"
             loading={firstLoad}
             value={loadFailed ? '—' : formatNum(totals.flagged ?? 0)}
             unit="vehicles"
           />
         </div>
-        <OperationalView
-          charts={() => [
-            {
-              title: 'DEF dosing vs normal band by truck',
-              unit: 'pp',
-              signed: true,
-              positive: 'Above band',
-              negative: 'Below band',
-              positiveTone: 'bad',
-              negativeTone: 'watch',
-              note: 'Difference in percentage points from the nearest bound of each truck’s assessed dosing band. Zero is within band.',
-              points: filteredVehicles
-                .filter((v) => !['NOT_APPLICABLE', 'NOT_REPORTED', 'NO_DATA'].includes(v.status))
-                .map((v) => ({
+        <section className="fleet-workspace" aria-label="DEF ledger">
+          <div
+            className="fleet-toolbar def-ledger-toolbar"
+            ref={setToolbarTarget}
+            aria-label="DEF ledger controls"
+          />
+          <OperationalView
+            toolbarTarget={toolbarTarget}
+            charts={() => [
+              {
+                title: 'DEF dosing vs normal band by truck',
+                unit: 'pp',
+                signed: true,
+                positive: 'Above band',
+                negative: 'Below band',
+                positiveTone: 'bad',
+                negativeTone: 'watch',
+                note: 'Difference in percentage points from the nearest bound of each truck’s assessed dosing band. Zero is within band.',
+                points: filteredVehicles
+                  .filter((v) => !['NOT_APPLICABLE', 'NOT_REPORTED', 'NO_DATA'].includes(v.status))
+                  .map((v) => ({
+                    label: v.registrationNumber,
+                    value: bandDeviation(v.dosingRatioPct, v.defBand?.min, v.defBand?.max),
+                    details: [
+                      ['DEF share', v.dosingRatioPct, '%'],
+                      ['Normal band', v.defBand ? `${v.defBand.min}–${v.defBand.max}%` : null],
+                    ],
+                    onSelect: () => setSelectedVehicle({ ...v, sourceScope: source }),
+                  })),
+              },
+              {
+                title: 'Recorded DEF burned by truck',
+                unit: 'L',
+                note: 'Totals follow each truck?s telemetry coverage window. Select a truck for its dates and details.',
+                points: filteredVehicles.map((v) => ({
                   label: v.registrationNumber,
-                  value: bandDeviation(v.dosingRatioPct, v.defBand?.min, v.defBand?.max),
-                  details: [
-                    ['DEF share', v.dosingRatioPct, '%'],
-                    ['Normal band', v.defBand ? `${v.defBand.min}–${v.defBand.max}%` : null],
-                  ],
+                  value: v.telemetryDefL,
                   onSelect: () => setSelectedVehicle({ ...v, sourceScope: source }),
                 })),
-            },
-            {
-              title: 'Recorded DEF burned by truck',
-              unit: 'L',
-              note: 'Totals follow each truck?s telemetry coverage window. Select a truck for its dates and details.',
-              points: filteredVehicles.map((v) => ({
-                label: v.registrationNumber,
-                value: v.telemetryDefL,
-                onSelect: () => setSelectedVehicle({ ...v, sourceScope: source }),
-              })),
-            },
-          ]}
-          loading={firstLoad}
-          error={error}
-          onRetry={refetch}
-          toolbar={
-            <DefLedgerFilters
-              loading={firstLoad}
-              source={source}
-              sources={data?.sources || []}
-              onSourceChange={changeSource}
-              status={chipId}
-              statuses={chips}
-              onStatusChange={(value) => {
-                setChipId(value);
-                setPage(1);
-              }}
-              freshness={freshId}
-              freshnessOptions={freshnessFilters}
-              onFreshnessChange={(value) => {
-                setFreshId(value);
-                setPage(1);
-              }}
-              search={search}
-              onSearchChange={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
-            />
-          }
-        >
-          <DefLedgerTable
-            rows={paginatedVehicles}
+              },
+            ]}
             loading={firstLoad}
-            loadFailed={loadFailed}
-            total={filteredVehicles.length}
-            onOpenVehicle={(vehicle) => setSelectedVehicle({ ...vehicle, sourceScope: source })}
-            onLog={(vehicleId) => navigate(`/def-ledger/log?vehicleId=${vehicleId}`)}
-            pagination={
-              <EnterprisePagination
-                page={currentPage}
-                totalPages={totalPages}
-                totalItems={filteredVehicles.length}
-                pageSize={pageSize}
-                pageSizeOptions={[15, 25, 50, 100]}
-                onPageChange={setPage}
-                onPageSizeChange={(value) => {
-                  setPageSize(value);
+            error={error}
+            onRetry={refetch}
+            toolbar={
+              <DefLedgerFilters
+                loading={firstLoad}
+                source={source}
+                sources={data?.sources || []}
+                onSourceChange={changeSource}
+                status={chipId}
+                statuses={chips}
+                onStatusChange={(value) => {
+                  setChipId(value);
+                  setPage(1);
+                }}
+                freshness={freshId}
+                freshnessOptions={freshnessFilters}
+                onFreshnessChange={(value) => {
+                  setFreshId(value);
+                  setPage(1);
+                }}
+                search={search}
+                onSearchChange={(value) => {
+                  setSearch(value);
                   setPage(1);
                 }}
               />
             }
-          />
-        </OperationalView>
-      </PageShell>
+          >
+            <DefLedgerTable
+              toolbarTarget={toolbarTarget}
+              rows={paginatedVehicles}
+              loading={firstLoad}
+              loadFailed={loadFailed}
+              total={filteredVehicles.length}
+              onOpenVehicle={(vehicle) => setSelectedVehicle({ ...vehicle, sourceScope: source })}
+              onLog={(vehicleId) => navigate(`/def-ledger/log?vehicleId=${vehicleId}`)}
+              pagination={
+                <EnterprisePagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filteredVehicles.length}
+                  pageSize={pageSize}
+                  pageSizeOptions={[15, 25, 50, 100]}
+                  onPageChange={setPage}
+                  onPageSizeChange={(value) => {
+                    setPageSize(value);
+                    setPage(1);
+                  }}
+                />
+              }
+            />
+          </OperationalView>
+        </section>
+      </DesignPage>
       <DefDetailDrawer vehicle={currentSelectedVehicle} onClose={() => setSelectedVehicle(null)} />
     </>
   );

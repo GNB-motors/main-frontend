@@ -122,7 +122,7 @@ function DefDetailDrawer({ vehicle, onClose }) {
           <button
             type="button"
             onClick={() => navigate(`/def-ledger/log?vehicleId=${vehicle.vehicleId}`)}
-            className="pshell-btn pshell-btn--primary"
+            className="pshell-btn pshell-btn--primary def-drawer-cta"
           >
             <Plus size={16} />
             {claimsTracked ? 'Log another AdBlue fill' : 'Log AdBlue for this truck'}

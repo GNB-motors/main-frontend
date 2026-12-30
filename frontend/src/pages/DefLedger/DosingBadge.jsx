@@ -3,9 +3,9 @@ import { TONE } from './defLedgerStatus';
 
 function DosingBadge({ vehicle }) {
   if (vehicle.status === 'NOT_APPLICABLE')
-    return <span className="text-slate-400 text-[11px]">Not applicable</span>;
+    return <span className="def-ledger-muted">Not applicable</span>;
   if (vehicle.dosingRatioPct == null) {
-    return <span className="text-slate-400 text-[11px]">—</span>;
+    return <span className="def-ledger-muted">—</span>;
   }
   const { min, max } = vehicle.defBand || {};
   const assessed = Number.isFinite(min) && Number.isFinite(max);

@@ -1,6 +1,5 @@
 import { BadgeCheck, Plus } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable';
-import { Button } from '../../components/ui/button';
 import { formatLitres } from '../../utils/formatters';
 import { isDefVerified, signedLitres } from './defLedgerFormat';
 import DataFreshness from './DataFreshness';
@@ -14,6 +13,7 @@ export default function DefLedgerTable({
   total,
   pagination,
   filters,
+  toolbarTarget = null,
   onOpenVehicle,
   onLog,
 }) {
@@ -24,7 +24,7 @@ export default function DefLedgerTable({
       render: (vehicle) => (
         <button
           type="button"
-          className="font-mono font-semibold text-[var(--ds-ink)] hover:underline"
+          className="def-ledger-plate"
           onClick={(event) => {
             event.stopPropagation();
             onOpenVehicle(vehicle);
@@ -46,15 +46,15 @@ export default function DefLedgerTable({
       render: (vehicle) =>
         vehicle.claimsTracked ? (
           <div className="flex flex-col items-end gap-1">
-            <span className="font-mono tabular-nums">{formatLitres(vehicle.claimedAdblueL)}</span>
+            <span className="def-ledger-num">{formatLitres(vehicle.claimedAdblueL)}</span>
             {isDefVerified(vehicle) ? (
-              <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
-                <BadgeCheck size={12} /> Verified
+              <span className="def-ledger-verified">
+                <BadgeCheck size={12} aria-hidden="true" /> Verified
               </span>
             ) : null}
           </div>
         ) : (
-          <span className="text-[var(--ds-ink3)]">Not logged</span>
+          <span className="def-ledger-muted">Not logged</span>
         ),
     },
     {
@@ -62,7 +62,7 @@ export default function DefLedgerTable({
       label: 'DEF burned',
       align: 'right',
       render: (vehicle) => (
-        <span className="font-mono tabular-nums">{formatLitres(vehicle.telemetryDefL)}</span>
+        <span className="def-ledger-num">{formatLitres(vehicle.telemetryDefL)}</span>
       ),
     },
     {
@@ -70,7 +70,7 @@ export default function DefLedgerTable({
       label: 'Sensor fills',
       align: 'right',
       render: (vehicle) => (
-        <span className="font-mono tabular-nums">{formatLitres(vehicle.sensorFillL)}</span>
+        <span className="def-ledger-num">{formatLitres(vehicle.sensorFillL)}</span>
       ),
     },
     {
@@ -79,7 +79,7 @@ export default function DefLedgerTable({
       align: 'right',
       render: (vehicle) => (
         <span
-          className={`font-mono tabular-nums ${vehicle.claimsTracked && vehicle.expectedBalanceL < 0 ? 'text-rose-600' : ''}`}
+          className={`def-ledger-num${vehicle.claimsTracked && vehicle.expectedBalanceL < 0 ? ' def-ledger-num--bad' : ''}`}
         >
           {vehicle.claimsTracked ? signedLitres(vehicle.expectedBalanceL) : '—'}
         </span>
@@ -102,16 +102,17 @@ export default function DefLedgerTable({
       label: 'Action',
       align: 'right',
       render: (vehicle) => (
-        <Button
-          size="sm"
+        <button
+          type="button"
+          className="fleet-btn-tinted def-ledger-log-btn"
           aria-label={`Log AdBlue for ${vehicle.registrationNumber}`}
           onClick={(event) => {
             event.stopPropagation();
             onLog(vehicle.vehicleId);
           }}
         >
-          <Plus size={14} /> Log
-        </Button>
+          <Plus size={14} aria-hidden="true" /> Log
+        </button>
       ),
     },
   ];
@@ -123,6 +124,7 @@ export default function DefLedgerTable({
       rowKey={(vehicle) => vehicle.vehicleId || vehicle.registrationNumber}
       loading={loading}
       total={total}
+      toolbarTarget={toolbarTarget}
       onRowClick={onOpenVehicle}
       toolbarExtra={filters}
       emptyTitle={
