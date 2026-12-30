@@ -66,7 +66,7 @@ const TYPE_BY_CONDITION = new Map(
 
 export const PRIORITIES = Object.freeze([
   { key: 'critical', label: 'Critical' },
-  { key: 'caution', label: 'Needs review' },
+  { key: 'caution', label: 'Warning' },
   { key: 'info', label: 'Info' },
 ]);
 

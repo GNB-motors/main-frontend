@@ -105,6 +105,10 @@
 .ai-switch-side[aria-pressed='true'] .ai-switch-count {
   color: var(--ui-brand-deep);
 }
+.dark .ai-switch-side[aria-pressed='true'],
+.dark .ai-switch-side[aria-pressed='true'] .ai-switch-count {
+  color: var(--ui-link);
+}
 .ai-status-switch button:focus-visible {
   outline: 2px solid var(--ui-link);
   outline-offset: 2px;
@@ -142,6 +146,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
+  margin-inline-start: auto;
 }
 .ai-toolbar-portal:empty {
   display: none;

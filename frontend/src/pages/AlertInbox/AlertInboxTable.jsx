@@ -90,7 +90,7 @@ export default function AlertInboxTable({
           {item.severity === 'critical'
             ? 'Critical'
             : item.severity === 'caution'
-              ? 'Needs review'
+              ? 'Warning'
               : 'Info'}
         </span>
       ),

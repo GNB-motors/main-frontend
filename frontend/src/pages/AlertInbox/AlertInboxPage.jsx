@@ -406,10 +406,10 @@ export default function AlertInboxPage() {
 
         <div className="fleet-toolbar">
           <div className="fleet-field">
-            <label htmlFor="ai-source-filter">Source</label>
+            <label htmlFor="ai-source-filter">Reported by</label>
             <SearchableSelect
               id="ai-source-filter"
-              aria-label="Source"
+              aria-label="Reported by"
               value={source}
               onChange={(event) => setSource(event.target.value)}
             >
@@ -508,7 +508,7 @@ export default function AlertInboxPage() {
                     {detail.severity === 'critical'
                       ? 'Critical'
                       : detail.severity === 'caution'
-                        ? 'Needs review'
+                        ? 'Warning'
                         : 'Info'}
                   </span>
                   {detail.status === 'ACKNOWLEDGED' && (

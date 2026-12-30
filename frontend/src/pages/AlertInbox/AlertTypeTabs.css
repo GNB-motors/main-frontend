@@ -55,15 +55,6 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-/* A critical count stands out on its tint even before it is selected. */
-.aiq-segment button.aiq-chip--bad {
-  border: 1px solid rgba(221, 48, 48, 0.25);
-  background: var(--ui-bad-tint);
-  color: var(--ui-bad-ink);
-}
-.aiq-segment button.aiq-chip--bad .aiq-count {
-  color: var(--ui-bad-ink);
-}
 /* Selected: toned tint + inset ring, never a solid fill. */
 .aiq-segment button[aria-pressed='true'][data-tone='all'],
 .aiq-segment button[aria-pressed='true'][data-tone='info'] {
