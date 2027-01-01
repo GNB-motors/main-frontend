@@ -1034,6 +1034,11 @@
   overflow-wrap: anywhere;
 }
 .dr-fuel-overview {
+  --coverage-ink: var(--dr-muted);
+  --coverage-strong: var(--dr-ink);
+  --coverage-border: var(--dr-line);
+  --coverage-accent: var(--dr-focus);
+  --coverage-warning: var(--dr-watch);
   container: digest-fuel / inline-size;
 }
 .dr-fuel-total {

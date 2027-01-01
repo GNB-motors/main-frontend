@@ -33,6 +33,8 @@ const DrawerDetailsPane = ({
   timeBusy,
   showTimeBlock = true,
   onSenderNamed,
+  showFacts = true,
+  showSupportingDetails = true,
 }) => {
   // What a person typed for the time of the fill. It lives here, so that
   // folding a section away never throws the typing away.
@@ -130,239 +132,249 @@ const DrawerDetailsPane = ({
   return (
     <div className="ra-drawer__details-pane">
       {/* What the chat said, and what we read from it. */}
-      {chatProof && <ChatProofCard draft={draft} />}
+      {showSupportingDetails && chatProof && <ChatProofCard draft={draft} />}
 
       {/* The facts of the fill, in one small card. */}
-      <KeyFactsCard
-        veh={veh}
-        draft={draft}
-        edits={edits}
-        odoMeta={odoMeta}
-        odoBadgeText={odoBadgeText}
-        odoSource={odoSource}
-        pumpName={pumpName}
-        pumpSource={pumpSource}
-        driver={driver}
-        assigned={assigned}
-      />
+      {showFacts && (
+        <KeyFactsCard
+          veh={veh}
+          draft={draft}
+          edits={edits}
+          odoMeta={odoMeta}
+          odoBadgeText={odoBadgeText}
+          odoSource={odoSource}
+          pumpName={pumpName}
+          pumpSource={pumpSource}
+          driver={driver}
+          assigned={assigned}
+        />
+      )}
 
       {/* What the server checked, and what it found. */}
-      <CollapsibleSection title="Checks" summary={checksSummary}>
-        <div className="ra-chip-row">
-          {ocrEval.math?.isValid && (
-            <span className="ra-pill-chip ra-pill-chip--success">
-              <CheckCircle2 size={13} /> Math Verified
-            </span>
-          )}
-          {ocrEval.math && !ocrEval.math.isValid && (
-            <span className="ra-pill-chip ra-pill-chip--warning">
-              <AlertTriangle size={13} /> Math Variance: ₹{Math.round(ocrEval.math.diff)}
-            </span>
-          )}
-          {!ocrEval.math && <span className="ra-pill-chip">Math not checked</span>}
-        </div>
+      {showSupportingDetails && (
+        <>
+          <CollapsibleSection title="Checks" summary={checksSummary}>
+            <div className="ra-chip-row">
+              {ocrEval.math?.isValid && (
+                <span className="ra-pill-chip ra-pill-chip--success">
+                  <CheckCircle2 size={13} /> Math Verified
+                </span>
+              )}
+              {ocrEval.math && !ocrEval.math.isValid && (
+                <span className="ra-pill-chip ra-pill-chip--warning">
+                  <AlertTriangle size={13} /> Math Variance: ₹{Math.round(ocrEval.math.diff)}
+                </span>
+              )}
+              {!ocrEval.math && <span className="ra-pill-chip">Math not checked</span>}
+            </div>
 
-        <div className="ra-odo-row">
-          <div className="ra-odo-box">
-            <span className="ra-odo-box__reading">{odoMeta.displayReading}</span>
+            <div className="ra-odo-row">
+              <div className="ra-odo-box">
+                <span className="ra-odo-box__reading">{odoMeta.displayReading}</span>
+                {!odoMeta.isMissing && (
+                  <span className={`ra-odo-badge ${odoMeta.badgeClass}`}>{odoBadgeText}</span>
+                )}
+              </div>
+              <div className="ra-odo-hint">{odoMeta.detailHint}</div>
+            </div>
             {!odoMeta.isMissing && (
-              <span className={`ra-odo-badge ${odoMeta.badgeClass}`}>{odoBadgeText}</span>
+              <div className="ra-prop__val ra-prop__val--muted">{sourceText(odoSource)}</div>
             )}
-          </div>
-          <div className="ra-odo-hint">{odoMeta.detailHint}</div>
-        </div>
-        {!odoMeta.isMissing && (
-          <div className="ra-prop__val ra-prop__val--muted">{sourceText(odoSource)}</div>
-        )}
 
-        {checks.rows.length > 0 && <CheckList rows={checks.rows} />}
+            {checks.rows.length > 0 && <CheckList rows={checks.rows} />}
 
-        {reasons.length > 0 && (
-          <>
-            <div className="ra-section-card__title">
-              <AlertTriangle size={15} />{' '}
-              {draft.status === 'READY' ? 'Why this is in the inbox' : 'Notes from the reading'}
-            </div>
-            <ul className="ra-reasons">
-              {reasons.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {notes.length > 0 && (
-          <>
-            <div className="ra-section-card__title">Filled in from our data</div>
-            <ul className="ra-reasons">
-              {notes.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {systemNote && !reasons.includes(systemNote) ? (
-          <div className="ra-proof-note">System note: {systemNote}</div>
-        ) : null}
-      </CollapsibleSection>
-
-      {/* What we think the truck and the time are, and what a person can do. */}
-      <CollapsibleSection title="Predictions" summary={predictionsSummary}>
-        <div className="ra-grid-props">
-          <div className="ra-prop ra-prop--full">
-            <span className="ra-prop__label">Truck suggestions</span>
-            {candidates.length > 0 ? (
-              <ul className="ra-reasons">
-                {candidates.map((candidate) => (
-                  <li key={candidate.id}>
-                    {candidate.reg || candidate.vehicleId}
-                    {candidate.score != null ? ` · ${candidate.score}` : ''}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="ra-prop__val ra-prop__val--muted">No truck suggestions</span>
+            {reasons.length > 0 && (
+              <>
+                <div className="ra-section-card__title">
+                  <AlertTriangle size={15} />{' '}
+                  {draft.status === 'READY' ? 'Why this is in the inbox' : 'Notes from the reading'}
+                </div>
+                <ul className="ra-reasons">
+                  {reasons.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </>
             )}
-            {truckReason && <span className="ra-prop__val">{truckReason}</span>}
-          </div>
-          <PredictedFill draft={draft} />
-        </div>
-        {showTimeBlock ? (
-          <TimeControls
-            draft={draft}
-            onSetTime={onSetTime}
-            timeBusy={timeBusy}
-            timeEdit={timeEdit}
-            setTimeEdit={setTimeEdit}
-          />
-        ) : null}
-      </CollapsibleSection>
-
-      {/* Where the pump is, and what it should have cost. */}
-      <CollapsibleSection title="Station details" summary={stationSummary}>
-        <div className="ra-grid-props">
-          <div className="ra-prop ra-prop--full">
-            <span className="ra-prop__label">Pump / Station</span>
-            <span className="ra-prop__val">{pumpName || 'Station not read from the photo.'}</span>
-            <span className="ra-prop__val ra-prop__val--muted">{sourceText(pumpSource)}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Vehicle Halt Duration</span>
-            <span className="ra-prop__val">{haltTime || 'Halt duration not available.'}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Geofence</span>
-            <span className="ra-prop__val">
-              {geofence === true
-                ? 'Matched'
-                : geofence === false
-                  ? 'Not matched'
-                  : 'Location match not checked.'}
-            </span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Rate Benchmark</span>
-            <span className="ra-prop__val">
-              {hasBenchmark
-                ? `₹${benchmarkRate}/L · ${benchmarkPlace} · from ${fmtDate(benchmarkDate)}`
-                : 'Benchmark not available'}
-            </span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Rate Variance</span>
-            <span className="ra-prop__val">
-              {variance != null
-                ? `${variance > 0 ? '+' : ''}${Number(variance.toFixed(2))} ₹/L vs the benchmark`
-                : '—'}
-            </span>
-          </div>
-        </div>
-      </CollapsibleSection>
-
-      {/* Everything else we know about this receipt. */}
-      <CollapsibleSection title="Audit" summary={auditSummary}>
-        <div className="ra-grid-props">
-          <SenderField key={draft._id} draft={draft} onNamed={onSenderNamed} />
-          <div className="ra-prop">
-            <span className="ra-prop__label">Driver</span>
-            <span className="ra-prop__val">
-              {assigned ? `${assigned.name} · assigned` : driver || '—'}
-            </span>
-            {assigned?.since && (
-              <span className="ra-prop__val ra-prop__val--muted">
-                Assigned since {fmtDate(assigned.since)}
-              </span>
+            {notes.length > 0 && (
+              <>
+                <div className="ra-section-card__title">Filled in from our data</div>
+                <ul className="ra-reasons">
+                  {notes.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </>
             )}
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">WhatsApp Contact</span>
-            <span className="ra-prop__val font-mono">{draft.phoneE164 || draft.waId || '—'}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">WhatsApp received</span>
-            <span className="ra-prop__val">
-              {fmtDate(draft.createdAt)} ({fmtRelativeTime(draft.createdAt)})
-            </span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Fuel Type</span>
-            <span className="ra-prop__val">{fmtFuelType(draft.fuelType)}</span>
-            {hasNumber(draft.defClaim?.litres) && (
-              <span className="ra-prop__val ra-prop__val--muted">
-                Also claims DEF {fmtLitres(draft.defClaim.litres)}
-              </span>
-            )}
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Filling Mode</span>
-            <span className="ra-prop__val">{draft.fillingType || '—'}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Bill Date &amp; Time</span>
-            <span className="ra-prop__val">{fmtDate(draft.billDatetime)}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Plate (OCR Detected)</span>
-            <span className="ra-prop__val font-mono">{draft.plateText || 'Not Detected'}</span>
-          </div>
-          <div className="ra-prop">
-            <span className="ra-prop__label">Organization</span>
-            <span className="ra-prop__val">{draft.orgId?.companyName || '—'}</span>
-          </div>
-          {draft.status === 'PUBLISHED' && (
-            <div className="ra-prop ra-prop--full">
-              <span className="ra-prop__label">Saved</span>
-              <span className="ra-prop__val">
-                {savedByText(draft)}
-                {draft.publishedFuelLogId ? ` Log ID: ${draft.publishedFuelLogId}` : ''}
-              </span>
-            </div>
-          )}
-          {draft.status === 'REJECTED' && (
-            <div className="ra-prop ra-prop--full">
-              <span className="ra-prop__label">Rejection Reason</span>
-              <span className="ra-prop__val" style={{ color: 'var(--ui-bad-ink)' }}>
-                {draft.rejectReason || 'No reason provided'}
-              </span>
-            </div>
-          )}
-          {draft.status === 'CLEARED' && (
-            <div className="ra-prop ra-prop--full">
-              <span className="ra-prop__label">Cleared Note</span>
-              <span className="ra-prop__val">{draft.clearNote || 'Cleared from inbox'}</span>
-            </div>
-          )}
-        </div>
+            {systemNote && !reasons.includes(systemNote) ? (
+              <div className="ra-proof-note">System note: {systemNote}</div>
+            ) : null}
+          </CollapsibleSection>
 
-        {caption && !proofShowsCaption && (
-          <>
-            <div className="ra-section-card__title">
-              <MessageCircle size={15} />
-              {captionHeading}
+          {/* What we think the truck and the time are, and what a person can do. */}
+          <CollapsibleSection title="Predictions" summary={predictionsSummary}>
+            <div className="ra-grid-props">
+              <div className="ra-prop ra-prop--full">
+                <span className="ra-prop__label">Truck suggestions</span>
+                {candidates.length > 0 ? (
+                  <ul className="ra-reasons">
+                    {candidates.map((candidate) => (
+                      <li key={candidate.id}>
+                        {candidate.reg || candidate.vehicleId}
+                        {candidate.score != null ? ` · ${candidate.score}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="ra-prop__val ra-prop__val--muted">No truck suggestions</span>
+                )}
+                {truckReason && <span className="ra-prop__val">{truckReason}</span>}
+              </div>
+              <PredictedFill draft={draft} />
             </div>
-            <div className="ra-caption">{caption}</div>
-          </>
-        )}
-      </CollapsibleSection>
+            {showTimeBlock ? (
+              <TimeControls
+                draft={draft}
+                onSetTime={onSetTime}
+                timeBusy={timeBusy}
+                timeEdit={timeEdit}
+                setTimeEdit={setTimeEdit}
+              />
+            ) : null}
+          </CollapsibleSection>
+
+          {/* Where the pump is, and what it should have cost. */}
+          <CollapsibleSection title="Station details" summary={stationSummary}>
+            <div className="ra-grid-props">
+              <div className="ra-prop ra-prop--full">
+                <span className="ra-prop__label">Pump / Station</span>
+                <span className="ra-prop__val">
+                  {pumpName || 'Station not read from the photo.'}
+                </span>
+                <span className="ra-prop__val ra-prop__val--muted">{sourceText(pumpSource)}</span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Vehicle Halt Duration</span>
+                <span className="ra-prop__val">{haltTime || 'Halt duration not available.'}</span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Geofence</span>
+                <span className="ra-prop__val">
+                  {geofence === true
+                    ? 'Matched'
+                    : geofence === false
+                      ? 'Not matched'
+                      : 'Location match not checked.'}
+                </span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Rate Benchmark</span>
+                <span className="ra-prop__val">
+                  {hasBenchmark
+                    ? `₹${benchmarkRate}/L · ${benchmarkPlace} · from ${fmtDate(benchmarkDate)}`
+                    : 'Benchmark not available'}
+                </span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Rate Variance</span>
+                <span className="ra-prop__val">
+                  {variance != null
+                    ? `${variance > 0 ? '+' : ''}${Number(variance.toFixed(2))} ₹/L vs the benchmark`
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          {/* Everything else we know about this receipt. */}
+          <CollapsibleSection title="Audit" summary={auditSummary}>
+            <div className="ra-grid-props">
+              <SenderField key={draft._id} draft={draft} onNamed={onSenderNamed} />
+              <div className="ra-prop">
+                <span className="ra-prop__label">Driver</span>
+                <span className="ra-prop__val">
+                  {assigned ? `${assigned.name} · assigned` : driver || '—'}
+                </span>
+                {assigned?.since && (
+                  <span className="ra-prop__val ra-prop__val--muted">
+                    Assigned since {fmtDate(assigned.since)}
+                  </span>
+                )}
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">WhatsApp Contact</span>
+                <span className="ra-prop__val font-mono">
+                  {draft.phoneE164 || draft.waId || '—'}
+                </span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">WhatsApp received</span>
+                <span className="ra-prop__val">
+                  {fmtDate(draft.createdAt)} ({fmtRelativeTime(draft.createdAt)})
+                </span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Fuel Type</span>
+                <span className="ra-prop__val">{fmtFuelType(draft.fuelType)}</span>
+                {hasNumber(draft.defClaim?.litres) && (
+                  <span className="ra-prop__val ra-prop__val--muted">
+                    Also claims DEF {fmtLitres(draft.defClaim.litres)}
+                  </span>
+                )}
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Filling Mode</span>
+                <span className="ra-prop__val">{draft.fillingType || '—'}</span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Bill Date &amp; Time</span>
+                <span className="ra-prop__val">{fmtDate(draft.billDatetime)}</span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Plate (OCR Detected)</span>
+                <span className="ra-prop__val font-mono">{draft.plateText || 'Not Detected'}</span>
+              </div>
+              <div className="ra-prop">
+                <span className="ra-prop__label">Organization</span>
+                <span className="ra-prop__val">{draft.orgId?.companyName || '—'}</span>
+              </div>
+              {draft.status === 'PUBLISHED' && (
+                <div className="ra-prop ra-prop--full">
+                  <span className="ra-prop__label">Saved</span>
+                  <span className="ra-prop__val">
+                    {savedByText(draft)}
+                    {draft.publishedFuelLogId ? ` Log ID: ${draft.publishedFuelLogId}` : ''}
+                  </span>
+                </div>
+              )}
+              {draft.status === 'REJECTED' && (
+                <div className="ra-prop ra-prop--full">
+                  <span className="ra-prop__label">Rejection Reason</span>
+                  <span className="ra-prop__val" style={{ color: 'var(--ui-bad-ink)' }}>
+                    {draft.rejectReason || 'No reason provided'}
+                  </span>
+                </div>
+              )}
+              {draft.status === 'CLEARED' && (
+                <div className="ra-prop ra-prop--full">
+                  <span className="ra-prop__label">Cleared Note</span>
+                  <span className="ra-prop__val">{draft.clearNote || 'Cleared from inbox'}</span>
+                </div>
+              )}
+            </div>
+
+            {caption && !proofShowsCaption && (
+              <>
+                <div className="ra-section-card__title">
+                  <MessageCircle size={15} />
+                  {captionHeading}
+                </div>
+                <div className="ra-caption">{caption}</div>
+              </>
+            )}
+          </CollapsibleSection>
+        </>
+      )}
     </div>
   );
 };

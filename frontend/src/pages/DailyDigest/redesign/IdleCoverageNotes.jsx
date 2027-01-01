@@ -4,6 +4,7 @@ import DIGEST_COPY from './copy';
 import { decimal, inr } from './drFormat';
 import { keyOnSplit, keyOnTitle, notMeasuredLines, shortStopsLine } from './fuelCostText';
 import { keepPicked, spacedPlate } from './truckFilterModel';
+import CoverageDetails from '../../../components/CoverageDetails.jsx';
 
 /**
  * Under the idling cost: the time that is not in it, and why. Key-on time of
@@ -22,60 +23,98 @@ export default function IdleCoverageNotes({ part, picked, day }) {
   );
   const more = !picked.length && part.keyOn?.truckCount > keyOnTrucks.length;
   const missing = notMeasuredLines(part.measured, t);
+  const unmeasured = part.measured?.trucks - part.measured?.engineTrucks;
+  const measurementWarning =
+    unmeasured > 0 ? t('idleNotMeasured', { n: unmeasured, total: part.measured.trucks }) : null;
+  const warnings = [
+    part.unpricedHours > 0 ? t('idleUnpriced', { h: decimal(part.unpricedHours) }) : null,
+    measurementWarning,
+  ].filter(Boolean);
+  if (!short && !keyOn && !part.unverifiedHours && !warnings.length && !missing?.lines.length)
+    return null;
 
   return (
-    <div className="dr-small dr-fuel-coverage">
+    <CoverageDetails
+      className="dr-fuel-coverage"
+      label={warnings.length ? null : t('coverageTitle')}
+      warning={warnings.join(' · ')}
+      showLabel={t('coverageShow')}
+      hideLabel={t('hideAll')}
+    >
       {part.unpricedHours > 0 ? (
-        <p>{t('idleUnpriced', { h: decimal(part.unpricedHours) })}</p>
+        <section className="coverage-details-row">
+          <h4>{t('coveragePrice')}</h4>
+          <div>
+            <p>{t('idleUnpriced', { h: decimal(part.unpricedHours) })}</p>
+          </div>
+        </section>
       ) : null}
-      {short ? <p>{short}</p> : null}
+      {short ? (
+        <section className="coverage-details-row">
+          <h4>{t('coverageShort')}</h4>
+          <div>
+            <p>{short}</p>
+          </div>
+        </section>
+      ) : null}
       {keyOn ? (
-        <details className="dr-fuel-explanation">
-          <summary>{keyOn}</summary>
-          <p>{t('keyOnWhy')}</p>
-          {keyOnTrucks.length ? (
-            <ul className="dr-list">
-              {keyOnTrucks.map((truck) => (
-                <li key={truck.registrationNumber}>
-                  <DigestLink
-                    to={`/idling?vehicle=${encodeURIComponent(truck.registrationNumber)}`}
-                    day={day}
-                    className="dr-plate"
-                  >
-                    {spacedPlate(truck.registrationNumber)}
-                  </DigestLink>
-                  <span className="dr-small">
-                    {say(keyOnSplit(truck, part.idleThresholdMin)) || `${decimal(truck.hours)} h`}
-                  </span>
-                  <strong>
-                    {truck.rupees == null
-                      ? t('costUnknown')
-                      : t('keyOnUpTo', { cost: inr(truck.rupees) })}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {more ? (
-            <DigestLink to="/idling" day={day} className="dr-link">
-              {t('keyOnAll', { n: part.keyOn.truckCount })}
-            </DigestLink>
-          ) : null}
-        </details>
+        <section className="coverage-details-row">
+          <h4>{t('coverageKeyOn')}</h4>
+          <div>
+            <details className="dr-fuel-explanation">
+              <summary>{keyOn}</summary>
+              <p>{t('keyOnWhy')}</p>
+              {keyOnTrucks.length ? (
+                <ul className="dr-list">
+                  {keyOnTrucks.map((truck) => (
+                    <li key={truck.registrationNumber}>
+                      <DigestLink
+                        to={`/idling?vehicle=${encodeURIComponent(truck.registrationNumber)}`}
+                        day={day}
+                        className="dr-plate"
+                      >
+                        {spacedPlate(truck.registrationNumber)}
+                      </DigestLink>
+                      <span className="dr-small">
+                        {say(keyOnSplit(truck, part.idleThresholdMin)) ||
+                          `${decimal(truck.hours)} h`}
+                      </span>
+                      <strong>
+                        {truck.rupees == null
+                          ? t('costUnknown')
+                          : t('keyOnUpTo', { cost: inr(truck.rupees) })}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {more ? (
+                <DigestLink to="/idling" day={day} className="dr-link">
+                  {t('keyOnAll', { n: part.keyOn.truckCount })}
+                </DigestLink>
+              ) : null}
+            </details>
+          </div>
+        </section>
       ) : null}
       {part.unverifiedHours > 0 ? (
-        <p>{t('idleUnverified', { h: decimal(part.unverifiedHours) })}</p>
+        <section className="coverage-details-row">
+          <h4>{t('coverageUnverified')}</h4>
+          <div>
+            <p>{t('idleUnverified', { h: decimal(part.unverifiedHours) })}</p>
+          </div>
+        </section>
       ) : null}
-      {missing?.title ? (
-        <details className="dr-fuel-explanation">
-          <summary>{say(missing.title)}</summary>
-          {missing.lines.map(([key, vars]) => (
-            <p key={key}>{t(key, vars)}</p>
-          ))}
-        </details>
-      ) : (
-        missing?.lines.map(([key, vars]) => <p key={key}>{t(key, vars)}</p>)
-      )}
-    </div>
+      {missing?.lines.length ? (
+        <section className="coverage-details-row">
+          <h4>{t('coverageMeasurement')}</h4>
+          <div>
+            {missing?.lines.map(([key, vars]) => (
+              <p key={key}>{t(key, vars)}</p>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </CoverageDetails>
   );
 }

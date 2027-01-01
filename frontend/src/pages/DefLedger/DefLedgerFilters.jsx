@@ -1,7 +1,6 @@
 import { useId } from 'react';
-import { Search } from 'lucide-react';
+import { FleetSearch } from '../../components/ui/FleetWorkspace';
 import SearchableSelect from '../../components/SearchableDropdown/SearchableSelect';
-import { Input } from '../../components/ui/input';
 
 export default function DefLedgerFilters({
   source,
@@ -20,7 +19,7 @@ export default function DefLedgerFilters({
   const id = useId();
   return (
     <div className="def-ledger-filters">
-      <div className="def-ledger-filter">
+      <div className="fleet-field">
         <label htmlFor={`${id}-source`}>Source</label>
         <SearchableSelect
           id={`${id}-source`}
@@ -38,7 +37,7 @@ export default function DefLedgerFilters({
           ))}
         </SearchableSelect>
       </div>
-      <div className="def-ledger-filter">
+      <div className="fleet-field">
         <label htmlFor={`${id}-status`}>Status</label>
         <SearchableSelect id={`${id}-status`} value={status} onValueChange={onStatusChange}>
           {statuses.map((option) => (
@@ -48,7 +47,7 @@ export default function DefLedgerFilters({
           ))}
         </SearchableSelect>
       </div>
-      <div className="def-ledger-filter">
+      <div className="fleet-field">
         <label htmlFor={`${id}-freshness`}>Freshness</label>
         <SearchableSelect
           id={`${id}-freshness`}
@@ -62,15 +61,12 @@ export default function DefLedgerFilters({
           ))}
         </SearchableSelect>
       </div>
-      <div className="def-ledger-search">
-        <Search size={14} aria-hidden="true" />
-        <Input
-          aria-label="Search vehicle plate"
-          placeholder="Search vehicle plate…"
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
-      </div>
+      <FleetSearch
+        label="Search vehicle plate"
+        placeholder="Search vehicle plate…"
+        value={search}
+        onChange={onSearchChange}
+      />
     </div>
   );
 }

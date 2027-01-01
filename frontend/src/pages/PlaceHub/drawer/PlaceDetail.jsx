@@ -11,6 +11,7 @@ import Stats from './Stats.jsx';
 import Where from './Where.jsx';
 import SiteInsight from './SiteInsight.jsx';
 import WarehouseRoster from './WarehouseRoster.jsx';
+import { placeDisplayName } from '../model/placeDisplayName';
 
 /** The real area of a place: hectares once it is big, square metres before. */
 function areaLabel(areaM2) {
@@ -64,7 +65,7 @@ export default function PlaceDetail({
     <Frame
       icon={<TypeTile type={place.type} size={40} />}
       eyebrow={placeTypeText(place)}
-      title={place.name}
+      title={placeDisplayName(place)}
       onClose={onClose}
       footer={
         editable && (

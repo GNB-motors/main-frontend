@@ -32,6 +32,7 @@ vi.mock('../../contexts/FeatureFlagsContext', async (importOriginal) => ({
   useFeatureFlags: () => ({ isEnabled }),
 }));
 vi.mock('../../services/vehicleListService', () => ({ getVehicleList }));
+vi.mock('../../services/PlaceService', () => ({ resolvePlace: vi.fn().mockResolvedValue(null) }));
 vi.mock('../../utils/session', async (importOriginal) => ({
   ...(await importOriginal()),
   getUserRole,
@@ -94,6 +95,66 @@ beforeEach(() => {
   getVehicleList.mockResolvedValue([]);
   getTripsHistory.mockResolvedValue({ items: [], total: 0, countsByPlace: [] });
   isEnabled.mockReturnValue(false);
+});
+
+it('focuses Places to review on its workspace and restores the KPI strip when returning to trips', async () => {
+  open('/auto-trips?tab=questions');
+  await screen.findByText('All places reviewed');
+  const workspace = screen.getByRole('region', { name: 'Trip workspace' });
+  expect(workspace.closest('.atx-page')).toHaveClass('atx-list--places');
+  expect(screen.queryByRole('tab', { name: 'Delivered 0' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Trips' }));
+  expect(await screen.findByRole('tab', { name: 'On the road 1' })).toBeInTheDocument();
+  expect(workspace.closest('.atx-page')).not.toHaveClass('atx-list--places');
+});
+
+it('keeps the period, filters, columns and display mode in one workspace toolbar', async () => {
+  open();
+  await screen.findByText('WB-ACTUAL');
+  const workspace = screen.getByRole('region', { name: 'Trip workspace' });
+  const toolbar = workspace.querySelector('.atx-workspace-toolbar');
+  expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Trips in: Last 7 days' }));
+  expect(toolbar).toContainElement(
+    screen.getByRole('searchbox', { name: 'Search trips by truck, driver or place' }),
+  );
+  expect(toolbar).toContainElement(screen.getByRole('combobox', { name: 'Status' }));
+  expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Column visibility' }));
+  expect(workspace.querySelector('.operational-view-controls')).toBeNull();
+
+  fireEvent.click(within(toolbar).getByRole('button', { name: 'Chart View' }));
+  expect(within(toolbar).getByRole('button', { name: 'Chart View' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(
+    screen.getAllByRole('searchbox', { name: 'Search trips by truck, driver or place' }),
+  ).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Column visibility' })).not.toBeInTheDocument();
+  fireEvent.click(within(toolbar).getByRole('button', { name: 'Table View' }));
+  expect(
+    await within(toolbar).findByRole('button', { name: 'Column visibility' }),
+  ).toBeInTheDocument();
+  expect(workspace.querySelectorAll('.dt-table')).toHaveLength(1);
+});
+
+it('replaces view controls in the shared toolbar when switching between trips, history and plans', async () => {
+  open();
+  await screen.findByText('WB-ACTUAL');
+  const toolbar = screen
+    .getByRole('region', { name: 'Trip workspace' })
+    .querySelector('.atx-workspace-toolbar');
+  fireEvent.click(screen.getByRole('tab', { name: 'Stop history' }));
+  expect(await within(toolbar).findByRole('combobox', { name: 'Place' })).toBeInTheDocument();
+  expect(within(toolbar).queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
+  expect(within(toolbar).queryByRole('button', { name: 'Chart View' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Planned 0' }));
+  expect(
+    await within(toolbar).findByRole('button', { name: 'Column visibility' }),
+  ).toBeInTheDocument();
+  expect(within(toolbar).queryByRole('combobox', { name: 'Place' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Trips' }));
+  expect(await within(toolbar).findByRole('combobox', { name: 'Status' })).toBeInTheDocument();
+  expect(within(toolbar).getAllByRole('button', { name: /^Trips in:/ })).toHaveLength(1);
 });
 
 /** Pick a choice of one of the named filters. */
@@ -464,7 +525,7 @@ it('opens the review workspace from one clear banner action without a modal', as
     'aria-selected',
     'true',
   );
-  expect(screen.getAllByRole('button', { name: 'Review Unnamed stop' })[0]).toHaveAttribute(
+  expect(screen.getAllByRole('button', { name: 'Review Stop 1' })[0]).toHaveAttribute(
     'aria-pressed',
     'true',
   );

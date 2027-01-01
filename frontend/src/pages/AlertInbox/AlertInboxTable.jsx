@@ -28,7 +28,14 @@ const TYPE_ICON = {
   other: Bell,
 };
 
-export default function AlertInboxTable({ items, total, pending, onSelect, onReview }) {
+export default function AlertInboxTable({
+  items,
+  total,
+  pending,
+  toolbarTarget = null,
+  onSelect,
+  onReview,
+}) {
   const columns = [
     {
       key: 'subject',
@@ -83,7 +90,7 @@ export default function AlertInboxTable({ items, total, pending, onSelect, onRev
           {item.severity === 'critical'
             ? 'Critical'
             : item.severity === 'caution'
-              ? 'Needs review'
+              ? 'Warning'
               : 'Info'}
         </span>
       ),
@@ -142,9 +149,10 @@ export default function AlertInboxTable({ items, total, pending, onSelect, onRev
       rowKey={(item) => item.id}
       total={total}
       showing={items.length}
+      toolbarTarget={toolbarTarget}
       rowClassName={(item) => (item.status === 'ACKNOWLEDGED' ? 'ai-table-row--reviewed' : '')}
       onRowClick={onSelect}
-      toolbarExtra={
+      toolbarLead={
         <span className="ai-table-hint">Click an issue to view its reports and next step</span>
       }
     />

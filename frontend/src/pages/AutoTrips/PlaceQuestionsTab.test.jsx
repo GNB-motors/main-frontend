@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('./PlaceReviewMap', () => ({ default: () => <div aria-label="Stop location map" /> }));
+vi.mock('../../services/PlaceService', () => ({ resolvePlace: async () => null }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../services/fleetViewService', () => ({
   fleetViewService: { getPlaceQuestions: vi.fn(), answerPlaceQuestion: vi.fn() },

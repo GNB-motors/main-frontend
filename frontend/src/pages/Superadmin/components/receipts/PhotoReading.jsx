@@ -1,47 +1,51 @@
 import { formatIst } from '../../../../utils/redesign/format';
-import { fmtLitres, fmtMoney, hasNumber } from './receiptFormat';
+import { NOTHING_READ, PHOTO_COLUMNS, photoKindLabel } from './photoReadingModel';
 import ProofRow from './ProofRow';
 
-const KIND_LABEL = {
-  pump: 'Pump screen',
-  bill: 'Bill',
-  dashboard: 'Dashboard photo',
-  duty: 'Duty photo',
-  unknown: 'Photo of unknown type',
-};
+/** One table row of the photo readings — keeps each photo separate. */
+export const PhotoReadingRow = ({ read, columns }) => {
+  const { kind, label } = photoKindLabel(read);
+  const hasAny = columns.some(([, , format]) => Boolean(format(read)));
+  const stamp = read.stamp ? formatIst(read.stamp, { withDate: true }) : '';
 
-/** Why a photo shows no value, for each kind of photo. */
-const NOTHING_READ = {
-  pump: 'Nothing could be read from this photo.',
-  bill: 'Nothing could be read from this photo.',
-  dashboard: 'The odometer could not be read from this photo.',
-  unknown: 'Photo type unknown: not a pump screen or bill we could read',
+  return (
+    <tr className="rv-photo">
+      <td className="rv-photo__name">
+        <div className="rv-photo__kind">{label}</div>
+        {stamp ? <div className="ra-proof-note">Camera stamp: {stamp}</div> : null}
+      </td>
+      {hasAny ? (
+        columns.map(([key, , format]) => {
+          const val = format(read);
+          const numeric = key === 'litres' || key === 'rate' || key === 'amount' || key === 'odometer';
+          return (
+            <td key={key} className={numeric ? 'rv-number' : undefined}>
+              {val || <span className="rv-quiet">—</span>}
+            </td>
+          );
+        })
+      ) : (
+        <td colSpan={Math.max(1, columns.length)} className="ra-proof-muted">
+          {NOTHING_READ[kind] || 'Not a pump screen or bill'}
+        </td>
+      )}
+    </tr>
+  );
 };
-
-const words = (value) => (typeof value === 'string' ? value.trim() : '');
 
 /** One photo of the fill, and what was read from it. */
 const PhotoReading = ({ read }) => {
-  const kind = Object.hasOwn(KIND_LABEL, read.kind) ? read.kind : 'unknown';
-  const rows = [
-    ['Litres', hasNumber(read.litres) && fmtLitres(read.litres)],
-    ['Rate', hasNumber(read.rate) && `${fmtMoney(read.rate)}/L`],
-    ['Amount', hasNumber(read.amount) && fmtMoney(read.amount)],
-    [
-      'Odometer',
-      hasNumber(read.odometerKm) && `${Number(read.odometerKm).toLocaleString('en-IN')} km`,
-    ],
-    ['Plate', words(read.plate)],
-    ['Pump', words(read.pumpName)],
-  ].filter(([, value]) => value);
+  const { kind, label } = photoKindLabel(read);
+  const rows = PHOTO_COLUMNS.map(([, name, format]) => [name, format(read)]).filter(
+    ([, value]) => value,
+  );
 
   return (
     <div className="rv-photo">
-      <div className="rv-photo__kind">{KIND_LABEL[kind]}</div>
-      {rows.map(([label, value]) => (
-        <ProofRow key={label} label={label} value={value} />
-      ))}
-      {rows.length === 0 && (
+      <div className="rv-photo__kind">{label}</div>
+      {rows.length > 0 ? (
+        rows.map(([name, value]) => <ProofRow key={name} label={name} value={value} />)
+      ) : (
         <div className="ra-proof-muted">{NOTHING_READ[kind] || 'Not a pump screen or bill'}</div>
       )}
       {read.stamp ? (

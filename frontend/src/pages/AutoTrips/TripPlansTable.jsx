@@ -10,7 +10,14 @@ import { PLAN_STATUS_CLASS, PLAN_STATUS_LABEL, planEndName, planWarnings } from 
 import LinkTripDialog from './LinkTripDialog';
 import { erpPlanTracking } from './erpPlanTracking';
 
-export default function TripPlansTable({ data, loading, error, refetch, pagination }) {
+export default function TripPlansTable({
+  data,
+  loading,
+  error,
+  refetch,
+  pagination,
+  toolbarTarget = null,
+}) {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState(null);
@@ -157,6 +164,7 @@ export default function TripPlansTable({ data, loading, error, refetch, paginati
   return (
     <>
       <DataTable
+        toolbarTarget={toolbarTarget}
         columns={columns}
         rows={items}
         rowKey={(p) => p._id}

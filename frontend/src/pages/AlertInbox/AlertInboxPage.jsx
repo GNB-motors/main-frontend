@@ -6,7 +6,6 @@ import {
   Bell,
   Truck,
   RefreshCw,
-  Search,
   ArrowUpRight,
   Check,
   CheckCheck,
@@ -15,9 +14,8 @@ import {
   FileText,
   Clock,
 } from 'lucide-react';
-import { Card, CardContent } from '../../components/ui/card';
-import { Skeleton } from '../../components/ui/skeleton';
-import PageShell from '../../components/ui/PageShell.jsx';
+import { FleetMetric, FleetSearch } from '../../components/ui/FleetWorkspace';
+import DesignPage from '../../components/ui/DesignPage.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { Dialog, DialogContent, DialogTitle, DialogClose } from '../../components/ui/dialog.jsx';
 import { useSupportPortal } from '../../contexts/supportPortalContext';
@@ -64,6 +62,7 @@ export default function AlertInboxPage() {
   const [kind, setKind] = useUrlFilter('inboxType', '', ['', ...ALERT_TYPES.map((t) => t.key)]);
   const [topic, setTopic] = useUrlFilter('inboxTopic', '', ['', 'fuel']);
   const [detailId, setDetailId] = React.useState(null);
+  const [toolbarTarget, setToolbarTarget] = React.useState(null);
   const [ackAllOpen, setAckAllOpen] = React.useState(false);
   const [ackAllPending, setAckAllPending] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState('');
@@ -204,11 +203,9 @@ export default function AlertInboxPage() {
       ? 'Open fuel reports in the current inbox queue, including reports outside the Fuel Checks date range or without a mapped position.'
       : 'Fleet issues to check, with evidence and the next step for each one.';
 
+  const showTypes = topic !== 'fuel' && Boolean(data);
   const queueContent = (
     <>
-      {data ? (
-        <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
-      ) : null}
       {error || actionError ? (
         <div role="alert" className="ai-error">
           {error || actionError}{' '}
@@ -273,7 +270,8 @@ export default function AlertInboxPage() {
           </p>
           {filtered && (
             <Button
-              variant="secondary"
+              variant="outline"
+              className="pshell-btn"
               onClick={() => {
                 setQuery('');
                 setSeverity('');
@@ -291,6 +289,7 @@ export default function AlertInboxPage() {
           items={items}
           total={items.length}
           pending={pending}
+          toolbarTarget={toolbarTarget}
           onSelect={(item) => setDetailId(item.id)}
           onReview={ack}
         />
@@ -299,27 +298,32 @@ export default function AlertInboxPage() {
   );
 
   return (
-    <PageShell
+    <DesignPage
       title="Alert Inbox"
       count={data ? open.length : null}
       subtitle={subtitle}
       className="alert-inbox"
       actions={
-        <Button
-          size="sm"
-          className="ai-btn-primary"
+        <button
+          type="button"
+          className="pshell-btn pshell-btn--primary ai-btn-primary"
           onClick={load}
           disabled={loading || pending.size > 0}
         >
           <RefreshCw size={14} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
           {loading ? 'Refreshing…' : 'Refresh'}
-        </Button>
+        </button>
       }
     >
       {topic === 'fuel' ? (
-        <div className="ai-toolbar-controls">
+        <div className="ai-topic-banner">
           <span>Fuel reports · current inbox queue</span>
-          <Button size="sm" variant="ghost" onClick={() => setTopic('')}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="pshell-btn ai-topic-banner-btn"
+            onClick={() => setTopic('')}
+          >
             Show all alert topics
           </Button>
         </div>
@@ -333,31 +337,25 @@ export default function AlertInboxPage() {
           <AccountLinkBanner key={account.accountId} account={account} />
         ))}
 
-      <div className="ai-summary">
+      <div className="fleet-metrics ai-metrics">
         {[
           {
             label: topic === 'fuel' ? 'Open fuel reports' : 'Open alerts',
             value: open.length,
+            note: topic === 'fuel' ? 'Active in current inbox queue' : 'Waiting to be checked',
           },
           {
             label: topic === 'fuel' ? 'Critical fuel reports' : 'Critical',
             value: open.filter((item) => item.severity === 'critical').length,
+            note: 'Highest priority items',
           },
           {
             label: topic === 'fuel' ? 'Vehicles with open fuel reports' : 'Vehicles affected',
             value: vehicleCount,
+            note: 'Unique trucks with open alerts',
           },
-        ].map(({ label, value }) => (
-          <Card key={label} role="group" aria-label={label}>
-            <CardContent className="flex flex-col gap-2">
-              <span className="ai-kpi-label">{label}</span>
-              {data ? (
-                <span className="ai-kpi-value tabular-nums">{value}</span>
-              ) : (
-                <Skeleton className="h-8 w-24" />
-              )}
-            </CardContent>
-          </Card>
+        ].map(({ label, value, note }) => (
+          <FleetMetric key={label} label={label} value={value} note={note} loading={!data} />
         ))}
       </div>
       <div className="ai-controls-bar">
@@ -388,29 +386,47 @@ export default function AlertInboxPage() {
           </button>
         </div>
 
-        <div className="ai-toolbar-controls">
-          <label className="ai-search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              aria-label="Search alerts"
-              placeholder="Search vehicle or issue"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <SearchableSelect
-            aria-label="Source"
-            className="ai-filter ai-filter--source"
-            value={source}
-            onChange={(event) => setSource(event.target.value)}
-          >
-            <option value="">All sources</option>
-            {Object.entries(SOURCE_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </SearchableSelect>
+        {showTypes && (
+          <AlertTypeTabs
+            groups={groups}
+            total={base.length}
+            active={activeKind}
+            onChange={setKind}
+          />
+        )}
+      </div>
+      <section
+        className="fleet-workspace"
+        aria-label={topic === 'fuel' ? 'Fuel report queue' : 'Fleet alert queue'}
+        aria-busy={loading}
+      >
+        {data ? (
+          <AlertQuickFilters counts={chipCounts} severity={severity} onSeverity={setSeverity} />
+        ) : null}
+
+        <div className="fleet-toolbar">
+          <div className="fleet-field">
+            <label htmlFor="ai-source-filter">Reported by</label>
+            <SearchableSelect
+              id="ai-source-filter"
+              aria-label="Reported by"
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <option value="">All sources</option>
+              {Object.entries(SOURCE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SearchableSelect>
+          </div>
+          <FleetSearch
+            label="Search alerts"
+            placeholder="Search vehicle or issue"
+            value={query}
+            onChange={setQuery}
+          />
           {topic === 'fuel' ? null : ackAllOpen ? (
             <span
               className="ai-confirm"
@@ -420,20 +436,25 @@ export default function AlertInboxPage() {
               <span>{`Mark these ${ackAllOpen.length} matching alerts reviewed? Their source outcomes remain separate.`}</span>
               <Button
                 size="sm"
-                className="ai-btn-primary"
+                className="pshell-btn pshell-btn--primary ai-btn-primary"
                 onClick={ackEverything}
                 disabled={ackAllPending}
               >
                 {ackAllPending ? 'Saving…' : 'Mark matching reviewed'}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setAckAllOpen(false)}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="pshell-btn"
+                onClick={() => setAckAllOpen(false)}
+              >
                 Cancel
               </Button>
             </span>
           ) : (
             <Button
               size="sm"
-              className="ai-btn-primary ai-bulk-review"
+              className="pshell-btn pshell-btn--primary ai-btn-primary ai-bulk-review"
               onClick={() =>
                 setAckAllOpen(
                   items
@@ -449,20 +470,14 @@ export default function AlertInboxPage() {
               reviewed
             </Button>
           )}
+          <div className="ai-toolbar-portal" ref={setToolbarTarget} />
         </div>
-      </div>
-
-      <section
-        className="ai-panel"
-        aria-label={topic === 'fuel' ? 'Fuel report queue' : 'Fleet alert queue'}
-        aria-busy={loading}
-      >
-        {topic === 'fuel' || !data ? (
-          queueContent
-        ) : (
-          <AlertTypeTabs groups={groups} total={base.length} active={activeKind} onChange={setKind}>
+        {showTypes ? (
+          <div id="ait-panel" role="tabpanel" aria-labelledby={`ait-tab-${activeKind || 'all'}`}>
             {queueContent}
-          </AlertTypeTabs>
+          </div>
+        ) : (
+          queueContent
         )}
         {data && (
           <div className="ai-footer">
@@ -493,7 +508,7 @@ export default function AlertInboxPage() {
                     {detail.severity === 'critical'
                       ? 'Critical'
                       : detail.severity === 'caution'
-                        ? 'Needs review'
+                        ? 'Warning'
                         : 'Info'}
                   </span>
                   {detail.status === 'ACKNOWLEDGED' && (
@@ -602,6 +617,6 @@ export default function AlertInboxPage() {
           </DialogContent>
         )}
       </Dialog>
-    </PageShell>
+    </DesignPage>
   );
 }

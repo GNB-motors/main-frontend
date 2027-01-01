@@ -325,6 +325,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The surrounding card owns the frame. ReportFrame's shared .dt styling would
+   otherwise draw a second rounded border and shadow around the table header. */
+.idle-ml .idle-ml-card .dt {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
 .idle-ml-card .dt-scroll {
   min-height: 360px;
 }
@@ -700,7 +709,9 @@
 
 .idle-ml-card .dt-table {
   width: 100%;
-  border-collapse: collapse;
+  /* Sticky cells must paint their own borders when the rows scroll beneath. */
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--ui-card, #ffffff);
 }
 
@@ -962,18 +973,18 @@
 }
 
 .idle-cost-coverage {
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border: 1px solid var(--border, #e2e8f0);
+  --coverage-warning: var(--ui-warn-ink, #99621b);
+  --coverage-accent: var(--ui-link, #4b62ff);
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--ui-card-edge-on-grey, #dce0e9);
   border-radius: 10px;
-  color: var(--muted-foreground, #64748b);
-  font-size: 13px;
-  line-height: 1.6;
+  background: var(--ui-card, #fff);
 }
 .idle-cost-coverage p {
   margin: 0;
 }
-.idle-cost-coverage summary {
+.idle-cost-coverage .coverage-details-row summary {
   color: var(--ui-ink-2, #3b3b3d);
   cursor: pointer;
 }

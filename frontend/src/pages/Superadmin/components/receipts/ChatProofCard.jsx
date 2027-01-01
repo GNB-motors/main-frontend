@@ -4,8 +4,8 @@
 import { formatIst } from '../../../../utils/redesign/format';
 import { fmtLitres, hasNumber } from './receiptFormat';
 import { photoReadsOf } from './comparisonRows';
-import PhotoReading from './PhotoReading';
-import ProofRow from './ProofRow';
+import { activePhotoColumns } from './photoReadingModel';
+import { PhotoReadingRow } from './PhotoReading';
 import { senderOf } from './sender';
 
 const fmtNumber = (value) => Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -60,55 +60,87 @@ const ChatProofCard = ({ draft }) => {
   ].filter(Boolean);
 
   const photoReads = photoReadsOf(draft);
+  const photoColumns = activePhotoColumns(photoReads);
 
   return (
-    <div className="ra-proof-card">
-      <div className="ra-proof-card__title">Proof from the chat</div>
+    <div className="ra-proof-stack">
+      <section className="ra-section-card ra-proof-card">
+        <div className="ra-proof-head">
+          <div className="ra-section-card__title">Proof from the chat</div>
+          {sender || sentAt ? (
+            <div className="ra-proof-meta">
+              {sender ? (
+                <div className="ra-proof-note" title={sentFrom}>
+                  From {sender}
+                </div>
+              ) : null}
+              {sentAt ? <div className="ra-proof-note">Message sent: {sentAt}</div> : null}
+            </div>
+          ) : null}
+        </div>
 
-      {/* The message, word for word. */}
-      <div className="ra-proof-section">
-        <div className="ra-proof-section__title">WhatsApp message</div>
-        {sender ? (
-          <div className="ra-proof-note" title={sentFrom}>
-            From {sender}
-          </div>
-        ) : null}
-        {sentAt ? <div className="ra-proof-note">Message sent: {sentAt}</div> : null}
-        {text ? (
-          <div className="ra-caption">{text}</div>
-        ) : (
-          <div className="ra-proof-muted">No message text was read from this chat.</div>
-        )}
-      </div>
+        <div className="ra-proof-section ra-proof-message">
+          <div className="ra-proof-section__title">WhatsApp message</div>
+          {text ? (
+            <div className="ra-caption">{text}</div>
+          ) : (
+            <div className="ra-proof-muted">No message text was read from this chat.</div>
+          )}
+        </div>
 
-      {/* What we understood of the message. */}
-      <div className="ra-proof-section">
-        <div className="ra-proof-section__title">What we read from the message</div>
-        {claims.map(([label, value]) => (
-          <ProofRow key={`${label} ${value}`} label={label} value={value} />
-        ))}
-        {notRead.length > 0 ? <div className="ra-proof-subtitle">Not understood</div> : null}
-        {notRead.map((line) => (
-          <div className="ra-proof-muted" key={line}>
-            {line}
-          </div>
-        ))}
-        {claims.length === 0 && notRead.length === 0 ? (
-          <div className="ra-proof-muted">Nothing was read from this message.</div>
-        ) : null}
-      </div>
+        <div className="ra-proof-section ra-proof-claims">
+          <div className="ra-proof-section__title">What we read from the message</div>
+          {claims.length > 0 ? (
+            <div className="ra-grid-props ra-proof-props">
+              {claims.map(([label, value]) => (
+                <div className="ra-prop" key={`${label} ${value}`}>
+                  <span className="ra-prop__label">{label}</span>
+                  <span className="ra-prop__val">{value}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {notRead.length > 0 ? <div className="ra-proof-subtitle">Not understood</div> : null}
+          {notRead.map((line) => (
+            <div className="ra-proof-muted" key={line}>
+              {line}
+            </div>
+          ))}
+          {claims.length === 0 && notRead.length === 0 ? (
+            <div className="ra-proof-muted">Nothing was read from this message.</div>
+          ) : null}
+        </div>
+      </section>
 
-      {/* What each photo showed: one reading per photo, never mixed. */}
-      <div className="ra-proof-section">
-        <div className="ra-proof-section__title">What the photo showed</div>
+      <section className="ra-section-card rv-compare ra-proof-section ra-proof-photos">
+        <div className="ra-section-card__title">What the photo showed</div>
         {photoReads.length > 0 ? (
-          photoReads.map((read) => (
-            <PhotoReading key={read.photoId || read.kind || 'photo'} read={read} />
-          ))
+          <div className="rv-compare__scroll">
+            <table className="rv-photo-table">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  {photoColumns.map(([key, name]) => (
+                    <th key={key}>{name}</th>
+                  ))}
+                  {photoColumns.length === 0 ? <th>Reading</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {photoReads.map((read) => (
+                  <PhotoReadingRow
+                    key={read.photoId || read.kind || 'photo'}
+                    read={read}
+                    columns={photoColumns}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="ra-proof-muted">Photo details unavailable</div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

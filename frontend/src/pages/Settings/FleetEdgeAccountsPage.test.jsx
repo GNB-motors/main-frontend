@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../../utils/axiosConfig';
 import FleetLinkContext from '../../contexts/fleetLinkContext';
 import { indexLinkHealth } from '../../lib/fleetLink';
 import { getUserRole } from '../../utils/session.js';
 import FleetEdgeAccountsPage from './FleetEdgeAccountsPage.jsx';
+import AccountChecks from '../DailyDigest/redesign/AccountChecks.jsx';
 
 vi.mock('../../utils/axiosConfig', () => ({ default: { get: vi.fn() } }));
 vi.mock('../../utils/session.js', () => ({ getUserRole: vi.fn() }));
@@ -37,7 +38,37 @@ const session = {
 };
 const openPanel = vi.fn();
 
-function show({ accounts = [portal, tata], rows = [session], failure = false, search = '' } = {}) {
+const digestUrl = '/digest?date=2026-12-27&branch=kolkata#dr-trk-h';
+
+function Navigation({ feeds }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="Current page">
+        {location.pathname + location.search + location.hash}
+      </output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser Back
+      </button>
+      <Routes>
+        <Route path="/digest" element={<AccountChecks feeds={feeds} />} />
+        <Route path="/settings/fleetedge-accounts" element={<FleetEdgeAccountsPage />} />
+        <Route path="/settings" element={<p>Settings</p>} />
+        <Route path="/intelligence" element={<p>Intelligence</p>} />
+      </Routes>
+    </>
+  );
+}
+
+function show({
+  accounts = [portal, tata],
+  rows = [session],
+  failure = false,
+  search = '',
+  initialEntry = `/settings/fleetedge-accounts${search}`,
+  feeds = [],
+} = {}) {
   apiClient.get.mockImplementation((url) => {
     if (url === '/api/fleetedge/accounts') {
       return Promise.resolve({ data: { data: { accounts } } });
@@ -52,11 +83,11 @@ function show({ accounts = [portal, tata], rows = [session], failure = false, se
   });
   const data = { accounts: [{ accountId: tata._id, state: 'HEALTHY' }] };
   return render(
-    <MemoryRouter initialEntries={[`/settings/fleetedge-accounts${search}`]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <FleetLinkContext.Provider
         value={{ enabled: true, data, index: indexLinkHealth(data), openPanel }}
       >
-        <FleetEdgeAccountsPage />
+        <Navigation feeds={feeds} />
       </FleetLinkContext.Provider>
     </MemoryRouter>,
   );
@@ -66,6 +97,71 @@ describe('FleetEdge accounts provider connection status', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getUserRole.mockReturnValue('OWNER');
+  });
+
+  it.each([
+    [
+      'Open this account',
+      [
+        {
+          key: 'tata',
+          accountName: 'Tata',
+          to: '/settings/fleetedge-accounts?account=tata-account',
+        },
+      ],
+    ],
+    ['Open GPS accounts', []],
+  ])('returns to the same Digest URL after %s', async (label, feeds) => {
+    show({ initialEntry: digestUrl, feeds });
+    fireEvent.click(screen.getByRole('link', { name: label }));
+    await screen.findByText('Avinash Pandey');
+    expect(screen.getByLabelText('Current page').textContent).toBe(
+      label === 'Open this account'
+        ? '/settings/fleetedge-accounts?account=tata-account'
+        : '/settings/fleetedge-accounts',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+    expect(screen.getByLabelText('Current page').textContent).toBe(digestUrl);
+  });
+
+  it('supports browser Back from the Digest account link', async () => {
+    show({
+      initialEntry: digestUrl,
+      feeds: [
+        {
+          key: 'tata',
+          accountName: 'Tata',
+          to: '/settings/fleetedge-accounts?account=tata-account',
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Open this account' }));
+    await screen.findByText('Avinash Pandey');
+    fireEvent.click(screen.getByRole('button', { name: 'Browser Back' }));
+    expect(screen.getByLabelText('Current page').textContent).toBe(digestUrl);
+  });
+
+  it.each([digestUrl, '/intelligence?tab=issues&vehicle=WB11S6162'])(
+    'honours the saved return destination %s when opening an existing history entry',
+    async (backTo) => {
+      show({
+        initialEntry: {
+          pathname: '/settings/fleetedge-accounts',
+          search: '?account=tata-account',
+          state: { backTo },
+        },
+      });
+      await screen.findByText('Avinash Pandey');
+      fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+      expect(screen.getByLabelText('Current page').textContent).toBe(backTo);
+    },
+  );
+
+  it('returns a directly opened account page to fleet data Settings', async () => {
+    show({ search: '?account=tata-account' });
+    await screen.findByText('Avinash Pandey');
+    fireEvent.click(screen.getByRole('button', { name: 'Back', exact: true }));
+    expect(screen.getByLabelText('Current page').textContent).toBe('/settings?section=fleet-data');
   });
 
   it('shows a connected legacy iALERT portal using the same session as the connections panel', async () => {

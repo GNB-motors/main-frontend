@@ -91,6 +91,7 @@ describe('ReceiptApprovalDrawer — a chat-import row', () => {
 
     expect(await screen.findByText('Check the fill before you approve it')).toBeInTheDocument();
     // The reasons and the caption live in the folding sections of the drawer.
+    fireEvent.click(screen.getByRole('tab', { name: 'Checks & details' }));
     fireEvent.click(screen.getByRole('button', { name: /^Checks/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Audit/ }));
     expect(screen.getByText('Filled the tank at Jhargram pump')).toBeInTheDocument();
@@ -117,6 +118,7 @@ describe('ReceiptApprovalDrawer — a chat-import row', () => {
     renderDrawer();
 
     expect(await screen.findByText('Proof from the chat')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Checks & details' }));
     expect(screen.getByText('DEF / urea 18 L')).toBeInTheDocument();
     expect(
       screen.getByText('Photo type unknown: not a pump screen or bill we could read'),
@@ -152,6 +154,42 @@ describe('ReceiptApprovalDrawer — a chat-import row', () => {
       time: { action: 'accept' },
     });
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('keeps the editor and source comparison together and preserves edits across supporting checks', async () => {
+    renderDrawer();
+    const litres = await screen.findByRole('spinbutton', { name: 'Litres' });
+    expect(screen.getByRole('table', { name: 'Message, photo and our data' })).toBeVisible();
+    fireEvent.change(litres, { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Checks & details' }));
+    expect(screen.queryByRole('spinbutton', { name: 'Litres' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Review & edit' }));
+    expect(screen.getByRole('spinbutton', { name: 'Litres' })).toHaveValue(150);
+    expect(screen.getByRole('table', { name: 'Message, photo and our data' })).toBeVisible();
+  });
+
+  it('returns from supporting checks to the missing field before allowing approval', async () => {
+    renderDrawer();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Checks & details' }));
+    fireEvent.click(screen.getByRole('button', { name: /Approve & Publish/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Review & edit' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(document.activeElement?.closest('[data-key-field="TRUCK"]')).not.toBeNull();
+    });
+    expect(postCalls('/publish')).toHaveLength(0);
+  });
+
+  it('uses the arrow keys within evidence tabs without changing receipts', async () => {
+    const onNext = vi.fn();
+    renderDrawer({ hasNext: true, onNext });
+    const overview = await screen.findByRole('tab', { name: 'Review & edit' });
+    overview.focus();
+    fireEvent.keyDown(overview, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Checks & details' })).toHaveFocus();
+    expect(onNext).not.toHaveBeenCalled();
   });
 
   it('blocks approval and focuses the first missing key field', async () => {

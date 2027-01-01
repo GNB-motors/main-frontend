@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { canEditSap } from '../Sap/sapModel';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
@@ -55,6 +55,7 @@ export default function AutoTripsPage() {
   const range = readRange(params);
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
   const planned = view === VIEW.PLANNED;
+  const [toolbarTarget, setToolbarTarget] = useState(null);
 
   const [dialog, setDialog] = useTripDialog(params, setParams);
   const search = useTripSearch(params, setParams);
@@ -118,7 +119,7 @@ export default function AutoTripsPage() {
     view === VIEW.TRIPS && ['', 'NEEDS_REVIEW'].includes(filters.status) && counts.review > 0;
 
   return (
-    <div className="atx-page atx-list">
+    <div className={`atx-page atx-list${view === VIEW.PLACES ? ' atx-list--places' : ''}`}>
       <div className="atx-wrap">
         <header className="atx-head">
           <div className="atx-head-main">
@@ -132,123 +133,142 @@ export default function AutoTripsPage() {
             </p>
           </div>
           <div className="atx-actions">
+            <AddTripMenu onChoose={setDialog} />
+          </div>
+        </header>
+
+        {view !== VIEW.PLACES ? (
+          <TripKpiStrip
+            counts={counts}
+            todayCount={reads.todayCount}
+            rangeIsToday={range.range === 'today'}
+            selectedTab={view === VIEW.TRIPS && !filters.leg ? filters.status : null}
+            onSelect={showStatus}
+            run={run}
+            mileage={mileage}
+            runLoading={delivered.loading}
+            runFailed={Boolean(delivered.error)}
+          />
+        ) : null}
+
+        <section className="atx-trip-workspace" aria-label="Trip workspace">
+          <div className="atx-workspace-nav">
+            <TripViewSwitch
+              view={view}
+              places={questions.data?.total ?? null}
+              planned={reads.plannedCount}
+              onChange={show}
+            />
+          </div>
+          <div
+            className="atx-workspace-toolbar"
+            ref={setToolbarTarget}
+            aria-label="Trip view controls"
+          >
             <TripRangePicker
               value={range}
               onChange={(next) =>
                 setParams(withParams(writeRange(params, next), {}), { replace: true })
               }
             />
-            <AddTripMenu onChoose={setDialog} />
           </div>
-        </header>
 
-        <TripKpiStrip
-          counts={counts}
-          todayCount={reads.todayCount}
-          rangeIsToday={range.range === 'today'}
-          selectedTab={view === VIEW.TRIPS && !filters.leg ? filters.status : null}
-          onSelect={showStatus}
-          run={run}
-          mileage={mileage}
-          runLoading={delivered.loading}
-          runFailed={Boolean(delivered.error)}
-        />
-
-        {showBanner ? (
-          <NeedsAnswerBanner
-            total={counts.review}
-            questions={questions.data?.items}
-            questionsTotal={questions.data?.total}
-            questionsTrips={questions.data?.tripsAffected}
-            questionsLoading={questions.loading}
-            questionsFailed={Boolean(questions.error)}
-            onAnswerPlaces={() => show(VIEW.PLACES)}
-          />
-        ) : null}
-
-        <TripViewSwitch
-          view={view}
-          places={questions.data?.total ?? null}
-          planned={reads.plannedCount}
-          onChange={show}
-        />
-
-        {vehicle.id && view !== VIEW.HISTORY ? (
-          <FilterChip
-            action="Show all trucks"
-            onClear={() => filterBy({ vehicleId: '', vehicle: '' })}
-          >
-            Truck: {vehicle.plate || 'Selected truck'}
-          </FilterChip>
-        ) : null}
-        {filters.dropSiteId && view === VIEW.TRIPS ? (
-          <FilterChip
-            action="Show all drops"
-            onClear={() => filterBy({ dropSiteId: '', dropName: '' })}
-          >
-            Drop: {params.get('dropName') || 'Selected place'}
-          </FilterChip>
-        ) : null}
-
-        {view === VIEW.HISTORY ? (
-          <section className="atx-panel" aria-label="Stop history">
-            <TripHistoryTab vehicle={vehicle} params={params} setParams={setParams} />
-          </section>
-        ) : null}
-        {view === VIEW.PLACES ? (
-          <section className="atx-panel" aria-label="Places to review">
-            <div className="atx-panel-body">
-              <PlaceQuestionsTab
-                key={reads.periodKey}
-                query={questions}
-                canAnswer={['OWNER', 'MANAGER'].includes(role)}
-                onAnswered={() => [waiting, delivered, list].forEach((read) => read.refetch())}
-              />
-            </div>
-          </section>
-        ) : null}
-        {planned ? (
-          <section className="atx-panel" aria-label="Planned trips">
-            <TripPlansTable
-              data={plans.data}
-              loading={plans.loading}
-              error={plans.error}
-              refetch={plans.refetch}
-              pagination={pagination}
+          {showBanner ? (
+            <NeedsAnswerBanner
+              total={counts.review}
+              questions={questions.data?.items}
+              questionsTotal={questions.data?.total}
+              questionsTrips={questions.data?.tripsAffected}
+              questionsLoading={questions.loading}
+              questionsFailed={Boolean(questions.error)}
+              onAnswerPlaces={() => show(VIEW.PLACES)}
             />
-          </section>
-        ) : null}
-        {view === VIEW.TRIPS ? (
-          <TripsTable
-            list={{ ...list, retry: reads.retry }}
-            columns={columns}
-            params={params}
-            sorting={sorting}
-            pagination={pagination}
-            empty={{
-              search: params.get('search') || '',
-              allTime: range.range === 'all',
-              filtered: Boolean(filters.status || filters.leg || filters.sapVerdict),
-            }}
-            tools={
-              <TripListTools
-                note={list.loading ? null : hiddenColumnsNote(hidden, filters.status)}
-                filters={filters}
-                counts={counts}
-                showSap={showSap}
-                search={search.input}
-                onSearch={search.setInput}
-                onStatus={(status) => setParams(withParams(params, { status }))}
-                onLeg={(leg) => setParams(legParams(params, leg))}
-                onSap={(sapVerdict) => filterBy({ sapVerdict })}
-                reportHref={
-                  isEnabled('reports') ? tripReportHref({ range, vehicle, returnTo: here }) : null
-                }
-                approvalsHref={tripApprovalsHref(here)}
+          ) : null}
+
+          {vehicle.id && view !== VIEW.HISTORY ? (
+            <FilterChip
+              action="Show all trucks"
+              onClear={() => filterBy({ vehicleId: '', vehicle: '' })}
+            >
+              Truck: {vehicle.plate || 'Selected truck'}
+            </FilterChip>
+          ) : null}
+          {filters.dropSiteId && view === VIEW.TRIPS ? (
+            <FilterChip
+              action="Show all drops"
+              onClear={() => filterBy({ dropSiteId: '', dropName: '' })}
+            >
+              Drop: {params.get('dropName') || 'Selected place'}
+            </FilterChip>
+          ) : null}
+
+          {view === VIEW.HISTORY ? (
+            <section className="atx-panel" aria-label="Stop history">
+              <TripHistoryTab
+                vehicle={vehicle}
+                params={params}
+                setParams={setParams}
+                toolbarTarget={toolbarTarget}
               />
-            }
-          />
-        ) : null}
+            </section>
+          ) : null}
+          {view === VIEW.PLACES ? (
+            <section className="atx-panel" aria-label="Places to review">
+              <div className="atx-panel-body">
+                <PlaceQuestionsTab
+                  key={reads.periodKey}
+                  query={questions}
+                  canAnswer={['OWNER', 'MANAGER'].includes(role)}
+                  onAnswered={() => [waiting, delivered, list].forEach((read) => read.refetch())}
+                />
+              </div>
+            </section>
+          ) : null}
+          {planned ? (
+            <section className="atx-panel" aria-label="Planned trips">
+              <TripPlansTable
+                data={plans.data}
+                loading={plans.loading}
+                error={plans.error}
+                refetch={plans.refetch}
+                pagination={pagination}
+                toolbarTarget={toolbarTarget}
+              />
+            </section>
+          ) : null}
+          {view === VIEW.TRIPS ? (
+            <TripsTable
+              list={{ ...list, retry: reads.retry }}
+              columns={columns}
+              params={params}
+              sorting={sorting}
+              pagination={pagination}
+              toolbarTarget={toolbarTarget}
+              empty={{
+                search: params.get('search') || '',
+                allTime: range.range === 'all',
+                filtered: Boolean(filters.status || filters.leg || filters.sapVerdict),
+              }}
+              tools={
+                <TripListTools
+                  note={list.loading ? null : hiddenColumnsNote(hidden, filters.status)}
+                  filters={filters}
+                  counts={counts}
+                  showSap={showSap}
+                  search={search.input}
+                  onSearch={search.setInput}
+                  onStatus={(status) => setParams(withParams(params, { status }))}
+                  onLeg={(leg) => setParams(legParams(params, leg))}
+                  onSap={(sapVerdict) => filterBy({ sapVerdict })}
+                  reportHref={
+                    isEnabled('reports') ? tripReportHref({ range, vehicle, returnTo: here }) : null
+                  }
+                  approvalsHref={tripApprovalsHref(here)}
+                />
+              }
+            />
+          ) : null}
+        </section>
       </div>
 
       <ManualTripDialog

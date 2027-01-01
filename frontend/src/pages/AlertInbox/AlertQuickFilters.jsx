@@ -12,7 +12,6 @@ export default function AlertQuickFilters({ counts, severity, onSeverity }) {
       label: p.label,
       tone: p.key,
       count: counts.priority[p.key] || 0,
-      bad: p.key === 'critical' && Boolean(counts.priority.critical),
     })),
   ];
   return (
@@ -27,7 +26,6 @@ export default function AlertQuickFilters({ counts, severity, onSeverity }) {
             type="button"
             aria-pressed={severity === option.key}
             data-tone={option.tone}
-            className={option.bad ? 'aiq-chip--bad' : undefined}
             onClick={() => onSeverity(option.key)}
           >
             <i className={`aiq-dot aiq-dot--${option.tone}`} aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import IdlingCoverage from './IdlingCoverage';
 
 const TOTALS = {
@@ -37,6 +37,33 @@ const MEASURED = {
 };
 
 describe('IdlingCoverage', () => {
+  it('keeps the threshold and missing GPS warning visible while the breakdown is collapsed', () => {
+    const { container } = render(
+      <IdlingCoverage
+        totals={{ ...TOTALS, unverifiedHours: 4 }}
+        limitMin={20}
+        measured={{
+          ...MEASURED,
+          notMeasured: [{ registrationNumber: 'WB01ZZ0005', reason: 'NO_DATA' }],
+        }}
+      />,
+    );
+    const disclosure = container.querySelector('.coverage-details');
+    const summary = disclosure.querySelector('summary');
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(summary).toHaveTextContent('Excess: stops of 20 min or more');
+    expect(screen.getByText('1 truck has no GPS data')).toBeVisible();
+    const short = screen.getByText(/Short stops \(under 20 min\):/);
+    expect(short).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(disclosure).toHaveAttribute('open');
+    expect(short).toBeVisible();
+    expect(screen.getByText(/No GPS data received: WB01ZZ0005/)).toBeVisible();
+    fireEvent.click(summary);
+    expect(short).not.toBeVisible();
+    expect(screen.getByText('1 truck has no GPS data')).toBeVisible();
+  });
+
   it('lists the key-on trucks, long and short stops apart', () => {
     render(<IdlingCoverage totals={TOTALS} limitMin={20} keyOn={KEY_ON} measured={MEASURED} />);
     const block = within(

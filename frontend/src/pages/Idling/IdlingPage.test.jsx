@@ -165,7 +165,7 @@ describe('IdlingPage', () => {
     renderPage();
     expect(await screen.findByText('32 h')).toBeInTheDocument();
     expect(screen.getByText('₹68')).toBeInTheDocument();
-    expect(screen.getByText(/28 h unpriced/)).toBeInTheDocument();
+    expect(screen.getByText('28 h unpriced')).toBeVisible();
     expect(screen.getByText(/Cost is a partial total/)).toBeInTheDocument();
     expect(screen.getByText('Key on while standing: 2.0 h, up to ₹180')).toBeInTheDocument();
     expect(screen.getByText(/Unverified stop time: 4.0 h/)).toBeInTheDocument();

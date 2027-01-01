@@ -64,6 +64,38 @@ function show(brief, lang = 'en') {
 }
 
 describe('FuelCostCard', () => {
+  it('keeps measurement gaps visible and reveals excluded costs only in the details', () => {
+    const { container } = show({
+      totalRupees: 0,
+      sections: [
+        idling({ shortStops: { hours: 0.4, stops: 3, rupees: 100 }, unverifiedHours: 0.3 }),
+        diesel(),
+      ],
+    });
+    const disclosure = container.querySelector('.coverage-details');
+    const summary = disclosure.querySelector('summary');
+    expect(screen.getByText('Engine running is not measured for 12 of 14 trucks')).toBeVisible();
+    const short = screen.getByText(
+      'Short stops under 20 min: 0.4 h in 3 stops, ₹100. Not counted in the total.',
+    );
+    const unverified = screen.getByText(
+      '0.3 h of stops could not be checked, so they have no cost.',
+    );
+    expect(short).not.toBeVisible();
+    expect(unverified).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(short).toBeVisible();
+    expect(unverified).toBeVisible();
+    fireEvent.click(summary);
+    expect(short).not.toBeVisible();
+    expect(screen.getByText('Engine running is not measured for 12 of 14 trucks')).toBeVisible();
+  });
+
+  it('keeps a measurement warning even when an older response has no per-truck reasons', () => {
+    show({ totalRupees: 0, sections: [idling({ measured: { trucks: 3, engineTrucks: 1 } })] });
+    expect(screen.getByText('Engine running is not measured for 2 of 3 trucks')).toBeVisible();
+  });
+
   it('says "Not compared" where no truck had enough fuel data, never ₹0', () => {
     show({ totalRupees: 0, sections: [idling(), diesel()] });
     const part = screen.getByRole('heading', { name: 'Extra diesel used' }).closest('article');

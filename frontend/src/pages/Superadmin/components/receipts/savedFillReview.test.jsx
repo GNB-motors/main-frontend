@@ -76,6 +76,7 @@ describe.each([
   it('puts the message, the photo and our data side by side', async () => {
     open();
     const table = await screen.findByRole('table', { name: 'Message, photo and our data' });
+    expect(screen.getByText('Key facts')).toBeVisible();
     const km = within(table).getByRole('rowheader', { name: 'Km run' }).closest('tr');
     expect(km).toHaveTextContent('817 km');
     expect(km).toHaveTextContent('777 km apart');
