@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayNotes, dayReason, sendsDiesel } from './truckDays';
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 
 describe('dayReason', () => {
   it('gives every empty day a reason in plain words', () => {
