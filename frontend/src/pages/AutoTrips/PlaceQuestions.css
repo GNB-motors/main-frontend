@@ -658,3 +658,201 @@
     animation: none;
   }
 }
+
+/* A focused review fills the remaining page: queue, location and answer are
+   visible together, with long queues/evidence scrolling inside their panes. */
+@media (min-width: 1000px) and (min-height: 650px) {
+  .atx-page.atx-list--places {
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    padding-block: 16px;
+  }
+  .atx-list--places .atx-wrap {
+    height: 100%;
+    min-height: 0;
+  }
+  .atx-list--places .atx-head {
+    flex: 0 0 auto;
+  }
+  .atx-list--places .atx-trip-workspace {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .atx-list--places .atx-workspace-nav,
+  .atx-list--places .atx-workspace-toolbar {
+    flex: 0 0 auto;
+  }
+  .atx-list--places .atx-panel,
+  .atx-list--places .atx-panel-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+  .atx-list--places .atx-panel-body {
+    padding: 12px;
+  }
+  .atx-list--places .atx-place-questions {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    gap: 10px;
+  }
+  .atx-list--places .atx-place-review-intro {
+    flex: 0 0 auto;
+    gap: 6px 16px;
+  }
+  .atx-list--places .atx-place-review-intro h3 {
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+  .atx-list--places .atx-place-review-intro p {
+    font-size: 12px;
+  }
+  .atx-list--places .atx-place-workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(210px, 23%) minmax(0, 1fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .atx-list--places .atx-place-review-list {
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+  .atx-list--places .atx-place-review-row {
+    padding: 10px;
+  }
+  .atx-list--places .atx-place-review-detail {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.1fr) minmax(290px, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    min-height: 0;
+    padding: 12px;
+  }
+  .atx-list--places .atx-place-review-map-wrap,
+  .atx-list--places .atx-place-review-map-empty {
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+  }
+  .atx-list--places .atx-place-review-map {
+    min-height: 0;
+  }
+  .atx-list--places .atx-place-review-detail .atx-place-question {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .atx-list--places .atx-place-question-head {
+    flex: 0 0 auto;
+    padding: 12px;
+  }
+  .atx-list--places .atx-place-question-eyebrow,
+  .atx-list--places .atx-place-question-icon {
+    display: none;
+  }
+  .atx-list--places .atx-place-question-name {
+    min-width: 0;
+  }
+  .atx-list--places .atx-place-question-evidence {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .atx-list--places .atx-place-question-answer,
+  .atx-list--places .atx-place-question-readonly {
+    flex: 0 0 auto;
+  }
+  .atx-list--places .atx-place-question-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atx-list--places .atx-place-selection-bar {
+    position: static;
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    gap: 8px;
+    box-shadow: none;
+  }
+}
+
+.atx-place-review-map-wrap .ph-preview-map {
+  min-height: 0;
+}
+.atx-place-map-link {
+  position: absolute;
+  left: 8px;
+  bottom: 26px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 4px 7px;
+  border: 1px solid var(--ui-control-edge);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-card);
+  color: var(--ui-link);
+  font-size: 11px;
+  text-decoration: none;
+}
+.atx-place-map-link:hover {
+  text-decoration: underline;
+}
+
+.atx-place-question-reference {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin: 0 14px 10px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ui-link);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font-size: 12px;
+}
+.atx-place-question-reference > span:first-child {
+  color: var(--ui-ink-3);
+  font-size: 11px;
+}
+.atx-place-question-reference .place-label {
+  align-items: start;
+  white-space: normal;
+}
+.atx-place-question-reference .place-label-main,
+.atx-place-question-reference .place-label-sub {
+  white-space: normal;
+}
+.atx-place-question-actions .atx-place-action {
+  min-height: 36px;
+  border-color: var(--ui-control-edge);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-weight: 500;
+}
+.atx-place-question-actions .atx-place-action:hover:not(:disabled) {
+  border-color: var(--ui-link);
+  background: var(--ui-brand-wash);
+}
+.atx-place-question-actions .atx-place-action--primary {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand);
+  color: #fff;
+}
+.atx-place-question-actions .atx-place-action--primary:hover:not(:disabled) {
+  border-color: var(--ui-brand-strong);
+  background: var(--ui-brand-strong);
+}
+.atx-place-question-actions .atx-place-action--danger {
+  border-color: color-mix(in srgb, var(--ui-bad-ink) 35%, var(--ui-line));
+  background: var(--ui-bad-tint);
+  color: var(--ui-bad-ink);
+}

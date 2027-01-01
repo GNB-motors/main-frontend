@@ -43,7 +43,16 @@ function emptyText({ search, allTime, filtered }) {
 }
 
 /** The trip list itself: one row per run, each opening its trip. */
-export default function TripsTable({ list, columns, params, sorting, empty, pagination, tools }) {
+export default function TripsTable({
+  list,
+  columns,
+  params,
+  sorting,
+  empty,
+  pagination,
+  tools,
+  toolbarTarget = null,
+}) {
   const navigate = useNavigate();
   const items = list.data?.items ?? [];
   const open = (trip) => navigate(tripDetailHref(trip._id, params));
@@ -51,6 +60,7 @@ export default function TripsTable({ list, columns, params, sorting, empty, pagi
   return (
     <OperationalTable
       pagedChart
+      toolbarTarget={toolbarTarget}
       charts={() => [
         {
           title: 'Distance by trip',

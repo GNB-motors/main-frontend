@@ -6,9 +6,10 @@ import { getUserRole } from '../../utils/session';
 import { placeAnswerMessage } from '../../utils/placeQuestions';
 import NotYetAvailable from '../../components/redesign/NotYetAvailable';
 import PlaceQuestionCard from './PlaceQuestionCard';
+import PlaceQuestionRow from './PlaceQuestionRow';
 import BulkPlaceConfirmDialog from './BulkPlaceConfirmDialog';
 import PlaceReviewMap from './PlaceReviewMap';
-import { placeCategoryLabel, suggestedPlaceAnswer } from './placeQuestionCategories';
+import { suggestedPlaceAnswer } from './placeQuestionCategories';
 import { ArrowLeft, Check, MapPin } from 'lucide-react';
 import { formatNum } from '../../utils/formatters';
 import './PlaceQuestions.css';
@@ -195,56 +196,26 @@ export default function PlaceQuestionsTab({ query = null, canAnswer: allowed, on
       </div>
       <div className={`atx-place-workspace${active && !showList ? ' has-active-place' : ''}`}>
         <div className="atx-place-review-list" aria-label="Places to review">
-          {open.map((question) => {
-            const name = question.suggestion?.name || 'Unnamed stop';
-            return (
-              <article
-                key={question.id}
-                className={`atx-place-review-row${active?.id === question.id ? ' is-active' : ''}`}
-                aria-label={name}
-              >
-                {canAnswer && question.suggestion?.name?.trim() ? (
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${name}`}
-                    checked={selected.includes(question.id)}
-                    disabled={Boolean(busyId) || progress?.busy}
-                    onChange={(event) =>
-                      setSelected((prev) =>
-                        event.target.checked
-                          ? [...prev, question.id]
-                          : prev.filter((id) => id !== question.id),
-                      )
-                    }
-                  />
-                ) : (
-                  <MapPin size={16} aria-hidden="true" />
-                )}
-                <button
-                  type="button"
-                  className="atx-place-review-open"
-                  aria-label={`Review ${name}`}
-                  aria-pressed={active?.id === question.id}
-                  disabled={Boolean(busyId) || progress?.busy}
-                  onClick={() => {
-                    setActiveId(question.id);
-                    setShowList(false);
-                  }}
-                >
-                  <strong>{name}</strong>
-                  <span>
-                    {question.suggestion
-                      ? placeCategoryLabel(question.suggestion.category)
-                      : 'Needs a name'}
-                  </span>
-                  <span>
-                    {question.tripsAffected == null ? '—' : formatNum(question.tripsAffected)} trips
-                    · {question.trucks == null ? '—' : formatNum(question.trucks)} trucks
-                  </span>
-                </button>
-              </article>
-            );
-          })}
+          {open.map((question, index) => (
+            <PlaceQuestionRow
+              key={question.id}
+              question={question}
+              index={index}
+              active={active?.id === question.id}
+              canAnswer={canAnswer}
+              selected={selected.includes(question.id)}
+              busy={Boolean(busyId) || Boolean(progress?.busy)}
+              onSelect={(checked) =>
+                setSelected((prev) =>
+                  checked ? [...prev, question.id] : prev.filter((id) => id !== question.id),
+                )
+              }
+              onOpen={() => {
+                setActiveId(question.id);
+                setShowList(false);
+              }}
+            />
+          ))}
         </div>
         <div className="atx-place-review-detail">
           {active ? (

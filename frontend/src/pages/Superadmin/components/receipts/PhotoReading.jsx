@@ -35,13 +35,24 @@ const PhotoReading = ({ read }) => {
     ['Pump', words(read.pumpName)],
   ].filter(([, value]) => value);
 
+  const hasLongText = rows.some(([label]) => label === 'Pump');
+  const cardClass = `rv-photo${hasLongText || rows.length >= 4 ? ' rv-photo--wide' : rows.length <= 1 ? ' rv-photo--compact' : ''}`;
+
   return (
-    <div className="rv-photo">
+    <div className={cardClass}>
       <div className="rv-photo__kind">{KIND_LABEL[kind]}</div>
-      {rows.map(([label, value]) => (
-        <ProofRow key={label} label={label} value={value} />
-      ))}
-      {rows.length === 0 && (
+      {rows.length > 0 ? (
+        <div className="rv-photo__rows">
+          {rows.map(([label, value]) => (
+            <ProofRow
+              key={label}
+              label={label}
+              value={value}
+              className={label === 'Pump' ? 'ra-proof-row--full' : ''}
+            />
+          ))}
+        </div>
+      ) : (
         <div className="ra-proof-muted">{NOTHING_READ[kind] || 'Not a pump screen or bill'}</div>
       )}
       {read.stamp ? (

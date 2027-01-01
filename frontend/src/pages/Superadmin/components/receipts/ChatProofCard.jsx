@@ -66,14 +66,18 @@ const ChatProofCard = ({ draft }) => {
       <div className="ra-proof-card__title">Proof from the chat</div>
 
       {/* The message, word for word. */}
-      <div className="ra-proof-section">
+      <div className="ra-proof-section ra-proof-message">
         <div className="ra-proof-section__title">WhatsApp message</div>
-        {sender ? (
-          <div className="ra-proof-note" title={sentFrom}>
-            From {sender}
+        {sender || sentAt ? (
+          <div className="ra-proof-meta">
+            {sender ? (
+              <div className="ra-proof-note" title={sentFrom}>
+                From {sender}
+              </div>
+            ) : null}
+            {sentAt ? <div className="ra-proof-note">Message sent: {sentAt}</div> : null}
           </div>
         ) : null}
-        {sentAt ? <div className="ra-proof-note">Message sent: {sentAt}</div> : null}
         {text ? (
           <div className="ra-caption">{text}</div>
         ) : (
@@ -82,11 +86,15 @@ const ChatProofCard = ({ draft }) => {
       </div>
 
       {/* What we understood of the message. */}
-      <div className="ra-proof-section">
+      <div className="ra-proof-section ra-proof-claims">
         <div className="ra-proof-section__title">What we read from the message</div>
-        {claims.map(([label, value]) => (
-          <ProofRow key={`${label} ${value}`} label={label} value={value} />
-        ))}
+        {claims.length > 0 ? (
+          <div className="ra-proof-claim-grid">
+            {claims.map(([label, value]) => (
+              <ProofRow key={`${label} ${value}`} label={label} value={value} />
+            ))}
+          </div>
+        ) : null}
         {notRead.length > 0 ? <div className="ra-proof-subtitle">Not understood</div> : null}
         {notRead.map((line) => (
           <div className="ra-proof-muted" key={line}>
@@ -99,12 +107,14 @@ const ChatProofCard = ({ draft }) => {
       </div>
 
       {/* What each photo showed: one reading per photo, never mixed. */}
-      <div className="ra-proof-section">
+      <div className="ra-proof-section ra-proof-photos">
         <div className="ra-proof-section__title">What the photo showed</div>
         {photoReads.length > 0 ? (
-          photoReads.map((read) => (
-            <PhotoReading key={read.photoId || read.kind || 'photo'} read={read} />
-          ))
+          <div className="ra-proof-photo-grid">
+            {photoReads.map((read) => (
+              <PhotoReading key={read.photoId || read.kind || 'photo'} read={read} />
+            ))}
+          </div>
         ) : (
           <div className="ra-proof-muted">Photo details unavailable</div>
         )}

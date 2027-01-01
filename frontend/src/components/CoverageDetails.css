@@ -1,0 +1,98 @@
+.coverage-details {
+  color: var(--coverage-ink, var(--ui-ink-2, #3b3b3d));
+  font-size: 12px;
+  line-height: 1.6;
+}
+.coverage-details > .coverage-details-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.coverage-details-summary::-webkit-details-marker {
+  display: none;
+}
+.coverage-details-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  min-width: 0;
+}
+.coverage-details-warning {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--coverage-warning, var(--ui-warn-text, #99621b));
+}
+.coverage-details-warning svg {
+  align-self: center;
+  flex-shrink: 0;
+}
+.coverage-details-action {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  color: var(--coverage-accent, var(--ui-accent, #4b62ff));
+  font-weight: 500;
+}
+.coverage-details-hide,
+.coverage-details[open] > summary .coverage-details-show {
+  display: none;
+}
+.coverage-details[open] > summary .coverage-details-hide {
+  display: inline;
+}
+.coverage-details[open] > summary .coverage-details-action svg {
+  transform: rotate(180deg);
+}
+.coverage-details-body {
+  border-top: 1px solid var(--coverage-border, var(--ui-line, #dce0e9));
+}
+.coverage-details-row {
+  display: grid;
+  grid-template-columns: minmax(125px, 0.65fr) minmax(0, 2fr);
+  gap: 6px 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--coverage-border, var(--ui-line, #dce0e9));
+}
+.coverage-details-row:last-child {
+  border-bottom: 0;
+}
+.coverage-details-row > h4 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--coverage-strong, var(--ui-ink, #18191d));
+}
+.coverage-details-row p {
+  margin: 0;
+}
+.coverage-details-row p + p {
+  margin-top: 6px;
+}
+.coverage-details-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.coverage-details-row details > summary {
+  cursor: pointer;
+}
+@media (max-width: 580px) {
+  .coverage-details > .coverage-details-summary {
+    flex-wrap: wrap;
+  }
+  .coverage-details-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+@media (pointer: coarse) {
+  .coverage-details > .coverage-details-summary {
+    min-height: 44px;
+  }
+}

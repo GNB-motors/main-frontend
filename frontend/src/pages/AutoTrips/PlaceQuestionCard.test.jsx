@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PlaceQuestionCard from './PlaceQuestionCard';
+vi.mock('../../services/PlaceService', () => ({
+  resolvePlace: vi
+    .fn()
+    .mockResolvedValue({ label: 'Near Salbani station', sub: 'West Bengal', source: 'LANDMARK' }),
+}));
 
 /** A question as the old backend sends it: no kind, no km at stake, no count. */
 const oldQuestion = {
@@ -28,6 +33,23 @@ const renderCard = (question) =>
   );
 
 describe('PlaceQuestionCard', () => {
+  it('shows the shared Places location reference without changing the suggested name', async () => {
+    renderCard(oldQuestion);
+    expect(await screen.findByText('Near Salbani station')).toBeVisible();
+    expect(screen.getByText('JK BUXAR PLANT GATE')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Not a place' })).toHaveClass(
+      'atx-place-action--danger',
+    );
+    expect(screen.getByRole('button', { name: 'Skip for now' })).not.toHaveClass(
+      'atx-place-action--quiet',
+    );
+  });
+  it('makes naming the primary action when the stop has no suggested name', () => {
+    renderCard({ ...oldQuestion, suggestion: null });
+    expect(screen.getByRole('button', { name: 'Name this place' })).toHaveClass(
+      'atx-place-action--primary',
+    );
+  });
   it('shows the kilometres at stake when the server sends them', () => {
     renderCard({ ...oldQuestion, kind: 'LONG_STOP', kmAtStake: 1240, suspicious: 3 });
 

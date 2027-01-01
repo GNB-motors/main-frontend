@@ -213,6 +213,35 @@ beforeEach(() => {
 });
 
 describe('PlaceHubPage', () => {
+  it('shows the complete city-first place label in the list and detail header', async () => {
+    PlaceHubService.loadSites.mockReturnValue(
+      ok([
+        {
+          _id: 's1',
+          name: null,
+          siteType: 'UNKNOWN',
+          status: 'PROPOSED',
+          centroidLat: 23,
+          centroidLng: 87,
+          radiusM: 100,
+          locality: {
+            label:
+              'Unmarked, near Salbani Station Main Entrance and Goods Loading Yard, Salbani, West Bengal',
+            city: 'Salbani',
+            near: 'Salbani Station Main Entrance and Goods Loading Yard',
+            nearM: 250,
+          },
+        },
+      ]),
+    );
+    renderPage();
+    const title = 'Salbani - Near Salbani Station Main Entrance and Goods Loading Yard (250 m)';
+    await screen.findByText('Dankuni yard');
+    fireEvent.click(screen.getByRole('tab', { name: /To review/ }));
+    fireEvent.click(await screen.findByText(title));
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    expect(screen.getAllByText(title)).toHaveLength(2);
+  });
   it('toggles used tolls and its legend independently of all tolls', async () => {
     renderPage('/place-hub');
     await screen.findByText('Dankuni yard');

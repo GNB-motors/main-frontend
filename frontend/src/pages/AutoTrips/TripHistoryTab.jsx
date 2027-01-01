@@ -6,6 +6,7 @@ import ToneBadge from '../../components/redesign/ToneBadge';
 import NotYetAvailable from '../../components/redesign/NotYetAvailable';
 import EnterprisePagination from '../../components/ui/EnterprisePagination';
 import DataTable from '../../components/ui/DataTable';
+import ToolbarPortal from '../../components/ui/ToolbarPortal';
 import FilterSelect from './FilterSelect';
 import {
   placeOptions,
@@ -73,7 +74,7 @@ const rowKey = (item) =>
  * that plant?". The period, the truck, the place and the minimum stay are the
  * page's own URL, so a link and the Back button bring the same list back.
  */
-export default function TripHistoryTab({ vehicle, params, setParams }) {
+export default function TripHistoryTab({ vehicle, params, setParams, toolbarTarget = null }) {
   const site = params.get('site') || '';
   const minStay = readMinStay(params.get('minDwellMin'));
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
@@ -116,7 +117,7 @@ export default function TripHistoryTab({ vehicle, params, setParams }) {
 
   return (
     <>
-      <div className="atx-tools atx-tools--view">
+      <ToolbarPortal target={toolbarTarget} className="atx-tools atx-tools--view">
         <FilterSelect
           label="Truck"
           value={truck}
@@ -136,13 +137,14 @@ export default function TripHistoryTab({ vehicle, params, setParams }) {
           onChange={(minutes) => change({ minDwellMin: minutes })}
         />
         <span className="atx-tools-note">{minStay ? 'The longest stays first' : null}</span>
-      </div>
+      </ToolbarPortal>
       {data?.truncated ? (
         <p role="status" className="atx-view-note">
           Only part of this history could be loaded. Narrow the dates to see the remaining visits.
         </p>
       ) : null}
       <DataTable
+        toolbarTarget={toolbarTarget}
         columns={columnsFor(`/auto-trips?${params}`)}
         rows={items}
         rowKey={rowKey}

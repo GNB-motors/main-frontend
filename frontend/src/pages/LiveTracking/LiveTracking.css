@@ -5996,6 +5996,15 @@ html.dark .wx-icon .wx-star,
   --fg-secondary: var(--vehicle-muted);
 }
 
+.rail--vehicles,
+.railview--fleet,
+.railview--detail {
+  --vehicle-paper: var(--ui-card, #fff);
+  --vehicle-surface: var(--ui-card, #fff);
+  --vehicle-wash: var(--ui-card, #fff);
+  --vehicle-edge: var(--ui-control-edge);
+}
+
 :is(html.dark, [data-theme='dark'])
   :is(.rail--vehicles, .rail--places, .railview--fleet, .railview--detail) {
   --vehicle-paper: #212832;
@@ -6097,7 +6106,9 @@ html.dark .wx-icon .wx-star,
   border-color: var(--vehicle-edge);
   border-radius: 13px;
   background: var(--vehicle-surface);
-  box-shadow: 0 1px 2px rgb(35 47 38 / 5%);
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 6%),
+    0 4px 12px rgb(15 23 42 / 8%);
   transition:
     background 160ms ease,
     border-color 160ms ease,
@@ -6106,7 +6117,15 @@ html.dark .wx-icon .wx-star,
 .railview--fleet .vcard:is(:hover, :focus-within, .is-sel) {
   background: var(--vehicle-surface);
   border-color: color-mix(in srgb, var(--vehicle-accent) 44%, var(--vehicle-edge));
-  box-shadow: 0 3px 10px rgb(35 47 38 / 8%);
+  box-shadow:
+    0 2px 4px rgb(15 23 42 / 7%),
+    0 7px 18px rgb(15 23 42 / 12%);
+}
+.railview--fleet .vcard.is-sel {
+  border-color: var(--vehicle-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--vehicle-accent) 16%, transparent),
+    0 5px 16px color-mix(in srgb, var(--vehicle-accent) 13%, transparent);
 }
 .vcard .vc-plate {
   color: var(--vehicle-ink);

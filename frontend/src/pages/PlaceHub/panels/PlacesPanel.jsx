@@ -9,11 +9,15 @@ import Empty from './Empty.jsx';
 import LayerError from './LayerError.jsx';
 import ListSkeleton from './ListSkeleton.jsx';
 import PlaceHubService from '../PlaceHubService.js';
+import { placeDisplayName } from '../model/placeDisplayName';
 
 function placeMeta(p) {
   if (p.risk && p.status !== 'REJECTED')
     return (
-      <span className="ph-pill ph-pill--crit" title="Fuel loss or unauthorised refuelling reported here">
+      <span
+        className="ph-pill ph-pill--crit"
+        title="Fuel loss or unauthorised refuelling reported here"
+      >
         <ShieldAlert size={11} /> Fuel risk
       </span>
     );
@@ -276,7 +280,7 @@ export default function PlacesPanel({
                     aria-hidden="true"
                   />
                   <span className="ph-row-main">
-                    <span className="ph-row-title">{p.name}</span>
+                    <span className="ph-row-title">{placeDisplayName(p)}</span>
                     <span className="ph-row-sub">{p.subtitle}</span>
                   </span>
                   <Truck size={14} style={{ color: '#6b7280', flexShrink: 0 }} />
@@ -289,7 +293,7 @@ export default function PlacesPanel({
                 >
                   <TypeTile type={p.type} />
                   <span className="ph-row-main">
-                    <span className="ph-row-title">{p.name}</span>
+                    <span className="ph-row-title">{placeDisplayName(p)}</span>
                     <span className="ph-row-sub">
                       {placeTypeText(p)}
                       {' · '}
