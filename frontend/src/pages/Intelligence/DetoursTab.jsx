@@ -1,41 +1,20 @@
 import { IntelligenceViewSwitcher, IntelligenceAuditWorkspace } from './IntelligenceWorkspace.jsx';
 import { useMemo, useState } from 'react';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { GitFork, Zap } from 'lucide-react';
 import DeviationView from '../RouteHub/views/DeviationView.jsx';
 import InstancesTab from './InstancesTab.jsx';
 import './drivingReference.css';
-import { trackLink } from '../../utils/redesign/links.js';
 import '../RouteHub/routeHubDesign.css';
 import './IntelligencePage.css';
 
 export default function DetoursTab({ from, to, vehicle = '', driver = '' }) {
   const [subView, setSubView] = useUrlFilter('detoursSubview', 'audit', ['audit', 'instances']);
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [toastMsg, setToastMsg] = useState(null);
 
-  const deviationParams = useMemo(() => {
-    const p = new URLSearchParams(searchParams);
-    if (vehicle) p.set('q', vehicle);
-    if (from) p.set('from', from);
-    if (to) p.set('to', to);
-    return p;
-  }, [searchParams, vehicle, from, to]);
-
-  const handleGo = (tab, extra = {}) => {
-    if (tab === 'replay') {
-      navigate(
-        trackLink({
-          reg: extra.v,
-          from: extra.from,
-          to: extra.to,
-          at: extra.at,
-        }),
-      );
-    }
-  };
+  const scope = useMemo(() => ({ vehicle, driver, from, to }), [vehicle, driver, from, to]);
 
   const handleToast = (msg) => {
     setToastMsg(msg);
@@ -78,11 +57,11 @@ export default function DetoursTab({ from, to, vehicle = '', driver = '' }) {
       ) : (
         <IntelligenceAuditWorkspace label="Route deviation audit">
           <DeviationView
-            key={`${from}:${to}:${vehicle}`}
-            params={deviationParams}
+            key={`${from}:${to}:${vehicle}:${driver}`}
+            params={searchParams}
+            scope={scope}
             toast={handleToast}
             setBadge={() => {}}
-            go={handleGo}
           />
         </IntelligenceAuditWorkspace>
       )}

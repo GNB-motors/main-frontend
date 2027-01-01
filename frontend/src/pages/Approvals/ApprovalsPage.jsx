@@ -9,6 +9,7 @@ import { FieldAgentFuelService } from '../FieldAgentFuel/FieldAgentFuelService';
 import FieldAgentApprovals from './FieldAgentApprovals';
 import OfficeBillApprovals from './OfficeBillApprovals';
 import TripApprovals from './TripApprovals';
+import TripReturnButton from '../AutoTrips/TripReturnButton';
 import billPhotoService from '../../services/billPhotoService';
 import { ApprovalsService } from './ApprovalsService';
 import '../Superadmin/components/ReceiptApproval.css';
@@ -102,6 +103,13 @@ export default function ApprovalsPage() {
     };
   }, [types]);
 
+  // Another tab keeps the way back to the list that opened this page.
+  const openType = (type) => {
+    const next = new URLSearchParams({ type });
+    if (params.has('returnTo')) next.set('returnTo', params.get('returnTo'));
+    setParams(next, { replace: true });
+  };
+
   const onWhatsAppCounts = useCallback(
     (counts) => setPending((p) => ({ ...p, whatsapp: counts?.READY ?? p.whatsapp })),
     [],
@@ -117,13 +125,14 @@ export default function ApprovalsPage() {
     <div className="ra-page apv-page">
       <div className="ra-header">
         <div className="ra-header__bar">
+          <TripReturnButton />
           <div className="ra-header__icon">
             <ShieldCheck size={24} />
           </div>
           <div>
             <h1 className="ra-header__title">Approvals</h1>
             <p className="ra-header__subtitle">
-              Everything waiting for your approval, in one place.
+              What needs your approval, and what was saved without it.
             </p>
           </div>
         </div>
@@ -140,7 +149,7 @@ export default function ApprovalsPage() {
               role="tab"
               aria-selected={active?.key === t.key}
               className={`apv-type ${active?.key === t.key ? 'is-active' : ''}`}
-              onClick={() => setParams({ type: t.key }, { replace: true })}
+              onClick={() => openType(t.key)}
               title={t.hint}
             >
               <Icon size={16} />

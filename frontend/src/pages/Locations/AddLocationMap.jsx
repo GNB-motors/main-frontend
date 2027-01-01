@@ -1,6 +1,12 @@
 import { GoogleMap, Marker } from '@react-google-maps/api';
+import { BASE_MAP_OPTIONS } from '../../utils/baseMapOptions.js';
 
 const mapContainerStyle = { width: '100%', height: '100%', borderRadius: '8px' };
+const MAP_OPTIONS = {
+  ...BASE_MAP_OPTIONS,
+  draggableCursor: 'pointer',
+  draggingCursor: 'pointer',
+};
 
 // Custom marker icon (reused from GoogleMapsModal).
 const markerIcon = () =>
@@ -49,12 +55,7 @@ export const AddLocationMap = (props) => {
         onLoad={(map) => {
           mapRef.current = map;
         }}
-        options={{
-          draggableCursor: 'pointer',
-          draggingCursor: 'pointer',
-          streetViewControl: false,
-          mapTypeControl: false,
-        }}
+        options={MAP_OPTIONS}
       >
         {formData.lat && formData.lng && (
           <Marker

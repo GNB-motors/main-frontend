@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import PlaceRouteSkeletons from './PlaceRouteSkeletons.jsx';
 import { Route } from 'lucide-react';
 import renderIconSvg from './renderIconSvg.jsx';
+import { kmLabel, minutesLabel } from '../PlaceHub/intelligence/model/unitLabels.js';
 
 export default function RoutesListView({
   routes,
@@ -49,7 +50,8 @@ export default function RoutesListView({
         </p>
       ) : (
         <p className="lt-route-list-note">
-          All travel between places. One trip may include several movement passes.
+          All travel between places. One trip may include several movement passes. Times are door to
+          door, stops included.
         </p>
       )}
       {routes.unmatchedCount > 0 && (
@@ -92,10 +94,8 @@ export default function RoutesListView({
                     leg.traversals != null
                       ? `${leg.traversals} ${kind === 'delivery' ? 'trips' : 'passes'}`
                       : null,
-                    leg.stats?.km?.p50 != null ? `${Math.round(leg.stats.km.p50)} km` : null,
-                    leg.stats?.minutes?.p50 != null
-                      ? `${Math.round(leg.stats.minutes.p50)} min`
-                      : null,
+                    leg.stats?.km?.p50 != null ? kmLabel(leg.stats.km.p50) : null,
+                    leg.stats?.minutes?.p50 != null ? minutesLabel(leg.stats.minutes.p50) : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

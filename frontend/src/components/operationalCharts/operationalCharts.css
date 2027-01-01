@@ -1,6 +1,7 @@
 .operational-view {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
   --operational-neutral: var(--ds-primary, #315be1);
   --operational-good: var(--rd-good-ink, #087b57);
@@ -26,6 +27,13 @@
   padding: 0.2rem;
   border-radius: 0.55rem;
   background: var(--ds-surface, var(--card));
+}
+
+.dark .operational-view-switch {
+  --rd-line: var(--ui-line-strong);
+  --ds-surface: var(--ui-card);
+  --ds-ink2: var(--ui-ink-2);
+  --primary-foreground: #fff;
 }
 
 .operational-view-switch button {

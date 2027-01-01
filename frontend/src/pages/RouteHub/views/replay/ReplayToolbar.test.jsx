@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ReplayToolbar from './ReplayToolbar';
 const vehicles = [
@@ -21,8 +21,7 @@ const props = () => ({
   reg: 'WB11T0662',
   vehicles,
   range: 'today',
-  from: '2026-11-01',
-  to: '2026-11-02',
+  dates: { from: '2026-11-01', to: '2026-11-02' },
   erpTripId: 'old-trip',
   erpTrips: [],
   setReg: vi.fn(),
@@ -31,11 +30,13 @@ const props = () => ({
   pickTrip: vi.fn(),
   load: vi.fn(async () => {}),
   setRange: vi.fn(),
-  setFrom: vi.fn(),
-  setTo: vi.fn(),
   toast: vi.fn(),
 });
 beforeEach(cleanup);
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-03T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 it('uses one searchable vehicle dropdown and resets the old trip before loading the selected vehicle', () => {
   const p = props();
   render(<ReplayToolbar {...p} />);
@@ -60,4 +61,19 @@ it('prevents vehicle selection while the replay is loading', () => {
   fireEvent.click(trigger);
   expect(screen.queryByRole('textbox', { name: 'Search options' })).not.toBeInTheDocument();
   expect(p.load).not.toHaveBeenCalled();
+});
+
+it('loads the chosen hours at once, without the trip that was picked before', async () => {
+  const p = props();
+  render(<ReplayToolbar {...p} />);
+  fireEvent.click(screen.getByRole('button', { name: '1 Nov – 2 Nov' }));
+  fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '18:00' } });
+  fireEvent.change(screen.getByLabelText('To time'), { target: { value: '09:30' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  expect(p.setRange).toHaveBeenCalledWith('custom');
+  expect(p.setErpTripId).toHaveBeenCalledWith('');
+  expect(p.load).toHaveBeenCalledWith('WB11T0662', 'custom', '', null, {
+    from: '2026-11-01T18:00',
+    to: '2026-11-02T09:30',
+  });
 });

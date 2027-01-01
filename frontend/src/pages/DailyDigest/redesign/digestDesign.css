@@ -27,6 +27,9 @@
 }
 
 html.dark .dr {
+  /* The app shell stays light: without a ground of its own the headings are white on white. */
+  min-height: 100%;
+  background: var(--ui-page);
   --b-l2: #1d2a4b;
   --b-l1: #6d8af3;
   --b: #829bf5;

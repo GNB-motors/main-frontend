@@ -42,3 +42,17 @@ it('shows a quiet day as zero, not as unknown', async () => {
   expect(await screen.findByText('0 min')).toBeInTheDocument();
   expect(screen.getByText('0 L')).toBeInTheDocument();
 });
+
+it('says "Not measured" when the box sends nothing to measure from', async () => {
+  IntelligenceService.getInstances.mockResolvedValue({
+    summary: { count: null, totalMin: null, totalL: null, measured: false },
+  });
+  render(
+    <MemoryRouter>
+      <TruckActivityStrip vehicle="WB01ZZ0001" />
+    </MemoryRouter>,
+  );
+  expect(await screen.findAllByText('Not measured')).toHaveLength(3);
+  expect(screen.queryByText('0 L')).not.toBeInTheDocument();
+  expect(screen.queryByText('0 min')).not.toBeInTheDocument();
+});

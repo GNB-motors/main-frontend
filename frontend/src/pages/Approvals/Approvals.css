@@ -99,8 +99,8 @@
   min-width: 20px;
   padding: 1px 7px;
   border-radius: 20px;
-  background: color-mix(in srgb, #f59e0b 18%, transparent);
-  color: #b45309;
+  background: color-mix(in srgb, #f59e0b 10%, transparent);
+  color: var(--ui-warn-ink);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -196,7 +196,7 @@
 }
 
 .apv-row-btn--reject {
-  color: #dc2626;
+  color: var(--ui-bad-ink);
 }
 
 .apv-row-btn--reject:hover:not(:disabled) {

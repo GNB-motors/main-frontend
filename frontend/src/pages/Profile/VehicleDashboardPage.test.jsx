@@ -18,7 +18,7 @@ vi.mock('../../utils/session.js', async (importOriginal) => {
   return { ...actual, getToken: () => 'mock-token' };
 });
 
-describe('VehicleDashboardPage — Document Dropdown Filter', () => {
+describe('VehicleDashboardPage — state chips and document select', () => {
   it('opens expiring documents for the Digest week, including the end day and excluding later documents', async () => {
     VehicleService.getFleetDashboard.mockResolvedValue([
       {
@@ -87,66 +87,61 @@ describe('VehicleDashboardPage — Document Dropdown Filter', () => {
     VehicleService.getFleetDashboard.mockResolvedValue(mockVehicles);
   });
 
-  it('renders dropdown filter with all options and counts', async () => {
+  const chip = (name) => screen.getByRole('button', { name });
+  const open = async (path = '/vehicles/dashboard') => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <VehicleDashboardPage />
       </MemoryRouter>,
     );
+    await screen.findByText('UP14BT1001');
+  };
 
-    await waitFor(() => expect(screen.getByText('UP14BT1001')).toBeInTheDocument());
-    expect(screen.getByText('UP14BT2002')).toBeInTheDocument();
-    expect(screen.getByText('UP14BT3003')).toBeInTheDocument();
-
-    const select = screen.getByLabelText(/Document Filter/i);
-    expect(select).toBeInTheDocument();
+  it('says on every chip how many vehicles it lists', async () => {
+    await open();
+    expect(chip('All 3')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Expired 1')).toBeInTheDocument();
+    expect(chip('Expiring in 30 days 1')).toBeInTheDocument();
+    expect(chip('Missing 3')).toBeInTheDocument();
+    expect(chip('To check 0')).toBeInTheDocument();
   });
 
-  it('filters by Expiring Soon when selected from dropdown', async () => {
-    render(
-      <MemoryRouter>
-        <VehicleDashboardPage />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => expect(screen.getByText('UP14BT1001')).toBeInTheDocument());
-
-    const select = screen.getByLabelText(/Document Filter/i);
-    changeField(select, { target: { value: 'EXPIRING_SOON' } });
-
-    // Only veh-2 should be visible
+  it('lists what the chip says, and Clear Filter brings all back', async () => {
+    await open();
+    fireEvent.click(chip('Expiring in 30 days 1'));
     expect(screen.getByText('UP14BT2002')).toBeInTheDocument();
     expect(screen.queryByText('UP14BT1001')).toBeNull();
     expect(screen.queryByText('UP14BT3003')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Clear Filter/i }));
+    expect(screen.getByText('UP14BT1001')).toBeInTheDocument();
+    expect(screen.getByText('UP14BT3003')).toBeInTheDocument();
   });
 
-  it('filters by Expired when selected from dropdown and clears via reset button', async () => {
-    render(
-      <MemoryRouter>
-        <VehicleDashboardPage />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => expect(screen.getByText('UP14BT1001')).toBeInTheDocument());
-
-    const select = screen.getByLabelText(/Document Filter/i);
-    fireEvent.click(select);
-    fireEvent.click(await screen.findByRole('option', { name: /Any Expired Document/ }));
-
-    // Only veh-1 should be visible
-    expect(screen.getByText('UP14BT1001')).toBeInTheDocument();
-    expect(screen.queryByText('UP14BT2002')).toBeNull();
-    expect(screen.queryByText('UP14BT3003')).toBeNull();
-
-    // Click clear filter button
-    const clearBtn = screen.getByRole('button', { name: /Clear Filter/i });
-    fireEvent.click(clearBtn);
-
-    // All should be back
-    expect(screen.getByText('UP14BT1001')).toBeInTheDocument();
+  it('combines one document with any state, and counts for that document', async () => {
+    await open();
+    changeField(screen.getByLabelText('Document:'), { target: { value: 'RC' } });
+    // One truck has an RC (expired), so two miss it.
+    expect(chip('Missing 2')).toBeInTheDocument();
+    fireEvent.click(chip('Missing 2'));
+    expect(screen.queryByText('UP14BT1001')).toBeNull();
     expect(screen.getByText('UP14BT2002')).toBeInTheDocument();
     expect(screen.getByText('UP14BT3003')).toBeInTheDocument();
   });
+
+  it('opens the saved links of the old filter', async () => {
+    await open('/vehicles/dashboard?docFilter=EXPIRED_RC');
+    expect(chip('Expired 1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('UP14BT2002')).toBeNull();
+  });
+
+  it('lets a figure set the same filter as its chip', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^Expired 1 document$/ }));
+    expect(chip('Expired 1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('UP14BT2002')).toBeNull();
+  });
+
   it('searches the loaded fleet, clears both search and compliance with Show all vehicles, and resets the selected panel', async () => {
     render(
       <MemoryRouter>
@@ -158,7 +153,7 @@ describe('VehicleDashboardPage — Document Dropdown Filter', () => {
     expect(
       screen.getByRole('complementary', { name: 'Vehicle overview panel' }),
     ).toBeInTheDocument();
-    changeField(screen.getByLabelText(/Document Filter/i), { target: { value: 'EXPIRED_ANY' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Expired 1' }));
     await waitFor(() => expect(screen.getByText('No vehicle selected')).toBeInTheDocument());
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '2002' } });
     expect(screen.queryByText('UP14BT1001')).not.toBeInTheDocument();
@@ -190,7 +185,7 @@ describe('VehicleDashboardPage — Document Dropdown Filter', () => {
     expect(
       screen.getByRole('complementary', { name: 'Document detail panel' }),
     ).toBeInTheDocument();
-    changeField(screen.getByLabelText(/Document Filter/i), { target: { value: 'EXPIRED_ANY' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Expired 1' }));
     expect(screen.getByText('UP14BT1001')).toBeInTheDocument();
     await waitFor(() =>
       expect(

@@ -248,10 +248,7 @@ function RiskMapCanvas({
             details={
               hoveredLive
                 ? [
-                    hoveredLive.zoneName ||
-                      (hoveredLive.legitimacy === 'excess'
-                        ? 'Outside a known place'
-                        : 'Location not supplied'),
+                    hoveredLive.placeName || hoveredLive.zoneName || 'Unnamed area',
                     hoveredLive.rupees != null
                       ? `${formatInrCompact(hoveredLive.rupees)} estimated cost`
                       : null,

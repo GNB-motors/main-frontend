@@ -1,5 +1,6 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { PolygonF } from '@react-google-maps/api';
+import { styleOfType } from '../placeHubStyle.js';
 
 /** The short stroke Google Maps repeats along a line to make it dashed. */
 const DASH_ICON = {
@@ -10,9 +11,7 @@ const DASH_ICON = {
 };
 
 const GROUP_OPTIONS = {
-  fillColor: '#eab308',
   fillOpacity: 0.08,
-  strokeColor: '#eab308',
   // The dash comes from the repeated icon, so the line itself stays invisible.
   strokeOpacity: 0,
   strokeWeight: 2,
@@ -22,17 +21,22 @@ const GROUP_OPTIONS = {
 
 /**
  * The area a group of places shares, drawn under the places themselves: the
- * anchor's outline, dashed, so the group reads before the places do. Only the
+ * anchor's outline, dashed and in its colour, so the group reads before the places do. Only the
  * anchor carries the shape — everyone else joins the same group.
  */
 const GroupShape = memo(function GroupShape({ place }) {
+  const { color } = styleOfType(place?.type);
+  const options = useMemo(
+    () => ({ ...GROUP_OPTIONS, fillColor: color, strokeColor: color }),
+    [color],
+  );
   if (!place?.groupAnchor) return null;
   const parts = place.groupParts;
   if (!parts?.length) return null;
   return (
     <>
       {parts.map((part, i) => (
-        <PolygonF key={`g-${i}`} paths={part} options={GROUP_OPTIONS} />
+        <PolygonF key={`g-${i}`} paths={part} options={options} />
       ))}
     </>
   );

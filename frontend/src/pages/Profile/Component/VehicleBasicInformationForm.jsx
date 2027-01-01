@@ -225,7 +225,7 @@ const VehicleBasicInformationForm = forwardRef(
                 </div>
                 <div className="basic-info-form-field">
                   <label htmlFor="vehicle-chassis-input" className="basic-info-label">
-                    Chassis / VIN *
+                    Chassis / VIN
                   </label>
                   <input
                     id="vehicle-chassis-input"
@@ -233,9 +233,7 @@ const VehicleBasicInformationForm = forwardRef(
                     className="basic-info-input monospace-input"
                     value={formData.chassis_number}
                     onChange={(event) => change('chassis_number', event.target.value)}
-                    required
-                    pattern=".*\S.*"
-                    placeholder="Enter chassis number"
+                    placeholder="From the RC, if you have it"
                     disabled={isSubmitting}
                     autoComplete="off"
                   />

@@ -24,6 +24,13 @@ afterEach(() => {
 });
 
 describe('Track playback completion', () => {
+  it('does not start to play when the period has no fix', async () => {
+    const { result } = renderHook(() => useTrackMode({ searchParams: params() }));
+    await waitFor(() => expect(result.current.track).not.toBeNull());
+    act(() => result.current.setIsPlaying((playing) => !playing));
+    expect(result.current.isPlaying).toBe(false);
+  });
+
   it('stays at the final recorded position until playback is explicitly restarted', async () => {
     const points = [
       { t: '2026-11-03T00:00:00Z', lat: 22, lng: 88 },
@@ -56,7 +63,7 @@ describe('Track playback completion', () => {
     const searchParams = params();
     const { result, rerender } = renderHook(() => useTrackMode({ searchParams }));
     await waitFor(() => expect(result.current.points).toHaveLength(3));
-    act(() => result.current.seekToIndex(0));
+    act(() => result.current.seekToTime(points[0].t));
     act(() => result.current.setIsPlaying(true));
     advanceFrame(500); // At 10x, five minutes of driving in half a second.
     expect(result.current.playheadIndex).toBe(1);

@@ -1,0 +1,229 @@
+/* Track timeline: the bar, its marks and its key. The console is an overlay on
+   the map, so its layout follows its own width and not the window's. */
+.track-replay-console {
+  container: lt-replay / inline-size;
+}
+
+.lt-scrub {
+  position: relative;
+  flex: 1;
+  min-width: 140px;
+  padding: 16px 0 18px;
+  user-select: none;
+}
+.lt-scrub-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.lt-scrub-slider:focus-visible,
+.lt-scrub-marker:focus-visible {
+  outline: 2px solid var(--rd-brand-2);
+  outline-offset: 2px;
+}
+.lt-scrub-bar {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-line-strong);
+}
+.lt-scrub-leg {
+  position: absolute;
+  inset-block: 0;
+}
+.lt-scrub-ahead {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--ui-card) 55%, transparent);
+}
+.lt-scrub-playhead {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ui-card);
+  border-radius: 50%;
+  background: var(--rd-brand-2);
+  box-shadow: 0 1px 4px rgba(5, 8, 22, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.lt-scrub-hover {
+  position: absolute;
+  bottom: 100%;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Midnights: a line through the bar, with the day where there is room. */
+.lt-scrub-day {
+  position: absolute;
+  top: 16px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--ui-line-strong);
+}
+.lt-scrub-day-label {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  color: var(--ui-ink-3);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* Events, above the bar. */
+.lt-scrub-marker {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid var(--ui-card);
+  background: var(--mark);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.lt-scrub-marker.is-circle {
+  border-radius: 50%;
+}
+.lt-scrub-marker.is-square {
+  border-radius: 3px;
+}
+.lt-scrub-marker.is-diamond {
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.lt-scrub-marker.is-group {
+  width: auto;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1.5px solid var(--mark);
+  border-radius: 8px;
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stops, under the bar, as wide as they lasted. */
+.lt-scrub-stops {
+  position: relative;
+  height: 6px;
+}
+.lt-scrub-stop {
+  position: absolute;
+  inset-block: 0;
+  min-width: 1px;
+  padding: 0;
+  border: 0;
+  background: var(--rd-stopped);
+  cursor: pointer;
+}
+.lt-scrub-stop:hover {
+  filter: brightness(1.2);
+}
+
+.lt-scrub-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  color: var(--ui-ink-3);
+  font-size: 11px;
+  list-style: none;
+}
+.lt-scrub-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.lt-scrub-key li > span {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+.lt-scrub-key .is-leg {
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+}
+.lt-scrub-key .is-bar {
+  width: 14px;
+  height: 4px;
+}
+.lt-scrub-key .is-circle {
+  border-radius: 50%;
+}
+.lt-scrub-key .is-square {
+  border-radius: 2px;
+}
+.lt-scrub-key .is-diamond {
+  transform: rotate(45deg) scale(0.9);
+}
+
+.lt-replay-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.lt-replay-foot .lt-replay-note {
+  margin: 0;
+  color: var(--ui-warn-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* The header wraps onto a second row instead of hiding what does not fit. */
+@container lt-replay (max-width: 980px) {
+  .gnb-lt-page .lt-replay-actions {
+    order: -1;
+    width: 100%;
+  }
+  .gnb-lt-page .lt-replay-range {
+    flex: 1;
+    justify-content: space-between;
+    gap: 7px;
+  }
+  /* The bar gets a row of its own: beside the controls it would be too short
+     to read. The first and last fix stay with the controls. */
+  .lt-replay-player {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .lt-replay-player .lt-scrub {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0 8px;
+  }
+  .lt-replay-first-fix {
+    margin-left: auto;
+  }
+  .lt-replay-last-fix::before {
+    content: '– ';
+  }
+}

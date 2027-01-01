@@ -1,7 +1,7 @@
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
 import { CloudOff } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import { placeTitle } from '../intelligence/model/siteSummary.js';
+import { legEndTitle } from '../intelligence/model/siteSummary.js';
 import { kmLabel, minutesLabel } from '../intelligence/model/unitLabels.js';
 import LegEnd from '../intelligence/LegEnd.jsx';
 import Kpi from './Kpi.jsx';
@@ -83,7 +83,7 @@ export default function RoutesPanel({
         </label>
         {siteId && (
           <button type="button" onClick={() => onSite(null)}>
-            Showing legs from {sites.get(siteId) ? placeTitle(sites.get(siteId)) : 'this place'} ×
+            Showing legs from {sites.get(siteId) ? legEndTitle(sites.get(siteId)) : 'this place'} ×
           </button>
         )}
       </div>

@@ -70,6 +70,11 @@ const ReceiptApprovalPage = ({ embedded = false, onCounts } = {}) => {
     totalSelectedLitres,
   } = useReceiptInbox({ onCounts });
 
+  const showView = (view, checks) => {
+    setStatus(view);
+    setAnomalyFilter(checks);
+  };
+
   const toggleSort = () => {
     setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'));
   };
@@ -120,6 +125,8 @@ const ReceiptApprovalPage = ({ embedded = false, onCounts } = {}) => {
       <ReceiptKpiGrid
         loading={loading}
         kpis={kpis}
+        view={status}
+        waitingCount={counts.READY}
         odoFilter={odoFilter}
         setOdoFilter={setOdoFilter}
         error={error}
@@ -146,7 +153,8 @@ const ReceiptApprovalPage = ({ embedded = false, onCounts } = {}) => {
 
       {/* A failed load says so in the table itself, never as an empty inbox. */}
 
-      {/* ── Main Receipts Table ── */}      <ReceiptTable
+      {/* ── Main Receipts Table ── */}
+      <ReceiptTable
         selectedIds={selectedIds}
         isAllSelected={isAllSelected}
         isSomeSelected={isSomeSelected}
@@ -158,6 +166,8 @@ const ReceiptApprovalPage = ({ embedded = false, onCounts } = {}) => {
         filtered={filtered}
         activeFiltersCount={activeFiltersCount}
         status={status}
+        counts={counts}
+        onShowView={showView}
         resetAllFilters={resetAllFilters}
         setActiveDrawerId={setActiveDrawerId}
         toggleSelectOne={toggleSelectOne}

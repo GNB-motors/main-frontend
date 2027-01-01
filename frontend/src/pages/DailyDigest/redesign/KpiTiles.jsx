@@ -42,7 +42,7 @@ export default function KpiTiles({ values, isToday, day }) {
         ) : (
           <>
             {delta(v.kmDelta)}
-            {v.kmPartial ? ` · ${t('stillCounting')}` : null}
+            {v.kmPartial ? ` · ${t(isToday ? 'stillCounting' : 'kmNotMeasured')}` : null}
           </>
         ),
       extra:
@@ -62,7 +62,12 @@ export default function KpiTiles({ values, isToday, day }) {
       key: 'lost',
       label: isToday ? t('kLostToday') : t('kLost'),
       value: inr(v.lost),
-      sub: v.lost == null ? t('notCounted') : v.lostPartial ? t('incomplete') : t('estimated'),
+      sub:
+        v.lost == null
+          ? t(v.lostUnchecked ? 'notMeasured' : 'notCounted')
+          : v.lostPartial
+            ? t('incomplete')
+            : t('estimated'),
       tone: v.lost > 0 ? 'act' : null,
       to: '#dr-fuel-cost',
     },

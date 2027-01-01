@@ -1,5 +1,5 @@
 import { num } from '../../../utils/formatMoney.js';
-import { SET_ASIDE, placeTypeLabel } from './placeGroups.js';
+import { SET_ASIDE, placeTypeText } from './placeGroups.js';
 
 function inGroup(p, group) {
   if (group === 'all') return !SET_ASIDE.has(p.group);
@@ -17,7 +17,7 @@ export function filterPlaces(places, { group = 'all', query = '' } = {}) {
   return places.filter((p) => {
     if (!inGroup(p, group)) return false;
     if (!q) return true;
-    return [p.name, p.subtitle, placeTypeLabel(p.type)]
+    return [p.name, p.subtitle, placeTypeText(p)]
       .filter(Boolean)
       .some((v) => String(v).toLowerCase().includes(q));
   });

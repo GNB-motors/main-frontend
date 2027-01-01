@@ -337,4 +337,68 @@ describe('ReceiptApprovalDrawer — a chat-import row', () => {
     ).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it('hides receipt A header and actions while receipt B is still loading', async () => {
+    let resolveB;
+    const pendingB = new Promise((resolve) => {
+      resolveB = resolve;
+    });
+    const draftA = {
+      ...chatDraft,
+      _id: 'a1',
+      vehicleReg: 'WB01AAAA',
+      status: 'READY',
+    };
+    const draftB = {
+      ...chatDraft,
+      _id: 'b2',
+      vehicleReg: 'WB02BBBB',
+      status: 'READY',
+    };
+    apiClient.get.mockImplementation((url) => {
+      if (url === '/api/whatsapp/admin/drafts/a1') {
+        return Promise.resolve({ data: { data: draftA } });
+      }
+      if (url === '/api/whatsapp/admin/drafts/b2') {
+        return pendingB;
+      }
+      if (url === '/api/vehicles/options') {
+        return Promise.resolve({ data: { data: orgVehicles } });
+      }
+      return Promise.resolve({ data: { data: {} } });
+    });
+
+    const { rerender, container } = renderDrawer({ draftId: 'a1' });
+    await waitFor(() =>
+      expect(container.querySelector('.ra-drawer__veh-badge')).toHaveTextContent('WB01AAAA'),
+    );
+    expect(screen.getByRole('button', { name: 'Open Full Detail Page' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Approve & Publish/i })).toBeInTheDocument();
+
+    rerender(
+      <ReceiptApprovalDrawer
+        draftId="b2"
+        isOpen
+        onClose={() => {}}
+        onUpdated={() => {}}
+        onPrev={() => {}}
+        onNext={() => {}}
+        hasPrev={false}
+        hasNext={false}
+        basePath="/approvals/whatsapp"
+        navigate={() => {}}
+      />,
+    );
+
+    expect(container.querySelector('.ra-drawer__veh-badge')).not.toHaveTextContent('WB01AAAA');
+    expect(screen.queryByRole('button', { name: 'Open Full Detail Page' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve & Publish/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Loading the receipt…')).toBeInTheDocument();
+
+    resolveB({ data: { data: draftB } });
+    await waitFor(() =>
+      expect(container.querySelector('.ra-drawer__veh-badge')).toHaveTextContent('WB02BBBB'),
+    );
+    expect(screen.getByRole('button', { name: /Approve & Publish/i })).toBeInTheDocument();
+  });
 });

@@ -160,12 +160,12 @@ export const useReceiptApprovalActions = ({
     setActionBusy(true);
     setActionError('');
     try {
+      const wasSaved = draft.status === 'PUBLISHED';
       await ReceiptApprovalService.rejectDraft(draft._id, rejectReason.trim() || undefined);
-      toast.success(
-        isChatRow(draft)
-          ? 'Kept as “not a fill” — the photo stays in the inbox'
-          : 'Receipt marked as rejected',
-      );
+      const done = isChatRow(draft)
+        ? 'Kept as “not a fill” — the photo stays in the inbox'
+        : 'Receipt marked as rejected';
+      toast.success(wasSaved ? 'Taken out of the fuel totals. The photo is kept.' : done);
       setRejectModalOpen(false);
       setRejectReason('');
       await loadDraft();

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { trackAlertView, truckOwnerAlertsLink } from './trackAlertPresentation';
+import { truckOwnerAlertsLink } from './trackAlertPresentation';
+import VehicleAlertItem from './VehicleAlertItem';
 import './VehicleAlertSummary.css';
 
 export default function VehicleAlertSummary({ alerts = [], registrationNumber }) {
@@ -7,25 +8,9 @@ export default function VehicleAlertSummary({ alerts = [], registrationNumber })
   return (
     <section className="lt-truck-alert-content" aria-label="Truck alerts to review">
       <ul className="lt-truck-alert-list">
-        {alerts.map((alert) => {
-          const view = trackAlertView(alert);
-          return (
-            <li key={alert.id || alert._id}>
-              <div className="lt-truck-alert-heading">
-                <strong>{view.title}</strong>
-                {view.severity ? <span>{view.severity.toLowerCase()}</span> : null}
-              </div>
-              <p className="lt-truck-alert-reason">{view.message}</p>
-              {alert.billCheck?.reason ? (
-                <p className="lt-truck-alert-reason">{alert.billCheck.reason}</p>
-              ) : null}
-              {alert.resolutionNote ? (
-                <p className="lt-truck-alert-reason">{alert.resolutionNote}</p>
-              ) : null}
-              <time dateTime={view.at || undefined}>{view.timeLabel}</time>
-            </li>
-          );
-        })}
+        {alerts.map((alert) => (
+          <VehicleAlertItem key={alert.id || alert._id} alert={alert} />
+        ))}
       </ul>
       <Link to={truckOwnerAlertsLink(alerts[0]?.vehicleNumber || registrationNumber)}>
         Review this truck&apos;s alerts

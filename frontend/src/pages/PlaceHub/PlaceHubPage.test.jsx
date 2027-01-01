@@ -361,7 +361,7 @@ describe('PlaceHubPage', () => {
   it('shows Place Intelligence’s table views as tabs', async () => {
     renderPage();
     await screen.findByText('Dankuni yard');
-    for (const name of ['Routes', 'Facilities', 'Regions']) {
+    for (const name of ['Routes', 'Facilities', 'Joined places']) {
       expect(screen.getByRole('button', { name: new RegExp(name) })).toBeInTheDocument();
     }
     // Driver homes is gated on the summary's homes count, which loads async.

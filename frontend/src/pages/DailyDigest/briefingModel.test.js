@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   attentionGroups,
   buildKpis,
@@ -10,6 +10,10 @@ import {
 
 const NOW = new Date('2026-11-04T12:00:00Z').getTime();
 const H = 3600 * 1000;
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-04T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 
 const sections = sectionsById([
   { id: 'fleetNow', numbers: { moving: 27, dark: 49 } },
@@ -168,7 +172,7 @@ describe('leakRows', () => {
       detail: '31.1 L over its normal',
     });
     expect(rows[1].trucks[0].detail).toBe('2 d idling');
-    expect(rows[1].label).toBe('Idling');
+    expect(rows[1].label).toBe('Excess idling');
   });
 });
 
@@ -214,6 +218,7 @@ describe('attentionGroups', () => {
     expect(groups.neverReported.map((t) => t.reg)).toEqual(['WB11E5862', 'WB11E5562']);
     expect(groups.feeds[0].reason).toBe("The vendor's server timed out after 30 s");
     expect(groups.feeds[0].lastSuccess).toBe('22 Sept');
+    expect(groups.feeds[0].to).toBe('/settings/fleetedge-accounts');
   });
 });
 

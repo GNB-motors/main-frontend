@@ -57,8 +57,9 @@ export const TrackEventSchema = z
     endAt: z.string().nullable(),
     kind: z.enum(['OVERSPEED', 'DETOUR', 'HARSH', 'FUEL_FILL', 'FUEL_DROP', 'GPS_GAP']),
     text: z.string(),
-    lat: z.number(),
-    lng: z.number(),
+    // Null when the backend knows when it happened but not where (a fuel drop).
+    lat: z.number().nullable(),
+    lng: z.number().nullable(),
   })
   .passthrough();
 
@@ -80,9 +81,9 @@ export const TrackPayloadSchema = z
     landmarks: z.array(TrackLandmarkSchema).default([]),
     summary: z
       .object({
-        km: z.number(),
-        driveMin: z.number(),
-        stopMin: z.number(),
+        km: z.number().nullable(),
+        driveMin: z.number().nullable(),
+        stopMin: z.number().nullable(),
         avgKmh: z.number().nullable(),
         maxKmh: z.number().nullable(),
       })

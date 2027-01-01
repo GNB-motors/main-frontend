@@ -281,15 +281,15 @@ export default function TrackLog({
           <dl className="track-log-summary">
             <div>
               <dt>Distance</dt>
-              <dd>{summary.km} km</dd>
+              <dd>{summary.km == null ? 'Not known' : `${summary.km} km`}</dd>
             </div>
             <div>
               <dt>Driving</dt>
-              <dd>{formatDuration(summary.driveMin)}</dd>
+              <dd>{summary.driveMin == null ? 'Not known' : formatDuration(summary.driveMin)}</dd>
             </div>
             <div>
               <dt>Stopped</dt>
-              <dd>{formatDuration(summary.stopMin)}</dd>
+              <dd>{summary.stopMin == null ? 'Not known' : formatDuration(summary.stopMin)}</dd>
             </div>
           </dl>
         ) : null}
@@ -298,7 +298,11 @@ export default function TrackLog({
       {/* 2. THE CONNECTED VERTICAL TIMELINE LIST */}
       {rows.length === 0 || !rows.some(matchesSearch) ? (
         <p className="track-log-message p-6 text-center text-sm text-slate-500 dark:text-slate-400 m-0">
-          {rows.length ? 'No matching journey records.' : 'Nothing was recorded on this drive.'}
+          {rows.length
+            ? 'No matching journey records.'
+            : effectivePoints.length
+              ? 'Nothing was recorded on this drive.'
+              : 'No GPS points for this period.'}
         </p>
       ) : (
         <div ref={listContainerRef} className="track-log-list-wrapper">

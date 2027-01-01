@@ -154,12 +154,11 @@ function TruckChips({ trucks, day, kind }) {
             day={day}
             to={
               kind === 'excessIdling'
-                ? // The digest's idling cost counts every stop, so its trucks open with short stops listed.
-                  `/intelligence?tab=idling&idleSubview=instances&idleShort=1&vehicle=${encodeURIComponent(truck.reg)}`
+                ? `/intelligence?tab=idling&idleSubview=instances&vehicle=${encodeURIComponent(truck.reg)}`
                 : kind === 'fuelOverModel'
                   ? `/intelligence?tab=mileage&vehicle=${encodeURIComponent(truck.reg)}`
                   : kind === 'moneyTheft'
-                    ? `/intelligence?tab=fuel&fuelView=drain&vehicle=${encodeURIComponent(truck.reg)}`
+                    ? `/fuel-checks?result=DAY_SHORT&vehicle=${encodeURIComponent(truck.reg)}`
                     : truckLink(truck.reg)
             }
             title={truck.detail || undefined}
@@ -492,15 +491,30 @@ function TrucksCard({ groups, live, reconnect, accountsSummary, health, day }) {
                 ))}
                 {feeds.map((feed) => (
                   <li key={feed.key}>
-                    <Link to="/settings/fleetedge-accounts">
-                      <strong>
-                        FleetEdge feed:{' '}
-                        {feed.failedPulls != null
-                          ? `${feed.failedPulls} failed pulls in a row`
-                          : 'pulls failing'}
-                        {feed.lastSuccess ? ` · last success ${feed.lastSuccess}` : ''}
-                      </strong>
-                      {feed.reason ? <span title={feed.rawReason}>{feed.reason}</span> : null}
+                    <Link to={feed.to}>
+                      {feed.accountName ? (
+                        <>
+                          <strong>{feed.accountName}</strong>
+                          <span>
+                            {feed.problem === 'LOGIN'
+                              ? 'The login no longer works'
+                              : feed.problem === 'SILENT' || feed.problem === 'NO_DATA'
+                                ? 'No truck has sent data in the last 24 hours'
+                                : 'Check this account'}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <strong>
+                            FleetEdge feed:{' '}
+                            {feed.failedPulls != null
+                              ? `${feed.failedPulls} failed pulls in a row`
+                              : 'pulls failing'}
+                            {feed.lastSuccess ? ` · last success ${feed.lastSuccess}` : ''}
+                          </strong>
+                          {feed.reason ? <span title={feed.rawReason}>{feed.reason}</span> : null}
+                        </>
+                      )}
                     </Link>
                   </li>
                 ))}

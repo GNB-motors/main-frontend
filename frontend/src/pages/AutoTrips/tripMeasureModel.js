@@ -10,10 +10,13 @@ import { formatINR } from '../../utils/formatters';
 /** The legs of a trip, as the server sent them. */
 const legsOf = (trip) => Object.values(trip?.roleEconomics || {}).filter((leg) => leg != null);
 
-/** The loaded run's km: the odometer when the truck has one, else the GPS path. */
+/**
+ * The loaded run's km: the odometer when the truck has one, else the GPS path. A
+ * trip that left its plant drove somewhere, so 0 km means nobody measured it.
+ */
 export function runKmOf(trip) {
-  const km = trip?.km?.ladenOdo ?? trip?.km?.laden ?? null;
-  return isMeasured(km) ? Number(km) : null;
+  const known = [trip?.km?.ladenOdo, trip?.km?.laden].filter(isMeasured).map(Number);
+  return known.find((km) => km > 0) ?? null;
 }
 
 /** What the trip measured only in part. */

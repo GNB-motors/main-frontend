@@ -1,5 +1,5 @@
 import { decodePolyline6 } from '../../lib/polyline6.js';
-import { placeTitle } from '../PlaceHub/intelligence/model/siteSummary.js';
+import { legEndTitle } from '../PlaceHub/intelligence/model/siteSummary.js';
 
 const point = (site) => site && Number.isFinite(site.lat) && Number.isFinite(site.lng) ? { lat: site.lat, lng: site.lng } : null;
 
@@ -24,8 +24,8 @@ export function routeFocusModel(leg, sites = new Map(), detail = null) {
     }
   }
   const names = leg.title?.split(' → ') || [];
-  const start = { name: from ? placeTitle(from) : names[0] || 'Start place', position: point(from) || segments[0]?.[0] || null };
-  const end = { name: to ? placeTitle(to) : names[1] || 'End place', position: point(to) || segments.at(-1)?.at(-1) || null };
+  const start = { name: from ? legEndTitle(from) : names[0] || 'Start place', position: point(from) || segments[0]?.[0] || null };
+  const end = { name: to ? legEndTitle(to) : names[1] || 'End place', position: point(to) || segments.at(-1)?.at(-1) || null };
   return { id: String(leg._id), segments, start, end, source: segments.length ? path.source : 'NONE',
     points: [...segments.flat(), start.position, end.position].filter(Boolean) };
 }

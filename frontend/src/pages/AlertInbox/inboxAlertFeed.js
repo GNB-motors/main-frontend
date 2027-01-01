@@ -1,3 +1,20 @@
+/**
+ * The short form of an item: what happened last, what to do, how often. A
+ * backend from before these fields sends none of it; then the first source's
+ * text is what happened and nothing is counted.
+ */
+function shortForm(item) {
+  return {
+    what: item.latest?.text || item.sources?.find((source) => source.detail)?.detail || null,
+    todo: item.todo || null,
+    caseId: item.latest?.caseId || null,
+    reportCount: Number.isFinite(item.reportCount) ? item.reportCount : null,
+    since: item.since || null,
+    lastAt: item.lastAt || null,
+    earlier: Array.isArray(item.earlier) ? item.earlier.filter((line) => line?.text) : [],
+  };
+}
+
 /** Preserve one grouped inbox item as one tracking/digest alert. */
 export function inboxAlertFeed(data, params = {}) {
   const records = (data.items || [])
@@ -10,6 +27,7 @@ export function inboxAlertFeed(data, params = {}) {
         item.subjectKey && item.subjectKey !== 'ORG' && !item.subjectKey.includes(':')
           ? item.subjectKey
           : null,
+      ...shortForm(item),
       message:
         item.sources
           ?.map((source) => source.detail)

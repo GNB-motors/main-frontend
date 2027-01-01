@@ -276,6 +276,27 @@ describe('LiveTrackingPage master data', () => {
       seen.positions = null;
     }
   });
+  it('says a drive could not be loaded, and never that nothing was recorded', async () => {
+    const { fleetViewService } = await import('../../services/fleetViewService');
+    fleetViewService.getVehicleTrack.mockRejectedValueOnce(
+      Object.assign(new Error('Network Error'), { status: 500 }),
+    );
+    const view = render(
+      <MemoryRouter
+        initialEntries={[
+          '/live-tracking?v=TEST01&from=2026-11-03T00:00:00Z&to=2026-11-04T00:00:00Z',
+        ]}
+      >
+        <LiveTrackingPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Couldn't load this drive")).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing was recorded/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Vehicle plant')).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load this drive")).not.toBeInTheDocument();
+    view.unmount();
+  });
   it('keeps a replay vehicle across Places, Routes, history and return to replay', async () => {
     function History() {
       const navigate = useNavigate();
@@ -1144,7 +1165,9 @@ it('selects a toll when clicked on the map and clears it on Escape', async () =>
   );
   try {
     await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
-    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    act(() =>
+      seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }),
+    );
     expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() =>
@@ -1333,7 +1356,9 @@ it('selects a toll when clicked on the map and clears it on Escape', async () =>
   );
   try {
     await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
-    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    act(() =>
+      seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }),
+    );
     expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() =>
@@ -1618,7 +1643,9 @@ it('selects a toll when clicked on the map and clears it on Escape', async () =>
   );
   try {
     await waitFor(() => expect(typeof seen.map?.onSelectToll).toBe('function'));
-    act(() => seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }));
+    act(() =>
+      seen.map.onSelectToll({ id: plazaId, name: 'Palsit Toll Plaza', lat: 23.22, lng: 87.98 }),
+    );
     expect(await screen.findByRole('heading', { name: 'Palsit Toll Plaza' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() =>

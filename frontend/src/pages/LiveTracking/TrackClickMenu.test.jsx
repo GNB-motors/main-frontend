@@ -84,3 +84,23 @@ it('hides zone creation when the organization does not have geofences', () => {
   expect(screen.queryByRole('menuitem', { name: 'Alert zone here' })).not.toBeInTheDocument();
   expect(screen.getByRole('menuitem', { name: 'Make this a place' })).toBeInTheDocument();
 });
+
+it('shows the lists in the menu and leaves the keys to the name field', () => {
+  const onClose = vi.fn();
+  render(
+    <TrackClickMenu
+      click={click}
+      canEdit
+      onChoose={vi.fn()}
+      onClose={onClose}
+      placeLists={{ lists: [{ id: 'l1', name: 'Depots', items: [] }] }}
+      savingSpot={{ lat: click.lat, lng: click.lng }}
+    />,
+  );
+  expect(screen.getByRole('checkbox', { name: 'Depots' })).toBeInTheDocument();
+  const field = screen.getByLabelText('New list name');
+  fireEvent.keyDown(field, { key: 'Tab' });
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.keyDown(field, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalled();
+});

@@ -144,6 +144,8 @@ export default function InstancesTab({
   const summary = data?.summary ?? null;
   const items = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
+  // A truck without the needed reading has no number of events, not zero events.
+  const countedTotal = summary?.measured === false ? null : total;
   // The server says which lists it had to cut; the page says that too.
   const truncatedText = truncatedNote(data?.truncated);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -341,9 +343,9 @@ export default function InstancesTab({
                     icon: IndianRupee,
                     tone: 'red',
                     hint:
-                      total == null
+                      countedTotal == null
                         ? 'Recorded events'
-                        : `${formatNumber(total)} ${total === 1 ? 'event record' : 'event records'}`,
+                        : `${formatNumber(countedTotal)} ${countedTotal === 1 ? 'event record' : 'event records'}`,
                   },
                 ]}
               />
@@ -357,7 +359,7 @@ export default function InstancesTab({
             ) : null}
           </>
         ) : (
-          <DrivingPeriodRead kind={activeKind} summary={summary} total={total} />
+          <DrivingPeriodRead kind={activeKind} summary={summary} total={countedTotal} />
         )}
 
         <DataTable

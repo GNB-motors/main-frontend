@@ -10,6 +10,8 @@ import {
 } from 'recharts';
 import { formatInr, formatNumber } from '@/utils/redesign/format';
 import { idlingDuration } from '../Idling/idlingDuration';
+import { MAX_IDLE_STOPS } from '../IdlingConsole/allIdleHistory.js';
+import { overLimitText } from '../Idling/idlingText';
 import './idlingMileageStyle.css';
 
 export default function IdlingPeriodRead({
@@ -19,6 +21,7 @@ export default function IdlingPeriodRead({
   loading,
   errors,
   truncated,
+  limitMin = null,
   onLive,
   onHistory,
 }) {
@@ -52,6 +55,8 @@ export default function IdlingPeriodRead({
       if (day) dayHours.set(day, (dayHours.get(day) || 0) + duration);
     }
   }
+  // Only stops at or over the limit are loaded here; the Idling page adds up the short ones.
+  const over = overLimitText(limitMin);
   const trucks = [...truckHours.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const days = [...dayHours.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -73,7 +78,7 @@ export default function IdlingPeriodRead({
         ? 'Loaded records · incomplete'
         : runningKnown && open.length
           ? `Selected period · ${formatNumber(open.length)} still going`
-          : 'Selected period',
+          : `Selected period · ${over}`,
       onClick: onHistory,
     },
     {
@@ -81,7 +86,7 @@ export default function IdlingPeriodRead({
       value: hours == null ? '—' : `${formatNumber(hours, { digits: 1 })} h`,
       unit: excessPct != null ? `${excessPct}% excess` : '',
       bar: excessPct,
-      note: 'Selected period · recorded engine-on stops',
+      note: `Selected period · ${over}`,
       onClick: onHistory,
     },
     {
@@ -160,7 +165,7 @@ export default function IdlingPeriodRead({
         <span className="idl-summary-meta">
           {runningKnown ? '' : 'Stops still going could not be loaded. '}
           {truncated
-            ? 'First 500 history records loaded; totals incomplete.'
+            ? `First ${formatNumber(MAX_IDLE_STOPS)} history records loaded; totals incomplete.`
             : 'Includes open stops in range.'}
         </span>
       </div>

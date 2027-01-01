@@ -231,7 +231,7 @@ export const IssueSchema = z
       .object({
         kind: z.enum(['RECONNECT', 'CALL_DEALER', 'OPEN_REPLAY']),
         label: z.string(),
-        to: z.string(),
+        to: z.string().nullable(),
       })
       .passthrough()
       .nullable(),

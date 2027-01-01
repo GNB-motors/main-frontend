@@ -46,6 +46,41 @@ describe('learned route detail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry route details' }));
     expect(await screen.findByText('No recent runs recorded.')).toBeInTheDocument();
   });
+  const manyRuns = (n) =>
+    Array.from({ length: n }, (_, i) => ({
+      tourId: `run-${i}`,
+      registrationNumber: `WB01ZZ${String(i).padStart(4, '0')}`,
+      departedAt: new Date(Date.UTC(2026, 0, 1, i)).toISOString(),
+      km: 20,
+      minutes: 50,
+    }));
+
+  it('opens every run in two clicks and says how many are left', async () => {
+    PlaceIntelligenceService.getLeg.mockResolvedValue({
+      ...leg,
+      count: 135,
+      traversals: manyRuns(135),
+    });
+    const { container } = render(<TrackRouteDetailPanel docked id={leg._id} leg={leg} />);
+    const rows = () => container.querySelectorAll('.lt-route-run-cards > li').length;
+    fireEvent.click(await screen.findByRole('button', { name: 'Show 10 more (5 of 135)' }));
+    expect(rows()).toBe(15);
+    expect(screen.getByRole('button', { name: 'Show 10 more (15 of 135)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 135' }));
+    expect(rows()).toBe(135);
+    expect(screen.queryByRole('button', { name: /Show/ })).not.toBeInTheDocument();
+  });
+
+  it('says when only the latest runs of a busy route are kept', async () => {
+    PlaceIntelligenceService.getLeg.mockResolvedValue({
+      ...leg,
+      count: 350,
+      traversals: manyRuns(200),
+    });
+    render(<TrackRouteDetailPanel docked id={leg._id} leg={leg} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show all 200' }));
+    expect(screen.getByText(/Only the latest 200 of 350 are kept here/)).toBeInTheDocument();
+  });
 });
 
 it('loads a delivery ID through the delivery API and links its trips and SAP workspace', async () => {

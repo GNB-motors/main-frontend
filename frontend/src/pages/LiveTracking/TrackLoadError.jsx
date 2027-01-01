@@ -1,5 +1,5 @@
 /**
- * TrackLoadError — the fleet could not be loaded.
+ * TrackLoadError — the fleet, or one truck's drive, could not be loaded.
  *
  * Without this, a failed load looked like an empty fleet: "0 vehicles", "No
  * vehicles found", "Waiting for data". That reads as a fact about the fleet
@@ -8,10 +8,14 @@
  *
  * Unknown is never zero: nothing here says "0 vehicles".
  */
-export default function TrackLoadError({ onRetry, className = '' }) {
+export default function TrackLoadError({
+  onRetry,
+  message = "Couldn't load your fleet",
+  className = '',
+}) {
   return (
     <div className={`track-load-error ${className}`.trim()} role="alert">
-      <span className="track-load-error__text">Couldn&apos;t load your fleet</span>
+      <span className="track-load-error__text">{message}</span>
       {onRetry ? (
         <button type="button" className="btn btn--sm" onClick={onRetry}>
           Retry

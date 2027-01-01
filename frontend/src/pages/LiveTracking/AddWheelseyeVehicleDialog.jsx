@@ -6,15 +6,16 @@ import { LiveTrackingService } from './LiveTrackingService.jsx';
 /**
  * Quick-add a WheelsEye-tracked truck to the org's Vehicles list.
  *
- * WheelsEye sends no chassis, so the normal "add vehicle" form (chassis required)
- * can't onboard these trucks. Here the owner only picks the manufacturer so the
- * truck is classified; the backend matches it to the live feed by registration.
+ * WheelsEye sends no chassis number, so it is optional here. The owner picks the
+ * manufacturer so the truck is classified; the backend matches it to the live
+ * feed by registration.
  */
 export default function AddWheelseyeVehicleDialog({ plate, onClose, onAdded, showToast }) {
   const [options, setOptions] = useState([]);
   const [catalogState, setCatalogState] = useState('loading');
   const [manufacturer, setManufacturer] = useState('');
   const [model, setModel] = useState('');
+  const [chassis, setChassis] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -44,6 +45,7 @@ export default function AddWheelseyeVehicleDialog({ plate, onClose, onAdded, sho
         registrationNumber: plate,
         manufacturer,
         model: model.trim() || undefined,
+        chassisNumber: chassis.trim() || undefined,
       });
       showToast?.(`${plate} added to your Vehicles`);
       onAdded?.();
@@ -74,8 +76,8 @@ export default function AddWheelseyeVehicleDialog({ plate, onClose, onAdded, sho
         </div>
 
         <p className="sharedlg-note">
-          WheelsEye doesn’t send a chassis number, so just pick the manufacturer. We match the truck
-          to the live feed by its registration.
+          Pick the manufacturer. WheelsEye doesn’t send a chassis number, so add it only if you have
+          it. We match the truck to the live feed by its registration.
         </p>
 
         <div className="sharedlg-field">
@@ -110,6 +112,19 @@ export default function AddWheelseyeVehicleDialog({ plate, onClose, onAdded, sho
             placeholder="e.g. LPT 2518"
             autoComplete="off"
             maxLength={60}
+          />
+        </div>
+
+        <div className="sharedlg-field">
+          <span className="sharedlg-label">Chassis number (optional)</span>
+          <input
+            className="sharedlg-input"
+            aria-label="Chassis number"
+            value={chassis}
+            onChange={(e) => setChassis(e.target.value.toUpperCase())}
+            placeholder="From the RC, if you have it"
+            autoComplete="off"
+            maxLength={40}
           />
         </div>
 

@@ -48,6 +48,8 @@ export function DrivingPeriodRead({
                         <b>{formatNumber(count)}</b> {LABELS[kind] || 'events'} recorded in the
                         selected period.
                       </>
+                    ) : summary?.measured === false ? (
+                      'Not measured for this truck.'
                     ) : (
                       'The event count is not available for this period.'
                     )}
@@ -117,7 +119,7 @@ export default function DrivingBriefing({ kind, from, to, vehicle = '', driver =
     <DrivingPeriodRead
       kind={kind}
       summary={data?.summary}
-      total={data?.total}
+      total={data?.summary?.measured === false ? null : data?.total}
       truncated={data?.truncated}
       loading={loading}
       error={error}

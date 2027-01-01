@@ -2,7 +2,10 @@ import { formatNumber } from '@/utils/redesign/format';
 import ReportCardsBriefing from './ReportCardsBriefing';
 import { cardsBriefing } from './reportCardsBriefingModel';
 
-/** Show the coverage the API can support until performance scores are available. */
+/**
+ * What is known about the drivers of the period. Scores are mentioned only once a
+ * driver has one: a number nobody can fill in yet is no news.
+ */
 export default function DriverCardsBriefing({ cards, onGrade }) {
   if (cardsBriefing(cards).graded) {
     return <ReportCardsBriefing cards={cards} subject="driver" onGrade={onGrade} />;
@@ -19,16 +22,11 @@ export default function DriverCardsBriefing({ cards, onGrade }) {
           <b>{formatNumber(cards.length)}</b> drivers have records in this period.{' '}
           {measured.length ? (
             <>
-              <b>{formatNumber(measured.length)}</b> have measured distance on fully assigned
-              days.{' '}
+              <b>{formatNumber(measured.length)}</b> have measured distance on fully assigned days.
             </>
           ) : (
-            'Assigned driving distance has not been measured yet. '
+            'Assigned driving distance has not been measured yet.'
           )}
-          <button type="button" onClick={() => onGrade('NOT_ENOUGH_DATA')}>
-            Performance scores are not available yet
-          </button>
-          .
         </p>
         <small>
           Assignment coverage is not a driving-quality assessment. Distance excludes partial
@@ -37,31 +35,23 @@ export default function DriverCardsBriefing({ cards, onGrade }) {
       </div>
       <div className="intel-assessment-brief-kpis">
         {[
-          ['Drivers', formatNumber(cards.length), 'With records in this period', 'all'],
+          ['Drivers', formatNumber(cards.length), 'With records in this period'],
           [
             'Measured distance',
             measured.length ? `${formatNumber(km)} km` : '—',
             `${measured.length} drivers with measured distance`,
-            'all',
           ],
           [
             'Assigned trucks',
             knownTrucks ? formatNumber(trucks.size) : '—',
             'Distinct trucks in assignment records',
-            'all',
           ],
-          [
-            'Insufficient data',
-            formatNumber(cards.length),
-            'Performance score unavailable',
-            'NOT_ENOUGH_DATA',
-          ],
-        ].map(([label, value, note, grade]) => (
-          <button type="button" key={label} onClick={() => onGrade(grade)}>
+        ].map(([label, value, note]) => (
+          <div className="intel-brief-stat" role="group" aria-label={label} key={label}>
             <span>{label}</span>
             <strong>{value}</strong>
             <small>{note}</small>
-          </button>
+          </div>
         ))}
       </div>
     </section>

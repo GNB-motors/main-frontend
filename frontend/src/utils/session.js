@@ -20,7 +20,8 @@ const KEYS = {
   orgId: 'user_orgId',
   branchId: 'user_branchId',
   onboardingCompleted: 'onboardingCompleted',
-  themeColor: 'primaryThemeColor',
+  // Not read any more: every user sees the same colours. Kept so sign-out still clears it.
+  oldThemeColor: 'primaryThemeColor',
   profileId: 'profile_id',
   profileBusinessRefId: 'profile_business_ref_id',
   profileOwnerEmail: 'profile_owner_email',
@@ -94,7 +95,6 @@ export const setSession = ({ token, tokenType = 'Bearer', user, organization } =
     if (user.status) set(KEYS.userStatus, user.status);
     if (user.mobileNumber) set(KEYS.userMobileNumber, user.mobileNumber);
     if (user.orgId) set(KEYS.orgId, user.orgId);
-    if (user.primaryThemeColor) setThemeColor(user.primaryThemeColor);
   }
   if (organization?.isOnboarded !== undefined) {
     set(KEYS.onboardingCompleted, String(organization.isOnboarded === true));
@@ -109,18 +109,6 @@ export const setBranchId = (id) => {
 export const setOrgId = (id) => {
   if (id) set(KEYS.orgId, id);
   else remove(KEYS.orgId);
-};
-
-// --- Theme ---
-
-export const getThemeColor = () => get(KEYS.themeColor);
-
-export const setThemeColor = (color) => {
-  if (!color) return;
-  set(KEYS.themeColor, color);
-  // Dispatch custom event so Sidebar/Navbar re-render in the same tab.
-  // window 'storage' event does NOT fire in the same tab — CustomEvent does.
-  window.dispatchEvent(new CustomEvent('themeColorChange'));
 };
 
 // --- UI preference (dark/light) — NOT part of the auth session ---

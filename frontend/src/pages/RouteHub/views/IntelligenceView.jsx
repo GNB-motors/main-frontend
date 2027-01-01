@@ -6,8 +6,8 @@ import { RefreshButton, Empty, TableSkeleton } from '../routeHubShared.jsx';
 import { istHourOfWeek, howLabel } from '../intelligenceFormat.js';
 
 /**
- * Route Hub "Intelligence" tab (ROAD_INTELLIGENCE plan Task P5.6): the road edges our own trucks proved
- * congested at the chosen hour (maths R22), pooled across organisations under the R8 publish rule. Replaces
+ * Route Hub "Slow roads" tab, ?tab=intelligence (ROAD_INTELLIGENCE plan Task P5.6): the road edges our
+ * own trucks proved congested at the chosen hour (maths R22), pooled across organisations under the R8 publish rule. Replaces
  * the old corridor-time page, which bucketed hours in UTC (maths R6 warning) on a different pipeline.
  */
 const CONGESTION_COLUMNS = [
@@ -67,8 +67,11 @@ export default function IntelligenceView() {
     <section className="view intelligence-view" data-testid="intelligence-view">
       <div className="phead">
         <div className="t">
-          <h2>Congestion intelligence</h2>
-          <p>Typical road slowdowns from recorded fleet journeys, by hour of the week.</p>
+          <h2>Slow roads</h2>
+          <p>
+            Where trucks usually slow down, by hour of the week. Measured on all fleets together,
+            not only on yours.
+          </p>
         </div>
         <div className="tools">
           <RefreshButton onClick={() => setRefreshKey((key) => key + 1)} busy={loading} />
@@ -113,14 +116,14 @@ export default function IntelligenceView() {
         {state === 'off' ? (
           <Empty
             icon="route"
-            tone="#6B7280"
+            tone="var(--fg-secondary)"
             title="Road engine off"
             sub="Congestion appears once our own matching runs."
           />
         ) : state === 'error' ? (
           <Empty
             icon="alert"
-            tone="#C56200"
+            tone="var(--tone-warn)"
             title="Unavailable"
             sub="Could not load congestion data."
           />

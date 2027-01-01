@@ -1,0 +1,99 @@
+/* Detours: the list beside the detail card. The rows and the map name their
+   parent, so they win over routeHubDesign.css whichever file loads first. */
+
+/* The two cards stack by the room they have, not by the window: the sidebar
+   takes a different share of it on every screen. */
+.nova-rh .dev-split {
+  container-type: inline-size;
+}
+
+/* The list is as tall as the detail card beside it and scrolls inside. */
+.nova-rh .dev-split .split > .card:first-child {
+  display: flex;
+  flex-direction: column;
+  height: 0;
+  min-height: max(100%, 480px);
+}
+.nova-rh .dev-split .dev-feed {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+/* When, leg, extra, cost, status: the same columns on every row. */
+.nova-rh .dev-feed .dev-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 82px 72px 118px;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+}
+.nova-rh .dev-feed .dev-row-when > span,
+.nova-rh .dev-feed .dev-row-num > span,
+.nova-rh .dev-feed .dev-row-none {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nova-rh .dev-feed .dev-row-num {
+  font-variant-numeric: tabular-nums;
+}
+.nova-rh .dev-feed .dev-row-num .muted {
+  letter-spacing: 0;
+}
+/* No measured extra: one note in place of the two figures. */
+.nova-rh .dev-feed .dev-row-none {
+  grid-column: span 2;
+  font-size: 12px;
+}
+.nova-rh .dev-feed .dev-row .pill {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+/* Shorter on a laptop, so the facts under the map are on screen with it. */
+.nova-rh .detailmap .dev-map {
+  min-height: clamp(260px, 40vh, 420px);
+}
+/* These two named a colour that is not defined, so dark mode got black on black. */
+.nova-rh .detailmap .dev-stops__title {
+  color: var(--fg-primary);
+}
+.nova-rh .detailmap :is(.dev-stops__empty, .dev-stops__time) {
+  color: var(--fg-secondary);
+}
+
+/* The chart shows the same card, on its own. */
+.nova-rh .operational-chart-panel > .detailmap {
+  position: static;
+  margin-top: 16px;
+}
+
+@container (max-width: 960px) {
+  .nova-rh .dev-split .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nova-rh .dev-split .split > .card:first-child {
+    height: auto;
+    min-height: 0;
+  }
+  .nova-rh .dev-split .dev-feed {
+    flex: none;
+    max-height: 60vh;
+  }
+  .nova-rh .dev-split .detailmap {
+    position: static;
+  }
+}
+@container (max-width: 560px) {
+  .nova-rh .dev-feed .dev-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .nova-rh .dev-feed .dev-row-when {
+    grid-column: 1 / -1;
+  }
+  .nova-rh .dev-feed .dev-row-none {
+    grid-column: 1;
+  }
+}

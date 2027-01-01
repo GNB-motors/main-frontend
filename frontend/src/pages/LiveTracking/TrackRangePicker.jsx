@@ -145,7 +145,7 @@ export default function TrackRangePicker({
 
           {long ? (
             <p className="m-0 text-[11px] text-[var(--rd-watch-ink)]">
-              Long range: the path is simplified; zoom in on the timeline for detail.
+              Long range: the path may be simplified. Pick a shorter one to see every fix.
             </p>
           ) : null}
         </div>

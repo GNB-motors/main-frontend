@@ -3,7 +3,6 @@ import trackFixture from '../../test/fixtures/redesign/track.json';
 import {
   EVENT_MARKERS,
   STOP_MARKERS,
-  bearingBetween,
   buildTrackLayers,
   detourMarkers,
   gapCaption,
@@ -12,7 +11,6 @@ import {
   overspeedMarkers,
   pathBounds,
   pathSegments,
-  playheadAt,
   stopMarkers,
 } from './trackLayersModel';
 
@@ -97,6 +95,11 @@ describe('detourMarkers', () => {
 });
 
 describe('otherEventMarkers', () => {
+  it('leaves out an event nobody knows the place of', () => {
+    const nowhere = { kind: 'FUEL_DROP', at: '2026-11-01T15:50:00Z', lat: null, lng: null };
+    expect(otherEventMarkers({ events: [nowhere] })).toEqual([]);
+  });
+
   it('carries the fill, drop and gap events', () => {
     const markers = otherEventMarkers(track);
     expect(markers.map((m) => m.kind).sort()).toEqual(['FUEL_DROP', 'GPS_GAP']);
@@ -151,31 +154,6 @@ describe('buildTrackLayers', () => {
       'segments',
       'stops',
     ]);
-  });
-});
-
-describe('playheadAt', () => {
-  it('finds the point at a moment in time', () => {
-    const head = playheadAt(track.points, '2026-11-01T13:30:00Z');
-    expect(head.lat).toBeCloseTo(25.5001);
-    expect(head.lng).toBeCloseTo(83.9612);
-  });
-
-  it('gives a heading from the neighbouring points', () => {
-    const head = playheadAt(track.points, '2026-11-01T13:30:00Z');
-    expect(typeof head.headingDeg).toBe('number');
-    expect(head.headingDeg).toBeGreaterThanOrEqual(0);
-    expect(head.headingDeg).toBeLessThan(360);
-  });
-
-  it('is null when there are no points', () => {
-    expect(playheadAt([], '2026-11-01T13:30:00Z')).toBeNull();
-  });
-});
-
-describe('bearingBetween', () => {
-  it('reads due north', () => {
-    expect(bearingBetween({ lat: 25, lng: 84 }, { lat: 26, lng: 84 })).toBeCloseTo(0, 1);
   });
 });
 

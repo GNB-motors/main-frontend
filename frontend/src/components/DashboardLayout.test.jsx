@@ -77,3 +77,20 @@ describe('DashboardLayout', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+// Dialogs and menus are drawn under <body>, outside .dashboard-layout: the font
+// of the app has to reach them, and must leave with the app.
+it('marks <body> as the app only while the layout is on screen', () => {
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/fine']}>
+      <Routes>
+        <Route element={<DashboardLayout />}>
+          <Route path="/fine" element={<p>fine page</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(document.body).toHaveClass('in-app');
+  unmount();
+  expect(document.body).not.toHaveClass('in-app');
+});

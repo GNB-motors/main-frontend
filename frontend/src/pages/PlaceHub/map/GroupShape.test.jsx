@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { PolygonF } from '@react-google-maps/api';
 import GroupShape from './GroupShape.jsx';
+import { styleOfType } from '../placeHubStyle.js';
 
 vi.mock('@react-google-maps/api', () => ({
   PolygonF: vi.fn(() => null),
@@ -18,11 +19,16 @@ beforeEach(() => {
 });
 
 describe('GroupShape', () => {
-  it('draws the shared area of an anchor as a dashed yellow fill', () => {
-    render(<GroupShape place={{ id: 'site:1', groupAnchor: true, groupParts: [[ring]] }} />);
+  it('draws the shared area of an anchor dashed, in the colour of the place', () => {
+    render(
+      <GroupShape
+        place={{ id: 'site:1', type: 'PLANT', groupAnchor: true, groupParts: [[ring]] }}
+      />,
+    );
     expect(PolygonF).toHaveBeenCalledTimes(1);
     const options = PolygonF.mock.calls[0][0].options;
-    expect(options.fillColor).toBe('#eab308');
+    expect(options.fillColor).toBe(styleOfType('PLANT').color);
+    expect(options.strokeColor).toBe(styleOfType('PLANT').color);
     expect(options.fillOpacity).toBe(0.08);
     expect(options.strokeOpacity).toBe(0);
     expect(options.icons[0].repeat).toBe('12px');

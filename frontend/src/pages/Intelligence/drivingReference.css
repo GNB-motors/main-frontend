@@ -11,21 +11,21 @@
   flex-direction: column;
   gap: 7px;
   padding: 20px 24px;
-  border-left: 1px solid #ececee;
-  border-bottom: 1px solid #ececee;
+  border-left: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
 }
 .intel-driving-kpi > span {
-  color: #656568;
+  color: var(--ui-ink-3);
   font-size: 13px;
 }
 .intel-driving-kpi > strong {
   font-size: 28px;
   font-weight: 500;
   line-height: 1.25;
-  color: #121214;
+  color: var(--ui-ink);
 }
 .intel-driving-kpi > small {
-  color: #919198;
+  color: var(--ui-ink-5);
   font-size: 12px;
 }
 .intelligence-page .intel-driving-tab .intel-subview-toolbar {
@@ -36,11 +36,11 @@
 .intelligence-page .intel-driving-tab .intel-map-workspace {
   border-radius: 16px;
   border: 1px solid #e1e4ec;
-  background: #fff;
+  background: var(--ui-card);
   overflow: hidden;
 }
 .intelligence-page .intel-driving-tab .intel-map-workspace .ph-side {
-  background: #fff;
+  background: var(--ui-card);
 }
 .intelligence-page .intel-driving-tab .ph-kpi {
   border-radius: 12px;
@@ -53,19 +53,19 @@
   padding: 0;
 }
 .intelligence-page .intel-driving-tab .nova-rh .card {
-  background: #fff;
-  border: 1px solid #e3e4eb;
+  background: var(--rd-card);
+  border: 1px solid var(--rd-line);
   border-radius: 14px;
   box-shadow: 0 2px 5px #1e223808;
 }
 .intelligence-page .intel-driving-tab .nova-rh .card-head {
-  border-bottom: 1px solid #ececee;
-  background: #fff;
+  border-bottom: 1px solid var(--rd-line);
+  background: var(--rd-card);
   padding: 16px 20px;
 }
 .intelligence-page .intel-driving-tab .nova-rh .kpi {
-  background: #fff;
-  border: 1px solid #e3e4eb;
+  background: var(--rd-card);
+  border: 1px solid var(--rd-line);
   border-radius: 12px;
   box-shadow: none;
 }
@@ -77,10 +77,10 @@
   border-radius: 8px;
 }
 .intelligence-page .intel-driving-tab .nova-rh table thead {
-  background: #f8f8fa;
+  background: var(--ui-sunk);
 }
 .intelligence-page .intel-driving-tab .dt-table th {
-  background: #f8f8fa;
+  background: var(--ui-sunk);
   font-weight: 500;
 }
 .intelligence-page .intel-driving-tab .dt-table td {
@@ -95,9 +95,9 @@
 
 .intelligence-page .intel-driving-tab .leaflet-tooltip {
   padding: 12px 14px;
-  border: 1px solid #dde3ee;
+  border: 1px solid var(--ui-tooltip-edge);
   border-radius: 10px;
-  background: #fff;
+  background: var(--ui-card);
   color: #253047;
   box-shadow: 0 8px 24px #182a471f;
   font-family: inherit;
@@ -105,7 +105,7 @@
   line-height: 1.6;
 }
 .intelligence-page .intel-driving-tab .leaflet-tooltip-top::before {
-  border-top-color: #fff;
+  border-top-color: var(--ui-card);
 }
 
 /* Idle hours by truck (bars) and by day (line), under the idling period read. */
@@ -115,7 +115,7 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
   padding: 16px 20px 18px;
-  border-top: 1px solid #ececee;
+  border-top: 1px solid var(--ui-line);
 }
 .intel-idle-chart {
   margin: 0;
@@ -123,7 +123,7 @@
 }
 .intel-idle-chart figcaption {
   margin-bottom: 10px;
-  color: #5b5b63;
+  color: var(--ui-ink-3);
   font-size: 12px;
   font-weight: 600;
 }
@@ -139,7 +139,7 @@
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: #f1f1f4;
+  background: var(--ui-divider);
   overflow: hidden;
 }
 .intel-idle-bar b {
@@ -154,7 +154,7 @@
 }
 .intel-idle-bar-value {
   text-align: right;
-  color: #5b5b63;
+  color: var(--ui-ink-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -169,6 +169,6 @@
   cursor: pointer;
 }
 .intel-idle-short-toggle small {
-  color: #5b5b63;
+  color: var(--ui-ink-3);
   font-weight: 400;
 }

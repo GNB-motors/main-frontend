@@ -10,6 +10,8 @@ vi.mock('./views/OverviewView.jsx', () => ({ default: () => <div>Hub overview</d
 vi.mock('./views/ReplayView.jsx', () => ({
   default: ({ params }) => <div>Hub replay: {params.get('v')}</div>,
 }));
+vi.mock('./views/ProfitabilityView.jsx', () => ({ default: () => <div>Hub running cost</div> }));
+vi.mock('./views/IntelligenceView.jsx', () => ({ default: () => <div>Hub slow roads</div> }));
 vi.mock('./views/DeviationView.jsx', () => ({ default: () => <div>Hub deviations</div> }));
 vi.mock('../OptimalSpeed/OptimalSpeedPage.jsx', () => ({
   default: ({ embedded }) => (
@@ -67,6 +69,33 @@ it('opens Optimal Speed as the last Route Hub tab', async () => {
     'aria-current',
     'page',
   );
+});
+it('keeps the order of the tabs and names each by what it shows', () => {
+  page();
+  expect(screen.getAllByRole('link').map((tab) => tab.textContent)).toEqual([
+    'Overview',
+    'Route deviation',
+    'Route replay',
+    'Running cost',
+    'Overspeed audit',
+    'Slow roads',
+    'Optimal Speed',
+  ]);
+});
+it.each([
+  ['profitability', 'Running cost', 'Hub running cost'],
+  ['intelligence', 'Slow roads', 'Hub slow roads'],
+])('still opens an old ?tab=%s link, on the tab named %s', async (tab, name, content) => {
+  page(`/route-hub?tab=${tab}`);
+  expect(await screen.findByText(content)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+});
+it('names the open tab in the quick filter as the tab itself is named', async () => {
+  page('/route-hub?tab=profitability');
+  const search = screen.getByRole('textbox', { name: 'Search vehicle, trip or corridor' });
+  fireEvent.change(search, { target: { value: 'WB01' } });
+  fireEvent.click(await screen.findByRole('button', { name: /Filter "WB01" in Running cost/ }));
+  expect(screen.getByTestId('location')).toHaveTextContent('/route-hub?tab=profitability&q=WB01');
 });
 it('supports directly opening the Optimal Speed tab', async () => {
   page('/route-hub?tab=optimal-speed');

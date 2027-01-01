@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { trackAlertView, truckOwnerAlertsLink } from './trackAlertPresentation';
+import { alertBoxView, trackAlertView, truckOwnerAlertsLink } from './trackAlertPresentation';
 
 it('shows the actual message and a readable title rather than an alert code', () => {
   const view = trackAlertView({
@@ -33,5 +33,27 @@ it('opens the current alert inbox filtered to the truck', () => {
   expect(Object.fromEntries(url.searchParams)).toEqual({
     inboxSearch: 'WB11F8162',
     inboxStatus: 'OPEN',
+  });
+});
+
+it('counts the reports of one alert and since when', () => {
+  const alert = {
+    id: 'a1',
+    title: 'Fuel gauge to check',
+    what: 'The gauge went from 57 L to 38 L.',
+    at: '2026-12-26T02:18:00Z',
+    reportCount: 21,
+    since: '2026-12-08T02:00:00Z',
+    earlier: [{ at: '2026-12-25T02:00:00Z', text: 'Earlier one.' }],
+  };
+  expect(alertBoxView(alert)).toMatchObject({
+    reports: '21 reports since 8 Dec',
+    what: 'The gauge went from 57 L to 38 L.',
+    notListed: 19,
+  });
+  // Reported once: no count is shown.
+  expect(alertBoxView({ ...alert, reportCount: 1, earlier: [] })).toMatchObject({
+    reports: null,
+    notListed: 0,
   });
 });

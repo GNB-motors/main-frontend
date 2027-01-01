@@ -12,6 +12,7 @@ import { PerformanceBriefing, PerformanceNoNumbers } from '../Performance/Perfor
 import { DriverDna } from '../Performance/DriverDrawer';
 import { cellNumber, formatCellNumber, isUnknownCell } from '../Performance/performanceCells';
 import DriverProfileService from './DriverProfileService';
+import EmployeeDocumentList from './Component/EmployeeDocumentList';
 import { formatRole } from './Component/driverPresenters';
 import { normalizeDriver } from './driverList';
 import { profileWeeks, weeklyTotal, weeklyTripFacts } from './driverProfileModel';
@@ -24,8 +25,6 @@ function statusPill(driver) {
   const active = driver.status.toUpperCase() === 'ACTIVE';
   return { label: humanizeCode(driver.status), tone: active ? 'ok' : 'warn' };
 }
-const documentName = (docType) =>
-  docType === 'DRIVING_LICENSE' ? 'Driving licence' : humanizeCode(docType) || 'Document';
 const plural = (count, one, many) => `${formatNumber(count)} ${count === 1 ? one : many}`;
 const KpiSkeleton = () => <Skeleton className="inline-block h-7 w-20 align-middle" />;
 
@@ -326,29 +325,7 @@ export default function DriverProfilePage() {
       ) : !documents.data?.length ? (
         <p className="pf-section-note">No employee documents have been uploaded.</p>
       ) : (
-        <ul className="pf-rows">
-          {documents.data.map((doc) => (
-            <li key={doc._id || doc.id}>
-              <strong>{documentName(doc.docType)}</strong>
-              <span className="dprof-doc-links">
-                {doc.files?.map((file, index) =>
-                  file.publicUrl ? (
-                    <a
-                      key={index}
-                      className="pf-link"
-                      href={file.publicUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open {file.side?.toLowerCase() || 'file'} →
-                    </a>
-                  ) : null,
-                )}
-              </span>
-              {doc.expiryDate ? <small>Expires {formatIstDate(doc.expiryDate)}</small> : null}
-            </li>
-          ))}
-        </ul>
+        <EmployeeDocumentList documents={documents.data} />
       )}
     </ProfileCard>
   );

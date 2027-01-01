@@ -1,3 +1,5 @@
+import { NOT_KNOWN, UNNAMED_PLAZA } from './tollCrossingFacts';
+
 export const PAGE_SIZE = 25;
 export const TABS = ['crossings', 'tolls', 'report', 'ranking', 'plazas'];
 
@@ -15,11 +17,14 @@ export function crossingRows(rows, report) {
     ...row,
     id: String(row._id),
     truck: row.registrationNumber || 'Unassigned vehicle',
-    plaza: row.plazaName || row.plazaKey || 'Unmapped toll booth',
+    plaza:
+      row.plazaNamed === false ? UNNAMED_PLAZA : row.plazaName || row.plazaKey || UNNAMED_PLAZA,
+    // Only a direction the fare rules decided counts; anything else is not known.
+    direction: ['ONWARD', 'RETURN'].includes(row.direction) ? row.direction : 'UNKNOWN',
     driver:
       drivers.get(String(row.driverId)) || (row.driverId ? 'Assigned driver' : 'Unattributed'),
     directionText:
-      row.direction === 'RETURN' ? 'Return' : row.direction === 'ONWARD' ? 'Onward' : 'Unknown',
+      row.direction === 'RETURN' ? 'Return' : row.direction === 'ONWARD' ? 'Onward' : NOT_KNOWN,
     status: statusOf(row),
   }));
 }
@@ -115,8 +120,9 @@ export function chartsFor(tab, rows) {
       title: tab === 'tolls' ? 'Known toll amount by plaza' : 'Known toll amount',
       unit: '₹',
       points: rows.map((row) => ({
-        label: row.name,
-        value: row.knownInr,
+        label: row.named === false ? UNNAMED_PLAZA : row.name,
+        // Nothing in the group has an amount: no bar, not a bar of ₹0.
+        value: row.charges > 0 && row.unknownPasses >= row.charges ? null : row.knownInr,
         details: [
           ['Unpriced charges', row.unknownPasses],
           ['Charges', row.charges],

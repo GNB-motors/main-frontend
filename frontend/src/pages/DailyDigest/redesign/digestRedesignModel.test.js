@@ -137,6 +137,7 @@ describe('attentionRows', () => {
           period: 'day',
           state: 'ok',
           rows: [{ registrationNumber: 'WB11F2962' }],
+          numbers: { trucks: 14, checkedTrucks: 9 },
         },
         { kind: 'sos', count: 0, period: 'day', state: 'empty', rows: [] },
       ],
@@ -147,6 +148,7 @@ describe('attentionRows', () => {
       period: 'day',
       state: 'ok',
       trucks: ['WB11F2962'],
+      numbers: { trucks: 14, checkedTrucks: 9 },
     });
     expect(attentionTone(rows[0])).toBe('red');
     expect(attentionTone(rows[1])).toBe('quiet');

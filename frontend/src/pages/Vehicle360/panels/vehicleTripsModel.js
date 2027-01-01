@@ -47,16 +47,17 @@ export function sortTrips(trips) {
 export function tripKm(trip) {
   const km = trip?.km || {};
   const approach = num(km.approach);
-  const laden = num(km.laden);
+  // A loaded leg of 0 km is a drive nobody measured, not a drive of 0 km.
+  const laden = num(km.laden) || null;
   const back = num(km.return);
   const fuelDetour = num(km.fuelDetour);
-  const parts = [approach, laden, back].filter((value) => value !== null);
+  const total = [approach, laden, back].reduce((sum, value) => sum + (value ?? 0), 0);
   return {
     approach,
     laden,
     back,
     fuelDetour,
-    total: parts.length ? parts.reduce((sum, value) => sum + value, 0) : null,
+    total: total > 0 ? total : null,
   };
 }
 

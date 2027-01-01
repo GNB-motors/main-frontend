@@ -1,24 +1,31 @@
 import { Archive, CheckCircle2, Store, XCircle } from 'lucide-react';
+import { getUserRole } from '../../../../utils/session';
+import RejectReceiptModal from './RejectReceiptModal';
+import { isChatRow } from './chatDraft';
+import { canRemoveSaved, stateOf } from './receiptState';
 
-const ReceiptApprovalActions = ({
-  draft,
-  isReady,
-  isChat,
-  actionBusy,
-  visibleMissing,
-  shakeCount,
-  publishButtonRef,
-  handleClear,
-  handleMarket,
-  handlePublish,
-  handleReject,
-  rejectModalOpen,
-  setRejectModalOpen,
-  rejectReason,
-  setRejectReason,
-}) => (
-  <>
-    {draft && (
+/** What a person can do with an open receipt, and the question before a refusal. */
+const ReceiptApprovalActions = ({ review }) => {
+  const { draft, actionBusy, actionError, actions } = review;
+  if (!draft) return null;
+  const {
+    visibleMissing,
+    shakeCount,
+    publishButtonRef,
+    handleClear,
+    handleMarket,
+    handlePublish,
+    handleReject,
+    rejectModalOpen,
+    setRejectModalOpen,
+    rejectReason,
+    setRejectReason,
+  } = actions;
+  const isReady = draft.status === 'READY';
+  const isChat = isChatRow(draft);
+
+  return (
+    <>
       <div className="ra-drawer__footer">
         <div className="ra-drawer__footer-left">
           <span className="ra-drawer__footer-id">Ref #{draft._id.slice(-8)}</span>
@@ -74,69 +81,39 @@ const ReceiptApprovalActions = ({
               )}
             </>
           ) : (
-            <div className="ra-drawer__settled-state">
-              This draft is currently <strong>{draft.status}</strong>.
-            </div>
+            <>
+              <div className="ra-drawer__settled-state">{stateOf(draft).label}</div>
+              {canRemoveSaved(draft, getUserRole()) && (
+                <button
+                  type="button"
+                  className="ra-btn ra-btn--reject"
+                  onClick={() => setRejectModalOpen(true)}
+                  disabled={actionBusy}
+                >
+                  <XCircle size={16} />
+                  Not a fill
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
-    )}
 
-    {rejectModalOpen && (
-      <div
-        className="ra-modal-overlay"
-        role="presentation"
-        onClick={() => setRejectModalOpen(false)}
-      >
-        <div className="ra-modal" role="presentation" onClick={(event) => event.stopPropagation()}>
-          <div className="ra-modal__head">
-            {isChat ? 'This photo is not a fill' : 'Reject Fuel Receipt'}
-          </div>
-          <div className="ra-modal__body">
-            <p style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--foreground)' }}>
-              {isChat
-                ? 'This row is kept as “not a fill”. The photo is not deleted — it stays in the inbox so you can find it later.'
-                : 'State the reason for rejection (this will be recorded in the audit trail and sent to the driver):'}
-            </p>
-            <textarea
-              rows={3}
-              value={rejectReason}
-              onChange={(event) => setRejectReason(event.target.value)}
-              placeholder={
-                isChat
-                  ? 'e.g. A photo of the pump, not a bill…'
-                  : 'e.g. Unclear bill photo, incorrect vehicle registration, suspicious pump rate…'
-              }
-              className="ra-modal__textarea"
-              aria-label="Rejection reason"
-            />
-          </div>
-          <div className="ra-modal__foot">
-            <button
-              type="button"
-              className="ra-btn ra-btn--ghost"
-              onClick={() => setRejectModalOpen(false)}
-              disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="ra-btn ra-btn--reject"
-              onClick={handleReject}
-              disabled={actionBusy}
-            >
-              {actionBusy
-                ? 'Saving…'
-                : isChat
-                  ? 'Keep as not a fill'
-                  : 'Confirm Rejection'}
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
-  </>
-);
+      {rejectModalOpen && (
+        <RejectReceiptModal
+          draft={draft}
+          isChat={isChat}
+          isReady={isReady}
+          busy={actionBusy}
+          reason={rejectReason}
+          setReason={setRejectReason}
+          error={actionError}
+          onClose={() => setRejectModalOpen(false)}
+          onConfirm={handleReject}
+        />
+      )}
+    </>
+  );
+};
 
 export default ReceiptApprovalActions;

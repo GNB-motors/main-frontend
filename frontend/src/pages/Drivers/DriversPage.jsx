@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Upload, Activity } from 'lucide-react';
+import { Search, Plus, Upload } from 'lucide-react';
 import './DriversPage.css';
 import { DriverService } from './DriverService.js';
 import { getVehicleList } from '../../services/vehicleListService';
 import { useNavigate } from 'react-router-dom';
-import { getThemeCSS } from '../../utils/colorTheme';
 import { getToken, getProfileField, getUserRole } from '../../utils/session.js';
 import LottieLoader from '../../components/LottieLoader.jsx';
 import NewButton from '@/components/ui/NewButton';
@@ -24,7 +23,6 @@ import DriversPagination from './Component/DriversPagination.jsx';
 import DriverFilter from './Component/DriverFilter.jsx';
 import BulkUploadDriversPanel from './BulkUploadDriversPanel.jsx';
 import BulkAssignVehiclesPanel from './BulkAssignVehiclesPanel.jsx';
-import DriverTrendDrawer from './Component/DriverTrendDrawer.jsx';
 import {
   normalizeDriver,
   normalizeVehicleOption,
@@ -47,16 +45,9 @@ const DriversPage = () => {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState(null); // General page error
   const [actionError, setActionError] = useState(null); // Errors from Add/Edit/Delete actions
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
-
-  // Update theme colors when component mounts
-  useEffect(() => {
-    setThemeColors(getThemeCSS());
-  }, []);
 
   const [showBulkPanel, setShowBulkPanel] = useState(false);
   const [showAssignmentPanel, setShowAssignmentPanel] = useState(false);
-  const [showTrends, setShowTrends] = useState(false);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -237,7 +228,7 @@ const DriversPage = () => {
   const activeFilterCount = countActiveFilters(filters);
 
   return (
-    <div className="drivers-container" style={themeColors}>
+    <div className="drivers-container">
       <PageShell
         title="Employees"
         count={activeCount}
@@ -257,12 +248,6 @@ const DriversPage = () => {
                 onClick={() => setShowAssignmentPanel(true)}
               />
             )}
-            <NewButton
-              variant="secondary"
-              text="Driver trends"
-              prependIcon={<Activity size={16} />}
-              onClick={() => setShowTrends(true)}
-            />
             <NewButton
               variant="primary"
               text="Add Employee"
@@ -395,7 +380,6 @@ const DriversPage = () => {
           onAssigned={fetchDrivers}
         />
       )}
-      <DriverTrendDrawer isOpen={showTrends} onClose={() => setShowTrends(false)} />
       <BulkUploadDriversPanel
         isOpen={showBulkPanel}
         onClose={() => setShowBulkPanel(false)}

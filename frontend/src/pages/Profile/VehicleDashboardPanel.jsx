@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, Copy, Check } from 'lucide-react';
-import { DOC_COLS, bucketFor, formatDocumentExpiry } from './vehicleDashboardLogic';
+import { DOC_COLS, formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 import { VehicleService } from './VehicleService';
 import './VehicleDashboardPage.css';
 import VehicleDashboardEmptyPanel from './VehicleDashboardEmptyPanel.jsx';
@@ -12,7 +12,7 @@ import logger from '../../utils/logger';
  * 3 Modes:
  *   1. Empty state: No vehicle selected.
  *   2. Vehicle Overview: All 7 documents + Challans for selected vehicle.
- *   3. Document Detail: Single document's photo, status, OCR metadata & actions.
+ *   3. Document Detail: Single document's photo, status, details & actions.
  */
 export default function VehicleDashboardPanel({
   selectedVehicle,
@@ -22,6 +22,7 @@ export default function VehicleDashboardPanel({
   onClose,
   onManageVehicle,
   onOpenChallanModal,
+  onPaperChecked,
 }) {
   const [activeSide, setActiveSide] = useState('FRONT'); // 'FRONT' | 'BACK'
   const [fullDocs, setFullDocs] = useState([]);
@@ -88,6 +89,7 @@ export default function VehicleDashboardPanel({
         onBackToOverview={onBackToOverview}
         onClose={onClose}
         onManageVehicle={onManageVehicle}
+        onPaperChecked={onPaperChecked}
       />
     );
   }
@@ -171,40 +173,10 @@ export default function VehicleDashboardPanel({
           <div className="v-dash-doc-cards-grid">
             {DOC_COLS.map(({ key, fullLabel, short }) => {
               const docEntry = selectedVehicle.documents?.[key];
-              const bucket = bucketFor(docEntry);
-
-              let statusLabel = '';
-              let statusClass = '';
-              let issuedText = 'Issued on: No data found';
-
-              if (bucket === 'expired') {
-                statusLabel = 'Expired';
-                statusClass = 'v-dash-card-status--expired';
-              } else if (bucket === 'verified') {
-                statusLabel = 'Verified';
-                statusClass = 'v-dash-card-status--valid';
-              } else if (bucket === 'healthy') {
-                statusLabel = 'Valid';
-                statusClass = 'v-dash-card-status--valid';
-              } else if (bucket === 'warning' || bucket === 'critical') {
-                statusLabel = 'Expiring soon';
-                statusClass = 'v-dash-card-status--warning';
-              } else if (bucket === 'rejected') {
-                statusLabel = 'Verification Rejected';
-                statusClass = 'v-dash-card-status--expired';
-              } else if (bucket === 'pending') {
-                statusLabel = docEntry?.ocrStatus === 'FAILED' ? 'Verify needed' : 'OCR processing';
-                statusClass = 'v-dash-card-status--pending';
-              } else if (bucket === 'uploaded') {
-                statusLabel = 'Uploaded';
-                statusClass = 'v-dash-card-status--valid';
-              } else {
-                statusLabel = 'Not uploaded';
-                statusClass = 'v-dash-card-status--missing';
-              }
-
+              const { bucket, label: statusLabel, tone } = paperStatus(docEntry);
+              const statusClass = `v-dash-card-status--${tone === 'critical' ? 'warning' : tone}`;
               const expiry = formatDocumentExpiry(docEntry?.expiryDate);
-              if (expiry) issuedText = `Expires: ${expiry}`;
+              const issuedText = expiry ? `Expires: ${expiry}` : 'No expiry date';
 
               return (
                 <div

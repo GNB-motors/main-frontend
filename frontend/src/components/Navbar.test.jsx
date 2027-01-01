@@ -7,7 +7,6 @@ vi.mock('./LocationSwitcher.jsx', () => ({ default: () => null }));
 vi.mock('./NotificationBell.jsx', () => ({ default: () => null }));
 vi.mock('./FleetLinkIndicator.jsx', () => ({ default: () => null }));
 vi.mock('./SupportButton.jsx', () => ({ default: () => null }));
-vi.mock('../utils/colorTheme', () => ({ applyThemeToRoot: vi.fn() }));
 
 describe('fuel-entry navigation', () => {
   it('shows a useful title without a second create button on the entry form', () => {
