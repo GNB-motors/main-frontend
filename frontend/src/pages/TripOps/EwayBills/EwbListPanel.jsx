@@ -9,16 +9,22 @@ import OpsUnavailable from '../shared/OpsUnavailable';
 import OpsError from '../shared/OpsError';
 import OpsSkeleton from '../shared/OpsSkeleton';
 import { isNotFound, opsErrorMessage } from '../shared/opsErrors';
-import { STATUS_FILTERS, statusParam } from './ewbModel';
+import { STATUS_FILTERS, loadsToPickFrom, statusParam } from './ewbModel';
 import useKeysetPages from './useKeysetPages';
 import EwbRow from './EwbRow';
 import AttachEwbDialog from './AttachEwbDialog';
+import PickLoadDialog from './PickLoadDialog';
 import IgnoreEwbDialog from './IgnoreEwbDialog';
 import LoadMoreFoot from './LoadMoreFoot';
 import './ewb.css';
 
 /** Each row keeps its own Idempotency-Key. */
 const byId = { scopeOf: (payload) => payload.id };
+/** Another trip or load is another request: a retry keeps its key, a new choice gets its own. */
+const byTarget = {
+  scopeOf: ({ id, tripKey, loadId, newLoad }) =>
+    [id, tripKey || '', loadId || '', newLoad ? 'new' : ''].join('|'),
+};
 
 const EMPTY = {
   review: [
@@ -38,7 +44,8 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
   const [filter, setFilter] = useState('review');
   const [query, setQuery] = useState('');
   const q = useDeferredValue(query.trim());
-  const [dialog, setDialog] = useState(null); // null | { kind: 'attach', ewb } | { kind: 'ignore', ewb }
+  // null | { kind: 'attach', ewb } | { kind: 'pickLoad', ewb, tripKey } | { kind: 'ignore', ewb }
+  const [dialog, setDialog] = useState(null);
   const scopeKey = `ewbs:${filter}:${branchId || 'all'}:${q}:${refreshKey}`;
   const list = useKeysetPages(
     (params, signal) =>
@@ -55,7 +62,10 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
     [filter, branchId, q, refreshKey],
     scopeKey,
   );
-  const attach = useOpsMutation((payload, opts) => TripOpsService.attachEwb(payload, opts), byId);
+  const attach = useOpsMutation(
+    (payload, opts) => TripOpsService.attachEwb(payload, opts),
+    byTarget,
+  );
   const ignore = useOpsMutation((payload, opts) => TripOpsService.ignoreEwb(payload, opts), byId);
   const busy = attach.loading || ignore.loading;
 
@@ -65,15 +75,20 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
     list.patch(ewb._id, filter === 'review' ? null : updated || {});
     setDialog(null);
   };
-  const doAttach = async (ewb, tripKey) => {
+  /** `target` is `{ tripKey }`, `{ tripKey, newLoad: true }` or `{ loadId }`. */
+  const doAttach = async (ewb, target) => {
     try {
-      const res = await attach.mutate({ id: ewb._id, tripKey });
+      const res = await attach.mutate({ id: ewb._id, ...target });
       afterAction(
         ewb,
         res?.ewb || { matchStatus: 'LINKED' },
         `E-way bill ${ewb.ewbNumber} attached`,
       );
     } catch (error) {
+      if (target.tripKey && loadsToPickFrom(error)) {
+        setDialog({ kind: 'pickLoad', ewb, tripKey: target.tripKey });
+        return;
+      }
       toast.error(opsErrorMessage(error));
     }
   };
@@ -168,7 +183,7 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
                       key={ewb._id}
                       ewb={ewb}
                       busy={busy}
-                      onAttachSuggested={(row) => doAttach(row, row.suggestedTrip.key)}
+                      onAttachSuggested={(row) => doAttach(row, { tripKey: row.suggestedTrip.key })}
                       onAttach={(row) => setDialog({ kind: 'attach', ewb: row })}
                       onIgnore={(row) => setDialog({ kind: 'ignore', ewb: row })}
                     />
@@ -192,7 +207,16 @@ export default function EwbListPanel({ branchId, branchName, refreshKey, onClear
           ewb={dialog.ewb}
           busy={attach.loading}
           onCancel={() => setDialog(null)}
-          onConfirm={(tripKey) => doAttach(dialog.ewb, tripKey)}
+          onConfirm={(target) => doAttach(dialog.ewb, target)}
+        />
+      ) : null}
+      {dialog?.kind === 'pickLoad' ? (
+        <PickLoadDialog
+          ewb={dialog.ewb}
+          tripKey={dialog.tripKey}
+          busy={attach.loading}
+          onCancel={() => setDialog(null)}
+          onConfirm={(target) => doAttach(dialog.ewb, target)}
         />
       ) : null}
       {dialog?.kind === 'ignore' ? (

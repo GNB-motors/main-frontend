@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,10 @@ import './ewb.css';
 
 const DAY_MS = 86400000;
 
-/** The bill's own truck, a few days around the bill date: the trips it can belong to. */
+/** Fewer characters than this match half the fleet. */
+const MIN_PLATE_CHARS = 4;
+
+/** A few days around the bill date: the trips it can belong to. */
 function tripsWindow(ewb) {
   const at = ewb.ewbDate ? new Date(ewb.ewbDate).getTime() : null;
   if (!at || Number.isNaN(at)) return null;
@@ -29,18 +32,23 @@ function tripsWindow(ewb) {
 /**
  * Attach a bill to a trip [16] (decision E7: a Fleet org attaches to a trip and
  * its load, no ERP needed). Pick the suggested trip, one of the truck's trips
- * around the bill date, or type a trip key.
+ * around the bill date, or type a trip key. A bill made before its truck was
+ * known names none, so the truck to look for can be typed.
  */
 export default function AttachEwbDialog({ ewb, busy, onCancel, onConfirm }) {
   const range = tripsWindow(ewb);
+  const [truck, setTruck] = useState(ewb.vehicleNumber || '');
+  const search = useDeferredValue(truck.trim());
+  const canSearch = Boolean(range) && search.length >= MIN_PLATE_CHARS;
   const { data, loading, error } = useApi(
-    (signal) =>
-      AutoTripService.list({ search: ewb.vehicleNumber, ...range, limit: 20 }, { signal }),
-    [ewb._id],
-    { enabled: Boolean(ewb.vehicleNumber && range), scopeKey: `attach:${ewb._id}` },
+    (signal) => AutoTripService.list({ search, ...range, limit: 20 }, { signal }),
+    [ewb._id, search],
+    { enabled: canSearch, scopeKey: `attach:${ewb._id}:${search}` },
   );
   const suggested = ewb.suggestedTrip?.key ? ewb.suggestedTrip : null;
-  const trips = (data?.items || []).filter((t) => t.key && t.key !== suggested?.key);
+  const trips = (canSearch ? data?.items || [] : []).filter(
+    (t) => t.key && t.key !== suggested?.key,
+  );
   const [picked, setPicked] = useState(suggested?.key || '');
   const [typed, setTyped] = useState('');
   const tripKey = typed.trim() || picked;
@@ -66,7 +74,7 @@ export default function AttachEwbDialog({ ewb, busy, onCancel, onConfirm }) {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (tripKey) onConfirm(tripKey);
+            if (tripKey) onConfirm({ tripKey });
           }}
         >
           <DialogHeader>
@@ -75,10 +83,27 @@ export default function AttachEwbDialog({ ewb, busy, onCancel, onConfirm }) {
               {[ewb.vehicleNumber, ewb.ewbDate ? day(ewb.ewbDate) : null]
                 .filter(Boolean)
                 .join(' · ') || 'No vehicle or date on this bill'}
-              . The bill goes onto the trip’s load; a load is created when the trip has none.
+              . The bill goes onto the trip’s load; a load is created when the trip has none. It is
+              a paper on the trip and never changes the trip itself.
             </DialogDescription>
           </DialogHeader>
           <div className="ewb-dialog-body">
+            <div className="tops-field">
+              <label htmlFor="ewb-attach-truck">Truck</label>
+              <input
+                id="ewb-attach-truck"
+                aria-label="Truck to look for"
+                className="tops-input tops-mono"
+                value={truck}
+                maxLength={20}
+                placeholder="Type the truck number"
+                onChange={(event) => {
+                  setTruck(event.target.value);
+                  // A trip of the truck typed before is no longer on the list.
+                  setPicked('');
+                }}
+              />
+            </div>
             <div className="ewb-trip-list" role="group" aria-label="Trips this bill can belong to">
               {suggested
                 ? option(suggested.key, `Suggested · ${tripOptionLabel(suggested)}`)
@@ -89,9 +114,11 @@ export default function AttachEwbDialog({ ewb, busy, onCancel, onConfirm }) {
                 <p className="tops-card-sub">
                   {error
                     ? 'The truck’s trips could not load. Type the trip key below.'
-                    : ewb.vehicleNumber
-                      ? 'No trip of this truck around the bill date. Type the trip key below.'
-                      : 'The bill names no vehicle. Type the trip key below.'}
+                    : !range
+                      ? 'The bill has no date to look around. Type the trip key below.'
+                      : canSearch
+                        ? 'No trip of this truck around the bill date. Type the trip key below.'
+                        : 'The bill names no truck. Type its number above to see its trips.'}
                 </p>
               ) : null}
             </div>

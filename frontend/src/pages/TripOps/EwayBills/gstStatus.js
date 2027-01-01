@@ -11,12 +11,12 @@ const SETUP = {
   READY: { tone: 'ok', text: 'Ready' },
 };
 
+/** The server's codes for what is missing (`setup.missing`), in plain words. */
 const MISSING_WORDS = {
-  gstin: 'GSTIN',
-  ewbUsername: 'e-way bill portal username',
-  ewbPassword: 'e-way bill portal password',
-  creds: 'e-way bill portal login',
-  registeredOnGsp: 'GSP registration',
+  GSTIN: 'GSTIN',
+  EWB_USERNAME: 'e-way bill portal username',
+  EWB_PASSWORD: 'e-way bill portal password',
+  REGISTERED_ON_GSP: 'GSP registration',
 };
 
 /** `{ tone, text, missing }` for a GstBranch's `setup`. */
@@ -41,6 +41,14 @@ export function syncState(sync) {
     default:
       return { tone: 'neutral', text: 'Never pulled' };
   }
+}
+
+/**
+ * Pulls are switched off for the whole service. Only a plain `false` counts: a
+ * server that does not say so yet is not "off".
+ */
+export function pullsSwitchedOff(branch) {
+  return branch?.integrationOn === false;
 }
 
 /** What to do next for a branch, or null when it is pulling fine. */

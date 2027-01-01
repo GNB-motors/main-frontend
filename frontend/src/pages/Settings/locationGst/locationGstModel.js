@@ -31,3 +31,25 @@ export function formProblems(form) {
   }
   return problems;
 }
+
+/** Answers of the login test that mean the portal was never asked. */
+const NOT_ASKED = ['SWITCHED_OFF', 'NOT_CONFIGURED'];
+
+/**
+ * What to say about a login test. Only EWB_AUTH confirms that the customer's
+ * credentials were refused; provider and GNB failures leave them untested.
+ */
+export function loginTestWords(result) {
+  if (!result) return { refused: false, text: null };
+  if (result.ok) return { refused: false, text: 'The portal accepted the login.' };
+  if (NOT_ASKED.includes(result.kind)) {
+    return { refused: false, text: `The login was not tested: ${result.message}` };
+  }
+  if (result.kind === 'EWB_AUTH') {
+    return { refused: true, text: `The portal login did not work: ${result.message}` };
+  }
+  return {
+    refused: false,
+    text: `The login could not be tested: ${result.message || 'Try again later.'}`,
+  };
+}

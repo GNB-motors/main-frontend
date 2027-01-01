@@ -45,7 +45,8 @@ export const GST_CONTRACT = {
     method: 'post',
     path: (id) => `/gst/ewbs/${encodeURIComponent(id)}/extend`,
     body: '{}',
-    returns: '{ status: OK|FAILED|OUTSIDE_WINDOW|NOT_TRANSPORTER|NO_CREDENTIALS, newValidUpto, message }',
+    returns:
+      '{ status: OK|FAILED|OUTSIDE_WINDOW|NOT_TRANSPORTER|NO_CREDENTIALS, newValidUpto, message }',
   },
   rejectEwb: {
     method: 'post',
@@ -63,7 +64,7 @@ export const GST_CONTRACT = {
     method: 'post',
     path: (branchId) => `/gst/branches/${encodeURIComponent(branchId)}/test-auth`,
     body: '{}',
-    returns: '{ ok, message }',
+    returns: '{ ok, message, kind? }',
   },
 };
 
@@ -79,7 +80,8 @@ export const GST_OPTION_LABELS = Object.freeze({
 export const EXTEND_STATUS_WORDS = Object.freeze({
   OK: 'Extended — the paper now ends later.',
   FAILED: 'The portal refused the extension.',
-  OUTSIDE_WINDOW: 'Too late or too early to extend — the window runs from 8 h before to 8 h after the end.',
+  OUTSIDE_WINDOW:
+    'Too late or too early to extend — the window runs from 8 h before to 8 h after the end.',
   NOT_TRANSPORTER: 'You are not the transporter on this bill, so you cannot extend it.',
   NO_CREDENTIALS: 'No e-way bill portal login for this location yet.',
 });
@@ -277,6 +279,8 @@ export async function testAuth(branchId) {
   return {
     ok: Boolean(data.ok),
     message: data.message || (data.ok ? 'The portal login works.' : 'The portal login failed.'),
+    // SWITCHED_OFF and NOT_CONFIGURED mean the portal was never asked.
+    kind: data.kind || null,
   };
 }
 

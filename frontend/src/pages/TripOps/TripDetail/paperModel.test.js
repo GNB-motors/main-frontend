@@ -19,6 +19,20 @@ describe('ewbState', () => {
     ).toBe(true);
   });
 
+  it('asks for Part-B when the bill names another truck or none, never on a cancelled bill', () => {
+    const at = { tripReg: 'WB11F4262', now };
+    expect(ewbState({ vehicleOnEwb: 'WB11A1' }, at).needsPartB).toBe(true);
+    expect(ewbState({ vehicleOnEwb: null }, at).needsPartB).toBe(true);
+    expect(ewbState({ vehicleOnEwb: 'WB11F4262' }, at).needsPartB).toBe(false);
+    expect(ewbState({ vehicleOnEwb: 'WB11A1', status: 'CNL' }, at).needsPartB).toBe(false);
+  });
+
+  it('reads both words the portal uses for a cancelled bill', () => {
+    expect(ewbState({ status: 'CNL' }, { now }).cancelled).toBe(true);
+    expect(ewbState({ status: 'CANCELLED' }, { now }).cancelled).toBe(true);
+    expect(ewbState({ status: 'ACTIVE' }, { now }).cancelled).toBe(false);
+  });
+
   it('says honestly when extend is not available', () => {
     expect(ewbState({ extend: { status: 'NOT_AVAILABLE' } }, { now }).extendNotAvailable).toBe(
       true,

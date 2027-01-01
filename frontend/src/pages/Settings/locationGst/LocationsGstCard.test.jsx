@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { toast } from 'react-toastify';
 import TripOpsService from '../../../services/TripOpsService';
+import GstApi from '../../GstPosition/GstPositionService';
 import LocationsGstCard from './LocationsGstCard';
 
-vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+vi.mock('../../GstPosition/GstPositionService', () => ({ default: { testAuth: vi.fn() } }));
 vi.mock('../../../services/TripOpsService', () => ({
   default: {
     gstBranches: vi.fn(),
@@ -38,6 +41,7 @@ describe('Settings › Locations › GST registrations', () => {
     TripOpsService.gstBranches.mockResolvedValue({ branches: [] });
     TripOpsService.gstBranchStatus.mockResolvedValue({ branch: null });
     TripOpsService.saveBranchGst.mockResolvedValue({});
+    GstApi.testAuth.mockResolvedValue({ ok: true });
   });
 
   it('is not shown to someone who cannot manage locations', () => {
@@ -121,6 +125,83 @@ describe('Settings › Locations › GST registrations', () => {
       ),
     );
   });
+
+  describe('a login typed in the panel', () => {
+    const typeAndSave = async () => {
+      settingsFor({ b1: onReg, b2: onReg, b3: onReg });
+      render(<LocationsGstCard branches={branches} canManage />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: `Edit GST registration ${GSTIN}` }),
+      );
+      expect(screen.getByText('Test the login')).toBeEnabled();
+      fireEvent.change(screen.getByLabelText('E-way bill portal password'), {
+        target: { value: 'new-pw' },
+      });
+      // The button tests the saved login, which is not the one just typed.
+      expect(screen.getByText('Test the login')).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Save GST' }));
+    };
+
+    it('is tried once after the save, and a refusal is said', async () => {
+      GstApi.testAuth.mockResolvedValue({ ok: false, kind: 'EWB_AUTH', message: 'Invalid login' });
+      await typeAndSave();
+      await waitFor(() =>
+        expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining('Invalid login')),
+      );
+      expect(GstApi.testAuth).toHaveBeenCalledTimes(1);
+      expect(GstApi.testAuth).toHaveBeenCalledWith('b1');
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('says so when the portal accepted it', async () => {
+      await typeAndSave();
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('accepted the login')),
+      );
+    });
+
+    it('claims nothing when the test cannot run', async () => {
+      GstApi.testAuth.mockRejectedValue({ status: 404 });
+      await typeAndSave();
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('GST saved for 3 locations'));
+      expect(toast.warn).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it.each(['PROVIDER_DOWN', 'RATE_LIMIT', 'APP_AUTH', 'PRODUCT'])(
+      'keeps %s separate from a refused customer login after saving',
+      async (kind) => {
+        GstApi.testAuth.mockResolvedValue({ ok: false, kind, message: 'GNB must retry.' });
+        await typeAndSave();
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(
+            'GST saved for 3 locations. The login could not be tested: GNB must retry.',
+          ),
+        );
+        expect(toast.warn).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  it.each([
+    ['EWB_AUTH', 'The portal login did not work: Check the API user.', true],
+    ['APP_AUTH', 'The login could not be tested: Check the API user.', false],
+    ['SWITCHED_OFF', 'The login was not tested: Check the API user.', false],
+  ])(
+    'the manual login test displays %s with the same meaning as the save test',
+    async (kind, text, refused) => {
+      settingsFor({ b1: onReg, b2: onReg, b3: onReg });
+      GstApi.testAuth.mockResolvedValue({ ok: false, kind, message: 'Check the API user.' });
+      render(<LocationsGstCard branches={branches} canManage />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: `Edit GST registration ${GSTIN}` }),
+      );
+      fireEvent.click(screen.getByText('Test the login'));
+      const result = await screen.findByText(text);
+      expect(result.classList.contains('is-bad')).toBe(refused);
+      expect(result).not.toHaveClass('is-ok');
+    },
+  );
 
   it('a location on a second GSTIN is its own row, and ticking it elsewhere moves it', async () => {
     const other = { ...onReg, gstin: '33AAACH7409R1Z8', ewbUsername: 'tn_ewb' };

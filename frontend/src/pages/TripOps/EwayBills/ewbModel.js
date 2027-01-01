@@ -2,7 +2,7 @@
  * E-way Bills page model: filters, validity, match state, pass flags.
  * Pure; tested in ewbModel.test.js.
  */
-import { day, words } from '../shared/opsFormat';
+import { day, qtyText, words } from '../shared/opsFormat';
 
 /** The status segments. `status` is sent as a comma-separated list; none = all. */
 export const STATUS_FILTERS = Object.freeze([
@@ -18,6 +18,14 @@ export function statusParam(filterId) {
 
 const HOUR = 3600000;
 
+/** CNL is the portal's own short word; bills stored before it was mapped still carry it. */
+const CANCELLED_WORDS = ['CANCELLED', 'CANCELED', 'CNL'];
+
+/** Was this bill cancelled at the portal? A cancelled bill covers no truck. */
+export function isCancelledBill(status) {
+  return CANCELLED_WORDS.includes(String(status || '').toUpperCase());
+}
+
 /**
  * Validity of a bill or pass: cancelled and expired are red; one the server
  * marks as expiring (`expiring`, from the org's own warning window) is amber.
@@ -25,7 +33,7 @@ const HOUR = 3600000;
  * other thresholds.
  */
 export function validityOf(validUpto, { status = null, expiring = false, now = Date.now() } = {}) {
-  if (status === 'CANCELLED') return { tone: 'bad', text: 'Cancelled' };
+  if (isCancelledBill(status)) return { tone: 'bad', text: 'Cancelled' };
   if (!validUpto) return { tone: 'neutral', text: '—', missing: true };
   const t = new Date(validUpto).getTime();
   if (Number.isNaN(t)) return { tone: 'neutral', text: '—', missing: true };
@@ -111,6 +119,18 @@ const VERIFY = {
 
 export function verificationOf(pass) {
   return VERIFY[pass?.verification?.status] || VERIFY.UNVERIFIED;
+}
+
+/** "Load 2 · Coal · 20 MT" for a load the user can pick. */
+export function loadOptionLabel(load, index) {
+  const qty = load?.loaded?.qty != null ? qtyText(load.loaded) : null;
+  return [`Load ${index + 1}`, load?.material?.text, qty].filter(Boolean).join(' · ');
+}
+
+/** The loads the server asked to choose from when a trip has several (a 409), or null. */
+export function loadsToPickFrom(error) {
+  const ids = error?.status === 409 ? error.body?.data?.loadIds : null;
+  return Array.isArray(ids) && ids.length ? ids : null;
 }
 
 /** Concatenate keyset pages, keeping the first copy of each row and applying local patches. */
