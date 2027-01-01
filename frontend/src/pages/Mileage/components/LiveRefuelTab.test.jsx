@@ -89,6 +89,21 @@ describe('Live refuel tab', () => {
     );
   });
 
+  it('turns the order round on every click of the When header', async () => {
+    renderTab();
+    await screen.findByText('Unknown pump');
+    const lastSort = () => MileageApi.unifiedFeed.mock.calls.at(-1)[1].sort;
+    expect(screen.queryByRole('button', { name: /first/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'When' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'When' }));
+    await waitFor(() => expect(lastSort()).toBe('asc'));
+    fireEvent.click(screen.getByRole('button', { name: 'When' }));
+    await waitFor(() => expect(lastSort()).toBeUndefined());
+  });
+
   it('hides the money columns when no fill on the page has a bill', async () => {
     renderTab();
     await screen.findByText('WB25V8040');

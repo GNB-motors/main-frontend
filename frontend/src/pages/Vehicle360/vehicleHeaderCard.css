@@ -91,27 +91,48 @@
   border-color: #2a4fd6;
   color: #fff;
 }
-.vhcard-specs {
+.vhcard-details {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 0 28px;
-  padding: 0 24px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px 32px;
+  padding: 0 24px 18px;
 }
-.vhcard-specs > div {
+.vhcard-details h2 {
+  margin: 0 0 6px;
+  font:
+    600 13px/1.4 'Vehicle Overview Inter',
+    Inter,
+    sans-serif;
+  color: #121214;
+}
+.vhcard-details dl {
+  margin: 0;
+}
+.vhcard-details dl > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-top: 1px solid #f3f3f6;
+  border-top: 1px solid #e9edf2;
   font-size: 12.5px;
 }
-.vhcard-specs span {
+.vhcard-details dt {
   color: #5d5d5e;
 }
-.vhcard-specs b {
-  font-weight: 400;
+.vhcard-details dd {
+  margin: 0;
   text-align: right;
   overflow-wrap: anywhere;
+}
+.vhcard-details button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2a4fd6;
+  font-size: 12.5px;
+}
+.vhcard-account {
+  padding: 0 24px 14px;
 }
 .vhcard-notice {
   display: flex;
@@ -427,7 +448,7 @@
 }
 .vhcard-vitals {
   display: grid;
-  grid-template-columns: repeat(6, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   overflow-x: auto;
   border-top: 1px solid #ececee;
 }
@@ -475,6 +496,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.vhcard-vitals small.vhcard-late {
+  color: #9a4b00;
 }
 .vhcard :focus-visible {
   outline: 2px solid #2a4fd6;

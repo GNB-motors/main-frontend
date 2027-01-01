@@ -97,6 +97,17 @@ const IntelligenceService = {
   },
 
   /**
+   * GET /api/intelligence/views — which views have nothing to show because no
+   * truck of the fleet ever sent that signal, and whether drivers have scores.
+   */
+  getViews: ({ signal } = {}) =>
+    get('/api/intelligence/views', {
+      signal,
+      schema: 'IntelligenceViewsSchema',
+      importer: importIntelligence,
+    }),
+
+  /**
    * GET /api/intelligence/home — every feature we built, grouped by the
    * question it answers, with the data each one has for this org.
    */

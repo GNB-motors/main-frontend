@@ -10,7 +10,7 @@ export default function useTelematicsMileage(
   range,
   { enabled, branchId, query = {}, refreshKey = 0 } = {},
 ) {
-  const manufacturer = range.manufacturers || range.manufacturer || '';
+  const manufacturer = range.manufacturer || '';
   const queryKey = JSON.stringify([
     range.from,
     range.to,

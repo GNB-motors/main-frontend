@@ -4,9 +4,12 @@ import {
   INTELLIGENCE_TABS,
   INSTANCE_TABS,
   MOVED_TABS,
+  hiddenReason,
   movedTabDestination,
   resolveIntelligenceTab,
   sectionOfTab,
+  viewLabel,
+  visibleViews,
 } from './intelligenceTabs';
 
 describe('the Intelligence tabs', () => {
@@ -38,14 +41,28 @@ describe('the Intelligence tabs', () => {
     });
   });
 
-  it('names score cards and measured performance tables for their section', () => {
-    const labels = new Map(INTELLIGENCE_TABS.map((tab) => [tab.id, tab.label]));
-    // The subject (truck vs driver) comes from the section, so within a
-    // section the views only need to say scorecards vs measurements.
-    expect(labels.get('vehicles')).toBe('Scorecards');
-    expect(labels.get('drivers')).toBe('Scorecards');
-    expect(labels.get('perfVehicles')).toBe('Measurements');
-    expect(labels.get('perfDrivers')).toBe('Measurements');
+  it('gives no two views the same name', () => {
+    const labels = INTELLIGENCE_TABS.map((tab) => viewLabel(tab.id));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(viewLabel('vehicles')).toBe('Truck scorecards');
+    expect(viewLabel('perfVehicles')).toBe('Truck measurements');
+    expect(viewLabel('perfDrivers')).toBe('Driver measurements');
+  });
+
+  it('promises driver scores only when a driver has one', () => {
+    expect(viewLabel('drivers')).toBe('Driver records');
+    expect(viewLabel('drivers', { driverScores: false })).toBe('Driver records');
+    expect(viewLabel('drivers', { driverScores: true })).toBe('Driver scorecards');
+  });
+
+  it('leaves out a view that has nothing for the fleet, but never the open one', () => {
+    const driving = sectionOfTab('overspeed');
+    const views = { hidden: [{ id: 'cruise', why: 'No truck sends engine data.' }] };
+    expect(visibleViews(driving, 'overspeed', views)).toEqual(['overspeed', 'detours', 'mileage']);
+    expect(visibleViews(driving, 'cruise', views)).toEqual(driving.tabs);
+    expect(hiddenReason('cruise', views)).toBe('No truck sends engine data.');
+    // An older API that does not say: everything stays.
+    expect(visibleViews(driving, 'overspeed', null)).toEqual(driving.tabs);
   });
 
   it('puts every tab in exactly one section or on its own page, so none is dropped', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, MapPinPlus, ShieldAlert, Truck, X, MapPin } from 'lucide-react';
 import { num } from '../../../utils/formatMoney.js';
-import { PLACE_GROUPS, placeTypeLabel } from '../model/placeGroups.js';
+import { PLACE_GROUPS, placeTypeText } from '../model/placeGroups.js';
 import { radiusLabel, hoursLabel } from '../model/placeLabels.js';
 import { fromWarehouse, fromZone } from '../model/mergePlaces.js';
 import { TypeTile } from '../PlaceHubPanels.jsx';
@@ -291,7 +291,7 @@ export default function PlacesPanel({
                   <span className="ph-row-main">
                     <span className="ph-row-title">{p.name}</span>
                     <span className="ph-row-sub">
-                      {placeTypeLabel(p.type)}
+                      {placeTypeText(p)}
                       {' · '}
                       {p.polygon ? 'Outline' : radiusLabel(p.radiusM)}
                       {p.subtitle ? ` · ${p.subtitle}` : ''}

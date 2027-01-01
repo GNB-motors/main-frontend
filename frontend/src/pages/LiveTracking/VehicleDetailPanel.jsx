@@ -5,6 +5,7 @@ import VehiclePanelHeader from './VehiclePanelHeader.jsx';
 import VehicleReadingTiles from './VehicleReadingTiles.jsx';
 import VehicleStats from './VehicleStats.jsx';
 import VehicleNowCard from './VehicleNowCard.jsx';
+import GpsBoxNote from './GpsBoxNote.jsx';
 import WhereNextSection from './WhereNextSection.jsx';
 import InsightChipsSection from './InsightChipsSection.jsx';
 import VehicleIssuesSection from './VehicleIssuesSection.jsx';
@@ -20,6 +21,8 @@ import DestinationIntentSection from './DestinationIntentSection.jsx';
 import KnownDestinationSection from './KnownDestinationSection.jsx';
 import { formatKnownEtaLine, matchKnownEta } from '../../lib/knownEta';
 import { fallbackNow } from './vehiclePanelModel';
+import { pausedLinkFor } from '../../lib/fleetLink';
+import { useFleetLink } from '../../contexts/fleetLinkContext';
 
 /**
  * VehicleDetailPanel — what the owner needs to know about one truck.
@@ -60,6 +63,7 @@ export default function VehicleDetailPanel({
 }) {
   const reg = selectedVehicle?.plate ?? null;
   const vin = selectedVehicle?.vin ?? null;
+  const { index: linkIndex, openPanel } = useFleetLink();
   const [odometerSources, setOdometerSources] = useState(null);
   useEffect(() => {
     setOdometerSources(null);
@@ -86,6 +90,8 @@ export default function VehicleDetailPanel({
   // The live stream already carries the position row, so the panel reads it
   // straight from there — no second endpoint to keep alive.
   const now = fallbackNow(selectedVehicle, selectedDriver);
+  // The dead login that explains why this truck is silent, whoever its provider is.
+  const account = pausedLinkFor(linkIndex, reg, now?.view.lastFixAt);
   const sources =
     odometerSources?.reg === reg && odometerSources?.vin === vin ? odometerSources : null;
   const odometer = newestOdometer(selectedVehicle ?? {}, sources?.health, sources?.status);
@@ -103,11 +109,12 @@ export default function VehicleDetailPanel({
       {selectedVehicle && (
         <>
           <div className="dbody">
-            <VehicleAccountBanner account={now?.account ?? null} />
+            <VehicleAccountBanner account={account} />
 
             <VehiclePanelHeader
               now={now}
-              account={now?.account ?? null}
+              account={account}
+              onOpenAccount={() => openPanel(account?.accountId)}
               onBackToFleet={() => {
                 if (onBackToFleet) return onBackToFleet();
                 setSelectedId(null);
@@ -130,6 +137,8 @@ export default function VehicleDetailPanel({
             ) : null}
 
             <VehicleNowCard now={now} vehicle={selectedVehicle} compact />
+
+            <GpsBoxNote gpsBox={selectedVehicle.gpsBox} />
 
             <VehicleReadingTiles now={now} vehicle={selectedVehicle} />
 

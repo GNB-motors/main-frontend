@@ -50,6 +50,7 @@ const ReceiptReviewBody = ({ review }) => {
           onSetTime={actions.handleSetTime}
           timeBusy={actionBusy}
           showTimeBlock={isReady && !isChat}
+          onSenderNamed={review.nameSender}
         />
         {/* A form is shown only where its values can be saved. */}
         {isChat && isReady && (

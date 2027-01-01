@@ -73,8 +73,7 @@
   font-family: inherit;
 }
 .vdo-overview button:focus-visible,
-.vdo-overview a:focus-visible,
-.vdo-map [role='button']:focus-visible {
+.vdo-overview a:focus-visible {
   outline: 2px solid #2a4fd6;
   outline-offset: 3px;
 }
@@ -256,21 +255,21 @@
 }
 .vdo-map {
   display: flex;
+  flex: 1;
   flex-direction: column;
   width: 100%;
   background: #f8f8fb;
 }
-.vdo-map > svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  font-family: 'Vehicle Overview Inter', Inter, sans-serif;
+.vdo-map-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  overflow: hidden;
 }
-.vdo-map [role='button'] {
-  cursor: pointer;
-}
-.vdo-map [role='button'] > text {
-  pointer-events: none;
+.vdo-map-notice {
+  padding: 20px;
+  color: #5d5d5e;
+  font-size: 12.5px;
 }
 .vdo-map-legend {
   display: flex;
@@ -293,13 +292,15 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-.vdo-map-key--position {
-  border: 1.5px solid #213ea7;
+.vdo-map-key--route {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
   background: #4469f0;
 }
 .vdo-map-key--stops {
   border: 1.5px solid #747476;
-  background: rgba(147, 147, 154, 0.22);
+  background: #fff;
 }
 .vdo-map-clusters {
   margin-left: auto;
@@ -526,52 +527,16 @@
   border-top: 1px solid #f3f3f6;
   font-size: 12.5px;
 }
-.vdo-registry {
-  padding: 0;
-  gap: 0;
-}
-.vdo-registry-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 16px 20px;
-  border: 0;
-  background: transparent;
-  color: #121214;
+.vdo-overview .vdo-missing {
+  color: #5d5d5e;
   font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  line-height: 1.5;
 }
-.vdo-registry-toggle > span {
+.vdo-truck-activity-metrics strong.vdo-not-measured {
   color: #5d5d5e;
-  font-size: 12px;
-  font-weight: 400;
-}
-.vdo-registry-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 0 32px;
-  padding: 0 20px 16px;
-}
-.vdo-registry-fields > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid #f3f3f6;
-  font-size: 12.5px;
-}
-.vdo-registry-fields > div > span:first-child {
-  color: #5d5d5e;
-}
-.vdo-registry-fields > div > span:last-child {
-  text-align: right;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.vdo-code {
-  font-family: 'Vehicle Overview DM Mono', monospace;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
 }
 @media (max-width: 600px) {
   .vdo-distance,

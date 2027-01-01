@@ -9,6 +9,13 @@ describe('istWindow', () => {
     });
   });
 
+  it('reads a chosen hour as Indian time', () => {
+    expect(istWindow('2026-11-18T11:00', '2026-11-18T13:00')).toEqual({
+      from: '2026-11-18T11:00:00.000+05:30',
+      to: '2026-11-18T13:00:00.000+05:30',
+    });
+  });
+
   it('keeps a full instant and defaults to the last 7 days', () => {
     const now = Date.parse('2026-11-25T00:00:00.000Z');
     expect(istWindow('', '', now)).toEqual({ from: '2026-11-18T00:00:00.000Z', to: undefined });

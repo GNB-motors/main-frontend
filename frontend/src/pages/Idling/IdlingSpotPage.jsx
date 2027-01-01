@@ -9,21 +9,16 @@ import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
 import PlaceLabel from '@/components/ui/PlaceLabel';
 import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
-import { presetRange, rangeLabel } from '../Mileage/mileageDates';
+import { presetRange } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
 import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
-import { CLASS_LABEL, shortStopsText, spotIdOf, spotName } from './idlingText.js';
+import { coordKeyFor, spotMeasured, truckTimes, trucksOfSpot } from './idlingSpotRows.js';
+import { CLASS_LABEL, idlingPeriodText, shortStopsText, spotIdOf, spotName } from './idlingText.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
-
-function coordKeyFor(lat, lng) {
-  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
-}
 
 export default function IdlingSpotPage() {
   useFullPageLayout();
@@ -101,13 +96,25 @@ export default function IdlingSpotPage() {
 
   const stats = spot
     ? [
-        { key: 'time', label: 'Excess idle time', value: hoursLabel(spot.hours), tone: 'blue' },
+        {
+          key: 'time',
+          label: 'Excess idle time',
+          value: spotMeasured(spot) ? hoursLabel(spot.hours) : 'Not measured',
+          tone: 'blue',
+        },
+        ...(spot.ignitionHours > 0
+          ? [{ key: 'key', label: 'Key on', value: hoursLabel(spot.ignitionHours), tone: 'orange' }]
+          : []),
         { key: 'occ', label: 'All stops', value: num(spot.events), tone: 'violet' },
         { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
         {
           key: 'waste',
           label: 'Excess waste',
-          value: spot.excessRupees != null ? inr(spot.excessRupees) : 'Unpriced',
+          value: !spotMeasured(spot)
+            ? 'Not measured'
+            : spot.excessRupees != null
+              ? inr(spot.excessRupees)
+              : 'Unpriced',
           tone: 'red',
         },
       ]
@@ -203,7 +210,7 @@ export default function IdlingSpotPage() {
           {spot
             ? `${resolvedPlace?.sub ? `${resolvedPlace.sub} · ` : ''}${coordsLabel(spot.lat, spot.lng)} · `
             : ''}
-          {rangeLabel({ from, to })}
+          {idlingPeriodText({ from, to })}
         </p>
       </header>
 
@@ -254,13 +261,16 @@ export default function IdlingSpotPage() {
               </div>
               <div className="idle-card">
                 <h2>Vehicles ({num(spot.trucks.length)})</h2>
-                <div className="idle-truck-chips">
-                  {spot.trucks.slice(0, 40).map((reg) => (
-                    <span key={reg} className="idle-truck-chip">
-                      <Truck size={11} aria-hidden="true" /> {reg}
-                    </span>
+                <ul className="idle-truck-times">
+                  {trucksOfSpot(events).map((row) => (
+                    <li key={row.reg}>
+                      <span className="idle-truck-chip">
+                        <Truck size={11} aria-hidden="true" /> {row.reg}
+                      </span>
+                      <span>{truckTimes(row)}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             </div>
           </div>

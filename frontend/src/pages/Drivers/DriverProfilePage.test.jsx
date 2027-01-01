@@ -49,8 +49,8 @@ beforeEach(() => {
   Service.documents.mockResolvedValue([
     {
       _id: 'doc1',
-      docType: 'DRIVING_LICENSE',
-      files: [{ publicUrl: 'https://example.com/license.jpg' }],
+      docType: 'DRIVER_LICENSE',
+      publicUrl: 'https://example.com/license.jpg',
     },
   ]);
   Service.trips.mockResolvedValue([]);
@@ -74,6 +74,11 @@ it('opens a read-only employee profile with assignments, weekly charts, trips an
   );
   expect(screen.getByRole('figure', { name: 'Idling per week' })).toBeInTheDocument();
   expect(screen.getByText('Driving licence')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open →' })).toHaveAttribute(
+    'href',
+    'https://example.com/license.jpg',
+  );
+  expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /this driver.*idling/ })).toHaveAttribute(
     'href',
     expect.stringContaining('driver=d1'),

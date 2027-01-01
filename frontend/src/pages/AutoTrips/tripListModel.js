@@ -5,6 +5,7 @@
 import { toDate } from './autoTripFormat';
 import { formatNum } from '../../utils/formatters';
 import { measured, isKnown } from '../TripOps/shared/opsFormat';
+import { runKmOf } from './tripMeasureModel';
 
 const countOf = (counts, status) =>
   Number.isFinite(counts?.[status]) ? Math.max(0, counts[status]) : 0;
@@ -100,13 +101,13 @@ export function destinationOf(trip) {
 
 // ─── Numbers on a row ────────────────────────────────────────────────────────
 
-/** The loaded run's km: the odometer when the truck has one, else the GPS path. */
-export const loadedKm = (trip) => trip?.km?.ladenOdo ?? trip?.km?.laden ?? null;
+/** The loaded run's km, by the trip page's own rule. */
+export const loadedKm = runKmOf;
 
 /** Minutes from leaving the plant to the last drop (transit time when that is all we have). */
 export const loadedMin = (trip) => trip?.durations?.ladenMin ?? trip?.durations?.transitMin ?? null;
 
-/** A completed trip with a measured zero or implausibly short, long run needs review. */
+/** A completed trip of a few km that took many hours needs a look. */
 export function isShortCompletedRun(trip) {
   const km = loadedKm(trip);
   const minutes = loadedMin(trip);
@@ -114,7 +115,9 @@ export function isShortCompletedRun(trip) {
     ['COMPLETE', 'DELIVERED'].includes(trip?.status) &&
     !trip?.kmPartial &&
     km != null &&
-    (km === 0 || (km < 10 && minutes != null && minutes >= 360))
+    km < 10 &&
+    minutes != null &&
+    minutes >= 360
   );
 }
 

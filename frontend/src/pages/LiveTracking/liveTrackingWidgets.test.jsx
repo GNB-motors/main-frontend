@@ -67,4 +67,12 @@ describe('TelemetryTicker', () => {
     rerender(<TelemetryTicker vehicles={[fleet[1]]} rotating icon={null} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('says in words what it does not know', () => {
+    const quiet = { plate: 'WB04', live: true, status: 'stopped', speed: null };
+    const { container } = render(<TelemetryTicker selectedVehicle={quiet} vehicles={[]} />);
+    expect(container).toHaveTextContent('No speed');
+    expect(container).toHaveTextContent('Fuel No data');
+    expect(container).not.toHaveTextContent('—');
+  });
 });

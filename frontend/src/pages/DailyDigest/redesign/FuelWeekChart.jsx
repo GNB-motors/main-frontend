@@ -14,6 +14,16 @@ function dayTick(day, locale) {
 }
 
 /**
+ * How many of the fleet's trucks the litres come from. null when the server
+ * sent no count (or no truck sent a reading), then no number is claimed.
+ */
+function fuelTrucks(days) {
+  const total = Math.max(0, ...days.map((d) => d.fleetTrucks ?? 0));
+  const m = Math.max(0, ...days.map((d) => d.windowTrucks ?? 0));
+  return m > 0 && total >= m ? { m: count(m), total: count(total) } : null;
+}
+
+/**
  * Diesel the engines burned each day for the 7 days ending on the picked day:
  * the litres over every bar, the week's total and daily average on top, the
  * picked day in the darker blue, and a day without readings marked as such.
@@ -22,13 +32,14 @@ export default function FuelWeekChart({ days, selectedDay }) {
   const { t, locale } = useCopy(DIGEST_COPY);
   const known = days.filter((d) => d.litres != null);
   const total = known.reduce((sum, d) => sum + d.litres, 0);
+  const trucks = fuelTrucks(days);
   const peak = Math.max(0, ...known.map((d) => d.litres));
 
   return (
     <div className="dr-card">
       <div>
         <h3>{t('fuel7Title')}</h3>
-        <p className="dr-muted">{t('fuel7Sub')}</p>
+        <p className="dr-muted">{trucks ? t('fuel7Sub', trucks) : t('fuel7SubAll')}</p>
       </div>
       {!known.length ? (
         <p className="dr-muted">{t('fuel7None')}</p>

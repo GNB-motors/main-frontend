@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import VehicleDetailPanel from './VehicleDetailPanel';
+import FleetLinkContext from '../../contexts/fleetLinkContext';
+import { indexLinkHealth } from '../../lib/fleetLink';
 
 const { getWhereNext } = vi.hoisted(() => ({
   getWhereNext: vi.fn(),
@@ -97,6 +99,31 @@ describe('VehicleDetailPanel', () => {
     expect(screen.queryByText('FLEETEDGE_ALERT_FUEL_DRAIN')).not.toBeInTheDocument();
   });
 
+  it('says which account is disconnected when its login died, and opens that account', () => {
+    const openPanel = vi.fn();
+    const data = {
+      accounts: [],
+      otherAccounts: [
+        {
+          accountId: 'w1',
+          provider: 'WHEELSEYE',
+          state: 'NEEDS_RELINK',
+          vehicles: [{ registrationNumber: 'WB01AB1234', lastDataAt: '2026-11-01T09:00:00Z' }],
+        },
+      ],
+    };
+    render(
+      <FleetLinkContext.Provider value={{ enabled: true, index: indexLinkHealth(data), openPanel }}>
+        <MemoryRouter>
+          <VehicleDetailPanel selectedVehicle={releaseVehicle} setSelectedId={() => {}} />
+        </MemoryRouter>
+      </FleetLinkContext.Provider>,
+    );
+    expect(screen.getByText(/WheelsEye account is disconnected/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Account needs re-link' }));
+    expect(openPanel).toHaveBeenCalledWith('w1');
+  });
+
   it('shows the truck and what it is doing now', () => {
     renderPanel();
     expect(screen.getByText('WB 01 AB 1234')).toBeInTheDocument();
@@ -142,7 +169,7 @@ describe('VehicleDetailPanel', () => {
     expect(screen.queryByText('0 L')).not.toBeInTheDocument();
   });
 
-  it('keeps all four readings for WheelsEye and shows available statistics and service', () => {
+  it('shows every value it holds, whoever made the box, with statistics and service', () => {
     const { getByRole } = screen;
     renderPanel({
       ...releaseVehicle,
@@ -158,8 +185,7 @@ describe('VehicleDetailPanel', () => {
     const live = getByRole('region', { name: 'Live vehicle information' });
     expect(live.querySelectorAll('dt')).toHaveLength(4);
     expect(live).toHaveTextContent('37 km/h');
-    expect(live).toHaveTextContent('Fuel level—');
-    expect(screen.getAllByText('WheelsEye doesn’t send fuel data')).toHaveLength(1);
+    expect(live).toHaveTextContent('Fuel level32 L');
     expect(screen.getByText('24 V')).toBeVisible();
     expect(screen.getByText('≈ 22 km')).toBeVisible();
     expect(screen.getByText('0.8 hrs')).toBeVisible();

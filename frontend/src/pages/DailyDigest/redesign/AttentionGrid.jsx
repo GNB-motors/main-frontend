@@ -3,17 +3,26 @@ import { ArrowUpRight } from 'lucide-react';
 import useCopy from '../../../i18n/useCopy';
 import DigestLink from '../DigestLink';
 import DIGEST_COPY from './copy';
-import { ATTENTION_DESTINATION, attentionTone } from './digestRedesignModel';
+import { attentionDestination, attentionTone } from './digestRedesignModel';
 import { count } from './drFormat';
 
-export default function AttentionGrid({ rows, loading, day }) {
+export default function AttentionGrid({ rows, loading, day, picked = [] }) {
   const { t } = useCopy(DIGEST_COPY);
   function statusLine(row) {
-    if (row.state === 'unmeasured') return t('notTracked');
+    if (row.state === 'unmeasured')
+      return t(['idling', 'moneyTheft'].includes(row.kind) ? 'notMeasured' : 'notTracked');
     if (row.state === 'pending') return t('afterDay');
     if (row.state === 'error' || row.count == null) return t('failed');
     if (row.count > 0) return t(`a_${row.kind}`);
     return t(row.period === 'live' ? 'noneNow' : 'noneDay');
+  }
+
+  /** Fuel loss is only known for some trucks: a "none" must not cover the others. */
+  function coverageLine(row) {
+    if (row.kind !== 'moneyTheft') return null;
+    if (row.state === 'unmeasured') return t('lossNoLevel');
+    const { trucks: total, checkedTrucks: a } = row.numbers || {};
+    return a > 0 && a < total ? t('lossChecked', { a: count(a), total: count(total) }) : null;
   }
 
   return (
@@ -31,12 +40,13 @@ export default function AttentionGrid({ rows, loading, day }) {
       ) : rows.length ? (
         <ul className="dr-att-grid">
           {rows.map((row) => {
-            const to = ATTENTION_DESTINATION[row.kind];
+            const to = attentionDestination(row.kind, picked);
             const label = t(`k_${row.kind}`);
             const action = t('attOpen');
             const knownCount =
               row.count != null && !['unmeasured', 'pending', 'error'].includes(row.state);
             const status = statusLine(row);
+            const covers = coverageLine(row);
             // The whole tile is the link (design): the number, the name and the
             // arrow travel together. A linked tile is named by its title alone,
             // so its count and status stay out of the accessible name.
@@ -63,6 +73,11 @@ export default function AttentionGrid({ rows, loading, day }) {
                     {status}
                   </p>
                 )}
+                {covers ? (
+                  <p className="dr-small" aria-hidden={linked ? 'true' : undefined}>
+                    {covers}
+                  </p>
+                ) : null}
               </>
             );
             return (

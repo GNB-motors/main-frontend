@@ -12,8 +12,9 @@ import {
 } from '../deviation/deviationRules.js';
 
 /** `summary` (when the API sent one) counts every open detour, not just this page. */
-export default function DeviationModule({ go, first, openDev, summary }) {
-  const openCount = summary?.open ?? openDev.length;
+export default function DeviationModule({ go, first, failed = false, openDev, summary }) {
+  // A failed read is not "no deviations".
+  const openCount = failed ? '—' : (summary?.open ?? openDev.length);
   // A cost nobody estimated is unknown, not ₹0. The totals count only the
   // detours that were measured, and say how many detours are left out.
   const totals = groupTotals(openDev);
@@ -35,7 +36,7 @@ export default function DeviationModule({ go, first, openDev, summary }) {
         ].filter(Boolean);
   return (
     <div className="card rh-deviation-card">
-      <div className="mhead" style={{ '--c': '#C2323A', '--tint': 'rgba(229,104,107,.14)' }}>
+      <div className="mhead" style={{ '--c': 'var(--tone-bad)', '--tint': 'var(--tone-bad-tint)' }}>
         <span className="mic">
           <Ico n="split" s={18} />
         </span>
@@ -54,7 +55,7 @@ export default function DeviationModule({ go, first, openDev, summary }) {
       </div>
       <div className="ministat">
         <div>
-          <div className="v" style={{ color: '#C2323A' }}>
+          <div className="v" style={{ color: 'var(--tone-bad)' }}>
             {first ? <Skel w={36} h={20} /> : openCount}
           </div>
           <div className="k">pending review</div>
@@ -73,6 +74,9 @@ export default function DeviationModule({ go, first, openDev, summary }) {
         </div>
       </div>
       {first || !notes.length ? null : <p className="rh-deviation-note">{notes.join(' · ')}</p>}
+      {failed && !first ? (
+        <p className="rh-deviation-note">Deviations could not be loaded. Press refresh to retry.</p>
+      ) : null}
       {first ? <RowsSkeleton n={3} /> : null}
       <div className="rh-deviation-rows">
         {openDev.slice(0, 3).map((d) => {

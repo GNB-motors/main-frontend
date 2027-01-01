@@ -7,7 +7,7 @@ import UkoLogo from '../../assets/uko-logo.png';
 import StepInstallExtension from './components/StepInstallExtension.jsx';
 import StepConnectFleet from './components/StepConnectFleet.jsx';
 import StepProfile from './components/StepProfile.jsx';
-import StepCompanyTheme from './components/StepCompanyTheme.jsx';
+import StepCompany from './components/StepCompany.jsx';
 import StepFinish from './components/StepFinish.jsx';
 import LaunchAnimation from './components/LaunchAnimation.jsx';
 import { OnboardingService } from './OnboardingService.js';
@@ -19,7 +19,6 @@ import {
   getUserFirstName,
   getUserLastName,
   setSession,
-  setThemeColor,
   getOnboardingStep,
   setOnboardingStep,
   getOnboardingDraft,
@@ -102,7 +101,6 @@ const OnboardingPage = () => {
         lastName: profile.lastName || getUserLastName(),
         companyName: company.companyName,
         gstin: company.gstin,
-        primaryThemeColor: company.selectedColor || company.primaryThemeColor,
       };
 
       await OnboardingService.completeOnboarding(onboardingData, orgId);
@@ -110,10 +108,6 @@ const OnboardingPage = () => {
       // Mark onboarding as complete (setSession writes onboardingCompleted)
       setSession({ organization: { isOnboarded: true } });
       clearOnboardingDraft();
-      if (onboardingData.primaryThemeColor) {
-        // setThemeColor dispatches themeColorChange itself
-        setThemeColor(onboardingData.primaryThemeColor);
-      }
       setShowLaunch(true);
     } catch {
       try {
@@ -211,7 +205,7 @@ const OnboardingPage = () => {
             />
           )}
           {currentStep === 2 && (
-            <StepCompanyTheme
+            <StepCompany
               onNext={handleNext}
               onBack={handleBack}
               onDataChange={handleDataChange('company')}
@@ -230,7 +224,7 @@ const OnboardingPage = () => {
 function getSubtitle(step) {
   const map = {
     1: 'Review your profile details',
-    2: 'Set up your company and pick a brand colour',
+    2: 'Set up your company',
     3: 'Install the GNB Edge extension to unlock live data',
     4: 'Connect your FleetEdge account to pull live data',
     5: "You're all set — let's go",

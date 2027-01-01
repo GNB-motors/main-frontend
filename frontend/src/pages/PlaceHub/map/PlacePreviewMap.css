@@ -40,6 +40,8 @@
 }
 .ph-preview-map__label {
   padding: 3px 6px;
+  /* Google writes the colour on the label itself. */
+  color: var(--ui-ink) !important;
   border-radius: var(--ui-r-chip);
   background: var(--ui-card);
   box-shadow: var(--ui-shadow-card);

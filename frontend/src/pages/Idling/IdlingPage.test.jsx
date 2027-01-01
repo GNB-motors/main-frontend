@@ -2,16 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-const { getPeriod, getLive, resolvePlace } = vi.hoisted(() => ({
+const { getPeriod, resolvePlace, live } = vi.hoisted(() => ({
+  live: { positions: [], isLoading: false },
   getPeriod: vi.fn(),
-  getLive: vi.fn(),
   resolvePlace: vi.fn(),
 }));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
-  default: { getPeriod, getLive },
+  default: { getPeriod },
 }));
+vi.mock('../../hooks/useLivePositions', () => ({ useLivePositions: () => live }));
 vi.mock('../../services/PlaceService', () => ({
   resolvePlace,
 }));
@@ -49,9 +50,9 @@ const EVENTS = [
   },
 ];
 
-function renderPage() {
+function renderPage(url = '/idling') {
   return render(
-    <MemoryRouter initialEntries={['/idling']}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/idling" element={<IdlingPage />} />
         <Route path="/idling/spot/:spotId" element={<p>spot route</p>} />
@@ -89,7 +90,6 @@ describe('IdlingPage', () => {
       },
       meta: { complete: true },
     });
-    getLive.mockResolvedValue([]);
     resolvePlace.mockResolvedValue(null);
   });
   afterEach(() => {
@@ -110,6 +110,31 @@ describe('IdlingPage', () => {
     expect(screen.getAllByText('Excess idle time').length).toBeGreaterThan(0);
     // Two trucks idled, grouped into one spot.
     expect(screen.getByText('1 spot')).toBeInTheDocument();
+  });
+
+  it('opens the live list of the trucks it counts', async () => {
+    const at = new Date().toISOString();
+    const row = (registrationNumber, status, over = {}) => ({
+      registrationNumber,
+      eventDateTime: at,
+      latitude: 22.5,
+      longitude: 88.3,
+      view: { status, isOffline: false, lastFixAt: at, hasPosition: true, offlineAfterMin: 60 },
+      ...over,
+    });
+    live.positions = [
+      row('WB01ZZ0001', 'idling'),
+      row('WB01ZZ0002', 'idling'),
+      row('WB01ZZ0003', 'moving'),
+      row('WB01ZZ0004', 'stopped'),
+    ];
+    try {
+      renderPage();
+      const link = await screen.findByRole('link', { name: /2 trucks idling now/ });
+      expect(link).toHaveAttribute('href', '/live-tracking?status=idling');
+    } finally {
+      live.positions = [];
+    }
   });
 
   it('routes to the spot detail on row click', async () => {
@@ -142,7 +167,7 @@ describe('IdlingPage', () => {
     expect(screen.getByText('₹68')).toBeInTheDocument();
     expect(screen.getByText(/28 h unpriced/)).toBeInTheDocument();
     expect(screen.getByText(/Cost is a partial total/)).toBeInTheDocument();
-    expect(screen.getByText(/Potential cost: ₹180/)).toBeInTheDocument();
+    expect(screen.getByText('Key on while standing: 2.0 h, up to ₹180')).toBeInTheDocument();
     expect(screen.getByText(/Unverified stop time: 4.0 h/)).toBeInTheDocument();
     expect(getPeriod).toHaveBeenCalledWith(
       expect.objectContaining({ from: expect.stringContaining('+05:30') }),
@@ -221,16 +246,86 @@ describe('IdlingPage', () => {
     renderPage();
     await screen.findByText('Cheap newer');
     const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
-    // The default descending sort cycles through none, then ascending.
-    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    // High first is the start; one click turns it around, there is no "off" state.
+    expect(rows()[0]).toHaveTextContent('Expensive older');
     fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
     expect(rows()[0]).toHaveTextContent('Cheap newer');
     expect(rows()[1]).toHaveTextContent('Expensive older');
+    // Another column starts high as well.
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
+    expect(rows()[0]).toHaveTextContent('Cheap newer');
     fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
     expect(rows()[0]).toHaveTextContent('Expensive older');
     expect(rows()[0]).toHaveTextContent('5% excess');
-    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
-    expect(rows()[0]).toHaveTextContent('Cheap newer');
+  });
+
+  it('says "Not measured" for a spot with key-on time only, last in both orders', async () => {
+    const spot = (id, name, over) => ({
+      id,
+      zoneNames: [name],
+      hours: 0,
+      allIdleHours: 0,
+      ignitionHours: 0,
+      unverifiedHours: 0,
+      excessRupees: 0,
+      events: 1,
+      trucks: ['WB01ZZ0001'],
+      ...over,
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: [],
+      spots: [
+        spot('a', 'Short stops only', { allIdleHours: 0.07 }),
+        spot('b', 'Key on only', { ignitionHours: 0.34, potentialRupees: 26 }),
+        spot('c', 'Long idling', {
+          hours: 0.5,
+          allIdleHours: 0.5,
+          excessEvents: 1,
+          excessRupees: 60,
+        }),
+      ],
+      totals: { hours: 0.5, allIdleHours: 0.57, ignitionHours: 0.34, excessRupees: 60, spots: 3 },
+    });
+    renderPage();
+    await screen.findByText('Key on only');
+    const names = () =>
+      within(screen.getByRole('table'))
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('strong').textContent);
+    expect(names()).toEqual(['Long idling', 'Short stops only', 'Key on only']);
+    fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
+    expect(names()).toEqual(['Short stops only', 'Long idling', 'Key on only']);
+
+    const keyOnRow = within(screen.getByRole('row', { name: /Key on only/ }));
+    expect(keyOnRow.getAllByText('Not measured')).toHaveLength(3);
+    expect(keyOnRow.getByText('20 min')).toBeInTheDocument();
+    expect(keyOnRow.getByText('up to ₹26')).toBeInTheDocument();
+    expect(keyOnRow.queryByText('₹0')).toBeNull();
+    expect(
+      within(screen.getByRole('row', { name: /Long idling/ })).getByText('30 min'),
+    ).toBeInTheDocument();
+  });
+
+  it('starts again at page one after a header click', async () => {
+    getPeriod.mockResolvedValueOnce({
+      data: [],
+      spots: Array.from({ length: 30 }, (_, i) => ({
+        id: `s${i}`,
+        zoneNames: [`Spot ${String(i).padStart(2, '0')}`],
+        hours: i + 1,
+        excessRupees: i + 1,
+        events: 1,
+        trucks: [],
+      })),
+      totals: { hours: 465, excessRupees: 465, spots: 30, trucks: 1 },
+    });
+    renderPage();
+    await screen.findByText('Spot 29');
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    expect(screen.getByText('Spot 00')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Excess idle time' }));
+    expect(screen.getByText('Spot 29')).toBeInTheDocument();
   });
 
   it('names one row per site and shows the short stops on their own line', async () => {
@@ -490,5 +585,22 @@ describe('IdlingPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '30 days' }));
     expect(await screen.findByText('New Centroid Place')).toBeInTheDocument();
+  });
+
+  it('asks for the chosen hours and names them', async () => {
+    renderPage('/idling?from=2026-11-05&to=2026-11-05');
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick dates' }));
+    fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '11:00' } });
+    fireEvent.change(screen.getByLabelText('To time'), { target: { value: '13:00' } });
+    getPeriod.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findAllByText(/5 Nov 2026, 11:00 – 13:00/)).not.toHaveLength(0);
+    expect(getPeriod).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: '2026-11-05T11:00:00.000+05:30',
+        to: '2026-11-05T13:00:00.000+05:30',
+      }),
+      expect.anything(),
+    );
   });
 });

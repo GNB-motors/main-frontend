@@ -175,6 +175,10 @@
 .bp-help {
   color: #68768d;
 }
+.bp-help a {
+  color: var(--ui-link);
+  text-decoration: underline;
+}
 .bp-error {
   color: #ac3030;
   display: flex;

@@ -17,6 +17,7 @@ vi.mock('@/pages/Trip/services/TripService', () => ({
 vi.mock('./IntelligenceService', () => ({
   default: {
     getSummary: vi.fn(),
+    getViews: vi.fn(),
     getIssues: vi.fn(),
     getHome: vi.fn(),
     getReportCards: vi.fn(),
@@ -159,6 +160,7 @@ describe('IntelligencePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     IntelligenceService.getSummary.mockResolvedValue(summary);
+    IntelligenceService.getViews.mockResolvedValue({ hidden: [], driverScores: false });
     IntelligenceService.getIssues.mockResolvedValue(noIssues);
     IntelligenceService.getHome.mockResolvedValue(home);
     IntelligenceService.getReportCards.mockResolvedValue({ items: [] });
@@ -178,8 +180,8 @@ describe('IntelligencePage', () => {
     ).toBeInTheDocument();
     const sections = {
       'Needs attention': [],
-      Trucks: ['Scorecards', 'Measurements', 'Driving DNA'],
-      Drivers: ['Scorecards', 'Measurements', 'Leaderboards'],
+      Trucks: ['Truck scorecards', 'Truck measurements', 'Driving DNA'],
+      Drivers: ['Driver records', 'Driver measurements', 'Leaderboards'],
       Driving: ['Overspeed', 'Cruise & gears', 'Detours', 'Mileage & DEF'],
       'Trips & data': ['Loaded & empty runs', 'Places', 'What we know'],
     };
@@ -210,27 +212,57 @@ describe('IntelligencePage', () => {
     );
   });
 
-  it('shows the period at a glance from the issues and the instances', async () => {
+  it('shows three numbers above the first view, and asks for no driving totals there', async () => {
     IntelligenceService.getIssues.mockResolvedValue(withIssues);
-    IntelligenceService.getInstances.mockImplementation(({ kind }) =>
-      Promise.resolve(
-        kind === 'overspeed'
-          ? {
-              summary: { count: 7, totalMin: 95, why: { text: 'From the GPS trail.' } },
-              items: [],
-              total: 7,
-            }
-          : { summary: null, items: [], total: 0 },
-      ),
-    );
     renderPage('/intelligence?tab=issues');
 
     const glance = await screen.findByRole('region', { name: 'This period at a glance' });
     await waitFor(() => expect(glance).toHaveTextContent('Needs you1'));
     expect(glance).toHaveTextContent('122of 124');
     expect(glance).toHaveTextContent('1 silent · 1 never sent data');
-    expect(glance).toHaveTextContent('1 h 35 min over the limit');
+    expect(within(glance).getAllByText(/^(Needs you|Trucks reporting|To watch)$/)).toHaveLength(3);
+    expect(glance).not.toHaveTextContent('Overspeed');
+    expect(IntelligenceService.getInstances).not.toHaveBeenCalled();
+    // The help waits behind its link.
+    expect(screen.getByText('How to use this page').closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('shows the driving totals on a driving view', async () => {
+    IntelligenceService.getInstances.mockImplementation(({ kind }) =>
+      Promise.resolve(
+        kind === 'overspeed'
+          ? { summary: { count: 7, totalMin: 95 }, items: [], total: 7 }
+          : { summary: null, items: [], total: 0 },
+      ),
+    );
+    renderPage('/intelligence?tab=overspeed');
+    const glance = await screen.findByRole('region', { name: 'This period at a glance' });
+    await waitFor(() => expect(glance).toHaveTextContent('1 h 35 min over the limit'));
     expect(glance).toHaveTextContent('Not available for this period');
+  });
+
+  it('leaves out a view the fleet can never fill, and a link to it says why', async () => {
+    const why = 'No truck of this fleet sends engine data.';
+    IntelligenceService.getViews.mockResolvedValue({
+      hidden: [{ id: 'cruise', why }],
+      driverScores: false,
+    });
+    renderPage('/intelligence?tab=cruise');
+    expect(await screen.findByText(why)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Cruise & gears' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Detours' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('tab', { name: 'Cruise & gears' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('keeps every view when the API does not say which have data', async () => {
+    IntelligenceService.getViews.mockRejectedValue({ status: 404 });
+    renderPage('/intelligence?tab=overspeed');
+    expect(await screen.findByRole('tab', { name: 'Cruise & gears' })).toBeInTheDocument();
   });
 
   it('keeps driver-filtered summaries scoped and hides fleet-only issue counts', async () => {

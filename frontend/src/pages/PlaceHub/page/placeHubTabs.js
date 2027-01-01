@@ -27,7 +27,13 @@ export default function placeHubTabs({
     allowHygiene && { id: 'duplicates', label: 'Same place?', Icon: Layers, table: true },
     allowSites && { id: 'routes', label: 'Routes', Icon: Route },
     allowSites && { id: 'facilities', label: 'Facilities', Icon: Factory, table: true },
-    allowSites && { id: 'regions', label: 'Regions', Icon: Layers, table: true },
+    allowSites && {
+      id: 'regions',
+      label: 'Joined places',
+      title: 'Stop points that count as one place',
+      Icon: Layers,
+      table: true,
+    },
     // Hidden until the inference has at least one proposal — it stays empty
     // until driver↔vehicle attribution covers a fleet's night halts.
     allowSites && hasHomes && { id: 'homes', label: 'Driver homes', Icon: Home, table: true },

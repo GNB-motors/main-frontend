@@ -41,6 +41,8 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
   if (!card) return null;
 
   const isDriver = card?.subject === 'driver';
+  // No driver can be scored yet: "Insufficient data" would promise a grade.
+  const showGrade = Boolean(card?.grade) && !(isDriver && card.score == null);
   // "See all its idling" opens the card's own period, not the page's default.
   const periodFrom = toISTDateString(card.periodFrom);
   const periodTo = toISTDateString(card.periodTo);
@@ -81,7 +83,7 @@ export default function ReportCardDrawer({ card, open, onOpenChange }) {
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
           <div className="flex flex-wrap items-center gap-2">
-            {card?.grade ? (
+            {showGrade ? (
               <ToneBadge tone={GRADE_TONE[card.grade] ?? 'info'}>
                 {GRADE_LABEL[card.grade] ?? card.grade}
               </ToneBadge>

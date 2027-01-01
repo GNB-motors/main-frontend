@@ -3,8 +3,8 @@ import { inr } from '../../routeHubFormat';
 
 export const STATUS_FILTERS = [
   { key: 'all', label: 'All statuses' },
-  { key: 'OPEN', label: 'Please review', ic: 'alert', c: '#C56200' },
-  { key: 'REVIEWED', label: 'Reviewed', ic: 'check', c: '#187A32' },
+  { key: 'OPEN', label: 'Please review', ic: 'alert', c: 'var(--tone-warn)' },
+  { key: 'REVIEWED', label: 'Reviewed', ic: 'check', c: 'var(--tone-ok)' },
 ];
 
 /** Which part of the trip the truck was on. NONE = outside any trip. */

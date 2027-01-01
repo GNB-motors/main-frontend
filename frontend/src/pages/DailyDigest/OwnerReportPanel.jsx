@@ -158,7 +158,7 @@ function TruckChips({ trucks, day, kind }) {
                 : kind === 'fuelOverModel'
                   ? `/intelligence?tab=mileage&vehicle=${encodeURIComponent(truck.reg)}`
                   : kind === 'moneyTheft'
-                    ? `/intelligence?tab=fuel&fuelView=drain&vehicle=${encodeURIComponent(truck.reg)}`
+                    ? `/fuel-checks?result=DAY_SHORT&vehicle=${encodeURIComponent(truck.reg)}`
                     : truckLink(truck.reg)
             }
             title={truck.detail || undefined}

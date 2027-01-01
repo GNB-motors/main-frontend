@@ -6,60 +6,13 @@ import useApi from '../../../hooks/useApi';
 import FleetDataService from '../../../services/FleetDataService';
 import { formatINR, formatLitres, formatKm, formatNum } from '../../../utils/formatters';
 import { formatDateIST, formatDateTimeIST, toISTDateString } from '../../../utils/dateUtils';
+import { neverSent, notWorking } from '../../../utils/vehicleSignals';
 import { fluidLevels, numeric } from './overview/referenceOverviewModel';
+import { litresText, readingAge, validDate } from './fuelReadings';
+import TankLevel from './TankLevel';
 import { OverviewCardSkeleton } from './overview/OverviewSkeleton';
 import './overview/referenceOverview.css';
 import './vehicleFuel.css';
-
-const litres = (value) => (numeric(value) == null ? 'No reading' : formatLitres(Number(value)));
-const validDate = (value) => value && Number.isFinite(new Date(value).getTime());
-const readingAge = (value) =>
-  validDate(value)
-    ? Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 86400000))
-    : null;
-
-function TankLevel({ label, reading, capacity }) {
-  const age = readingAge(reading.at);
-  const stale = age != null && age >= 1;
-  const pct =
-    reading.percent ??
-    (reading.litres != null && capacity > 0 ? (reading.litres / capacity) * 100 : null);
-  return (
-    <div className="vfuel-tank">
-      <div className="vfuel-between">
-        <span>{label}</span>
-        <small>{capacity > 0 ? `${formatNum(capacity)} L tank` : 'Capacity not recorded'}</small>
-      </div>
-      <div className="vfuel-figure">
-        <strong>{litres(reading.litres)}</strong>
-        <span>{pct != null ? `${formatNum(pct)}%` : 'Percentage unavailable'}</span>
-      </div>
-      <div
-        className="vfuel-level"
-        aria-label={
-          pct != null ? `${label} ${formatNum(pct)} percent` : `${label} level unavailable`
-        }
-      >
-        <span
-          className={stale ? 'vfuel-level--stale' : ''}
-          style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }}
-        />
-      </div>
-      <p className={stale ? 'vfuel-warning' : ''}>
-        {validDate(reading.at)
-          ? `Sensor reading · ${formatDateTimeIST(reading.at)}${stale ? ` · ${age} days old` : ''}`
-          : 'Sensor timestamp unavailable'}
-      </p>
-      <p>
-        {reading.litresBasis === 'SENSOR_LITRES'
-          ? 'Tank sensor · litres'
-          : reading.litresBasis === 'SENSOR_PERCENT_X_CAPACITY'
-            ? 'Tank sensor · percentage converted using reported capacity'
-            : 'Tank sensor · no litre reading available'}
-      </p>
-    </div>
-  );
-}
 
 export default function FuelPanel({
   registrationNumber,
@@ -69,6 +22,7 @@ export default function FuelPanel({
   kmPerLitre,
   fleetMaster,
   ialert,
+  signals,
   overview: sharedOverview,
   onGoTab,
 }) {
@@ -83,6 +37,10 @@ export default function FuelPanel({
   );
   const overviewData = sharedOverview ?? overview.data;
   const [fuel, def] = fluidLevels(overviewData, health, fleetMaster, ialert);
+  const hasFuelSensor = !neverSent(signals, 'fuel');
+  const hasDefSensor = !neverSent(signals, 'def');
+  const fuelBroken = notWorking(signals, 'fuel');
+  const hasLevel = hasFuelSensor && !fuelBroken && (fuel.litres != null || fuel.percent != null);
   // Every fill of this truck in Diesel & Mileage (there is no /fuel-ledger page).
   const refuelsLink = `/mileage?${new URLSearchParams({
     tab: 'live',
@@ -101,7 +59,7 @@ export default function FuelPanel({
     numeric(fleetMaster?.defCapacity) ??
     numeric(ialert?.defTankCapacityL);
   const economy = numeric(kmPerLitre?.kmPerL) ?? numeric(kmPerLitre?.ecuKmPerL);
-  const range = fuel.litres != null && economy > 0 ? fuel.litres * economy : null;
+  const range = hasLevel && fuel.litres != null && economy > 0 ? fuel.litres * economy : null;
   const fuelToday = numeric(health?.today?.fuelBurnedL);
   const todayAt = health?.today?.at ?? health?.canAt ?? health?.pulledAt;
   const todayKnown = validDate(todayAt) && toISTDateString(todayAt) === toISTDateString(new Date());
@@ -126,41 +84,67 @@ export default function FuelPanel({
             <div className="vfuel-between">
               <h3>Fuel &amp; DEF levels</h3>
               <span className="vfuel-badge">
-                {fuel.litres != null || fuel.percent != null
-                  ? readingAge(fuel.at) >= 1
-                    ? 'Historical sensor reading'
-                    : 'Latest available sensor reading'
-                  : 'Sensor reading unavailable'}
+                {!hasFuelSensor && !hasDefSensor
+                  ? 'No fuel sensor'
+                  : hasLevel
+                    ? readingAge(fuel.at) >= 1
+                      ? 'Historical sensor reading'
+                      : 'Latest available sensor reading'
+                    : 'Sensor reading unavailable'}
               </span>
             </div>
             <div className="vfuel-tanks">
-              <TankLevel label="Diesel" reading={fuel} capacity={fuelCapacity} />
-              <TankLevel label="DEF (AdBlue)" reading={def} capacity={defCapacity} />
+              {hasFuelSensor ? (
+                <TankLevel
+                  label="Diesel"
+                  reading={fuel}
+                  capacity={fuelCapacity}
+                  broken={fuelBroken}
+                />
+              ) : (
+                <p className="vdo-missing">
+                  No fuel sensor data from this GPS box. Fuel bills are listed below.
+                </p>
+              )}
+              {hasDefSensor ? (
+                <TankLevel
+                  label="DEF (AdBlue)"
+                  reading={def}
+                  capacity={defCapacity}
+                  broken={notWorking(signals, 'def')}
+                />
+              ) : null}
             </div>
             <div className="vfuel-stats">
-              <div>
-                <span>Range at fuel reading</span>
-                <strong>{range != null ? formatKm(range) : 'No estimate'}</strong>
-                <small>
-                  {range != null
-                    ? `${formatLitres(fuel.litres)} × ${formatNum(economy)} km/L reported economy`
-                    : 'Requires fuel litres and measured economy'}
-                </small>
-              </div>
-              <div>
-                <span>Burned today</span>
-                <strong>{todayKnown ? litres(fuelToday) : 'No current reading'}</strong>
-                <small>
-                  {todayKnown && fuelToday != null
-                    ? 'Daily consumption reported by telemetry'
-                    : 'A current daily consumption reading is unavailable'}
-                </small>
-              </div>
-              <div>
-                <span>Fuel economy</span>
-                <strong>{economy > 0 ? `${formatNum(economy)} km/L` : 'Not measured'}</strong>
-                <small>Reported vehicle economy; no assumed mileage</small>
-              </div>
+              {hasFuelSensor ? (
+                <>
+                  <div>
+                    <span>Range at fuel reading</span>
+                    <strong>{range != null ? formatKm(range) : 'No estimate'}</strong>
+                    <small>
+                      {range != null
+                        ? `${formatLitres(fuel.litres)} × ${formatNum(economy)} km/L reported economy`
+                        : 'Requires fuel litres and measured economy'}
+                    </small>
+                  </div>
+                  <div>
+                    <span>Burned today</span>
+                    <strong>{todayKnown ? litresText(fuelToday) : 'No current reading'}</strong>
+                    <small>
+                      {todayKnown && fuelToday != null
+                        ? 'Daily consumption reported by telemetry'
+                        : 'A current daily consumption reading is unavailable'}
+                    </small>
+                  </div>
+                </>
+              ) : null}
+              {hasFuelSensor || economy > 0 ? (
+                <div>
+                  <span>Fuel economy</span>
+                  <strong>{economy > 0 ? `${formatNum(economy)} km/L` : 'Not measured'}</strong>
+                  <small>Reported vehicle economy; no assumed mileage</small>
+                </div>
+              ) : null}
             </div>
           </section>
         )}
@@ -173,16 +157,20 @@ export default function FuelPanel({
                 : 'No recent fuel entries were returned for this vehicle.'}
             </p>
             <p>
-              {fuel.litres != null
-                ? 'The tank level is a sensor snapshot. Check its timestamp before using it to plan a refuel.'
-                : 'A tank reading is not available in litres. The remaining range cannot be estimated without a measured fuel level and economy.'}
+              {!hasFuelSensor
+                ? 'Bills are the only fuel record of this truck, so they cannot be checked against the tank.'
+                : hasLevel && fuel.litres != null
+                  ? 'The tank level is a sensor snapshot. Check its timestamp before using it to plan a refuel.'
+                  : 'A tank reading is not available in litres. The remaining range cannot be estimated without a measured fuel level and economy.'}
             </p>
             <div className="vfuel-comparison">
-              <div>
-                <small>Fuel in tank</small>
-                <strong>{litres(fuel.litres)}</strong>
-                <small>Latest available reading</small>
-              </div>
+              {hasLevel ? (
+                <div>
+                  <small>Fuel in tank</small>
+                  <strong>{litresText(fuel.litres)}</strong>
+                  <small>Latest available reading</small>
+                </div>
+              ) : null}
               <div>
                 <small>Refuel records</small>
                 <strong>{formatNum(logs.length)}</strong>
@@ -273,43 +261,45 @@ export default function FuelPanel({
             )}
           </section>
         </div>
-        <section className="vdo-card vfuel-audit">
-          <div className="vfuel-between">
-            <div>
-              <h3>DEF balance check</h3>
-              <p>Compares recorded AdBlue purchases and telemetry consumption.</p>
-            </div>
-            <span className="vfuel-badge">
-              {auditable
-                ? flags != null && flags > 0
-                  ? `${flags} audit flags`
-                  : 'Ledger data available'
-                : 'Can’t audit yet'}
-            </span>
-          </div>
-          <div className="vfuel-audit-grid">
-            {auditRows.map(([label, value, note]) => (
-              <div key={label}>
-                <span>
-                  {label}
-                  <small>{value == null ? 'Missing' : 'Reported'}</small>
-                </span>
-                <strong>{litres(value)}</strong>
-                <p>{value == null ? 'No value returned by the DEF balance ledger.' : note}</p>
+        {hasDefSensor ? (
+          <section className="vdo-card vfuel-audit">
+            <div className="vfuel-between">
+              <div>
+                <h3>DEF balance check</h3>
+                <p>Compares recorded AdBlue purchases and telemetry consumption.</p>
               </div>
-            ))}
-          </div>
-          <div className="vfuel-audit-note">
-            <span>
-              {auditable
-                ? `Ledger computed ${validDate(defBalance?.lastComputedAt) ? formatDateTimeIST(defBalance.lastComputedAt) : 'at an unavailable timestamp'}. ${flags == null ? 'Audit flag count unavailable.' : `${flags} flags reported; this alone does not confirm SCR health.`}`
-                : 'A complete balance check requires purchases, measured consumption and an expected balance. Missing data does not mean the check passed.'}
-            </span>
-            {onGoTab ? (
-              <button onClick={() => onGoTab('telemetry')}>Open telemetry →</button>
-            ) : null}
-          </div>
-        </section>
+              <span className="vfuel-badge">
+                {auditable
+                  ? flags != null && flags > 0
+                    ? `${flags} audit flags`
+                    : 'Ledger data available'
+                  : 'Can’t audit yet'}
+              </span>
+            </div>
+            <div className="vfuel-audit-grid">
+              {auditRows.map(([label, value, note]) => (
+                <div key={label}>
+                  <span>
+                    {label}
+                    <small>{value == null ? 'Missing' : 'Reported'}</small>
+                  </span>
+                  <strong>{litresText(value)}</strong>
+                  <p>{value == null ? 'No value returned by the DEF balance ledger.' : note}</p>
+                </div>
+              ))}
+            </div>
+            <div className="vfuel-audit-note">
+              <span>
+                {auditable
+                  ? `Ledger computed ${validDate(defBalance?.lastComputedAt) ? formatDateTimeIST(defBalance.lastComputedAt) : 'at an unavailable timestamp'}. ${flags == null ? 'Audit flag count unavailable.' : `${flags} flags reported; this alone does not confirm SCR health.`}`
+                  : 'A complete balance check requires purchases, measured consumption and an expected balance. Missing data does not mean the check passed.'}
+              </span>
+              {onGoTab ? (
+                <button onClick={() => onGoTab('telemetry')}>Open telemetry →</button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
         {numeric(health?.lifetimeFuelConsumedL) != null ||
         numeric(health?.lifetimeDefConsumedL) != null ? (
           <section className="vdo-card">
@@ -317,11 +307,11 @@ export default function FuelPanel({
             <div className="vfuel-stats">
               <div>
                 <span>Diesel consumed</span>
-                <strong>{litres(health?.lifetimeFuelConsumedL)}</strong>
+                <strong>{litresText(health?.lifetimeFuelConsumedL)}</strong>
               </div>
               <div>
                 <span>DEF consumed</span>
-                <strong>{litres(health?.lifetimeDefConsumedL)}</strong>
+                <strong>{litresText(health?.lifetimeDefConsumedL)}</strong>
               </div>
             </div>
           </section>

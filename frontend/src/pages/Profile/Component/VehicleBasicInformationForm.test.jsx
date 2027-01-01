@@ -45,6 +45,23 @@ describe('vehicle identity form', () => {
       manufacturer: 'TATA',
     });
   });
+  it('saves a truck without a chassis number', () => {
+    const submit = vi.fn();
+    const form = createRef();
+    render(
+      <VehicleBasicInformationForm
+        ref={form}
+        initialData={initialData}
+        manufacturers={manufacturers}
+        onSubmit={submit}
+      />,
+    );
+    fillIdentity();
+    fireEvent.change(screen.getByLabelText('Chassis / VIN'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Tata' }));
+    act(() => form.current.requestSubmit());
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ chassis_number: '' }));
+  });
   it('renders backend choices and switches manufacturer without changing the model', () => {
     render(
       <VehicleBasicInformationForm

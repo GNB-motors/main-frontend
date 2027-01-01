@@ -34,7 +34,7 @@ export default function ProfitabilityTable({
   return (
     <div className={`card ${className}`.trim()}>
       <div className="card-head">
-        <span style={{ color: 'var(--nova-rage-600)', display: 'flex' }}>
+        <span style={{ color: 'var(--tone-info)', display: 'flex' }}>
           <Ico n="split" />
         </span>
         <h3>Route running cost</h3>
@@ -87,7 +87,7 @@ export default function ProfitabilityTable({
               colSpan={7}
               title={error ? 'Running cost unavailable' : 'No detected trips in this window'}
               sub={error || `No AutoTrip activity in ${windowLabel.toLowerCase()} for this fleet.`}
-              tone={error ? '#C56200' : '#4B5563'}
+              tone={error ? 'var(--tone-warn)' : 'var(--fg-secondary)'}
               icon={error ? 'alert' : 'route'}
             />
           )}

@@ -87,6 +87,12 @@ export const useReceiptReview = (draftId, { enabled = true, onUpdated } = {}) =>
     setActionError,
   });
 
+  // The name goes into the open receipt as it is: loading it again would drop unsaved edits.
+  const nameSender = (senderPerson) => {
+    setDraft((shown) => shown && { ...shown, senderPerson });
+    onUpdated?.();
+  };
+
   // Edits that leaving now would throw away. Only a waiting row can be edited.
   const unsavedEdits =
     draft?.status === 'READY' &&
@@ -105,5 +111,6 @@ export const useReceiptReview = (draftId, { enabled = true, onUpdated } = {}) =>
     actionError,
     unsavedEdits,
     actions,
+    nameSender,
   };
 };

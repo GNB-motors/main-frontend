@@ -9,6 +9,9 @@ import {
   vehiclesNeedingAction,
   recoveredAccounts,
   linkedByText,
+  linkStateItems,
+  linksForReg,
+  pausedLinkFor,
 } from './fleetLink';
 
 const broken = {
@@ -49,6 +52,80 @@ describe('indexLinkHealth', () => {
   it('tolerates no data yet', () => {
     const index = indexLinkHealth(null);
     expect(linkForReg(index, 'MH12AB1234')).toBeNull();
+  });
+});
+
+const wheelseye = (state, lastDataAt = '2026-12-01T10:00:00Z') => ({
+  accountId: 'w1',
+  provider: 'WHEELSEYE',
+  friendlyName: 'Test WheelsEye',
+  state,
+  dataPausedSince: '2026-12-01T10:05:00Z',
+  lastDataAt,
+  vehicleCount: 1,
+  vehicles: [{ registrationNumber: 'WB01ZZ0001', lastDataAt }],
+});
+const quiet = { needsRelink: 0, expiring: 0 };
+
+describe('accounts of the other providers', () => {
+  const data = {
+    accounts: [{ ...healthy, vehicles: [{ registrationNumber: 'WB01ZZ0001' }] }],
+    otherAccounts: [wheelseye('NEEDS_RELINK')],
+    summary: quiet,
+  };
+
+  it('a dead WheelsEye login turns the header icon red', () => {
+    expect(indicatorModel(data)).toEqual({
+      tone: 'crit',
+      count: 1,
+      label: 'WheelsEye: 1 account needs reconnecting',
+    });
+    expect(indicatorModel({ ...data, summary: { ...quiet, needsRelink: 2 } })).toMatchObject({
+      count: 3,
+      label: '3 GPS accounts need reconnecting',
+    });
+  });
+
+  it('is green for an org that has WheelsEye only', () => {
+    expect(
+      indicatorModel({ accounts: [], otherAccounts: [wheelseye('HEALTHY')], summary: quiet }),
+    ).toEqual({ tone: 'ok', count: 0, label: 'All GPS accounts connected' });
+  });
+
+  it('finds both accounts of a truck with two GPS boxes', () => {
+    const index = indexLinkHealth(data);
+    expect(linksForReg(index, 'WB01 ZZ 0001')).toHaveLength(2);
+    // The FleetEdge lookup stays FleetEdge.
+    expect(linkForReg(index, 'WB01ZZ0001').accountId).toBe('a3');
+  });
+
+  it('explains a silent truck by its dead login', () => {
+    const only = indexLinkHealth({ accounts: [], otherAccounts: data.otherAccounts });
+    expect(pausedLinkFor(only, 'WB01ZZ0001')).toEqual({
+      accountId: 'w1',
+      state: 'NEEDS_RELINK',
+      vendor: 'WHEELSEYE',
+      lastDataAt: '2026-12-01T10:00:00Z',
+    });
+    // Two boxes, and the truck sent nothing after the login died: still the reason.
+    expect(
+      pausedLinkFor(indexLinkHealth(data), 'WB01ZZ0001', '2026-12-01T10:00:30Z'),
+    ).toMatchObject({ vendor: 'WHEELSEYE' });
+  });
+
+  it('gives no reason when the other box of the truck still sends', () => {
+    expect(pausedLinkFor(indexLinkHealth(data), 'WB01ZZ0001', '2026-12-01T14:00:00Z')).toBeNull();
+    expect(pausedLinkFor(indexLinkHealth(null), 'WB01ZZ0001')).toBeNull();
+  });
+
+  it('reaches the alert inbox and the reconnected message', () => {
+    expect(linkStateItems(data).at(-1)).toMatchObject({
+      vendor: 'WHEELSEYE',
+      accountName: 'Test WheelsEye',
+      trucks: 1,
+    });
+    const after = { ...data, otherAccounts: [wheelseye('HEALTHY')] };
+    expect(recoveredAccounts(data, after).map((a) => a.accountId)).toEqual(['w1']);
   });
 });
 
@@ -149,8 +226,7 @@ describe('linkedByText', () => {
 });
 
 describe('linkStateItems', () => {
-  it('turns link-health accounts into Alert inbox banner rows', async () => {
-    const { linkStateItems } = await import('./fleetLink.js');
+  it('turns link-health accounts into Alert inbox banner rows', () => {
     const rows = linkStateItems({
       accounts: [
         {

@@ -55,6 +55,13 @@ describe('SavedListsView', () => {
     expect(screen.getByText('Depots')).toBeTruthy();
   });
 
+  it.each([['with lists', lists], ['without lists', []]])('says what the tab is for, %s', async (_, rows) => {
+    api.list.mockResolvedValue(rows);
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByText(`${rows.length} lists`)).toBeTruthy());
+    expect(screen.getByText(/Lists shared with your team/)).toBeTruthy();
+  });
+
   it('says when there is nothing saved yet', async () => {
     api.list.mockResolvedValue([]);
     render(<Harness />);
@@ -108,6 +115,32 @@ describe('SavedListsView', () => {
       screen.getByRole('button', { name: 'Remove Kolaghat Plant from Favourites' }),
     );
     await waitFor(() => expect(api.removeItem).toHaveBeenCalledWith('l1', 'i1'));
+  });
+
+  it('says so when a change did not work, and keeps the typed name', async () => {
+    api.update.mockRejectedValue({ response: { status: 409 } });
+    api.remove.mockRejectedValue(new Error('offline'));
+    api.removeItem.mockRejectedValue(new Error('offline'));
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByText('Favourites')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Favourites' }));
+    fireEvent.change(screen.getByLabelText('Name of Favourites'), { target: { value: 'Depots' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+    expect(screen.getByLabelText('Name of Favourites')).toHaveValue('Depots');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Favourites' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete Favourites');
+    expect(screen.getByText('Favourites')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Favourites'));
+    fireEvent.click(await screen.findByRole('button', { name: /Remove Kolaghat Plant/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not remove Kolaghat Plant'),
+    );
   });
 
   it('shows nothing to change for anyone else', async () => {

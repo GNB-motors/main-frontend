@@ -13,7 +13,7 @@ export const VEHICLE_METRICS = [
   { key: 'overRevPct', label: 'Over-rev share', decimals: 1 },
 ];
 
-const PROVIDER_LABEL = { TATA: 'Tata', IALERT: 'iALERT' };
+const PROVIDER_LABEL = { TATA: 'Tata', IALERT: 'iALERT', WHEELSEYE: 'WheelsEye' };
 
 export const providerLabel = (provider) =>
   PROVIDER_LABEL[String(provider || '').toUpperCase()] ||

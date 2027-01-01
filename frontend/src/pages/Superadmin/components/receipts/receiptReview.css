@@ -216,3 +216,42 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Say who a WhatsApp sender is, right under their name. */
+.rv-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rv-sender {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rv-sender input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+}
+.rv-sender .ra-btn {
+  padding: 7px 12px;
+}
+.rv-sender__error {
+  flex-basis: 100%;
+  color: var(--ui-bad-ink);
+  font-size: 12px;
+}

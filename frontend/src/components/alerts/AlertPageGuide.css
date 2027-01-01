@@ -6,12 +6,29 @@
   --ds-ink2: var(--ui-ink-3);
 }
 .alert-page-guide {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  color: var(--ds-ink, #0f172a);
+}
+/* The box is there only while the guide is open. */
+.alert-page-guide[open] {
   overflow: hidden;
   border: 1px solid var(--ds-line, #e2e8f0);
   border-radius: 10px;
   background: var(--card, #fff);
-  color: var(--ds-ink, #0f172a);
+}
+.alert-page-guide-open {
+  width: fit-content;
+  color: var(--ui-link);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.alert-page-guide[open] > .alert-page-guide-open {
+  padding: 12px 18px 0;
+}
+.alert-page-guide-open:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
 }
 .alert-page-guide-intro {
   display: flex;

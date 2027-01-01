@@ -5,7 +5,7 @@ import FleetDataService from '../../services/FleetDataService';
 import billPhotoService from '../../services/billPhotoService';
 import VehicleHeaderCard from './VehicleHeaderCard';
 import ServicePanel from './panels/ServicePanel';
-import { ServiceCard } from './panels/overview/ReferenceOverviewCards';
+import { DistanceCard, FuelCard, ServiceCard } from './panels/overview/ReferenceOverviewCards';
 import FuelPanel from './panels/FuelPanel';
 import TelemetryPanel from './panels/TelemetryPanel';
 import TyresPanel from './panels/TyresPanel';
@@ -102,14 +102,66 @@ describe('sensor cards', () => {
   });
 });
 
+describe('a GPS box that sends no engine readings', () => {
+  const signals = {
+    position: 'OK',
+    ignition: 'OK',
+    odometer: 'NEVER_SENT',
+    fuel: 'NEVER_SENT',
+    def: 'NEVER_SENT',
+    service: 'NEVER_SENT',
+  };
+  it('keeps the fuel bills and shows no empty tank', async () => {
+    mount(
+      <FuelPanel
+        registrationNumber="WB01ZZ0001"
+        signals={signals}
+        recentFuelLogs={[{ id: 'one', fuelType: 'Diesel', litres: 100, totalAmount: 9000 }]}
+      />,
+    );
+    expect(await screen.findByText(/No fuel sensor data from this GPS box/)).toBeInTheDocument();
+    expect(screen.getByText('Refuels')).toBeInTheDocument();
+    expect(screen.queryByText('No reading')).not.toBeInTheDocument();
+    expect(screen.queryByText('DEF balance check')).not.toBeInTheDocument();
+  });
+  it('offers a service record instead of an empty forecast', () => {
+    mount(<ServicePanel signals={signals} />);
+    expect(screen.getByRole('link', { name: 'Add service record' })).toBeInTheDocument();
+    expect(screen.queryByText('Service timeline')).not.toBeInTheDocument();
+  });
+  it('has no dash and no zero in the dashboard cards', () => {
+    const { container } = mount(
+      <>
+        <ServiceCard signals={signals} onGoTab={vi.fn()} />
+        <FuelCard signals={signals} overview={{ fuelBills30: 2 }} onGoTab={vi.fn()} />
+        <DistanceCard signals={signals} series={[{ day: '2026-12-01', km: null }]} />
+      </>,
+    );
+    expect(container).toHaveTextContent('this GPS box sends no odometer');
+    expect(container).toHaveTextContent('Fuel bills logged · 30 days2');
+    expect(container.textContent).not.toMatch(/—|\b0\b/);
+  });
+  it('says "Not working" for a tank sensor that stands still', () => {
+    mount(
+      <FuelCard
+        signals={{ ...signals, fuel: 'NOT_BELIEVED' }}
+        overview={{ fuel: { percent: 40, litres: 160, at: '2026-12-01T10:00:00Z' } }}
+        onGoTab={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Not working')).toBeInTheDocument();
+    expect(screen.queryByText(/160 L/)).not.toBeInTheDocument();
+  });
+});
+
 describe('telemetry availability', () => {
-  it('shows labelled placeholder zeroes when the backend is unavailable', async () => {
+  it('says that the readings did not load, without inventing zeroes', async () => {
     FleetDataService.getVehicleTelemetry.mockRejectedValue({ status: 404 });
     mount(<TelemetryPanel registrationNumber="WB11T0662" />);
-    await screen.findByText('Engine & electrical · readings');
-    expect(screen.getAllByText('0').length).toBeGreaterThan(1);
-    expect(screen.getAllByText('Data unavailable').length).toBeGreaterThan(1);
-    expect(screen.queryByText('Couldn’t load telemetry')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The readings could not be loaded');
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(FleetDataService.getVehicleTelemetry).toHaveBeenCalledTimes(2));
   });
   it('preserves a reported zero RPM and does not manufacture missing readings', async () => {
     FleetDataService.getVehicleTelemetry.mockResolvedValue({

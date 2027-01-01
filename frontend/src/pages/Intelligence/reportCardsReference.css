@@ -85,7 +85,7 @@
   flex: 1 1 300px;
   border-left: 1px solid var(--ui-line);
 }
-.intel-assessment-brief-kpis > button {
+.intel-assessment-brief-kpis > :is(button, .intel-brief-stat) {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -95,7 +95,13 @@
   border-bottom: 1px solid var(--ui-line);
   border-right: 1px solid var(--ui-line);
   background: none;
+}
+.intel-assessment-brief-kpis > button {
   cursor: pointer;
+}
+/* Three numbers in two columns: the last one takes the whole row. */
+.intel-assessment-brief-kpis > .intel-brief-stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .intel-assessment-brief-kpis > button:hover {
   background: var(--ui-sunk);

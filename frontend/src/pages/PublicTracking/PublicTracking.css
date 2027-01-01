@@ -66,6 +66,10 @@
   color: #187a32;
   animation: pt-pulse 2s ease-in-out infinite;
 }
+.pt-past {
+  display: flex;
+  color: #2646be;
+}
 @keyframes pt-pulse {
   50% {
     opacity: 0.4;
@@ -217,6 +221,16 @@
   white-space: nowrap;
   z-index: 4;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.pt-retry {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #2646be;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Trail toggle button — lives inside the detail panel */

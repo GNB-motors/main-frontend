@@ -60,6 +60,11 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // lottie-react pulls in the full player. The one animation of the app (the truck
+        // at the end of onboarding) has shapes only, so the light player draws the same
+        // frames with about 140 kB less JS. It has no expressions and no effects: an
+        // animation that needs them needs the full player back.
+        'lottie-web': 'lottie-web/build/player/lottie_light.js',
       },
     },
     server: apiOrigin

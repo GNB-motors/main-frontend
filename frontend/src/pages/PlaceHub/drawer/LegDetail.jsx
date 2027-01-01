@@ -88,6 +88,7 @@ export default function LegDetail({
         </div>
       )}
 
+      <p className="ph-muted">Times are door to door, stops included.</p>
       <Stats
         items={[
           { label: 'Leg passes', value: leg.traversals },

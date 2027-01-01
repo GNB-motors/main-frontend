@@ -4,7 +4,7 @@ import SapPill from '../Sap/SapPill';
 import { BASIS_LABEL, sapNoteText } from '../Sap/sapModel';
 import TripStatus from './TripStatus';
 import { flagReasons } from './tripFlags';
-import { STATUS_LABEL, fmtDayTime, fmtKm, notReachedYet } from './autoTripFormat';
+import { STATUS_LABEL, fmtDayTime, fmtKm, fmtTripKm, notReachedYet } from './autoTripFormat';
 import {
   SUSPICIOUS_UNLOAD_LABEL,
   SUSPICIOUS_UNLOAD_REASON,
@@ -158,17 +158,17 @@ export default function tripColumns({
       sortKey: 'totalDistance',
       render: (r) => {
         const m = r.measurement;
-        const split = m?.loadedKm != null || m?.emptyKm != null;
+        const split = m?.totalKm != null && (m.loadedKm != null || m.emptyKm != null);
         return (
           <span className="atx-num atx-stack" title={m?.note || 'Trip measurement unavailable'}>
             <span>
-              {fmtKm(m?.totalKm)}
+              {m && !m.soFar ? fmtTripKm(m.totalKm) : fmtKm(m?.totalKm)}
               {m?.soFar && m?.totalKm != null ? ' so far' : ''}
             </span>
             {/* The split only when there is one; an open trip is measured at its drop. */}
             {split ? (
               <small className="atx-cell-quiet">
-                Loaded {fmtKm(m?.loadedKm)} · Empty {fmtKm(m?.emptyKm)}
+                Loaded {fmtKm(m.loadedKm)} · Empty {fmtKm(m.emptyKm)}
               </small>
             ) : m?.totalKm == null && notReachedYet(r) ? (
               <small className="atx-cell-quiet">at the drop</small>

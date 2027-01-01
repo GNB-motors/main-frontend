@@ -87,11 +87,7 @@ const LoginPage = () => {
       const user = loginData.user;
       const organization = loginData.organization;
 
-      // Store the token, user and org in one call. setSession also stores
-      // primaryThemeColor and fires themeColorChange when present, so
-      // Sidebar/Navbar use the correct colour immediately on login —
-      // without this it falls back to default blue because ProfilePage
-      // only mounts on /profile, not on app boot.
+      // Store the token, user and org in one call.
       setSession({ token, user, organization });
 
       if (user) {

@@ -77,6 +77,9 @@ export const DailyFuelTrendSchema = z
           day: z.string(),
           litres: z.number().nullable(),
           measuredTrucks: z.number(),
+          // Trucks with a reading on any of the seven days, of all trucks.
+          windowTrucks: z.number().nullish(),
+          fleetTrucks: z.number().nullish(),
           partial: z.boolean(),
           sources: z.array(z.string()),
           freshAsOf: z.string().nullable(),

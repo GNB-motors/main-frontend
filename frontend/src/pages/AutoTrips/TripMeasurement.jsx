@@ -1,5 +1,5 @@
 import MetricDisputeButton from '../../components/learning/MetricDisputeButton';
-import { fmtKm } from './autoTripFormat';
+import { fmtKm, fmtTripKm } from './autoTripFormat';
 import './TripMeasurement.css';
 
 export default function TripMeasurement({ measurement: m, tripId }) {
@@ -23,11 +23,11 @@ export default function TripMeasurement({ measurement: m, tripId }) {
       <dl className="atx-measurement-grid">
         <div>
           <dt>Total known km</dt>
-          <dd>{fmtKm(m.totalKm)}</dd>
+          <dd>{fmtTripKm(m.totalKm)}</dd>
           {report('TRIP_DISTANCE_KM', 'Total known distance', m.totalKm, 'km')}
           <small>
             {m.totalKm == null
-              ? 'Measurement unavailable'
+              ? 'No odometer or GPS distance'
               : m.partial
                 ? 'Partly measured'
                 : 'Measured distance'}
@@ -35,15 +35,15 @@ export default function TripMeasurement({ measurement: m, tripId }) {
         </div>
         <div>
           <dt>Loaded</dt>
-          <dd>{fmtKm(m.loadedKm)}</dd>
+          <dd>{fmtTripKm(m.loadedKm)}</dd>
           {report('TRIP_LOADED_KM', 'Loaded distance', m.loadedKm, 'km')}
-          <small>{source(m.sources?.loaded)}</small>
+          {m.loadedKm != null ? <small>{source(m.sources?.loaded)}</small> : null}
         </div>
         <div>
           <dt>Empty</dt>
-          <dd>{fmtKm(m.emptyKm)}</dd>
+          <dd>{fmtTripKm(m.emptyKm)}</dd>
           {report('TRIP_EMPTY_KM', 'Empty distance', m.emptyKm, 'km')}
-          <small>{source(m.sources?.return)}</small>
+          {m.emptyKm > 0 ? <small>{source(m.sources?.return)}</small> : null}
         </div>
         <div>
           <dt>Diesel burned</dt>

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Menu, Search } from 'lucide-react';
-import { applyThemeToRoot } from '../utils/colorTheme';
 import LocationSwitcher from './LocationSwitcher.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import FleetLinkIndicator from './FleetLinkIndicator.jsx';
@@ -15,16 +14,6 @@ const Navbar = ({ toggleSidebar, pageTitle = null }) => {
   const [mileageCount, setMileageCount] = useState(0);
   const [mileageSearch, setMileageSearch] = useState('');
   const [tripSearch, setTripSearch] = useState('');
-
-  // Re-apply the CSS theme variables to :root whenever the theme changes,
-  // instead of holding a local style copy (which can desync vs :root and
-  // override descendant cascade with stale values).
-  useEffect(() => {
-    applyThemeToRoot();
-    const handleThemeChange = () => applyThemeToRoot();
-    window.addEventListener('themeColorChange', handleThemeChange);
-    return () => window.removeEventListener('themeColorChange', handleThemeChange);
-  }, []);
 
   // Listen for active trips count updates
   useEffect(() => {

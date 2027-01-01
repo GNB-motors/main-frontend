@@ -38,7 +38,7 @@ describe('OdometerVarianceModal', () => {
   it('shows the ladder so the figures add up top to bottom', () => {
     renderModal();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('WB 11 F 0362 · Odometer variance')).toBeInTheDocument();
+    expect(screen.getByText('WB 11 F 0362 · Meter shows more km than GPS')).toBeInTheDocument();
     const facts = Object.fromEntries(
       [...document.querySelectorAll('.dr-modal-facts > div')].map((d) => [
         d.querySelector('dt').textContent,

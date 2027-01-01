@@ -53,6 +53,13 @@
   min-width: 0;
 }
 
+.rpt-head-back {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
 /* Inline: title left, filters right on one row. */
 .rpt-head--inline {
   display: flex;

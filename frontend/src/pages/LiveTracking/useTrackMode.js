@@ -97,6 +97,11 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     setIsPlaying(false);
   }, [urlReg, urlAt]);
 
+  // A period without a drive has nothing to play: not by the button, not by the
+  // space bar.
+  const canPlay = points.length > 1;
+  const setPlaying = useCallback((next) => setIsPlaying(canPlay ? next : false), [canPlay]);
+
   // The animation. requestAnimationFrame, paused when the tab is hidden —
   // a background tab must not burn the owner's battery.
   const frameRef = useRef(null);
@@ -236,7 +241,7 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     isPlaying,
     speed,
     setSpeed,
-    setIsPlaying,
+    setIsPlaying: setPlaying,
     seekToTime,
     applyRange,
     exitTrackMode,

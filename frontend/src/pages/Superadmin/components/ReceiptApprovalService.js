@@ -78,6 +78,10 @@ const setDraftTime = (draftId, { action = 'accept', at = null } = {}) =>
     }),
   );
 
+/** "This WhatsApp name is this person", for every fill of the sender. '' takes it back. */
+const setDraftSender = (draftId, personName) =>
+  call(apiClient.put(`/api/whatsapp/admin/drafts/${draftId}/sender`, { personName }));
+
 /** { successCount, failureCount, failed: [{ message }] } */
 const bulkPublishDrafts = async (ids) =>
   (await call(apiClient.post('/api/whatsapp/admin/drafts/bulk-publish', { ids }))) || {};
@@ -92,5 +96,6 @@ export const ReceiptApprovalService = {
   rejectDraft,
   clearDraft,
   setDraftTime,
+  setDraftSender,
   bulkPublishDrafts,
 };

@@ -14,6 +14,7 @@ import { fmtDayTime, fmtDuration, fmtKm } from '../../AutoTrips/autoTripFormat';
 export default function TripFactsStrip({ trip, dest, open, lastDrop, nextLine, onRetry }) {
   const plantMin = trip.durations?.plantMin;
   const runKm = runKmOf(trip);
+  const hasDrop = Boolean(lastDrop?.arrivedAt) && !open;
   const partial = partialFlags(trip);
   const runningCost = runningCostAmount(trip);
   const runTime = trip.durations?.ladenMin ?? trip.durations?.transitMin;
@@ -50,13 +51,15 @@ export default function TripFactsStrip({ trip, dest, open, lastDrop, nextLine, o
       <div className="atx-fact">
         <dt>Loaded run</dt>
         <dd className={runKm != null ? '' : 'is-quiet'}>
-          {runKm != null ? fmtKm(runKm) : '—'}
+          {runKm != null ? fmtKm(runKm) : hasDrop ? 'Not measured' : '—'}
           {partial.km ? <span className="atx-chip atx-chip--watch">{PARTIAL_LABEL}</span> : null}
         </dd>
         <small>
           {runKm == null
-            ? 'needs a known drop'
-            : trip.km?.ladenOdo != null
+            ? hasDrop
+              ? 'no odometer or GPS distance'
+              : 'needs a known drop'
+            : trip.km?.ladenOdo > 0
               ? 'from the odometer'
               : trip.km?.ladenSource === 'road'
                 ? 'from road-matched distance'

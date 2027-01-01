@@ -35,16 +35,11 @@ const completeOnboarding = async (onboardingData, orgId) => {
 
   await updateOrganization(organizationPayload, orgId);
 
-  // Step 2: Update user profile with theme color
+  // Step 2: Update user profile
   const profilePayload = {
     firstName: onboardingData.firstName,
     lastName: onboardingData.lastName,
   };
-
-  // Only include primaryThemeColor if provided
-  if (onboardingData.primaryThemeColor) {
-    profilePayload.primaryThemeColor = onboardingData.primaryThemeColor;
-  }
 
   await updateUserProfile(profilePayload);
 
