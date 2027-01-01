@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import TruckDaysDrawer from './TruckDaysDrawer';
 import apiClient from '../../../utils/axiosConfig';
 
 vi.mock('../../../utils/axiosConfig', () => ({ default: { get: vi.fn() } }));
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 
 const range = { from: '2026-12-01', to: '2026-12-05' };
 const plate = 'WB01ZZ0001';

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ReplayToolbar from './ReplayToolbar';
 const vehicles = [
@@ -33,6 +33,10 @@ const props = () => ({
   toast: vi.fn(),
 });
 beforeEach(cleanup);
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-03T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 it('uses one searchable vehicle dropdown and resets the old trip before loading the selected vehicle', () => {
   const p = props();
   render(<ReplayToolbar {...p} />);

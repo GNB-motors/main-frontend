@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   attentionGroups,
   buildKpis,
@@ -10,6 +10,10 @@ import {
 
 const NOW = new Date('2026-11-04T12:00:00Z').getTime();
 const H = 3600 * 1000;
+
+// The labels leave the year out only for this year, so the clock is held in 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-04T12:00:00Z') }));
+afterEach(() => vi.useRealTimers());
 
 const sections = sectionsById([
   { id: 'fleetNow', numbers: { moving: 27, dark: 49 } },
