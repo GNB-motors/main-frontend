@@ -100,7 +100,7 @@ export default function AttachEwbDialog({ ewb, busy, onCancel, onConfirm }) {
                 onChange={(event) => {
                   setTruck(event.target.value);
                   // A trip of the truck typed before is no longer on the list.
-                  setPicked(suggested?.key || '');
+                  setPicked('');
                 }}
               />
             </div>

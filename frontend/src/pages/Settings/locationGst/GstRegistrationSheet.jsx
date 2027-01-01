@@ -182,14 +182,13 @@ export default function GstRegistrationSheet({
                       const res = await test.mutate(firstId);
                       setTestResult({
                         ok: Boolean(res?.ok),
-                        text: res?.ok
-                          ? 'The portal accepted our login.'
-                          : res?.message || 'The portal refused the login.',
+                        ...loginTestWords(res),
                       });
                     } catch (error) {
                       setTestResult({
                         ok: false,
-                        text: error?.message || 'The test could not be run.',
+                        refused: false,
+                        text: `The login could not be tested: ${opsErrorMessage(error)}`,
                       });
                     }
                   }}
@@ -202,7 +201,7 @@ export default function GstRegistrationSheet({
                   </span>
                 ) : testResult ? (
                   <span
-                    className={`lgst-check${testResult.ok ? ' is-ok' : ' is-bad'}`}
+                    className={`lgst-check${testResult.ok ? ' is-ok' : testResult.refused ? ' is-bad' : ''}`}
                     role="status"
                   >
                     {testResult.text}

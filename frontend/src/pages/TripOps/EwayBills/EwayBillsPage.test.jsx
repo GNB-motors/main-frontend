@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import AutoTripService from '../../../services/AutoTripService';
@@ -29,6 +29,7 @@ vi.mock('../../../services/AutoTripService', () => ({
 vi.mock('../../../services/TripOpsService', () => ({
   default: {
     gstBranches: vi.fn(),
+    gstBranchStatus: vi.fn(),
     syncGstBranch: vi.fn(),
     listEwbs: vi.fn(),
     attachEwb: vi.fn(),
@@ -96,6 +97,8 @@ function renderPage(path = '/trip-ops/eway-bills') {
 }
 
 describe('E-way Bills page', () => {
+  afterEach(() => vi.useRealTimers());
+
   beforeEach(() => {
     vi.clearAllMocks();
     flags.gstIntegration = true;
@@ -258,6 +261,39 @@ describe('E-way Bills page', () => {
     expect(within(row).getByRole('button', { name: /Ignore/ })).toBeInTheDocument();
   });
 
+  it('requires another trip choice after changing the truck of a suggested bill', async () => {
+    AutoTripService.list.mockResolvedValue({
+      items: [{ key: 'trip-7', pickupName: 'Other plant', dropName: 'Other site' }],
+    });
+    renderPage();
+    const row = (await screen.findByText(ewb.ewbNumber)).closest('tr');
+    fireEvent.click(
+      within(row).getByRole('button', { name: `Attach e-way bill ${ewb.ewbNumber} to a trip` }),
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Other plant/ }));
+    fireEvent.change(screen.getByLabelText('Truck to look for'), {
+      target: { value: 'WB11X9999' },
+    });
+    const attach = within(dialog).getByRole('button', { name: 'Attach to trip' });
+    expect(attach).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /Suggested/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    fireEvent.click(attach);
+    expect(TripOpsService.attachEwb).not.toHaveBeenCalled();
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Other plant/ }));
+    TripOpsService.attachEwb.mockResolvedValue({ ewb: { ...ewb, matchStatus: 'LINKED' } });
+    fireEvent.click(attach);
+    await waitFor(() =>
+      expect(TripOpsService.attachEwb).toHaveBeenCalledWith(
+        { id: ewb._id, tripKey: 'trip-7' },
+        expect.anything(),
+      ),
+    );
+  });
+
   it('Sync now: says a long pull is still running, not that it is done', async () => {
     TripOpsService.gstBranches.mockResolvedValue({ branches: [branchB] });
     TripOpsService.syncGstBranch.mockResolvedValue({ running: true });
@@ -268,6 +304,49 @@ describe('E-way Bills page', () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it.each(['OK', 'FAILED'])(
+    'refreshes the branch and bills when a background pull finishes with %s',
+    async (status) => {
+      TripOpsService.gstBranches.mockResolvedValue({ branches: [branchB] });
+      TripOpsService.syncGstBranch.mockResolvedValue({ running: true });
+      const finished = {
+        ...branchB,
+        sync: {
+          status,
+          lastAttemptAt: '2026-12-30T06:00:00Z',
+          lastPulled: 12,
+          lastNew: 3,
+          lastError: status === 'FAILED' ? 'The provider could not finish the pull.' : null,
+        },
+      };
+      TripOpsService.gstBranchStatus.mockImplementation(async () => {
+        TripOpsService.gstBranches.mockResolvedValue({ branches: [finished] });
+        return { branch: finished };
+      });
+      renderPage();
+      const syncButton = await screen.findByRole('button', { name: 'Sync now' });
+      vi.useFakeTimers();
+      await act(async () => {
+        fireEvent.click(syncButton);
+      });
+      expect(TripOpsService.gstBranches).toHaveBeenCalledTimes(2);
+      const before = TripOpsService.listEwbs.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(TripOpsService.gstBranchStatus).toHaveBeenCalledWith('b2', expect.any(AbortSignal));
+      expect(TripOpsService.listEwbs.mock.calls.length).toBeGreaterThan(before);
+      expect(screen.getByText('12 (3 new)')).toBeInTheDocument();
+      if (status === 'FAILED')
+        expect(screen.getByText(finished.sync.lastError)).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20000);
+      });
+      expect(TripOpsService.gstBranchStatus).toHaveBeenCalledTimes(1);
+      expect(TripOpsService.syncGstBranch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('says when pulls are switched off at GNB, and offers no Sync now', async () => {
     TripOpsService.gstBranches.mockResolvedValue({

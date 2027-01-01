@@ -143,7 +143,7 @@ describe('Settings › Locations › GST registrations', () => {
     };
 
     it('is tried once after the save, and a refusal is said', async () => {
-      GstApi.testAuth.mockResolvedValue({ ok: false, message: 'Invalid login' });
+      GstApi.testAuth.mockResolvedValue({ ok: false, kind: 'EWB_AUTH', message: 'Invalid login' });
       await typeAndSave();
       await waitFor(() =>
         expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining('Invalid login')),
@@ -167,7 +167,41 @@ describe('Settings › Locations › GST registrations', () => {
       expect(toast.warn).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
     });
+
+    it.each(['PROVIDER_DOWN', 'RATE_LIMIT', 'APP_AUTH', 'PRODUCT'])(
+      'keeps %s separate from a refused customer login after saving',
+      async (kind) => {
+        GstApi.testAuth.mockResolvedValue({ ok: false, kind, message: 'GNB must retry.' });
+        await typeAndSave();
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(
+            'GST saved for 3 locations. The login could not be tested: GNB must retry.',
+          ),
+        );
+        expect(toast.warn).not.toHaveBeenCalled();
+      },
+    );
   });
+
+  it.each([
+    ['EWB_AUTH', 'The portal login did not work: Check the API user.', true],
+    ['APP_AUTH', 'The login could not be tested: Check the API user.', false],
+    ['SWITCHED_OFF', 'The login was not tested: Check the API user.', false],
+  ])(
+    'the manual login test displays %s with the same meaning as the save test',
+    async (kind, text, refused) => {
+      settingsFor({ b1: onReg, b2: onReg, b3: onReg });
+      GstApi.testAuth.mockResolvedValue({ ok: false, kind, message: 'Check the API user.' });
+      render(<LocationsGstCard branches={branches} canManage />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: `Edit GST registration ${GSTIN}` }),
+      );
+      fireEvent.click(screen.getByText('Test the login'));
+      const result = await screen.findByText(text);
+      expect(result.classList.contains('is-bad')).toBe(refused);
+      expect(result).not.toHaveClass('is-ok');
+    },
+  );
 
   it('a location on a second GSTIN is its own row, and ticking it elsewhere moves it', async () => {
     const other = { ...onReg, gstin: '33AAACH7409R1Z8', ewbUsername: 'tn_ewb' };

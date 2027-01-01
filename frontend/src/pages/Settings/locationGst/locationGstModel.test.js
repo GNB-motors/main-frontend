@@ -15,7 +15,7 @@ describe('locationGstModel', () => {
       refused: false,
       text: 'The portal accepted the login.',
     });
-    expect(loginTestWords({ ok: false, kind: 'AUTH', message: 'Invalid login' })).toEqual({
+    expect(loginTestWords({ ok: false, kind: 'EWB_AUTH', message: 'Invalid login' })).toEqual({
       refused: true,
       text: 'The portal login did not work: Invalid login',
     });
@@ -24,6 +24,23 @@ describe('locationGstModel', () => {
       expect(told).toEqual({ refused: false, text: 'The login was not tested: Pulls are off.' });
     }
     expect(loginTestWords(null)).toEqual({ refused: false, text: null });
+  });
+
+  it.each([
+    'PROVIDER_DOWN',
+    'RATE_LIMIT',
+    'APP_AUTH',
+    'PRODUCT',
+    'PROVIDER_REFUSED',
+    'OTHER',
+    null,
+  ])('leaves customer credentials unconfirmed for %s', (kind) => {
+    expect(loginTestWords({ ok: false, kind, message: 'GNB or its provider must retry.' })).toEqual(
+      {
+        refused: false,
+        text: 'The login could not be tested: GNB or its provider must retry.',
+      },
+    );
   });
 
   it('never reads a password back: the field starts blank (= keep the saved one)', () => {

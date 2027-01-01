@@ -36,8 +36,8 @@ export function formProblems(form) {
 const NOT_ASKED = ['SWITCHED_OFF', 'NOT_CONFIGURED'];
 
 /**
- * What to say about the login test that follows a save. Only a real answer of
- * the portal counts as a refusal; a test that did not run says so, or nothing.
+ * What to say about a login test. Only EWB_AUTH confirms that the customer's
+ * credentials were refused; provider and GNB failures leave them untested.
  */
 export function loginTestWords(result) {
   if (!result) return { refused: false, text: null };
@@ -45,5 +45,11 @@ export function loginTestWords(result) {
   if (NOT_ASKED.includes(result.kind)) {
     return { refused: false, text: `The login was not tested: ${result.message}` };
   }
-  return { refused: true, text: `The portal login did not work: ${result.message}` };
+  if (result.kind === 'EWB_AUTH') {
+    return { refused: true, text: `The portal login did not work: ${result.message}` };
+  }
+  return {
+    refused: false,
+    text: `The login could not be tested: ${result.message || 'Try again later.'}`,
+  };
 }
