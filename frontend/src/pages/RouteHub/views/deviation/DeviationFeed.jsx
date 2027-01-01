@@ -2,53 +2,83 @@ import Ico from '../../routeHubIcons.jsx';
 import { Empty, RowsSkeleton } from '../../routeHubShared.jsx';
 import { inr } from '../../routeHubFormat';
 import {
+  backAt,
   costBasisLabel,
   costKnown,
   deviationGroupSubtitle,
   deviationGroupTitle,
+  distanceText,
+  extraBasisLabel,
   extraKnown,
   groupSummaryText,
   enrichmentReason,
   isOpen,
+  isRoughCost,
+  leftAt,
   legLabel,
+  minutesOff,
   shortDay,
 } from './deviationRules.js';
 
 const LEG_TONE = {
-  LADEN: ['#526174', 'rgba(100,116,139,.10)'],
-  RETURN: ['#5D5D5E', 'rgba(93,93,94,.12)'],
-  NONE: ['#5D5D5E', 'rgba(93,93,94,.08)'],
+  LADEN: ['var(--fg-secondary)', 'rgba(100,116,139,.10)'],
+  RETURN: ['var(--fg-secondary)', 'rgba(93,93,94,.12)'],
+  NONE: ['var(--fg-secondary)', 'rgba(93,93,94,.08)'],
 };
+
+/** One word in the row; the full label is the tooltip. */
+const LEG_SHORT = { LADEN: 'Loaded', RETURN: 'Empty' };
 
 function LegPill({ trip }) {
   const [c, tint] = LEG_TONE[trip?.leg] || LEG_TONE.NONE;
   return (
-    <span className="pill" style={{ '--c': c, '--tint': tint }}>
-      {legLabel(trip)}
+    <span className="pill" title={legLabel(trip)} style={{ '--c': c, '--tint': tint }}>
+      {LEG_SHORT[trip?.leg] || 'Off-trip'}
     </span>
   );
 }
 
-function StatusPill({ d, notJudged, checked }) {
-  if (notJudged || !checked)
+function StatusPill({ d, notJudged }) {
+  if (notJudged)
     return (
       <span
         className="pill"
         title="Your trucks have used this road fewer than 2 times, so there is no usual road to compare."
-        style={{ '--c': '#64748b', '--tint': 'rgba(100,116,139,.10)' }}
+        style={{ '--c': 'var(--fg-secondary)', '--tint': 'rgba(100,116,139,.10)' }}
       >
         Not judged
       </span>
     );
   return isOpen(d) ? (
-    <span className="pill" style={{ '--c': '#C56200', '--tint': 'rgba(240,170,72,.16)' }}>
+    <span
+      className="pill"
+      style={{ '--c': 'var(--nova-bronze-600)', '--tint': 'rgba(240,170,72,.16)' }}
+    >
       <Ico n="alert" s={11} />
       Please review
     </span>
   ) : (
-    <span className="pill" style={{ '--c': '#187A32', '--tint': 'rgba(37,186,76,.12)' }}>
+    <span
+      className="pill"
+      style={{ '--c': 'var(--nova-fern-600)', '--tint': 'rgba(37,186,76,.12)' }}
+    >
       <Ico n="check" s={11} />
       Reviewed
+    </span>
+  );
+}
+
+function Cost({ d }) {
+  const known = costKnown(d);
+  return (
+    <span className="dev-row-num" title={known ? costBasisLabel(d) : enrichmentReason(d)}>
+      <span className="muted">Cost (est.)</span>
+      <span
+        className="strong"
+        style={{ color: known ? 'var(--nova-blaze-700)' : 'var(--fg-tertiary)' }}
+      >
+        {known ? `${isRoughCost(d) ? '~' : ''}${inr(d.estimatedExtraCostInr)}` : '—'}
+      </span>
     </span>
   );
 }
@@ -58,11 +88,6 @@ function StatusPill({ d, notJudged, checked }) {
  * and day, each detour under it says when, on which leg, how far off and what
  * it cost. A detour outside any trip says so instead of showing a blank id.
  */
-/**
- * Whether the extra distance is a measurement. A truck 9.9 km off its road
- * with "+0.0 km extra" means there was no usual road to compare against
- * (fewer than two of the fleet's own trips used it), so we show a dash.
- */
 export default function DeviationFeed({
   groups,
   selId,
@@ -71,11 +96,9 @@ export default function DeviationFeed({
   error,
   pager,
   selectedNotJudged,
-  selectedChecked,
 }) {
   const events = groups.flatMap((g) => g.events);
-  const showExtra = events.some(extraKnown);
-  const showCost = events.some((d) => extraKnown(d) && d.estimatedExtraCostInr != null);
+  const anyKnown = events.some(extraKnown);
   const time = (date) =>
     new Date(date).toLocaleTimeString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -106,45 +129,31 @@ export default function DeviationFeed({
             aria-pressed={d._id === selId}
             onClick={() => onSelect(d._id)}
           >
-            <span className="dev-row-when strong">
-              {shortDay(d.startedAt || d.detectedAt)} · {d.startedAt ? time(d.startedAt) : '—'}
-              {d.endedAt ? `–${time(d.endedAt)}` : ''}
-              {d.durationMin != null ? ` · ${d.durationMin} min` : ''} ·{' '}
-              {(d.offRouteKm ?? d.maxOffKm) != null
-                ? `${Number(d.offRouteKm ?? d.maxOffKm).toFixed(1)} km off`
-                : 'distance unknown'}
+            <span className="dev-row-when">
+              <span className="strong">
+                {shortDay(leftAt(d) || d.detectedAt)} · {leftAt(d) ? time(leftAt(d)) : '—'}
+                {backAt(d) ? `–${time(backAt(d))}` : ''}
+              </span>
+              <span className="muted">
+                {backAt(d) && leftAt(d) ? `${minutesOff(leftAt(d), backAt(d))} min · ` : ''}
+                {distanceText(d)}
+              </span>
             </span>
             <LegPill trip={d.trip} />
-            {showExtra ? (
-              <span className="dev-row-num">
-                <span className="muted">Extra</span>
-                <span title={extraKnown(d) ? undefined : 'Not estimated'}>
-                  {extraKnown(d) ? `+${Number(d.extraKmEstimate).toFixed(1)} km` : '—'}
+            {extraKnown(d) ? (
+              <>
+                <span className="dev-row-num" title={extraBasisLabel(d) ?? undefined}>
+                  <span className="muted">Extra</span>
+                  <span>+{Number(d.extraKmEstimate).toFixed(1)} km</span>
                 </span>
-              </span>
-            ) : null}
-            {showCost ? (
-              <span className="dev-row-num">
-                <span className="muted">Cost (est.)</span>
-                <span
-                  className="strong"
-                  style={{ color: costKnown(d) ? '#C2323A' : 'var(--fg-tertiary)' }}
-                  title={costKnown(d) ? costBasisLabel(d) : enrichmentReason(d)}
-                >
-                  {costKnown(d) ? inr(d.estimatedExtraCostInr) : '—'}
-                </span>
-              </span>
-            ) : null}
-            {!costKnown(d) ? (
-              <span className="muted" title={enrichmentReason(d)}>
+                <Cost d={d} />
+              </>
+            ) : (
+              <span className="dev-row-none muted" title={enrichmentReason(d)}>
                 {d.source === 'ROAD_ENGINE' ? 'Off-route distance only' : 'Estimate unavailable'}
               </span>
-            ) : null}
-            <StatusPill
-              d={d}
-              checked={d._id === selId && selectedChecked}
-              notJudged={d._id === selId && selectedNotJudged}
-            />
+            )}
+            <StatusPill d={d} notJudged={d._id === selId && selectedNotJudged} />
           </button>
         ))}
       </div>
@@ -171,7 +180,7 @@ export default function DeviationFeed({
         <h3>Deviations by trip</h3>
         <span className="sp" />
         <span className="hint">
-          {!showExtra && !showCost && events.length
+          {!anyKnown && events.length
             ? 'Extra distance/cost unavailable · select a detour for details'
             : 'Select a detour to see it on the map'}
         </span>

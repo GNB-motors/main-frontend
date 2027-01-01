@@ -28,6 +28,13 @@
   background: var(--ds-surface, var(--card));
 }
 
+.dark .operational-view-switch {
+  --rd-line: var(--ui-line-strong);
+  --ds-surface: var(--ui-card);
+  --ds-ink2: var(--ui-ink-2);
+  --primary-foreground: #fff;
+}
+
 .operational-view-switch button {
   display: inline-flex;
   align-items: center;

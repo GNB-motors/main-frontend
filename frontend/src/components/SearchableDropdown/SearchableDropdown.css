@@ -3,6 +3,16 @@
   width: 100%;
   min-width: 0;
 }
+/* The page tokens these read are light-only; the surface behind them is not. */
+.dark :is(.searchable-dropdown-header, .searchable-dropdown-list-container) {
+  --card: var(--ui-card);
+  --ds-line: var(--ui-line-strong);
+  --ds-ink: var(--ui-ink);
+  --ds-ink3: var(--ui-ink-3);
+  --ds-sunk: var(--ui-selected);
+  --accent-ink: var(--ui-link);
+  --orange-tint: var(--ui-brand-wash);
+}
 .searchable-dropdown-header {
   display: inline-flex;
   align-items: center;

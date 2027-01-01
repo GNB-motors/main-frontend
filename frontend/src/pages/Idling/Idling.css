@@ -974,16 +974,17 @@
   font-weight: 600;
 }
 .idle-badge--excess {
-  background: #fde8e8;
-  color: #b42318;
+  background: var(--ui-bad-tint, #fff0ef);
+  color: var(--ui-bad-ink, #bb2626);
 }
 .idle-badge--refuel {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--ui-warn-tint, #fff5df);
+  color: var(--ui-warn-ink, #a65c00);
 }
-.idle-badge--legit {
-  background: #e6f4ec;
-  color: #1a7f4b;
+.idle-badge--short,
+.idle-badge--unverified {
+  background: var(--ui-line, #ececee);
+  color: var(--ui-ink-3, #5d5d5e);
 }
 
 .idle-cost-coverage {

@@ -13,6 +13,7 @@ export default function OverspeedControls({
   setDur,
   win,
   fixedRange = false,
+  rangeNote = null,
   setWin,
   run,
   loading,
@@ -65,7 +66,7 @@ export default function OverspeedControls({
         </span>
       </label>
       {fixedRange ? (
-        <span>Uses the selected Intelligence period</span>
+        <span role="status">{rangeNote || 'Uses the selected period'}</span>
       ) : (
         <label className="flabel">
           <span>Time window</span>

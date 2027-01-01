@@ -17,11 +17,24 @@ export const inrK = (n) => {
   return '₹' + Math.round(v);
 };
 
-export const fmtT = (d) =>
-  d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+/* The trucks run on IST, so every date here is an IST date in any browser. */
+const IST = 'Asia/Kolkata';
+const IST_OFFSET_MS = 330 * 60 * 1000;
 
-export const fmtDT = (d) =>
-  `${d.getDate()} ${d.toLocaleDateString('en-IN', { month: 'short' })} ${d.getFullYear()}, ${fmtT(d)}`;
+export const fmtT = (d) =>
+  d
+    .toLocaleTimeString('en-IN', {
+      timeZone: IST,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+    .toUpperCase();
+
+export const fmtDT = (d) => {
+  const part = (options) => d.toLocaleDateString('en-IN', { timeZone: IST, ...options });
+  return `${part({ day: 'numeric' })} ${part({ month: 'short' })} ${part({ year: 'numeric' })}, ${fmtT(d)}`;
+};
 
 export const ago = (h) => {
   if (h < 1) return 'just now';
@@ -31,12 +44,9 @@ export const ago = (h) => {
 
 export const hm = (m) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`;
 
-/** Local-midnight YYYY-MM-DD, matching the mockup's date-input round-tripping. */
-export const dkey = (d) => {
-  const x = new Date(d);
-  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
-  return x.toISOString().slice(0, 10);
-};
+/** The IST day as YYYY-MM-DD, the value a date input takes. */
+export const dkey = (d) =>
+  new Date(new Date(d).getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 
 /** Great-circle distance in km between two [lat, lng] pairs. */
 export function haversineKm(a, b) {

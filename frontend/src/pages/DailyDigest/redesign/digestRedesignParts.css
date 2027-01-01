@@ -1013,11 +1013,25 @@
 .dr-truck-check .dr-chip:hover {
   border-color: var(--dr-focus);
 }
-.dr-truck-feed-details {
-  margin-top: 2px;
+.dr-account-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.dr-truck-feed-details[open] > p {
-  margin-top: 4px;
+.dr-account-checks > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dr-account-checks strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dr-ink);
+  overflow-wrap: anywhere;
 }
 .dr-fuel-overview {
   container: digest-fuel / inline-size;

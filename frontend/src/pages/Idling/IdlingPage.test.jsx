@@ -2,11 +2,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-const { getPeriod, getLive } = vi.hoisted(() => ({ getPeriod: vi.fn(), getLive: vi.fn() }));
+const { getPeriod, getLive, resolvePlace } = vi.hoisted(() => ({
+  getPeriod: vi.fn(),
+  getLive: vi.fn(),
+  resolvePlace: vi.fn(),
+}));
 
 vi.mock('@/hooks/usePageLayout', () => ({ useFullPageLayout: () => {} }));
 vi.mock('../IdlingConsole/IdlingConsoleService.js', () => ({
   default: { getPeriod, getLive },
+}));
+vi.mock('../../services/PlaceService', () => ({
+  resolvePlace,
 }));
 // The vehicle picker fetches the fleet from the server when opened; stub it.
 vi.mock('../Reports/reports/ReportEntityPicker', () => ({
@@ -83,8 +90,12 @@ describe('IdlingPage', () => {
       meta: { complete: true },
     });
     getLive.mockResolvedValue([]);
+    resolvePlace.mockResolvedValue(null);
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it('shows the four KPIs and the spots table', async () => {
     renderPage();
@@ -93,7 +104,7 @@ describe('IdlingPage', () => {
     expect(screen.getByText(/Where your fleet idles/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('Unnamed area')).toBeInTheDocument());
     // KPI labels (unique to the cards; "Idle time" is also a column header).
-    expect(screen.getByText('Estimated idle cost')).toBeInTheDocument();
+    expect(screen.getByText('Excess idle cost')).toBeInTheDocument();
     expect(screen.getByText('Idling spots')).toBeInTheDocument();
     expect(screen.getByText('Trucks idling')).toBeInTheDocument();
     expect(screen.getAllByText('Excess idle time').length).toBeGreaterThan(0);
@@ -143,7 +154,7 @@ describe('IdlingPage', () => {
     getPeriod.mockResolvedValueOnce({
       data: [
         { ...EVENTS[0], durationMin: 60, rupees: null },
-        { ...EVENTS[1], durationMin: 60, legitimacy: 'legit', rupees: 100 },
+        { ...EVENTS[1], durationMin: 60, legitimacy: 'short', rupees: 100 },
       ],
       spots: [
         {
@@ -170,9 +181,9 @@ describe('IdlingPage', () => {
       },
     });
     renderPage();
-    expect(await screen.findByText('50% excess · 50% normal')).toBeInTheDocument();
+    expect(await screen.findByText('50% excess · 50% short')).toBeInTheDocument();
     expect(screen.getByText('50% excess')).toBeInTheDocument();
-    expect(screen.queryByText(/100% normal/)).toBeNull();
+    expect(screen.queryByText(/100% short/)).toBeNull();
     expect(
       within(screen.getByRole('row', { name: /Mixed spot/ })).getByText('Unpriced'),
     ).toBeInTheDocument();
@@ -182,7 +193,7 @@ describe('IdlingPage', () => {
     getPeriod.mockResolvedValueOnce({
       data: [
         { ...EVENTS[0], lat: 22, lng: 88, durationMin: 60, rupees: 1000 },
-        { ...EVENTS[0], lat: 22, lng: 88, durationMin: 1140, legitimacy: 'legit', rupees: 0 },
+        { ...EVENTS[0], lat: 22, lng: 88, durationMin: 1140, legitimacy: 'short', rupees: 0 },
         { ...EVENTS[1], lat: 23, lng: 88, durationMin: 60, rupees: 10 },
       ],
       spots: [
@@ -215,11 +226,55 @@ describe('IdlingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excess waste' }));
     expect(rows()[0]).toHaveTextContent('Cheap newer');
     expect(rows()[1]).toHaveTextContent('Expensive older');
-    fireEvent.click(screen.getByRole('button', { name: 'Excess · normal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
     expect(rows()[0]).toHaveTextContent('Expensive older');
     expect(rows()[0]).toHaveTextContent('5% excess');
-    fireEvent.click(screen.getByRole('button', { name: 'Excess · normal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excess · short' }));
     expect(rows()[0]).toHaveTextContent('Cheap newer');
+  });
+
+  it('names one row per site and shows the short stops on their own line', async () => {
+    getPeriod.mockResolvedValueOnce({
+      data: [
+        { ...EVENTS[0], spotId: 'site:1', placeName: 'AMBUJA PLANT', durationMin: 25 },
+        // Another grid cell of the same yard.
+        { ...EVENTS[1], spotId: 'site:1', lat: 22.58, durationMin: 75, legitimacy: 'short' },
+      ],
+      spots: [
+        {
+          id: 'site:1',
+          placeName: 'AMBUJA PLANT',
+          cellIds: ['idle:9028:35344', 'idle:9032:35344'],
+          lat: 22.575,
+          lng: 88.36,
+          hours: 0.42,
+          excessEvents: 1,
+          excessRupees: 50,
+          events: 2,
+          trucks: ['WB11A1111'],
+          zoneNames: [],
+        },
+      ],
+      totals: {
+        hours: 0.42,
+        excessRupees: 50,
+        spots: 1,
+        trucks: 1,
+        shortHours: 125.81,
+        shortEvents: 1307,
+        shortRupees: 27914,
+        shortUnpricedHours: 0,
+      },
+      meta: { idleThresholdMin: 20 },
+    });
+    renderPage();
+    const row = await screen.findByRole('row', { name: /AMBUJA PLANT/ });
+    expect(within(row).getByText('1 excess stop')).toBeInTheDocument();
+    expect(within(row).getByText('25% excess · 75% short')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Short stops \(under 20 min\): .*1,307 stops · ₹27,914\. Not counted/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/In stops of 20 min or more/)).toBeInTheDocument();
   });
 
   it('shows chart loading, an API failure and retry before a successful empty result', async () => {
@@ -246,5 +301,194 @@ describe('IdlingPage', () => {
       await screen.findAllByText('No idling recorded for this period and filter.'),
     ).not.toHaveLength(0);
     expect(screen.queryByText('Could not load chart data.')).toBeNull();
+  });
+
+  it('resolves unnamed spots client-side, skips server-named and invalid coords, and ignores UNMAPPED', async () => {
+    resolvePlace.mockImplementation(async (lat) => {
+      if (lat === 22.57) {
+        return { label: '150 m from Hotel Blue Moon', sub: 'Panagarh', source: 'LANDMARK' };
+      }
+      if (lat === 22.6) {
+        return { label: 'Unmapped location', sub: 'Durgapur nearby', source: 'UNMAPPED' };
+      }
+      return null;
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: EVENTS,
+      spots: [
+        {
+          id: 'idle:9028:35344',
+          lat: 22.57,
+          lng: 88.36,
+          hours: 1.25,
+          excessRupees: 90,
+          events: 2,
+          trucks: ['WB11A1111'],
+          zoneNames: [],
+        },
+        {
+          id: 'idle:9040:35344',
+          lat: 22.6,
+          lng: 88.36,
+          hours: 0.5,
+          excessRupees: 40,
+          events: 1,
+          trucks: ['WB11B2222'],
+          zoneNames: [],
+        },
+        {
+          id: 'site:named',
+          placeName: 'Server Named Plant',
+          lat: 22.65,
+          lng: 88.4,
+          hours: 0.5,
+          excessRupees: 35,
+          events: 1,
+          trucks: ['WB11D4444'],
+          zoneNames: [],
+        },
+        {
+          id: 'idle:named',
+          lat: 22.7,
+          lng: 88.4,
+          hours: 0.5,
+          excessRupees: 30,
+          events: 1,
+          trucks: ['WB11C3333'],
+          zoneNames: ['Plant Gate'],
+        },
+        {
+          id: 'idle:bad-null',
+          lat: null,
+          lng: 88.4,
+          hours: 0.25,
+          excessRupees: 10,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+        {
+          id: 'idle:bad-str',
+          lat: '22.8',
+          lng: '88.5',
+          hours: 0.25,
+          excessRupees: 5,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+      ],
+      totals: { hours: 3.25, excessRupees: 210, spots: 6, trucks: 4, events: 7 },
+      meta: { complete: true },
+    });
+
+    renderPage();
+    expect(await screen.findByText('150 m from Hotel Blue Moon')).toBeInTheDocument();
+    expect(screen.getByText('Panagarh')).toBeInTheDocument();
+    expect(screen.getByText('Server Named Plant')).toBeInTheDocument();
+    expect(screen.getByText('Plant Gate')).toBeInTheDocument();
+    expect(screen.queryByText('Unmapped location')).toBeNull();
+    // Only the two valid unnamed numeric spots should call resolvePlace.
+    expect(resolvePlace).toHaveBeenCalledTimes(2);
+    expect(resolvePlace).toHaveBeenCalledWith(22.57, 88.36);
+    expect(resolvePlace).toHaveBeenCalledWith(22.6, 88.36);
+  });
+
+  it('searches and sorts spots by their resolved place names', async () => {
+    resolvePlace.mockImplementation(async (lat) => {
+      if (lat === 22.57) return { label: 'Zulu Junction', sub: 'West Bengal', source: 'MASTER' };
+      if (lat === 22.6) return { label: 'Alpha Crossing', sub: 'Asansol', source: 'MASTER' };
+      return null;
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: EVENTS,
+      spots: [
+        {
+          id: 's1',
+          lat: 22.57,
+          lng: 88.36,
+          hours: 2,
+          excessRupees: 100,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+        {
+          id: 's2',
+          lat: 22.6,
+          lng: 88.36,
+          hours: 1,
+          excessRupees: 50,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+      ],
+      totals: { hours: 3, excessRupees: 150, spots: 2, trucks: 0 },
+    });
+
+    renderPage();
+    await screen.findByText('Zulu Junction');
+    await screen.findByText('Alpha Crossing');
+
+    const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Location' }));
+    expect(rows()[0]).toHaveTextContent('Alpha Crossing');
+    expect(rows()[1]).toHaveTextContent('Zulu Junction');
+    fireEvent.click(screen.getByRole('button', { name: 'Location' }));
+    expect(rows()[0]).toHaveTextContent('Zulu Junction');
+    expect(rows()[1]).toHaveTextContent('Alpha Crossing');
+
+    fireEvent.change(screen.getByLabelText('Search place or vehicle'), {
+      target: { value: 'asansol' },
+    });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('Alpha Crossing');
+  });
+
+  it('re-resolves when a spot centroid shifts to a new coordinate', async () => {
+    resolvePlace.mockImplementation(async (lat) => {
+      if (lat === 22.57) return { label: 'Old Centroid Place', sub: 'Sub A', source: 'MASTER' };
+      if (lat === 22.58) return { label: 'New Centroid Place', sub: 'Sub B', source: 'MASTER' };
+      return null;
+    });
+    getPeriod.mockResolvedValueOnce({
+      data: EVENTS,
+      spots: [
+        {
+          id: 'idle:9028:35344',
+          lat: 22.57,
+          lng: 88.36,
+          hours: 1,
+          excessRupees: 50,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+      ],
+      totals: { hours: 1, excessRupees: 50, spots: 1, trucks: 0 },
+    });
+
+    renderPage();
+    expect(await screen.findByText('Old Centroid Place')).toBeInTheDocument();
+
+    getPeriod.mockResolvedValueOnce({
+      data: EVENTS,
+      spots: [
+        {
+          id: 'idle:9028:35344',
+          lat: 22.58,
+          lng: 88.36,
+          hours: 1,
+          excessRupees: 50,
+          events: 1,
+          trucks: [],
+          zoneNames: [],
+        },
+      ],
+      totals: { hours: 1, excessRupees: 50, spots: 1, trucks: 0 },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '30 days' }));
+    expect(await screen.findByText('New Centroid Place')).toBeInTheDocument();
   });
 });

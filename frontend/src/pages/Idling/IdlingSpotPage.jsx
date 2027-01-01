@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Truck } from 'lucide-react';
 import { useFullPageLayout } from '@/hooks/usePageLayout';
@@ -7,20 +7,22 @@ import { idleTrend } from '@/components/operationalCharts/chartData';
 import { inr, num } from '@/utils/formatMoney';
 import { formatDuration, formatIst } from '@/utils/redesign/format';
 import PlacePreviewMap from '../PlaceHub/map/PlacePreviewMap.jsx';
+import PlaceLabel from '@/components/ui/PlaceLabel';
 import { ReportFooter, ReportKpis } from '../Reports/reports/ReportFrame';
 import { presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
-import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
+import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
 import keyOnNote from './keyOnNote.js';
+import { CLASS_LABEL, shortStopsText, spotIdOf, spotName } from './idlingText.js';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
 
-const CLASS_LABEL = { excess: 'Excess', refuel: 'Refuel', legit: 'At a place' };
-
-function spotName(spot) {
-  return spot?.zoneNames?.[0] || 'Unnamed area';
+function coordKeyFor(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
 }
 
 export default function IdlingSpotPage() {
@@ -38,35 +40,69 @@ export default function IdlingSpotPage() {
   const vehicle = searchParams.get('vehicle') || '';
 
   const [page, setPage] = useState(1);
+  const [resolved, setResolved] = useState(null);
 
-  const { spots, history, loading, error, reload } = useIdlingData({ from, to, vehicle });
+  const { spots, history, limitMin, loading, error, reload } = useIdlingData({ from, to, vehicle });
 
-  const spot = useMemo(() => spots.find((s) => s.id === spotId) || null, [spots, spotId]);
+  // A link saved before a site's cells were merged still names one of its cells.
+  const spot = useMemo(
+    () => spots.find((s) => s.id === spotId || s.cellIds?.includes(spotId)) || null,
+    [spots, spotId],
+  );
+  const spotLat = spot?.lat;
+  const spotLng = spot?.lng;
+  const hasServerName = Boolean(spot?.placeName || spot?.zoneNames?.[0]);
+  const spotCoordKey = spot && !hasServerName ? coordKeyFor(spotLat, spotLng) : null;
+
+  useEffect(() => {
+    if (!spotCoordKey) return undefined;
+    let alive = true;
+    resolvePlace(spotLat, spotLng)
+      .then((place) => {
+        if (!alive) return;
+        const label = place?.source === 'UNMAPPED' ? null : place?.label;
+        setResolved(
+          label ? { key: spotCoordKey, label, sub: place?.sub || null } : { key: spotCoordKey },
+        );
+      })
+      .catch(() => {
+        // Keep the "Unnamed area" fallback when lookup fails.
+        if (alive) setResolved({ key: spotCoordKey });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [spotCoordKey, spotLat, spotLng]);
+
+  const resolvedPlace =
+    spotCoordKey && resolved?.key === spotCoordKey && resolved.label ? resolved : null;
+  const displayName =
+    spot?.placeName || spot?.zoneNames?.[0] || resolvedPlace?.label || spotName(spot);
   const events = useMemo(
     () =>
       history
-        .filter((e) => idleCellKey(e.lat, e.lng) === spotId)
+        .filter((e) => spot && spotIdOf(e) === spot.id)
         .sort((a, b) => new Date(b.startAt || 0) - new Date(a.startAt || 0)),
-    [history, spotId],
+    [history, spot],
   );
 
   const backTo = `/idling${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   const mapPoints = useMemo(() => {
     if (!spot) return [];
-    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: spotName(spot) }];
+    const base = [{ id: spot.id, lat: spot.lat, lng: spot.lng, label: displayName }];
     events.forEach((e) => {
       if (Number.isFinite(e.lat) && Number.isFinite(e.lng)) {
         base.push({ id: e._id, lat: e.lat, lng: e.lng });
       }
     });
     return base;
-  }, [spot, events]);
+  }, [spot, events, displayName]);
 
   const stats = spot
     ? [
         { key: 'time', label: 'Excess idle time', value: hoursLabel(spot.hours), tone: 'blue' },
-        { key: 'occ', label: 'Occurrences', value: num(spot.events), tone: 'violet' },
+        { key: 'occ', label: 'All stops', value: num(spot.events), tone: 'violet' },
         { key: 'trucks', label: 'Vehicles', value: num(spot.trucks.length), tone: 'teal' },
         {
           key: 'waste',
@@ -103,12 +139,31 @@ export default function IdlingSpotPage() {
       key: 'class',
       label: 'Type',
       render: (e) => (
-        <span className={`idle-badge idle-badge--${e.legitimacy || 'legit'}`}>
-          {CLASS_LABEL[e.legitimacy] || CLASS_LABEL.legit}
+        <span className={`idle-badge${e.legitimacy ? ` idle-badge--${e.legitimacy}` : ''}`}>
+          {CLASS_LABEL[e.legitimacy] || '—'}
         </span>
       ),
     },
-    { key: 'zone', label: 'Place', render: (e) => e.zoneName || '—' },
+    {
+      key: 'zone',
+      label: 'Place',
+      render: (e) => {
+        const known = e.placeName || e.zoneName || spot?.placeName || spot?.zoneNames?.[0];
+        if (known) return known;
+        if (coordKeyFor(e.lat, e.lng)) {
+          return (
+            <PlaceLabel
+              lat={e.lat}
+              lng={e.lng}
+              showMap={false}
+              showDetails={false}
+              fallbackText="—"
+            />
+          );
+        }
+        return '—';
+      },
+    },
     {
       key: 'cost',
       label: 'Diesel cost',
@@ -124,6 +179,15 @@ export default function IdlingSpotPage() {
     },
   ];
 
+  const shortStops = spot
+    ? shortStopsText({
+        hours: spot.shortHours,
+        stops: spot.shortEvents,
+        rupees: spot.shortRupees,
+        unpricedHours: spot.shortUnpricedHours,
+        limitMin,
+      })
+    : null;
   const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
   const pageRows = events.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -134,9 +198,11 @@ export default function IdlingSpotPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           Back to idling
         </Link>
-        <h1>{spot ? spotName(spot) : 'Idle spot'}</h1>
+        <h1>{spot ? displayName : 'Idle spot'}</h1>
         <p>
-          {spot ? `${coordsLabel(spot.lat, spot.lng)} · ` : ''}
+          {spot
+            ? `${resolvedPlace?.sub ? `${resolvedPlace.sub} · ` : ''}${coordsLabel(spot.lat, spot.lng)} · `
+            : ''}
           {rangeLabel({ from, to })}
         </p>
       </header>
@@ -162,14 +228,14 @@ export default function IdlingSpotPage() {
           <div className="idle-detail-top">
             <div className="idle-detail-map">
               {mapPoints.length ? (
-                <PlacePreviewMap points={mapPoints} label={`Map of ${spotName(spot)}`} />
+                <PlacePreviewMap points={mapPoints} label={`Map of ${displayName}`} />
               ) : null}
             </div>
             <div className="idle-detail-side">
               <ReportKpis items={stats} />
               <div className="idle-card">
-                <h2>Excess vs legit</h2>
-                <div className="idle-split" aria-label="Legit versus excess share">
+                <h2>Excess vs other idling</h2>
+                <div className="idle-split" aria-label="Other idling versus excess share">
                   <span
                     style={{ width: `${(1 - (spot.excessShare || 0)) * 100}%` }}
                     className="idle-split--legit"
@@ -184,6 +250,7 @@ export default function IdlingSpotPage() {
                     ? 'The cost share is unknown because no fuel cost is available.'
                     : `${Math.round(spot.excessShare * 100)}% of the priced idle cost here is excess idling.`}
                 </p>
+                {shortStops ? <p className="idle-split-legend">{shortStops}</p> : null}
               </div>
               <div className="idle-card">
                 <h2>Vehicles ({num(spot.trucks.length)})</h2>

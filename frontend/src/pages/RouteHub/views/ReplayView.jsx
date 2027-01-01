@@ -5,7 +5,12 @@ import { dkey } from '../routeHubFormat';
 import RoadService from '../../../services/RoadService';
 import { clipLayersAt, positionAt as roadPositionAt, toLatLngPairs } from '../../../lib/roadTrail';
 import { replayWindow } from '../overspeedReplay';
-import { DEFAULT_LIMIT_KMH, DEFAULT_DUR_MIN, PLAYBACK_BASE_SEC } from './replay/replayConstants.js';
+import {
+  DEFAULT_LIMIT_KMH,
+  DEFAULT_DUR_MIN,
+  MAP_FIT,
+  PLAYBACK_BASE_SEC,
+} from './replay/replayConstants.js';
 import { windowForRange, tripWindow } from './replay/replayWindows.js';
 import buildTrip from './replay/buildTrip.js';
 import { travelledPieces } from './replay/replayPath.js';
@@ -18,35 +23,18 @@ import ReplayPerspectiveBar from './replay/ReplayPerspectiveBar.jsx';
 import ReplayHud from './replay/ReplayHud.jsx';
 import ReplayPlayer from './replay/ReplayPlayer.jsx';
 import TripLog from './replay/TripLog.jsx';
-import { describeError } from '@/errors/errorMessages';
-import logger from '@/utils/logger';
+import UnavailableNotice from './replay/UnavailableNotice.jsx';
+import ReplayProblem from './replay/ReplayProblem.jsx';
+import TruncatedNotice from './replay/TruncatedNotice.jsx';
+import useErpTrips from './replay/useErpTrips.js';
+import useParkedPlace from './replay/useParkedPlace.js';
+import { movementNote } from './replay/replayMovement.js';
 
-/**
- * A failed lookup the owner can act on: plain words, its own Retry, and no raw
- * server text. The technical detail goes to the logger, never to the screen.
- */
-function UnavailableNotice({ title, message, error, onRetry }) {
-  useEffect(() => {
-    if (!error) return;
-    const info = describeError(error);
-    logger.warn('RouteHub/Replay', `${title} (${info.kind})`, {
-      status: info.status,
-      requestId: info.requestId,
-      error: error?.message ?? String(error),
-    });
-  }, [error, title]);
-  return (
-    <div className="rtool-load-error" role="alert">
-      <b>{title}</b>
-      <span style={{ marginLeft: 6 }}>{message}</span>
-      {onRetry ? (
-        <button type="button" className="btn btn--sm" onClick={onRetry} style={{ marginLeft: 8 }}>
-          Retry
-        </button>
-      ) : null}
-    </div>
-  );
-}
+/** What the trip log says while there is no replay; the notice above has the detail. */
+const PROBLEM_TEXT = {
+  failed: 'The replay could not be loaded.',
+  empty: 'The truck sent no position in these dates.',
+};
 
 export default function ReplayView({ params, toast }) {
   // Opened from the overspeed audit (?from&to&at&limit&dur): that window, at that event.
@@ -60,18 +48,15 @@ export default function ReplayView({ params, toast }) {
   const [to, setTo] = useState(dkey(linked?.to || new Date()));
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  // Set when the server capped the window (returned only the newest points), so
-  // the replay can say the trail is partial instead of silently showing a slice.
+  // What stands in the way of a replay: `input` (a choice to correct), `failed`
+  // (the request broke; `cause` is why) or `empty` (the truck sent nothing).
+  const [problem, setProblem] = useState(null);
+  // Set when the server capped the window, so the replay can say it is thinned out.
   const [trailMeta, setTrailMeta] = useState(null);
 
   // ERP trips for the selected vehicle. Picking one switches the replay from
   // "whatever fell inside these dates" to the real trip: its window comes from the
   // GPS-proven yard exit/return, so the timeline's start and end mean something.
-  const [erpTrips, setErpTrips] = useState([]);
-  // A failed ERP lookup is not "this vehicle has no booked trips". The trip
-  // context is unavailable until it is retried, and it says so.
-  const [erpTripsError, setErpTripsError] = useState(null);
   const [erpTripId, setErpTripId] = useState(params.get('trip') || '');
 
   const [t, setT] = useState(0);
@@ -83,6 +68,10 @@ export default function ReplayView({ params, toast }) {
   const lastRef = useRef(0);
   const tRef = useRef(0);
   tRef.current = t;
+
+  const vehicle = vehicles.find((v) => v.registrationNumber === reg);
+  const { erpTrips, erpTripsError, retryErpTrips } = useErpTrips(vehicle?._id);
+  const parkedPlace = useParkedPlace(reg, trip);
 
   const { containerRef, mapRef, mapError, tileError, retry: retryMap } = useLeafletMap({});
   const runRef = useRef(null);
@@ -98,7 +87,7 @@ export default function ReplayView({ params, toast }) {
         setReg((r) => r || match?.registrationNumber || list[0]?.registrationNumber || '');
       })
       .catch(() => {
-        if (!ac.signal.aborted) setError('Could not load vehicles.');
+        if (!ac.signal.aborted) setProblem({ kind: 'input', text: 'Could not load vehicles.' });
       });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +106,7 @@ export default function ReplayView({ params, toast }) {
     if (match.registrationNumber !== reg) {
       setTrip(null);
       setErpTripId('');
-      setError(null);
+      setProblem(null);
       setReg(match.registrationNumber);
     }
   }, [params, vehicles, reg]);
@@ -133,7 +122,7 @@ export default function ReplayView({ params, toast }) {
   const load = useCallback(
     async (nextReg = reg, nextRange = range, nextTripId = erpTripId, tripRow = null) => {
       if (!nextReg) {
-        setError('Select a vehicle to load its replay.');
+        setProblem({ kind: 'input', text: 'Select a vehicle to load its replay.' });
         return false;
       }
       const vehicle = vehicles.find((v) => v.registrationNumber === nextReg);
@@ -151,7 +140,7 @@ export default function ReplayView({ params, toast }) {
         !Number.isFinite(win.to.getTime()) ||
         win.from > win.to
       ) {
-        setError('Choose valid dates with From on or before To.');
+        setProblem({ kind: 'input', text: 'Choose valid dates with From on or before To.' });
         return false;
       }
       if (nextRange !== 'custom') {
@@ -160,7 +149,7 @@ export default function ReplayView({ params, toast }) {
       }
       const requestId = ++requestRef.current;
       setLoading(true);
-      setError(null);
+      setProblem(null);
       setTrailMeta(null);
       try {
         const window = { from: win.from.toISOString(), to: win.to.toISOString() };
@@ -185,13 +174,7 @@ export default function ReplayView({ params, toast }) {
         if (requestId !== requestRef.current) return false;
         setTrailMeta(
           trail?.truncated
-            ? {
-                truncated: true,
-                totalCount: trail.totalCount ?? null,
-                shown: (trail.points || []).length,
-                actualFrom: trail.actualFrom || null,
-                actualTo: trail.actualTo || null,
-              }
+            ? { totalCount: trail.totalCount ?? null, shown: (trail.points || []).length }
             : null,
         );
         const built = buildTrip(trail.points, os, dev, anchors, road);
@@ -205,13 +188,16 @@ export default function ReplayView({ params, toast }) {
             : 0;
         setT(startT);
         setPlaying(false);
-        if (!built)
-          setError('No position fixes in this window. Try another vehicle or date range.');
+        if (!built) setProblem({ kind: 'empty' });
         return Boolean(built);
       } catch (e) {
         if (requestId !== requestRef.current) return false;
         setTrip(null);
-        setError(e?.message || 'Could not load the trail.');
+        setProblem({
+          kind: 'failed',
+          cause: e,
+          retry: () => load(nextReg, nextRange, nextTripId, tripRow),
+        });
         return false;
       } finally {
         if (requestId === requestRef.current) setLoading(false);
@@ -221,48 +207,9 @@ export default function ReplayView({ params, toast }) {
   );
 
   useEffect(() => {
-    if (reg && !trip && !loading && !error) load(reg, linked ? 'linked' : range);
+    if (reg && !trip && !loading && !problem) load(reg, linked ? 'linked' : range);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reg]);
-
-  // ERP trips follow the vehicle selection. An empty list is normal — a vehicle
-  // that has never run a booked trip. A FAILED list is not: it is labelled and
-  // retried, never shown as "no trip".
-  const loadErpTrips = useCallback(async (vehicleId, signal) => {
-    if (!vehicleId) {
-      setErpTrips([]);
-      setErpTripsError(null);
-      return;
-    }
-    try {
-      const trips = await RouteHubService.getTripsForVehicle(vehicleId, signal);
-      if (signal?.aborted) return;
-      setErpTrips(Array.isArray(trips) ? trips : []);
-      setErpTripsError(null);
-    } catch (err) {
-      if (signal?.aborted) return;
-      logger.warn('RouteHub/Replay', 'ERP trips lookup failed', err);
-      setErpTrips([]);
-      setErpTripsError(err);
-    }
-  }, []);
-
-  useEffect(() => {
-    const vehicle = vehicles.find((v) => v.registrationNumber === reg);
-    if (!vehicle?._id) {
-      setErpTrips([]);
-      setErpTripsError(null);
-      return undefined;
-    }
-    const ac = new AbortController();
-    loadErpTrips(vehicle._id, ac.signal);
-    return () => ac.abort();
-  }, [reg, vehicles, loadErpTrips]);
-
-  const retryErpTrips = useCallback(() => {
-    const vehicle = vehicles.find((v) => v.registrationNumber === reg);
-    loadErpTrips(vehicle?._id);
-  }, [vehicles, reg, loadErpTrips]);
 
   // Deep link (?trip=<id>) — once the trip row is in hand, replay it directly so the
   // link lands on the trip, not on a date range that happens to contain it.
@@ -348,7 +295,7 @@ export default function ReplayView({ params, toast }) {
     const map = mapRef.current;
     if (persp === 'flat') {
       map.dragging.enable();
-      if (trip) map.fitBounds(L.latLngBounds(trip.path), { padding: [60, 60] });
+      if (trip) map.fitBounds(L.latLngBounds(trip.path), MAP_FIT);
     } else {
       map.dragging.disable();
     }
@@ -362,7 +309,6 @@ export default function ReplayView({ params, toast }) {
     setT(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)));
   };
 
-  const vehicle = vehicles.find((v) => v.registrationNumber === reg);
   const stats = useMemo(() => tripStats(trip), [trip]);
 
   return (
@@ -406,31 +352,8 @@ export default function ReplayView({ params, toast }) {
         />
       ) : null}
 
-      {error ? (
-        <div className="rtool-load-error" role="alert">
-          {error}
-        </div>
-      ) : null}
-      {trailMeta?.truncated ? (
-        <div
-          role="status"
-          style={{
-            margin: '0 0 10px',
-            padding: '8px 12px',
-            borderRadius: 8,
-            background: 'rgba(245, 158, 11, 0.12)',
-            border: '1px solid rgba(245, 158, 11, 0.35)',
-            color: '#92400e',
-            fontSize: 12,
-            fontWeight: 500,
-          }}
-        >
-          ⚠️ Showing {trailMeta.shown.toLocaleString('en-IN')}
-          {trailMeta.totalCount ? ` of ${trailMeta.totalCount.toLocaleString('en-IN')}` : ''}{' '}
-          position fixes — sampled evenly across the whole window to stay within the server cap. The
-          full time span is shown at reduced detail; narrow the date range to see every fix.
-        </div>
-      ) : null}
+      <ReplayProblem problem={problem} registrationNumber={reg} />
+      {trailMeta ? <TruncatedNotice {...trailMeta} /> : null}
 
       <div className="card">
         <ReplayStatsHead vehicle={vehicle} trip={trip} loading={loading} stats={stats} />
@@ -452,7 +375,7 @@ export default function ReplayView({ params, toast }) {
                   ) : null}
                 </div>
               ) : null}
-              <ReplayHud frame={frame} limitKmh={limitKmh} erpTripId={erpTripId} />
+              <ReplayHud frame={frame} limitKmh={limitKmh} />
             </div>
 
             <ReplayPlayer
@@ -471,7 +394,8 @@ export default function ReplayView({ params, toast }) {
 
           <TripLog
             trip={trip}
-            error={error}
+            note={movementNote(trip, parkedPlace)}
+            error={problem ? (PROBLEM_TEXT[problem.kind] ?? problem.text) : null}
             loading={loading}
             setPlaying={setPlaying}
             setT={setT}

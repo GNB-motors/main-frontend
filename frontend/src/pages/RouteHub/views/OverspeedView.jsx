@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useApi from '../../../hooks/useApi';
 import { LiveTrackingService } from '../../LiveTracking/LiveTrackingService';
-import { modelLabel } from '../../LiveTracking/vehiclePanelModel';
 import RouteHubService from '../../../services/RouteHubService';
 import Ico from '../routeHubIcons.jsx';
 import { L, useLeafletMap, useLayerGroup } from '../routeHubMap';
 import { KpiRow, RefreshButton } from '../routeHubShared.jsx';
 import { downloadCsv, fmtDT } from '../routeHubFormat';
 import { minsOf, SEVERE_OVER_KMH, hasCoords, esc } from './overspeed/overspeedHelpers.js';
+import { auditWindow } from './overspeed/auditWindow.js';
+import { fleetKpis, truckKpis } from './overspeed/overspeedKpis.js';
 import MapLegend from './overspeed/MapLegend.jsx';
 import OverspeedControls from './overspeed/OverspeedControls.jsx';
 import FleetRankingCard from './overspeed/FleetRankingCard.jsx';
@@ -76,16 +77,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
     const controller = new AbortController();
     request.current = controller;
     const { signal } = controller;
-    const to = fixedRange
-      ? new Date(`${toDay}T23:59:59.999+05:30`)
-      : hasLinkedWindow
-        ? new Date(linkedTo)
-        : new Date();
-    const from = fixedRange
-      ? new Date(`${fromDay}T00:00:00+05:30`)
-      : hasLinkedWindow
-        ? new Date(linkedFrom)
-        : new Date(to.getTime() - win * 3600000);
+    const { from, to } = auditWindow({ fromDay, toDay, linkedFrom, linkedTo, hours: win });
     setLoading(true);
     setError(null);
     setFleet(null);
@@ -105,7 +97,6 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
         );
         if (signal.aborted) return;
         setFleet(data);
-        setDetail(null);
         setBadge('overspeed', data?.totals?.eventCount ?? 0);
       } else {
         const data = await RouteHubService.getOverspeedEvents(
@@ -134,10 +125,8 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
     dur,
     win,
     setBadge,
-    fixedRange,
     fromDay,
     toDay,
-    hasLinkedWindow,
     linkedFrom,
     linkedTo,
   ]);
@@ -159,95 +148,35 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
     linkedTo,
   ]);
 
-  const rangeLabel = fixedRange || hasLinkedWindow ? 'selected period' : `last ${win} h`;
+  // `to` moves with the clock for "last N hours"; the label and note do not.
+  const { label: rangeLabel, note: rangeNote } = auditWindow({
+    fromDay,
+    toDay,
+    linkedFrom,
+    linkedTo,
+    hours: win,
+  });
 
   // Stable references: the map redraws (and re-fits) only when these change.
   const events = useMemo(() => detail?.events || [], [detail]);
   const rank = useMemo(() => fleet?.vehicles || [], [fleet]);
-  const totals = useMemo(() => fleet?.totals || {}, [fleet]);
-
-  const kpis = useMemo(() => {
-    if (detail) {
-      const longest = events.reduce((a, e) => Math.max(a, minsOf(e.durationSec)), 0);
-      const peak = events.reduce((a, e) => Math.max(a, e.maxSpeedKmh || 0), 0);
-      const v = selectedVehicle;
-      return [
-        {
-          accent: 1,
-          ic: 'gauge',
-          l: 'Sustained events',
-          v: events.length,
-          s: `over ${appliedThr} km/h for ${appliedDur}+ min · ${rangeLabel}`,
-        },
-        {
-          ic: 'truck',
-          l: 'Vehicle',
-          v: v?.registrationNumber || detail.registrationNumber || '—',
-          s: modelLabel(v?.model) || 'connected fleet vehicle',
-          c: 'var(--nova-rage-600)',
-          tint: 'var(--nova-rage-a10)',
-        },
-        {
-          ic: 'clock',
-          l: 'Longest event',
-          v: longest,
-          u: 'min',
-          s: 'continuous time over the limit',
-          c: '#6A43D8',
-          tint: 'rgba(106,67,216,.12)',
-        },
-        {
-          ic: 'zap',
-          l: 'Peak speed',
-          v: peak || '—',
-          u: peak ? 'km/h' : '',
-          s: peak ? `${Math.round(peak - appliedThr)} km/h over the limit` : 'no events in window',
-          c: '#C2323A',
-          tint: 'rgba(229,104,107,.14)',
-          vc: peak ? '#C2323A' : undefined,
-        },
-      ];
-    }
-    return [
-      {
-        accent: 1,
-        ic: 'gauge',
-        l: 'Sustained events',
-        v: totals.eventCount ?? '—',
-        s: `over ${appliedThr} km/h for ${appliedDur}+ min · ${rangeLabel}`,
-      },
-      {
-        ic: 'truck',
-        l: 'Vehicles flagged',
-        v: totals.vehiclesFlagged ?? '—',
-        u: `of ${totals.vehicleCount ?? rank.length}`,
-        s: 'connected fleet vehicles',
-        c: 'var(--nova-rage-600)',
-        tint: 'var(--nova-rage-a10)',
-      },
-      {
-        ic: 'clock',
-        l: 'Longest event',
-        v: totals.longestDurationSec != null ? minsOf(totals.longestDurationSec) : '—',
-        u: 'min',
-        s: 'continuous time over the limit',
-        c: '#6A43D8',
-        tint: 'rgba(106,67,216,.12)',
-      },
-      {
-        ic: 'zap',
-        l: 'Peak speed',
-        v: totals.peakSpeedKmh || '—',
-        u: totals.peakSpeedKmh ? 'km/h' : '',
-        s: totals.peakSpeedKmh
-          ? `${Math.round(totals.peakSpeedKmh - appliedThr)} km/h over the limit`
-          : 'no events in window',
-        c: '#C2323A',
-        tint: 'rgba(229,104,107,.14)',
-        vc: totals.peakSpeedKmh ? '#C2323A' : undefined,
-      },
-    ];
-  }, [detail, events, totals, rank.length, appliedThr, appliedDur, rangeLabel, selectedVehicle]);
+  // No truck sent GPS: there is nothing to judge, so no figure is a real 0.
+  const noGps = fleet?.dataState === 'no-pings';
+  const kpis = detail
+    ? truckKpis({
+        detail,
+        events,
+        vehicle: selectedVehicle,
+        thr: appliedThr,
+        dur: appliedDur,
+        rangeLabel,
+      })
+    : fleetKpis({
+        totals: noGps ? null : fleet?.totals,
+        thr: appliedThr,
+        dur: appliedDur,
+        rangeLabel,
+      });
 
   const { containerRef, mapRef } = useLeafletMap({ scrollWheelZoom: false }, [Boolean(detail)]);
 
@@ -338,8 +267,10 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
   let mapNotice = null;
   if (!located.length) {
     if (loading) mapNotice = 'Running audit…';
+    else if (!(fleet || detail)) mapNotice = 'The audit did not load';
+    else if (noGps) mapNotice = 'No GPS readings to check';
     else if (unlocated) mapNotice = 'These events have no GPS position to plot';
-    else mapNotice = `No sustained overspeed in the last ${win} h`;
+    else mapNotice = `No sustained overspeed · ${rangeLabel}`;
   }
   const mapHint = [
     `${located.length} event${located.length === 1 ? '' : 's'}`,
@@ -395,6 +326,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
         dur={dur}
         setDur={setDur}
         fixedRange={fixedRange || hasLinkedWindow}
+        rangeNote={rangeNote}
         win={win}
         setWin={setWin}
         run={run}
@@ -411,6 +343,10 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
             </span>
             <b>Audit unavailable</b>
             <span>{error}</span>
+            <span>Nothing below is an all-clear until the audit loads.</span>
+            <button type="button" className="btn btn--sm" onClick={run}>
+              Retry
+            </button>
           </div>
         </div>
       ) : null}
@@ -422,6 +358,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
               rank={rank}
               openVehicle={openVehicle}
               loading={loading}
+              failed={!fleet}
               thr={appliedThr}
               dur={appliedDur}
             />
@@ -448,7 +385,7 @@ export default function OverspeedView({ params, toast, setBadge, go, fromDay, to
             <SpeedTraceCard
               detail={detail}
               setSelected={setSelected}
-              win={win}
+              rangeLabel={rangeLabel}
               thr={appliedThr}
               events={events}
             />

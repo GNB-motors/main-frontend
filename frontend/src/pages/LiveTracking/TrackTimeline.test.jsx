@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import trackFixture from '../../test/fixtures/redesign/track.json';
 import TrackTimeline from './TrackTimeline';
 
@@ -12,7 +12,7 @@ function renderTimeline(overrides = {}) {
     speed: 1,
     onTogglePlay: vi.fn(),
     onSpeedChange: vi.fn(),
-    onSeek: vi.fn(),
+    onSeekToTime: vi.fn(),
     onApplyRange: vi.fn(),
     onExit: vi.fn(),
     from: new Date('2026-11-01T13:00:00Z'),
@@ -40,8 +40,10 @@ describe('TrackTimeline', () => {
       from: new Date('2026-11-01T12:00:00Z'),
       to: new Date('2026-11-01T20:00:00Z'),
     });
-    expect(screen.getByRole('button', { name: /Boundary stop/ })).toHaveStyle({ left: '0%' });
-    expect(screen.getByTitle('Boundary stop · 8 h')).toHaveStyle({ left: '0%', width: '100%' });
+    expect(screen.getByRole('button', { name: /^Boundary stop · 8 h/ })).toHaveStyle({
+      left: '0%',
+      width: '100%',
+    });
   });
 
   it('omits stop markers when the stop does not overlap the recorded drive', () => {
@@ -59,7 +61,6 @@ describe('TrackTimeline', () => {
       },
     });
     expect(screen.queryByRole('button', { name: /Earlier stop/ })).not.toBeInTheDocument();
-    expect(screen.queryByTitle('Earlier stop · 1 h')).not.toBeInTheDocument();
   });
 
   it('offers play and pause', () => {
@@ -77,7 +78,7 @@ describe('TrackTimeline', () => {
 
   it('shows the summary of the drive', () => {
     renderTimeline();
-    expect(screen.getByText(/360\.8 km/)).toBeInTheDocument();
+    expect(screen.getByText('360.8 km')).toBeInTheDocument();
     expect(screen.getByText(/5 h 12 min driving/)).toBeInTheDocument();
   });
 
@@ -87,24 +88,93 @@ describe('TrackTimeline', () => {
     expect(props.onExit).toHaveBeenCalled();
   });
 
-  it('warns the owner when the range is long and the path is simplified', () => {
-    renderTimeline({
-      from: new Date('2026-01-01T00:00:00Z'),
-      to: new Date('2026-11-01T00:00:00Z'),
-    });
-    expect(screen.getByText(/Long range: the path is simplified/)).toBeInTheDocument();
+  it('says when the path is thinned out, whatever the length of the range', () => {
+    renderTimeline({ track: { ...trackFixture, downsampled: true, rawCount: 8795 } });
+    expect(screen.getByText(/The path is simplified: 9 of 8,795 fixes/)).toBeInTheDocument();
   });
 
-  it('does not warn about a normal range', () => {
-    renderTimeline();
-    expect(screen.queryByText(/Long range/)).not.toBeInTheDocument();
+  it('does not say so when every fix is drawn', () => {
+    renderTimeline({ from: new Date('2026-01-01T00:00:00Z') });
+    expect(screen.queryByText(/simplified/)).not.toBeInTheDocument();
   });
 
-  it('jumps to an event when its tick is clicked', () => {
+  it('goes to the exact moment of an event when its marker is clicked', () => {
     const props = renderTimeline();
-    const tick = screen.getAllByRole('button', { name: /Over 60 km\/h/ })[0];
-    fireEvent.click(tick);
-    expect(props.onSeek).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Over 60 km\/h/ }));
+    // The fixture has nine fixes at uneven times; the event sits between two.
+    expect(props.onSeekToTime).toHaveBeenCalledWith(new Date('2026-11-01T14:02:00Z'));
+  });
+
+  it('puts the playhead and the covered distance at the time, not at the fix number', () => {
+    // 3 h 15 min into a 6 h 30 min drive: half the time, but the 6th of 9 fixes.
+    renderTimeline({ playheadIndex: 5, playheadTime: new Date('2026-11-01T16:15:00Z') });
+    expect(screen.getByTestId('track-playhead')).toHaveStyle({ left: '50%' });
+    const slider = screen.getByRole('slider', { name: 'Position in the drive' });
+    expect(slider).toHaveAttribute('aria-valuenow', '195');
+    expect(slider).toHaveAttribute('aria-valuemax', '390');
+  });
+
+  it('reads the whole distance of the summary at the end of the bar', () => {
+    renderTimeline({ playheadIndex: 8, playheadTime: new Date('2026-11-01T19:30:00Z') });
+    expect(screen.getByText('360.8 of 360.8 km')).toBeInTheDocument();
+  });
+
+  it('steps from fix to fix with the arrow keys, by time', () => {
+    const props = renderTimeline({
+      playheadIndex: 3,
+      playheadTime: new Date('2026-11-01T15:20:00Z'),
+    });
+    const slider = screen.getByRole('slider', { name: 'Position in the drive' });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(props.onSeekToTime).toHaveBeenLastCalledWith(new Date('2026-11-01T15:45:00Z'));
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    expect(props.onSeekToTime).toHaveBeenLastCalledWith(new Date('2026-11-01T15:05:00Z'));
+  });
+
+  it('draws a stop as wide as it lasted', () => {
+    // 30 min of 390 min.
+    renderTimeline();
+    const stop = screen.getByRole('button', { name: /^JK BUXAR · 30 min/ });
+    expect(parseFloat(stop.style.width)).toBeCloseTo((30 / 390) * 100, 5);
+  });
+
+  it('groups events that would overlap into one marker with a count', () => {
+    const at = (min) => new Date(Date.parse('2026-11-01T14:00:00Z') + min * 60000).toISOString();
+    const props = renderTimeline({
+      track: {
+        ...trackFixture,
+        events: [0, 1, 2].map((min) => ({
+          kind: 'OVERSPEED',
+          at: at(min),
+          endAt: at(min + 1),
+          text: 'Over 60 km/h',
+        })),
+      },
+    });
+    const marker = screen.getByRole('button', { name: /^3 events/ });
+    expect(marker).toHaveTextContent('3');
+    fireEvent.click(marker);
+    expect(props.onSeekToTime).toHaveBeenCalledWith(new Date(at(0)));
+  });
+
+  it('names what each colour on the bar means, once', () => {
+    renderTimeline();
+    const key = screen.getByRole('list', { name: 'What the bar shows' });
+    ['Loaded', 'Empty', 'No trip', 'Stop', 'Overspeed', 'No GPS'].forEach((name) =>
+      expect(within(key).getByText(name)).toBeInTheDocument(),
+    );
+    // This drive has no run to the next pickup, so the key does not explain one.
+    expect(within(key).queryByText('To next pickup')).not.toBeInTheDocument();
+  });
+
+  it('says when the truck stopped reporting before the range ended', () => {
+    renderTimeline({ to: new Date('2026-11-01T21:11:00Z') });
+    expect(screen.getByText(/No fix after 2 Nov, 1:00 am/)).toBeInTheDocument();
+  });
+
+  it('does not call a truck stopped when there is no fix to say so', () => {
+    renderTimeline({ track: null, points: [] });
+    expect(screen.queryByText(/Stopped/)).not.toBeInTheDocument();
   });
 });
 

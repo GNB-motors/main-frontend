@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ReplayView from './ReplayView';
 import RouteHubService from '../../../services/RouteHubService';
 import buildTrip from './replay/buildTrip';
+import { LiveTrackingService } from '../../LiveTracking/LiveTrackingService';
+import { fleetViewService } from '../../../services/fleetViewService';
 vi.mock('../../../services/RouteHubService', () => ({
   default: {
     getVehicles: vi.fn(),
@@ -12,6 +14,12 @@ vi.mock('../../../services/RouteHubService', () => ({
     getTripAnchors: vi.fn(),
     getTripsForVehicle: vi.fn(),
   },
+}));
+vi.mock('../../LiveTracking/LiveTrackingService', () => ({
+  LiveTrackingService: { getPositions: vi.fn() },
+}));
+vi.mock('../../../services/fleetViewService', () => ({
+  fleetViewService: { getVehicleTrack: vi.fn() },
 }));
 vi.mock('../../../services/RoadService', () => ({
   default: { getRoadTrailIfEnabled: vi.fn().mockResolvedValue(null) },
@@ -57,6 +65,8 @@ beforeEach(() => {
   RouteHubService.getTripAnchors.mockResolvedValue(null);
   RouteHubService.getTripsForVehicle.mockResolvedValue([]);
   buildTrip.mockReturnValue(movingTrip);
+  LiveTrackingService.getPositions.mockResolvedValue([]);
+  fleetViewService.getVehicleTrack.mockResolvedValue({ stops: [] });
 });
 const mount = () =>
   render(<ReplayView params={new URLSearchParams('v=WB11T0662')} toast={toast} />);
@@ -72,20 +82,26 @@ describe('Replay loading', () => {
     expect(RouteHubService.getTrail).toHaveBeenCalledWith(
       'WB11T0662',
       expect.objectContaining({
-        from: new Date('2026-11-01T00:00:00').toISOString(),
-        to: new Date('2026-11-02T23:59:59').toISOString(),
+        from: new Date('2026-11-01T00:00:00+05:30').toISOString(),
+        to: new Date('2026-11-02T23:59:59+05:30').toISOString(),
       }),
     );
   });
-  it('shows loading failures and allows retry without claiming success', async () => {
+  it('says a replay could not be loaded, and loads it on Retry', async () => {
     mount();
     await screen.findByText('Replay ready');
-    RouteHubService.getTrail.mockRejectedValueOnce(new Error('Trail unavailable'));
+    RouteHubService.getTrail.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 500'), { status: 500 }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Trail unavailable');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This replay could not be loaded.');
+    expect(alert).not.toHaveTextContent('status code 500');
+    expect(screen.queryByText(/No position fix/)).not.toBeInTheDocument();
     expect(toast).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Replay loaded · WB11T0662'));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Replay ready')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it('rejects reversed dates and explains an empty trail', async () => {
     mount();
@@ -99,8 +115,45 @@ describe('Replay loading', () => {
     fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } });
     buildTrip.mockReturnValue(null);
     fireEvent.click(screen.getByRole('button', { name: 'Load replay' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No position fixes');
+    // Nothing failed: the truck simply sent nothing in these days.
+    expect(await screen.findByText('No position fix in this range.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(toast).not.toHaveBeenCalled();
+  });
+  it('says where the truck was last seen when the range has no fix', async () => {
+    LiveTrackingService.getPositions.mockResolvedValue([
+      { registrationNumber: 'WB11S1962', eventDateTime: '2026-12-25T10:00:00Z' },
+      {
+        registrationNumber: 'WB11T0662',
+        eventDateTime: '2026-12-20T14:05:00Z',
+        latitude: 23.50983,
+        longitude: 87.51028,
+      },
+    ]);
+    buildTrip.mockReturnValue(null);
+    mount();
+    expect(
+      await screen.findByText('Last known position: 20 Dec, 7:35 pm, at 23.5098, 87.5103.'),
+    ).toBeInTheDocument();
+  });
+  it('names the place where a truck was parked', async () => {
+    const at = (time) => ({ ll: [25.5, 84.3], at: new Date(time), speed: 0 });
+    buildTrip.mockReturnValue({
+      ...movingTrip,
+      km: 0.14,
+      avg: 0,
+      peak: 0,
+      fixes: [at('2026-12-25T02:00:00Z'), at('2026-12-25T14:05:00Z')],
+    });
+    fleetViewService.getVehicleTrack.mockResolvedValue({
+      stops: [{ durationMin: 700, place: { name: 'RIVERSIDE PLANT' } }],
+    });
+    mount();
+    expect(
+      await screen.findByText(
+        'Parked at RIVERSIDE PLANT from 25 Dec, 7:30 am to 25 Dec, 7:35 pm: 2 fixes, all at the same spot.',
+      ),
+    ).toBeInTheDocument();
   });
   it('loads a new search selection while the replay tab remains mounted', async () => {
     const { rerender } = mount();
@@ -118,7 +171,7 @@ describe('Replay loading', () => {
       expect(screen.getByRole('button', { name: 'WB11T0662' })).toBeInTheDocument(),
     );
   });
-  it('says there was no movement instead of a bare 0 km and keeps a failed ERP trip lookup labelled', async () => {
+  it('says there was no movement instead of a bare 0 km', async () => {
     // A real truck that reported its position for 12 h 52 m and never moved.
     buildTrip.mockReturnValue({
       ...movingTrip,
@@ -136,10 +189,6 @@ describe('Replay loading', () => {
         },
       ],
     });
-    // The ERP trips lookup 404s: that is not "this vehicle has no trips".
-    RouteHubService.getTripsForVehicle.mockRejectedValue(
-      Object.assign(new Error('Request failed with status code 404'), { status: 404 }),
-    );
     mount();
     await screen.findByText('Replay ready');
 
@@ -148,11 +197,28 @@ describe('Replay loading', () => {
     expect(screen.queryByText('0 km')).not.toBeInTheDocument();
     // The log keeps working: the halt is still there to click.
     expect(screen.getByText('Halt · 12 h 52 m')).toBeInTheDocument();
-
-    // The failed ERP lookup is labelled as unavailable, with its own retry,
-    // and the raw server text never reaches the owner.
+  });
+  it('shows no banner when the ERP module is off for the company', async () => {
+    RouteHubService.getTripsForVehicle.mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 404'), { status: 404 }),
+    );
+    mount();
+    await screen.findByText('Replay ready');
+    await waitFor(() => expect(RouteHubService.getTripsForVehicle).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/ERP trip context unavailable/)).not.toBeInTheDocument();
+  });
+  it('keeps a failed ERP trip lookup labelled, with its own retry', async () => {
+    RouteHubService.getTripsForVehicle.mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 500'), { status: 500 }),
+    );
+    mount();
     expect(await screen.findByText('ERP trip context unavailable.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-    expect(screen.queryByText(/Request failed with status code 404/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Request failed with status code 500/)).not.toBeInTheDocument();
+    RouteHubService.getTripsForVehicle.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() =>
+      expect(screen.queryByText('ERP trip context unavailable.')).not.toBeInTheDocument(),
+    );
   });
 });

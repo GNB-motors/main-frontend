@@ -64,7 +64,7 @@ const FLEET_ONLY_TABS = ['runs', 'places'];
  * the task, its period and its evidence are the first thing on the screen
  * (screen review S14).
  */
-const DRIVING_TASK_TABS = ['overspeed', 'cruise', 'detours'];
+const DRIVING_TASK_TABS = ['overspeed', 'cruise', 'detours', 'mileage'];
 /** The performance tables; they cover the whole fleet and own their window. */
 const PERFORMANCE_TABS = ['perfVehicles', 'perfDrivers', 'leaderboards'];
 
@@ -356,6 +356,7 @@ export default function IntelligencePage() {
         <IntelligenceOverview
           summary={summary?.held ? null : summary}
           issues={issuesError ? null : issues}
+          summaryLoading={summaryLoading}
           issuesLoading={issuesLoading}
           from={from}
           to={to}

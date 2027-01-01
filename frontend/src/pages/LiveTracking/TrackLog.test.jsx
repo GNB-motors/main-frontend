@@ -123,6 +123,21 @@ describe('TrackLog', () => {
     expect(onSeek).toHaveBeenCalled();
   });
 
+  it('shows Not known when summary distance is null or undefined', () => {
+    render(
+      <TrackLog
+        track={{
+          points: [],
+          stops: [],
+          events: [],
+          summary: { km: null, driveMin: 10, stopMin: 5 },
+        }}
+      />,
+    );
+    expect(screen.getByText('Not known')).toBeInTheDocument();
+    expect(screen.queryByText(/null km/i)).not.toBeInTheDocument();
+  });
+
   it('says the drive was empty when nothing was recorded', () => {
     render(<TrackLog track={{ stops: [], events: [], points: [] }} />);
     expect(screen.getByText('Nothing was recorded on this drive.')).toBeInTheDocument();

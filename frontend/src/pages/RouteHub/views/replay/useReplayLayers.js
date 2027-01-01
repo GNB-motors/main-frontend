@@ -1,7 +1,8 @@
 import { L, useLayerGroup, pinIcon, truckIcon } from '../../routeHubMap';
 import { fmtT } from '../../routeHubFormat';
 import { overspeedStretches } from '../../overspeedReplay';
-import { EVC, OVERSPEED_STRETCH } from './replayConstants.js';
+import { EVC, MAP_FIT, OVERSPEED_STRETCH } from './replayConstants.js';
+import { isNoMovement } from './replayMovement.js';
 import sampleAt from './sampleAt.js';
 import { DRIVEN, DRIVEN_DONE, GAP, layerStyle, pathPieces } from './replayPath.js';
 
@@ -78,9 +79,16 @@ export default function useReplayLayers({
       truckRef.current = L.marker(trip.path[0], { zIndexOffset: 1000, icon: truckIcon() }).addTo(
         group,
       );
+      if (isNoMovement(trip))
+        truckRef.current.bindTooltip('Parked', {
+          className: 'tag',
+          permanent: true,
+          direction: 'top',
+          offset: [0, -14],
+        });
       // The whole replay has to be in view, not just where the truck is now.
       map.invalidateSize();
-      map.fitBounds(L.latLngBounds(trip.path), { padding: [60, 60] });
+      map.fitBounds(L.latLngBounds(trip.path), MAP_FIT);
     },
     [trip, limitKmh],
   );

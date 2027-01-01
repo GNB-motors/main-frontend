@@ -53,6 +53,8 @@ export default function useIdlingData({ from, to, vehicle = '' }) {
     history: period?.data || [],
     spots: period?.spots || [],
     totals: { ...(period?.totals || emptyTotals), liveCount: live.length },
+    // The idle limit the server used: a stop at or over it is excess.
+    limitMin: period?.meta?.idleThresholdMin ?? null,
     live,
     loading,
     error,

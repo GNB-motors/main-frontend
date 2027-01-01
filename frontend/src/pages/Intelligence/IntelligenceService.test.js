@@ -88,23 +88,64 @@ describe('IntelligenceService', () => {
     );
   });
 
-  it('asks the API for the mileage of the period, truck by truck', async () => {
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
+  it('reads the mileage from the trucks’ own counters, with the full-tank cycles beside it', async () => {
+    apiClient.get.mockImplementation(async (url) =>
+      url.endsWith('/telematics')
+        ? {
+            data: {
+              data: {
+                vehicles: [{ registrationNumber: 'WB01AB7001', kmPerL: 2.64 }],
+                meta: { total: 1 },
+              },
+            },
+          }
+        : { data: { data: { items: [], totals: {} } } },
+    );
 
-    await IntelligenceService.getMileage({ from: '2026-10-27', to: '2026-11-02' });
+    const data = await IntelligenceService.getMileage({ from: '2026-10-27', to: '2026-11-02' });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/api/fleet-view/mileage',
+      '/api/fleet-view/mileage/telematics',
       expect.objectContaining({
         params: {
-          groupBy: 'truck',
           from: '2026-10-27',
           to: '2026-11-02',
           vehicle: undefined,
-          telemetry: 'true',
+          page: 1,
+          limit: 200,
         },
       }),
     );
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/api/fleet-view/mileage',
+      expect.objectContaining({
+        params: { groupBy: 'truck', from: '2026-10-27', to: '2026-11-02', vehicle: undefined },
+      }),
+    );
+    expect(data).toEqual({
+      trucks: [{ registrationNumber: 'WB01AB7001', kmPerL: 2.64 }],
+      cycles: [],
+      cyclesFailed: false,
+    });
+  });
+
+  it('keeps the trucks’ mileage when only the full-tank cycles fail', async () => {
+    apiClient.get.mockImplementation(async (url) => {
+      if (!url.endsWith('/telematics')) throw Object.assign(new Error('down'), { status: 500 });
+      return { data: { data: { vehicles: [{ registrationNumber: 'A' }], meta: { total: 1 } } } };
+    });
+    expect(await IntelligenceService.getMileage({ from: 'a', to: 'b' })).toMatchObject({
+      trucks: [{ registrationNumber: 'A' }],
+      cyclesFailed: true,
+    });
+  });
+
+  it('fails when the trucks’ mileage cannot be read', async () => {
+    apiClient.get.mockImplementation(async (url) => {
+      if (url.endsWith('/telematics')) throw Object.assign(new Error('down'), { status: 500 });
+      return { data: { data: { items: [], totals: {} } } };
+    });
+    await expect(IntelligenceService.getMileage({ from: 'a', to: 'b' })).rejects.toBeTruthy();
   });
 
   it('asks the API for the visits of the period', async () => {
@@ -184,23 +225,6 @@ describe('IntelligenceService', () => {
       '/api/intelligence/cruise-share',
       expect.objectContaining({
         params: { from: '2026-10-27', to: '2026-11-02', vehicle: 'WB11A1234' },
-      }),
-    );
-  });
-
-  it('asks mileage for its paired telemetry counters too', async () => {
-    apiClient.get.mockResolvedValue({ data: { items: [], totals: {} } });
-    await IntelligenceService.getMileage({ from: '2026-10-27', to: '2026-11-02' });
-    expect(apiClient.get).toHaveBeenCalledWith(
-      '/api/fleet-view/mileage',
-      expect.objectContaining({
-        params: {
-          groupBy: 'truck',
-          from: '2026-10-27',
-          to: '2026-11-02',
-          vehicle: undefined,
-          telemetry: 'true',
-        },
       }),
     );
   });

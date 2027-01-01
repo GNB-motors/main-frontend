@@ -1,9 +1,12 @@
-import { Inbox, ArrowDown, ArrowUp, AlertTriangle } from 'lucide-react';
+import { ArrowDown, ArrowUp, AlertTriangle } from 'lucide-react';
 import EnterprisePagination from '../../../../components/ui/EnterprisePagination';
 import ReceiptRowSkeleton from './ReceiptRowSkeleton';
 import ReceiptRow from './ReceiptRow';
+import InboxEmpty from './InboxEmpty';
+import './receiptReview.css';
 
 const SKEL_ROWS = 6;
+const COLUMNS = 11;
 
 const ReceiptTable = ({
   selectedIds,
@@ -17,6 +20,8 @@ const ReceiptTable = ({
   filtered,
   activeFiltersCount,
   status,
+  counts,
+  onShowView,
   resetAllFilters,
   setActiveDrawerId,
   toggleSelectOne,
@@ -40,7 +45,7 @@ const ReceiptTable = ({
         transition: 'padding-bottom 0.2s',
       }}
     >
-      <table className="ra-table">
+      <table className="ra-table rv-table">
         <thead>
           <tr>
             <th className="ra-table__th-select">
@@ -56,30 +61,28 @@ const ReceiptTable = ({
                 aria-label="Select all ready receipts"
               />
             </th>
-            <th>Slip</th>
-            <th>Vehicle & Plate</th>
-            <th>Uploaded by / Driver</th>
-            <th>Fuel Station</th>
-            <th className="ra-right">Litres</th>
-            <th className="ra-right">Amount</th>
-            <th className="ra-center">Odometer</th>
-            <th className="ra-center">AI Extraction</th>
-            <th className="ra-center">Status</th>
+            <th>Truck</th>
             <th
               className="ra-sortable"
-              onClick={toggleSort}
-              title={`Sort by refuel date (${sortDirection === 'desc' ? 'Newest first' : 'Oldest first'})`}
-              style={{ cursor: 'pointer', userSelect: 'none' }}
+              aria-sort={sortDirection === 'desc' ? 'descending' : 'ascending'}
             >
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span>Refuel Date</span>
-                {sortDirection === 'desc' ? (
-                  <ArrowDown size={13} style={{ color: 'var(--primary, #2563eb)' }} />
-                ) : (
-                  <ArrowUp size={13} style={{ color: 'var(--primary, #2563eb)' }} />
-                )}
-              </div>
+              <button
+                type="button"
+                className="rv-sort"
+                onClick={toggleSort}
+                title={sortDirection === 'desc' ? 'Newest first' : 'Oldest first'}
+              >
+                Fill time
+                {sortDirection === 'desc' ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
+              </button>
             </th>
+            <th className="ra-right">Litres</th>
+            <th className="ra-right">Amount</th>
+            <th className="ra-right">Odometer</th>
+            <th>Station</th>
+            <th>Driver</th>
+            <th>To check</th>
+            <th>Status</th>
             <th className="ra-center">Actions</th>
           </tr>
         </thead>
@@ -89,8 +92,12 @@ const ReceiptTable = ({
           {/* A failed load is a failure, never an empty inbox. */}
           {!loading && error && (
             <tr>
-              <td colSpan={12} aria-label="The receipts did not load">
-                <div className="ra-state ra-state--error" role="alert" style={{ padding: '50px 0' }}>
+              <td colSpan={COLUMNS} aria-label="The receipts did not load">
+                <div
+                  className="ra-state ra-state--error"
+                  role="alert"
+                  style={{ padding: '50px 0' }}
+                >
                   <div className="ra-state__icon">
                     <AlertTriangle size={26} />
                   </div>
@@ -112,34 +119,15 @@ const ReceiptTable = ({
           )}
 
           {!loading && !error && filtered.length === 0 && (
-            // eslint-disable-next-line jsx-a11y/control-has-associated-label -- a table row, not a control; its cell holds the empty-state text and button
             <tr>
-              <td colSpan={12}>
-                <div className="ra-state" style={{ padding: '50px 0' }}>
-                  <div className="ra-state__icon">
-                    <Inbox size={26} />
-                  </div>
-                  <div className="ra-state__title">
-                    {activeFiltersCount > 0 ? 'No receipts found' : 'No receipts yet'}
-                  </div>
-                  <div style={{ color: 'var(--muted-foreground)', fontSize: '13px', marginTop: 4 }}>
-                    {activeFiltersCount > 0
-                      ? 'No receipts matched your active filters. Try clearing some filters.'
-                      : status === 'READY'
-                        ? 'All caught up! No fuel bills waiting for review.'
-                        : 'No fuel bills in this tab.'}
-                  </div>
-                  {activeFiltersCount > 0 && (
-                    <button
-                      type="button"
-                      className="ra-btn ra-btn--ghost"
-                      style={{ marginTop: 14 }}
-                      onClick={resetAllFilters}
-                    >
-                      Clear Filters
-                    </button>
-                  )}
-                </div>
+              <td colSpan={COLUMNS}>
+                <InboxEmpty
+                  view={status}
+                  counts={counts}
+                  filtersOn={activeFiltersCount > 0}
+                  onResetFilters={resetAllFilters}
+                  onShowView={onShowView}
+                />
               </td>
             </tr>
           )}

@@ -12,9 +12,11 @@ import { ReportFooter } from '../Reports/reports/ReportFrame';
 import { VehiclePicker } from '../Reports/reports/ReportEntityPicker';
 import { HUB_DATE_PRESETS, presetRange, rangeLabel } from '../Mileage/mileageDates';
 import { coordsLabel, hoursLabel } from '../PlaceHub/model/placeLabels';
+import { resolvePlace } from '../../services/PlaceService';
 import useIdlingData from './useIdlingData.js';
-import { idleCellKey } from '../PlaceHub/model/idleSpots.js';
 import { idlingDuration } from './idlingDuration.js';
+import { overLimitText, spotIdOf, spotName } from './idlingText.js';
+import IdlingCoverage from './IdlingCoverage.jsx';
 import './Idling.css';
 
 const PAGE_SIZE = 25;
@@ -32,29 +34,41 @@ const COLUMN_LABELS = {
   location: 'Location',
   trucks: 'Vehicles',
   hours: 'Excess idle time',
-  durationShare: 'Excess · normal',
+  durationShare: 'Excess · short',
   events: 'Occurrences',
   excessRupees: 'Excess waste',
 };
 
-/** The spot's display name: a known zone, else a plain "unnamed area". */
-function spotName(spot) {
-  return spot.zoneNames?.[0] || 'Unnamed area';
+function coordKeyFor(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
 }
 
-function matchesSearch(spot, q) {
+function displaySpotName(spot, resolvedNames = {}) {
+  const serverName = spot?.placeName || spot?.zoneNames?.[0];
+  if (serverName) return serverName;
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  return (key && resolvedNames[key]?.label) || spotName(spot);
+}
+
+function matchesSearch(spot, q, resolvedNames = {}) {
   if (!q) return true;
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
+  const key = coordKeyFor(spot?.lat, spot?.lng);
+  const resolved = key ? resolvedNames[key] : null;
   return (
-    spotName(spot).toLowerCase().includes(needle) ||
+    displaySpotName(spot, resolvedNames).toLowerCase().includes(needle) ||
+    (resolved?.sub || '').toLowerCase().includes(needle) ||
     coordsLabel(spot.lat, spot.lng).toLowerCase().includes(needle) ||
     (spot.trucks || []).some((t) => t.toLowerCase().includes(needle))
   );
 }
 
 const SORTERS = {
-  location: (a, b) => spotName(a).localeCompare(spotName(b)),
+  location: (a, b, resolvedNames) =>
+    displaySpotName(a, resolvedNames).localeCompare(displaySpotName(b, resolvedNames)),
   hours: (a, b) => a.hours - b.hours,
   events: (a, b) => a.events - b.events,
   trucks: (a, b) => a.trucks.length - b.trucks.length,
@@ -65,9 +79,10 @@ const SORTERS = {
 function durationLabel(duration) {
   if (duration.excessShare == null) return 'Duration split unavailable';
   const excess = Math.round(duration.excessShare * 100);
-  const normal = Math.round(duration.normalShare * 100);
+  const short = Math.round(duration.shortShare * 100);
+  const refuel = Math.round(duration.normalShare * 100);
   const unknown = Math.round(duration.unknownShare * 100);
-  return `${excess}% excess · ${normal}% normal${duration.unknownShare > 0 ? ` · ${unknown}% unclassified` : ''}`;
+  return `${excess}% excess · ${short}% short${refuel > 0 ? ` · ${refuel}% refuel` : ''}${unknown > 0 ? ` · ${unknown}% unclassified` : ''}`;
 }
 
 export default function IdlingPage() {
@@ -94,6 +109,8 @@ export default function IdlingPage() {
   const [pickOpen, setPickOpen] = useState(false);
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [hiddenCols, setHiddenCols] = useState(() => new Set());
+  const [resolvedNames, setResolvedNames] = useState({});
+  const settledKeysRef = useRef(new Set());
   const colMenuRef = useRef(null);
 
   useEffect(() => {
@@ -107,16 +124,73 @@ export default function IdlingPage() {
     return () => document.removeEventListener('mousedown', onDown);
   }, [colMenuOpen]);
 
-  const { history, spots, totals, loading, error, truncated, reload } = useIdlingData({
+  const { history, spots, totals, limitMin, loading, error, truncated, reload } = useIdlingData({
     from,
     to,
     vehicle,
   });
+
+  // Fallback client-side lookup for spots the backend did not name yet.
+  // Keyed by rounded coordinate (~11 m) so centroid shifts re-resolve cleanly.
+  useEffect(() => {
+    const pending = new Map();
+    for (const s of spots) {
+      if (s.placeName || s.zoneNames?.[0]) continue;
+      const key = coordKeyFor(s.lat, s.lng);
+      if (!key || settledKeysRef.current.has(key) || pending.has(key)) continue;
+      pending.set(key, { key, lat: s.lat, lng: s.lng });
+    }
+    if (!pending.size) return undefined;
+    let alive = true;
+    Promise.all(
+      [...pending.values()].map(({ key, lat, lng }) =>
+        resolvePlace(lat, lng)
+          .then((place) => {
+            const label = place?.source === 'UNMAPPED' ? null : place?.label;
+            return { key, value: label ? { label, sub: place?.sub || null } : null };
+          })
+          .catch(() => {
+            // Keep "Unnamed area" when lookup fails so the table still renders.
+            return { key, value: null };
+          }),
+      ),
+    ).then((results) => {
+      if (!alive) return;
+      const updates = {};
+      for (const item of results) {
+        settledKeysRef.current.add(item.key);
+        if (item.value) updates[item.key] = item.value;
+      }
+      if (Object.keys(updates).length) {
+        setResolvedNames((prev) => {
+          let changed = false;
+          const next = { ...prev };
+          for (const [key, value] of Object.entries(updates)) {
+            const existing = prev[key];
+            if (!existing || existing.label !== value.label || existing.sub !== value.sub) {
+              next[key] = value;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [spots]);
+
+  const displayName = (spot) => displaySpotName(spot, resolvedNames);
+  const displaySub = (spot) => {
+    const key = coordKeyFor(spot?.lat, spot?.lng);
+    return (key && resolvedNames[key]?.sub) || coordsLabel(spot.lat, spot.lng);
+  };
   const duration = useMemo(() => idlingDuration(history), [history]);
   const timedSpots = useMemo(() => {
     const eventsBySpot = new Map();
     for (const event of history) {
-      const id = idleCellKey(event.lat, event.lng);
+      const id = spotIdOf(event);
       if (!eventsBySpot.has(id)) eventsBySpot.set(id, []);
       eventsBySpot.get(id).push(event);
     }
@@ -144,7 +218,9 @@ export default function IdlingPage() {
 
   const visibleSpots = useMemo(() => {
     const minHours = dur === 'all' ? 0 : Number(dur) || 0;
-    const filtered = timedSpots.filter((s) => s.hours >= minHours && matchesSearch(s, q));
+    const filtered = timedSpots.filter(
+      (s) => s.hours >= minHours && matchesSearch(s, q, resolvedNames),
+    );
     const sorter = SORTERS[sortBy] || SORTERS.excessRupees;
     const dir = sortOrder === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
@@ -152,9 +228,9 @@ export default function IdlingPage() {
         if (a[sortBy] == null) return b[sortBy] == null ? 0 : 1;
         if (b[sortBy] == null) return -1;
       }
-      return sorter(a, b) * dir;
+      return sorter(a, b, resolvedNames) * dir;
     });
-  }, [timedSpots, dur, q, sortBy, sortOrder]);
+  }, [timedSpots, dur, q, sortBy, sortOrder, resolvedNames]);
 
   const excessPct = duration.excessShare == null ? null : Math.round(duration.excessShare * 100);
 
@@ -194,8 +270,8 @@ export default function IdlingPage() {
       sortable: true,
       render: (s) => (
         <div className="idle-cell-location">
-          <strong>{spotName(s)}</strong>
-          <span className="idle-ml-sub">{coordsLabel(s.lat, s.lng)}</span>
+          <strong>{displayName(s)}</strong>
+          <span className="idle-ml-sub">{displaySub(s)}</span>
         </div>
       ),
     },
@@ -244,13 +320,15 @@ export default function IdlingPage() {
       render: (s) => (
         <div className="idle-ml-num-stack">
           <strong className="idle-ml-primary">{hoursLabel(s.hours)}</strong>
-          <span className="idle-ml-sub">{`${num(s.events)} ${s.events === 1 ? 'event' : 'events'}`}</span>
+          {s.excessEvents != null ? (
+            <span className="idle-ml-sub">{`${num(s.excessEvents)} excess ${s.excessEvents === 1 ? 'stop' : 'stops'}`}</span>
+          ) : null}
         </div>
       ),
     },
     {
       key: 'durationShare',
-      label: 'Excess · normal',
+      label: 'Excess · short',
       sortable: true,
       render: (s) => {
         const pct = s.durationShare == null ? null : Math.round(s.durationShare * 100);
@@ -327,13 +405,13 @@ export default function IdlingPage() {
             <span className="idle-ml-kpi-unit">engine-on</span>
           </div>
           <small className="idle-ml-kpi-note">
-            Confirmed engine-on excess idling in this period
+            {`In ${overLimitText(limitMin)}, refuelling not counted`}
           </small>
         </div>
 
         <div className="idle-ml-kpi">
           <div className="idle-ml-kpi-head">
-            <span className="idle-ml-kpi-label">Estimated idle cost</span>
+            <span className="idle-ml-kpi-label">Excess idle cost</span>
           </div>
           <div className="idle-ml-kpi-valrow">
             <strong className="idle-ml-kpi-val">
@@ -343,8 +421,8 @@ export default function IdlingPage() {
           </div>
           <small className="idle-ml-kpi-note">
             {totals.partial
-              ? 'Partial total: some confirmed idle hours remain unpriced'
-              : 'Cost for confirmed excess idling in this period'}
+              ? 'Partial total: some excess idle hours remain unpriced'
+              : 'Diesel burned in excess idling in this period'}
           </small>
         </div>
 
@@ -363,11 +441,15 @@ export default function IdlingPage() {
               <span className="idle-ml-kpi-bar-excess" style={{ width: `${excessPct}%` }} />
               <span
                 className="idle-ml-kpi-bar-rest"
-                style={{ width: `${Math.round(duration.normalShare * 100)}%` }}
+                style={{
+                  width: `${Math.round((duration.shortShare + duration.normalShare) * 100)}%`,
+                }}
               />
             </span>
           ) : null}
-          <small className="idle-ml-kpi-note">Distinct locations (~250 m) where trucks idled</small>
+          <small className="idle-ml-kpi-note">
+            Distinct places where trucks idled, short stops included
+          </small>
         </div>
 
         <div className="idle-ml-kpi">
@@ -385,31 +467,7 @@ export default function IdlingPage() {
         </div>
       </section>
 
-      {!loading && !error ? (
-        <div className="idle-cost-coverage" role="status">
-          <p>
-            Cost covers {hoursLabel(Math.max(0, (totals.hours || 0) - (totals.unpricedHours || 0)))}{' '}
-            of {hoursLabel(totals.hours)} confirmed idling · {hoursLabel(totals.unpricedHours || 0)}{' '}
-            unpriced
-            {totals.partial ? ' · Cost is a partial total.' : ''}
-          </p>
-          {totals.ignitionHours > 0 ? (
-            <p>
-              Key on: {hoursLabel(totals.ignitionHours)} · Potential cost:{' '}
-              {totals.potentialRupees == null ? 'unavailable' : inr(totals.potentialRupees)}. Engine
-              running is unconfirmed; shown separately from idle cost.
-              {totals.unpricedIgnitionHours > 0
-                ? ` ${hoursLabel(totals.unpricedIgnitionHours)} of key-on time remain unpriced.`
-                : ''}
-            </p>
-          ) : null}
-          {totals.unverifiedHours > 0 ? (
-            <p>
-              Unverified stop time: {hoursLabel(totals.unverifiedHours)}. No fuel cost calculated.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      {!loading && !error ? <IdlingCoverage totals={totals} limitMin={limitMin} /> : null}
 
       {/* Main white card: exact Mileage Dates row + Search/View/Columns row + Table/Chart */}
       <section className="idle-ml-card">
@@ -561,13 +619,13 @@ export default function IdlingPage() {
           charts={() => {
             const ids = new Set(visibleSpots.map((spot) => spot.id));
             return [
-              idleTrend(history.filter((event) => ids.has(idleCellKey(event.lat, event.lng)))),
+              idleTrend(history.filter((event) => ids.has(spotIdOf(event)))),
               {
                 title: 'Excess idle hours by location',
                 unit: 'h',
                 points: visibleSpots.map((spot) => ({
                   id: spot.id,
-                  label: `${spotName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
+                  label: `${displayName(spot)} · ${coordsLabel(spot.lat, spot.lng)}`,
                   value: spot.hours,
                   onSelect: () => openSpot(spot),
                   details: [

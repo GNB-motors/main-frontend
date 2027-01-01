@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
 import DeviationView from './DeviationView.jsx';
 import RouteHubService from '../../../services/RouteHubService';
 
@@ -43,15 +44,24 @@ const response = (records, total, extra = {}) => ({
 });
 const kpi = (label) => screen.getByText(label).closest('.kpi').querySelector('.kpi-val');
 const setBadge = vi.fn();
-const mount = () =>
-  render(
-    <DeviationView
-      params={new URLSearchParams()}
-      toast={vi.fn()}
-      setBadge={setBadge}
-      go={vi.fn()}
-    />,
+/** The page around the view: it owns the URL and hands the view its params. */
+function Host(props) {
+  const [params] = useSearchParams();
+  const { search } = useLocation();
+  return (
+    <>
+      <output data-testid="url">{search}</output>
+      <DeviationView params={params} toast={vi.fn()} setBadge={setBadge} {...props} />
+    </>
   );
+}
+const mount = (query = '', props = {}) =>
+  render(
+    <MemoryRouter initialEntries={[`/page${query}`]}>
+      <Host {...props} />
+    </MemoryRouter>,
+  );
+const url = () => new URLSearchParams(screen.getByTestId('url').textContent);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -110,14 +120,7 @@ it('distinguishes a known zero estimate from a missing estimate using the full s
 it('fetches an off-page deep link directly and reviews only that event', async () => {
   const requested = row('older-event');
   RouteHubService.getDeviationEvent.mockResolvedValue({ event: requested });
-  render(
-    <DeviationView
-      params={new URLSearchParams('d=older-event')}
-      toast={vi.fn()}
-      setBadge={setBadge}
-      go={vi.fn()}
-    />,
-  );
+  mount('?d=older-event');
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Review selected' })).not.toBeDisabled(),
   );
@@ -137,15 +140,85 @@ it('fetches an off-page deep link directly and reviews only that event', async (
 
 it('keeps review disabled when the requested event cannot be read', async () => {
   RouteHubService.getDeviationEvent.mockRejectedValue({ status: 404 });
-  render(
-    <DeviationView
-      params={new URLSearchParams('d=missing-event')}
-      toast={vi.fn()}
-      setBadge={setBadge}
-      go={vi.fn()}
-    />,
-  );
+  mount('?d=missing-event');
   await screen.findByText('Other corridor');
   expect(screen.getByRole('button', { name: 'Review selected' })).toBeDisabled();
   expect(RouteHubService.reviewDeviationEvent).not.toHaveBeenCalled();
+});
+
+it('keeps the selected detour in the URL, so a refresh or a shared link opens the same one', async () => {
+  RouteHubService.getDeviationEvents.mockResolvedValue(
+    response([row('first', 'First corridor'), row('second', 'Second corridor')], 2),
+  );
+  mount('?tab=deviation');
+  fireEvent.click(
+    (await screen.findByText('Second corridor')).closest('.dev-group').querySelector('.dev-row'),
+  );
+  expect(url().get('d')).toBe('second');
+  expect(url().get('tab')).toBe('deviation');
+  expect(screen.getByTestId('selected-deviation')).toHaveTextContent('second');
+
+  // A new filter is a new list: the old pick goes, the first row takes over.
+  // The filter chip stands above the list, whose rows carry the same words.
+  fireEvent.click(screen.getAllByRole('button', { name: /Please review/ })[0]);
+  await waitFor(() => expect(url().get('d')).toBeNull());
+  expect(screen.getByTestId('selected-deviation')).toHaveTextContent('first');
+});
+
+it('inside a page with its own filters it follows them, and drops a detour they leave out', async () => {
+  RouteHubService.getDeviationEvents.mockResolvedValue(response([row('here')], 1));
+  mount('?d=other-truck', {
+    scope: { vehicle: 'WB25R9540', driver: 'd1', from: '2026-12-19', to: '2026-12-25' },
+  });
+  await waitFor(() => expect(screen.getByTestId('selected-deviation')).toHaveTextContent('here'));
+  expect(RouteHubService.getDeviationEvents).toHaveBeenCalledWith(
+    expect.objectContaining({
+      vehicle: 'WB25R9540',
+      driver: 'd1',
+      q: undefined,
+      from: expect.stringContaining('2026-12-1'),
+    }),
+    expect.any(AbortSignal),
+  );
+  // One period and one truck on screen: the view adds no second set.
+  expect(screen.queryByLabelText('From date')).not.toBeInTheDocument();
+  expect(screen.getByRole('searchbox', { name: 'Search a place' })).toHaveValue('');
+});
+
+it('reads the other detours of the trip over the trip’s own dates, however old it is', async () => {
+  const onTrip = { ...row('old'), trip: { autoTripId: 't1', leg: 'LADEN' } };
+  const track = { from: '2026-10-01T00:00:00Z', to: '2026-10-04T00:00:00Z', points: [] };
+  RouteHubService.getDeviationEvents.mockResolvedValue(response([onTrip], 1));
+  RouteHubService.getDeviationEvent.mockResolvedValue({ event: onTrip, track });
+  mount();
+  await waitFor(() =>
+    expect(RouteHubService.getDeviationEvents).toHaveBeenCalledWith(
+      { autoTripId: 't1', from: track.from, to: track.to, limit: 100 },
+      expect.any(AbortSignal),
+    ),
+  );
+});
+
+it('the chart keeps the detail card, so picking a bar shows its route', async () => {
+  mount();
+  await screen.findByText(/Page 1 of 2/);
+  fireEvent.click(screen.getByRole('button', { name: /chart/i }));
+  expect(await screen.findByTestId('selected-deviation')).toHaveTextContent('all-1');
+});
+
+it('the chart says the same time away as the list: from leaving the route to being back on it', async () => {
+  const timed = {
+    ...row('timed'),
+    durationMin: 44,
+    extraKmEstimate: 15.7,
+    geometry: {
+      exitPoint: { at: '2026-12-24T15:48:00Z' },
+      rejoinPoint: { at: '2026-12-24T16:44:00Z' },
+    },
+  };
+  RouteHubService.getDeviationEvents.mockResolvedValue(response([timed], 1));
+  mount();
+  expect((await screen.findAllByText(/56 min/)).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button', { name: /chart/i }));
+  expect(await screen.findByText(/Time away/)).toHaveTextContent('56 min');
 });

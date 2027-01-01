@@ -168,7 +168,7 @@ describe('leakRows', () => {
       detail: '31.1 L over its normal',
     });
     expect(rows[1].trucks[0].detail).toBe('2 d idling');
-    expect(rows[1].label).toBe('Idling');
+    expect(rows[1].label).toBe('Excess idling');
   });
 });
 
@@ -214,6 +214,7 @@ describe('attentionGroups', () => {
     expect(groups.neverReported.map((t) => t.reg)).toEqual(['WB11E5862', 'WB11E5562']);
     expect(groups.feeds[0].reason).toBe("The vendor's server timed out after 30 s");
     expect(groups.feeds[0].lastSuccess).toBe('22 Sept');
+    expect(groups.feeds[0].to).toBe('/settings/fleetedge-accounts');
   });
 });
 

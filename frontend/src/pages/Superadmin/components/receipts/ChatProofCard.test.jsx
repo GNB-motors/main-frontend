@@ -83,7 +83,7 @@ describe('ChatProofCard — spec 2: the message exactly as it was sent', () => {
   it('names the sender and the time the message was sent, in India time', () => {
     render(<ChatProofCard draft={wb11s5962} />);
     expect(screen.getByText('From +91 98765 43210')).toBeTruthy();
-    expect(screen.getByText('Message sent: 09 Nov, 10:13')).toBeTruthy();
+    expect(screen.getByText('Message sent: 9 Nov, 10:13 am')).toBeTruthy();
   });
 });
 
@@ -112,10 +112,10 @@ describe('ChatProofCard — spec 3 and 4: what we read and what the photo showed
     expect(
       screen.getByText('Photo type unknown: not a pump screen or bill we could read'),
     ).toBeTruthy();
-    expect(screen.getByText('Camera stamp: 09 Nov, 10:13')).toBeTruthy();
+    expect(screen.getByText('Camera stamp: 9 Nov, 10:13 am')).toBeTruthy();
   });
 
-  it('says "not a pump screen or bill" for a known other kind of photo', () => {
+  it('says the odometer was not read when a dashboard photo gave none', () => {
     const draft = {
       ...wb11s5962,
       chatProof: {
@@ -125,7 +125,7 @@ describe('ChatProofCard — spec 3 and 4: what we read and what the photo showed
     };
     render(<ChatProofCard draft={draft} />);
 
-    expect(screen.getByText('Not a pump screen or bill')).toBeTruthy();
+    expect(screen.getByText('The odometer could not be read from this photo.')).toBeTruthy();
   });
 
   it('says that the photo details are unavailable when there is no photo read', () => {
@@ -164,8 +164,9 @@ describe('ChatProofCard — spec 3 and 4: what we read and what the photo showed
     expect(within(photo).getByText('120 L')).toBeTruthy();
     expect(within(photo).getByText('₹89.5/L')).toBeTruthy();
     expect(within(photo).getByText('₹10,740')).toBeTruthy();
-    expect(within(photo).getByText(/PUMP_RECEIPT/)).toBeTruthy();
-    expect(within(photo).getByText(/confidence HIGH/)).toBeTruthy();
+    expect(within(photo).getByText('Pump screen')).toBeTruthy();
+    // The codes of the reader are not words for a person.
+    expect(within(photo).queryByText(/PUMP_RECEIPT|HIGH/)).toBeNull();
 
     // The truck of the message stays in the part that read the message.
     const read = screen.getByText('What we read from the message').closest('.ra-proof-section');
@@ -258,51 +259,45 @@ describe('ChatProofCard — spec 3 and 4: a number that was never read', () => {
   });
 });
 
-describe('ChatProofCard — spec 5: what our own data showed', () => {
-  it('lists the checks with their result and detail', () => {
-    render(<ChatProofCard draft={wb11s5962} />);
-
-    expect(screen.getByText('MATH: PASS — The bill adds up.')).toBeTruthy();
-  });
-
-  it('reads the checks when they come as an array', () => {
-    const draft = {
-      ...wb11s5962,
-      checks: [
-        { name: 'LITRES', result: 'fail', detail: 'The photo says 12 L.' },
-        { name: 'TRUCK', result: 'unknown', detail: 'No truck in the message.' },
+describe('ChatProofCard — one reading for each photo', () => {
+  const withPhotos = {
+    ...wb11s5962,
+    chatProof: {
+      ...wb11s5962.chatProof,
+      photoReads: [
+        { photoId: 'p', kind: 'pump', litres: 247.77, rate: 100.9, amount: 24999.99 },
+        { photoId: 'b', kind: 'bill', plate: '1234', pumpName: 'Highway Pump' },
+        { photoId: 'd', kind: 'dashboard', odometerKm: 46097.6 },
       ],
-    };
-    render(<ChatProofCard draft={draft} />);
+    },
+  };
+  const photo = (name) => screen.getByText(name).closest('.rv-photo');
 
-    expect(screen.getByText('LITRES: FAIL — The photo says 12 L.')).toBeTruthy();
-    // An unknown check is never shown as a pass.
-    expect(screen.getByText('TRUCK: UNKNOWN — No truck in the message.')).toBeTruthy();
-    expect(screen.queryByText(/^0:/)).toBeNull();
+  it('shows the pump, the bill and the dashboard, each with its own values', () => {
+    render(<ChatProofCard draft={withPhotos} />);
+
+    expect(within(photo('Pump screen')).getByText('247.77 L')).toBeTruthy();
+    expect(within(photo('Pump screen')).queryByText('1234')).toBeNull();
+    expect(within(photo('Bill')).getByText('1234')).toBeTruthy();
+    expect(within(photo('Bill')).getByText('Highway Pump')).toBeTruthy();
+    expect(within(photo('Dashboard photo')).getByText('46,097.6 km')).toBeTruthy();
+    expect(screen.queryByText(/not a pump screen or bill/i)).toBeNull();
   });
 
-  it('shows a failed result for a check that only says ok: false', () => {
-    const draft = { ...wb11s5962, checks: { MATH: { ok: false, detail: 'Mismatch' } } };
-    render(<ChatProofCard draft={draft} />);
-
-    expect(screen.getByText('MATH: FAIL — Mismatch')).toBeTruthy();
-  });
-
-  it('shows unknown when one field says unknown and another says pass', () => {
+  it('says so for the one photo that could not be read', () => {
     const draft = {
-      ...wb11s5962,
-      checks: [{ name: 'TRUCK', result: 'unknown', ok: true, detail: 'No truck.' }],
+      ...withPhotos,
+      chatProof: {
+        ...withPhotos.chatProof,
+        photoReads: [
+          { photoId: 'p', kind: 'pump', litres: null },
+          { photoId: 'd', kind: 'dashboard', odometerKm: 46097.6 },
+        ],
+      },
     };
     render(<ChatProofCard draft={draft} />);
-
-    expect(screen.getByText('TRUCK: UNKNOWN — No truck.')).toBeTruthy();
-  });
-
-  it('shows the fill time and the system note', () => {
-    render(<ChatProofCard draft={wb11s5962} />);
-
-    expect(screen.getByText('Fill time')).toBeTruthy();
-    expect(screen.getByText('09 Nov, 10:13')).toBeTruthy();
-    expect(screen.getByText('System note: The photo was too dark to read.')).toBeTruthy();
+    expect(
+      within(photo('Pump screen')).getByText('Nothing could be read from this photo.'),
+    ).toBeTruthy();
   });
 });

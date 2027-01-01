@@ -149,7 +149,11 @@ export function buildOverview(digest, legacy = null, work = null) {
               ? 'No reconnects reported by the digest.'
               : 'Reconnect accounts to restore vehicle updates.',
           tone: disconnected > 0 ? 'act' : 'info',
-          to: cards.reconnect?.link?.to || '/settings/fleetedge-accounts',
+          // One account to reconnect: open that one, not the list.
+          to:
+            (disconnected === 1 && digest.reconnect[0]?.action?.to) ||
+            cards.reconnect?.link?.to ||
+            '/settings/fleetedge-accounts',
         },
       ];
   const order = { act: 0, watch: 1, info: 2, good: 3 };

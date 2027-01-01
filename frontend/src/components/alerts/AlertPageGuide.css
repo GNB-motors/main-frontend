@@ -1,3 +1,10 @@
+/* The --ds tokens are light-only; the card behind the text is not. */
+.dark .alert-page-guide {
+  --card: var(--ui-card);
+  --ds-line: var(--ui-line);
+  --ds-ink: var(--ui-ink);
+  --ds-ink2: var(--ui-ink-3);
+}
 .alert-page-guide {
   margin-bottom: 18px;
   overflow: hidden;
@@ -104,6 +111,14 @@
 .alert-page-guide-links a:hover {
   border-color: #bfdbfe;
   background: #eff6ff;
+}
+.dark
+  :is(
+    .alert-page-guide-steps li > span,
+    .alert-page-guide-links a[aria-current='page'],
+    .alert-page-guide-links a:hover
+  ) {
+  background: var(--ui-brand-wash);
 }
 @media (max-width: 640px) {
   .alert-page-guide-steps,

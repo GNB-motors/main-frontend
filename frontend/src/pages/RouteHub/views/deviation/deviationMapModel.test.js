@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { mapModel, padBounds, splitTrack, timelineModel } from './deviationMapModel';
 
-const T = (h, m = 0) => new Date(2026, 9, 14, h, m).toISOString();
+// Wall-clock times in India, whatever zone the test runs in.
+const T = (h, m = 0) => new Date(Date.UTC(2026, 9, 14, h - 5, m - 30)).toISOString();
 const fix = (h, m, lat, lng, extra = {}) => ({
   eventDateTime: T(h, m),
   latitude: lat,
@@ -100,23 +101,94 @@ describe('mapModel', () => {
     expect(m.bounds.detour[1][0]).toBeGreaterThan(22.6);
     expect(m.bounds.trip.length).toBeGreaterThan(m.detour.length);
     expect(m.band).toEqual([[22.5, 88.3]]);
-    expect(m.usual).toEqual([
-      [22.5, 88.3],
-      [22.6, 88.4],
+    expect(m.usualLines).toEqual([
+      [
+        [22.5, 88.3],
+        [22.6, 88.4],
+      ],
     ]);
+  });
+
+  it('draws the whole usual route, the part the detour bypassed marked', () => {
+    // Out and back: it left and returned next to the same vertex, so the
+    // bypassed part alone would be a dot under the pins.
+    const line = Array.from({ length: 11 }, (_, i) => ({ lat: 22.4 + i * 0.02, lng: 88.3 }));
+    const out = (lat) => ({ lat, lng: 88.3, at: T(13) });
+    const corridor = { band: [], line };
+    const back = mapModel({
+      ...detail,
+      event: { ...detail.event, extraKmBasis: 'ROUTE' },
+      corridor,
+      detour: { ...detail.detour, exitPoint: out(22.5), rejoinPoint: out(22.501) },
+    });
+    expect(back.usualLines).toEqual([line.map((p) => [p.lat, p.lng])]);
+    expect(back.bypassed).toEqual([]);
+
+    const through = mapModel({
+      ...detail,
+      event: { ...detail.event, extraKmBasis: 'ROUTE' },
+      corridor,
+      detour: { ...detail.detour, exitPoint: out(22.44), rejoinPoint: out(22.54) },
+    });
+    expect(through.usualLines[0]).toHaveLength(11);
+    expect(through.bypassed[0][0]).toBeCloseTo(22.44);
+    expect(through.bypassed).toHaveLength(6);
+
+    // Measured against a straight line: the ends are not on this route.
+    const chord = mapModel({
+      ...detail,
+      event: { ...detail.event, extraKmBasis: 'CHORD' },
+      corridor,
+      detour: { ...detail.detour, exitPoint: out(22.44), rejoinPoint: out(22.54) },
+    });
+    expect(chord.bypassed).toEqual([]);
+  });
+
+  it('road-engine roads that do not touch stay separate lines', () => {
+    const usualRouteLines = [
+      [
+        [22.5, 88.3],
+        [22.52, 88.32],
+      ],
+      [
+        [23.4, 88.9],
+        [23.42, 88.92],
+      ],
+    ];
+    const out = mapModel({
+      ...detail,
+      roadEngine: { usualRoute: usualRouteLines.flat(), usualRouteLines },
+    });
+    expect(out.usualLines).toEqual(usualRouteLines);
+    expect(out.judged).toBe(true);
   });
 
   it('no usual-route line on a corridor built before it existed', () => {
     const result = mapModel({ ...detail, corridor: { band: [] } });
-    expect(result.usual).toEqual([]);
+    expect(result.usualLines).toEqual([]);
     expect(result.judged).toBe(false);
     expect(result.drivenIsRaw).toBe(true);
   });
 
   it('keeps both the nested usual road and raw driven fixes for comparison', () => {
-    const result = mapModel({ ...detail, roadEngine: { usualRoute: [[22.5, 88.3], [22.6, 88.4]], geometry: { offRoute: [[22.5, 88.3], [22.55, 88.45], [22.6, 88.4]] } } });
+    const result = mapModel({
+      ...detail,
+      roadEngine: {
+        usualRoute: [
+          [22.5, 88.3],
+          [22.6, 88.4],
+        ],
+        geometry: {
+          offRoute: [
+            [22.5, 88.3],
+            [22.55, 88.45],
+            [22.6, 88.4],
+          ],
+        },
+      },
+    });
     expect(result.judged).toBe(true);
-    expect(result.usual).toHaveLength(2);
+    expect(result.usualLines[0]).toHaveLength(2);
     expect(result.driven).toHaveLength(3);
     expect(result.drivenIsRaw).toBe(true);
   });
@@ -135,7 +207,16 @@ describe('mapModel', () => {
   });
 
   it('fits the detour and nearby road, excluding a distant road excursion', () => {
-    const out = mapModel({ ...detail, roadEngine: { usualRoute: [[22.5, 88.3], [25, 90], [22.6, 88.4]] } });
+    const out = mapModel({
+      ...detail,
+      roadEngine: {
+        usualRoute: [
+          [22.5, 88.3],
+          [25, 90],
+          [22.6, 88.4],
+        ],
+      },
+    });
     expect(out.bounds.detour[0][0]).toBeLessThan(22.5);
     expect(out.bounds.detour[1][0]).toBeGreaterThan(22.6);
     expect(out.bounds.detour[1][0]).toBeLessThan(25);
@@ -144,7 +225,11 @@ describe('mapModel', () => {
 
 describe('padBounds', () => {
   it('pads valid points and ignores invalid coordinates', () => {
-    const [southwest, northeast] = padBounds([[22.5, 88.3], [22.6, 88.4], [null, 88.4]]);
+    const [southwest, northeast] = padBounds([
+      [22.5, 88.3],
+      [22.6, 88.4],
+      [null, 88.4],
+    ]);
     expect(southwest[0]).toBeCloseTo(22.5 - 2 / 111.32, 5);
     expect(northeast[0]).toBeCloseTo(22.6 + 2 / 111.32, 5);
     expect(padBounds([])).toEqual([]);
@@ -153,7 +238,10 @@ describe('padBounds', () => {
 
 describe('timelineModel', () => {
   it('does not place an outside run on the linked trip', () => {
-    const tl = timelineModel({ ...detail, event: { ...detail.event, startedAt: T(16), endedAt: T(17) } });
+    const tl = timelineModel({
+      ...detail,
+      event: { ...detail.event, startedAt: T(16), endedAt: T(17) },
+    });
     expect(tl.outsideTrip).toBe(true);
     expect(tl.bands).toEqual([]);
   });

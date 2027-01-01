@@ -33,7 +33,7 @@ const isCanceled = (error) => error?.name === 'CanceledError' || error?.code ===
 export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
   const [subView, setSubView] = useUrlFilter('idleSubview', 'map', ['map', 'instances']);
   const [view, setView] = useUrlFilter('idleView', 'live', ['live', 'spots']);
-  // "1" lists stops under the idle limit too: what the digest's idling cost counts.
+  // "1" lists stops under the idle limit too. They are never counted as excess.
   const [idleShort, setIdleShort] = useUrlFilter('idleShort', '', ['', '1']);
   const [selectedId, setSelectedId] = useState(null);
 
@@ -202,6 +202,7 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
           loading={loading}
           errors={errors}
           truncated={truncated}
+          limitMin={idleSetting?.idleThresholdMin ?? null}
           onLive={() => {
             setView('live', { idleSubview: null });
           }}
@@ -244,7 +245,7 @@ export default function IdlingTab({ from, to, vehicle = '', driver = '' }) {
             Include short stops
             <small>
               {idleShort === '1'
-                ? 'Every stop with the engine on, as the daily digest counts idling cost.'
+                ? 'Stops under your idle limit are listed too. They are not counted as excess.'
                 : idleSetting?.idleThresholdMin
                   ? `Only stops of ${idleSetting.idleThresholdMin} min or more.`
                   : 'Only stops at or over your idle limit.'}

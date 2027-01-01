@@ -176,6 +176,9 @@ const owner = {
         {
           key: 'excessIdling',
           rupees: 3337.18,
+          idleThresholdMin: 20,
+          measuredHours: 1.5,
+          shortStops: { stops: 190, hours: 18.4, rupees: 4120, unpricedHours: 0 },
           vehicles: [{ registrationNumber: 'WB11J7362', rupees: 384.08, durationMin: 59.94 }],
         },
       ],
@@ -235,6 +238,14 @@ describe('DigestRedesign', () => {
     expect(screen.getByText('Not tracked yet: Money in.')).toBeInTheDocument();
     expect(await screen.findByText('₹45,960')).toBeInTheDocument();
     expect(screen.getByText('2 refuels · 460 L')).toBeInTheDocument();
+  });
+
+  it('shows the short stops beside the excess idling cost, not inside it', () => {
+    renderPage();
+    expect(
+      screen.getByText(/Short stops \(under 20 min\): .* in 190 stops · ₹4,120\. Not counted/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/stops of 20 min or more/)).toBeInTheDocument();
   });
 
   it('opens a truck list below both fuel summaries and keeps the summaries in place', () => {

@@ -1,15 +1,27 @@
 import { OperationalView } from '@/components/operationalCharts/OperationalView';
 import { useDeferredValue, useReducer, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import RouteHubService from '../../../services/RouteHubService';
 import { useApi } from '../../../hooks/useApi';
 import { useMutation } from '../../../hooks/useMutation';
 import Ico from '../routeHubIcons.jsx';
 import { KpiRow, RefreshButton } from '../routeHubShared.jsx';
 import { downloadCsv, fmtDT, inr } from '../routeHubFormat';
-import { dayRange, groupByTrip, legLabel, tripLabel } from './deviation/deviationRules.js';
+import {
+  backAt,
+  costBasisLabel,
+  costKnown,
+  dayRange,
+  groupByTrip,
+  leftAt,
+  legLabel,
+  minutesOff,
+  tripLabel,
+} from './deviation/deviationRules.js';
 import DeviationFilterBar from './deviation/DeviationFilterBar.jsx';
 import DeviationFeed from './deviation/DeviationFeed.jsx';
 import DeviationDetail from './deviation/DeviationDetail.jsx';
+import './deviation/deviation.css';
 
 const PAGE_SIZE = 100;
 function filtersReducer(state, action) {
@@ -24,7 +36,30 @@ function filtersReducer(state, action) {
   return state;
 }
 
-export default function DeviationView({ params, toast, setBadge, go }) {
+/** The selected detour lives in the URL (?d=), so a refresh or a shared link opens the same one. */
+function useSelectedDetour() {
+  const [params, setParams] = useSearchParams();
+  const picked = params.get('d') || null;
+  const select = (id) => {
+    if ((id || null) === picked) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set('d', id);
+        else next.delete('d');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  return [picked, select];
+}
+
+/**
+ * `scope` is the truck, driver and period of a page that has its own filters (Intelligence): the view
+ * follows them and hides its own dates, so two sets can never disagree.
+ */
+export default function DeviationView({ params, scope = null, toast, setBadge }) {
   const [filters, dispatch] = useReducer(filtersReducer, {
     q: params.get('q') || '',
     // A link can open the view on a day (the digest's "Off-route trips").
@@ -34,14 +69,24 @@ export default function DeviationView({ params, toast, setBadge, go }) {
     leg: 'all',
     page: 1,
   });
-  const [selId, setSelId] = useState(params.get('d') || null);
+  const [picked, select] = useSelectedDetour();
+  const [openedWith] = useState(picked);
+  const setFilter = (action) => {
+    // A new filter is a new list; the old pick may not be in it.
+    if (action.field !== 'page') select(null);
+    dispatch(action);
+  };
+  const from = scope?.from ?? filters.from;
+  const to = scope?.to ?? filters.to;
   const q = useDeferredValue(filters.q.trim());
   const unfiltered =
-    !filters.from && !filters.to && filters.status === 'all' && filters.leg === 'all' && !q;
+    !scope && !from && !to && filters.status === 'all' && filters.leg === 'all' && !q;
   const listScope = JSON.stringify([
     q,
-    filters.from,
-    filters.to,
+    scope?.vehicle,
+    scope?.driver,
+    from,
+    to,
     filters.status,
     filters.leg,
     filters.page,
@@ -52,7 +97,9 @@ export default function DeviationView({ params, toast, setBadge, go }) {
       RouteHubService.getDeviationEvents(
         {
           q: q || undefined,
-          ...dayRange(filters.from, filters.to),
+          ...(scope?.vehicle ? { vehicle: scope.vehicle } : {}),
+          ...(scope?.driver ? { driver: scope.driver } : {}),
+          ...dayRange(from, to),
           status: filters.status === 'all' ? undefined : filters.status,
           leg: filters.leg === 'all' ? undefined : filters.leg,
           page: filters.page,
@@ -73,8 +120,11 @@ export default function DeviationView({ params, toast, setBadge, go }) {
   const hasOpenCost =
     summary?.openCostCount != null ? summary.openCostCount > 0 : summary?.openCostInr > 0;
   const groups = groupByTrip(rows);
-  // An explicit event must never fall back to another row on this page.
-  const selectedId = selId || rows[0]?._id || null;
+  // An explicit event must never fall back to another row on this page. The one exception: the page
+  // around the view changed its truck or period and the pick it kept in the URL is not in there.
+  const leftOut =
+    scope && picked === openedWith && list.data && !rows.some((d) => d._id === picked);
+  const selectedId = (leftOut ? null : picked) || rows[0]?._id || null;
 
   const detail = useApi(
     (signal) => RouteHubService.getDeviationEvent(selectedId, signal),
@@ -90,10 +140,16 @@ export default function DeviationView({ params, toast, setBadge, go }) {
       ? detail.data.event
       : rows.find((d) => d._id === selectedId) || null;
   const tripId = selected?.trip?.autoTripId;
+  // The trip's own dates: without them the feed answers for the last 30 days only.
+  const span = detail.data?.event?._id === selectedId ? detail.data.track : null;
   const tripEvents = useApi(
-    (signal) => RouteHubService.getDeviationEvents({ autoTripId: tripId, limit: 100 }, signal),
-    [tripId],
-    { enabled: Boolean(tripId), scopeKey: tripId },
+    (signal) =>
+      RouteHubService.getDeviationEvents(
+        { autoTripId: tripId, from: span.from, to: span.to, limit: 100 },
+        signal,
+      ),
+    [tripId, span?.from, span?.to],
+    { enabled: Boolean(tripId && span), scopeKey: tripId },
   );
   const siblings = tripId ? tripEvents.data?.records || [] : [];
   const reviewReady = Boolean(
@@ -179,6 +235,7 @@ export default function DeviationView({ params, toast, setBadge, go }) {
         'max_off_km',
         'extra_km',
         'est_cost_inr',
+        'cost_basis',
         'status',
         'review_reason',
       ],
@@ -187,12 +244,13 @@ export default function DeviationView({ params, toast, setBadge, go }) {
         d.registrationNumber,
         tripLabel(d.trip) || d.corridorLabel || '',
         legLabel(d.trip),
-        d.startedAt ? fmtDT(new Date(d.startedAt)) : '',
-        d.endedAt ? fmtDT(new Date(d.endedAt)) : '',
-        d.durationMin ?? '',
+        leftAt(d) ? fmtDT(new Date(leftAt(d))) : '',
+        backAt(d) ? fmtDT(new Date(backAt(d))) : '',
+        minutesOff(leftAt(d), backAt(d)) ?? '',
         d.maxOffKm,
         d.extraKmEstimate,
         d.estimatedExtraCostInr,
+        costKnown(d) ? costBasisLabel(d) : '',
         d.status,
         d.reviewReason || '',
       ]),
@@ -229,6 +287,30 @@ export default function DeviationView({ params, toast, setBadge, go }) {
       </div>
     ) : null;
 
+  // Under the list, and under the chart too: picking a bar shows its route and review.
+  const detailCard = (
+    <DeviationDetail
+      row={
+        selected ||
+        (selectedId
+          ? {
+              _id: selectedId,
+              registrationNumber: detail.error
+                ? 'Requested deviation unavailable'
+                : 'Loading requested deviation…',
+            }
+          : null)
+      }
+      detail={detail.data}
+      loading={detail.loading}
+      error={detail.error}
+      siblings={siblings}
+      onSelect={select}
+      onReview={onReview}
+      reviewBusy={review.loading || !reviewReady}
+    />
+  );
+
   return (
     <section className="view">
       <div className="phead">
@@ -255,7 +337,8 @@ export default function DeviationView({ params, toast, setBadge, go }) {
 
       <DeviationFilterBar
         filters={filters}
-        dispatch={dispatch}
+        dispatch={setFilter}
+        scoped={Boolean(scope)}
         legCounts={filters.leg === 'all' && summary ? { all: summary.total, ...summary.byLeg } : {}}
       />
 
@@ -263,7 +346,12 @@ export default function DeviationView({ params, toast, setBadge, go }) {
         loading={first}
         error={list.error}
         onRetry={list.refetch}
-        chartFooter={pager}
+        chartFooter={
+          <>
+            {pager}
+            {detailCard}
+          </>
+        }
         charts={() => [
           {
             title: 'Estimated extra distance by detour',
@@ -276,52 +364,33 @@ export default function DeviationView({ params, toast, setBadge, go }) {
               value: row.extraKmEstimate,
               details: [
                 ['Estimated fuel and wear', row.estimatedExtraCostInr, '₹'],
-                ['Time away', row.durationMin, 'min'],
+                ['Time away', minutesOff(leftAt(row), backAt(row)), 'min'],
               ],
-              onSelect: () => setSelId(row._id),
+              onSelect: () => select(row._id),
             })),
           },
         ]}
       >
-        <div className="split">
-          <DeviationFeed
-            selectedChecked={Boolean(detail.data)}
-            selectedNotJudged={Boolean(
-              detail.data &&
-              !(
-                detail.data.roadEngine?.usualRoute?.length > 1 ||
-                detail.data.usualRoute?.length > 1 ||
-                detail.data.corridor?.line?.length > 1
-              ),
-            )}
-            groups={groups}
-            selId={selectedId}
-            onSelect={setSelId}
-            first={first}
-            error={list.error ? list.error?.message || 'Could not load deviation events.' : null}
-            pager={pager}
-          />
-          <DeviationDetail
-            row={
-              selected ||
-              (selectedId
-                ? {
-                    _id: selectedId,
-                    registrationNumber: detail.error
-                      ? 'Requested deviation unavailable'
-                      : 'Loading requested deviation…',
-                  }
-                : null)
-            }
-            detail={detail.data}
-            loading={detail.loading}
-            error={detail.error}
-            siblings={siblings}
-            onSelect={setSelId}
-            onReview={onReview}
-            reviewBusy={review.loading || !reviewReady}
-            go={go}
-          />
+        <div className="dev-split">
+          <div className="split">
+            <DeviationFeed
+              selectedNotJudged={Boolean(
+                detail.data &&
+                !(
+                  detail.data.roadEngine?.usualRoute?.length > 1 ||
+                  detail.data.usualRoute?.length > 1 ||
+                  detail.data.corridor?.line?.length > 1
+                ),
+              )}
+              groups={groups}
+              selId={selectedId}
+              onSelect={select}
+              first={first}
+              error={list.error ? list.error?.message || 'Could not load deviation events.' : null}
+              pager={pager}
+            />
+            {detailCard}
+          </div>
         </div>
       </OperationalView>
     </section>

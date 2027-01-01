@@ -27,8 +27,19 @@ export const IntelligenceSummaryPayloadSchema = z
     fleet: z
       .object({
         trucks: z.number(),
-        reporting: z.number(),
-        disconnected: z.number(),
+        // Null for a period that already ended: the count is a live one.
+        reporting: z.number().nullable(),
+        silent: z.number().nullable().optional(),
+        neverReported: z.number().nullable().optional(),
+        disconnected: z.number().nullable(),
+        quiet: z
+          .array(
+            z
+              .object({ registrationNumber: z.string(), lastDataAt: z.string().nullable() })
+              .passthrough(),
+          )
+          .nullable()
+          .optional(),
       })
       .passthrough(),
     runs: z
@@ -66,6 +77,7 @@ export const IntelligenceIssuesPayloadSchema = z
   .object({
     items: z.array(IssueSchema).default([]),
     total: z.number(),
+    checkedAt: z.string().nullable().optional(),
     counts: z
       .object({
         good: z.number(),
@@ -165,6 +177,11 @@ export const CruiseShareResponseSchema = heldOr(
             .passthrough(),
         )
         .default([]),
+      // Absent from a server older than this page.
+      coverage: z
+        .object({ trucksWithEngineData: z.number(), trucksSendingGear: z.number() })
+        .passthrough()
+        .nullish(),
     })
     .passthrough(),
 );
@@ -193,7 +210,10 @@ export const HomeResponseSchema = z
     groups: z
       .array(
         z
-          .object({ ownerQuestion: z.string().optional(), features: z.array(HomeFeatureSchema).default([]) })
+          .object({
+            ownerQuestion: z.string().optional(),
+            features: z.array(HomeFeatureSchema).default([]),
+          })
           .passthrough(),
       )
       .default([]),

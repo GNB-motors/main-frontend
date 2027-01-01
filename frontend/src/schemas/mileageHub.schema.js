@@ -220,6 +220,8 @@ const telematicsTruck = z
     defCoverageHours: num.nullish(),
     defExpectedHours: num.nullish(),
     defPending: z.boolean().nullish(),
+    defReported: z.boolean().nullish(),
+    defBand: z.object({ min: num, max: num }).passthrough().nullish(),
     kmPerL: num.nullish(),
     gpsKmPerL: num.nullish(),
     loadedKm: num.nullish(),
@@ -234,14 +236,12 @@ const telematicsTruck = z
     lastSeenAt: str.nullish(),
   })
   .passthrough();
-export const telematicsMileageSchema = z
+export const telematicsMileagePayloadSchema = z
   .object({
-    data: z
-      .object({
-        window: z.object({ from: str, to: str }).passthrough().nullish(),
-        vehicles: z.array(telematicsTruck).nullish(),
-      })
-      .passthrough()
-      .nullish(),
+    window: z.object({ from: str, to: str }).passthrough().nullish(),
+    vehicles: z.array(telematicsTruck).nullish(),
   })
+  .passthrough();
+export const telematicsMileageSchema = z
+  .object({ data: telematicsMileagePayloadSchema.nullish() })
   .passthrough();

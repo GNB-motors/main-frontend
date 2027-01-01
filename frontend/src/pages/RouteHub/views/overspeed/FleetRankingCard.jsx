@@ -2,7 +2,7 @@ import Ico from '../../routeHubIcons.jsx';
 import { TableEmpty, TableSkeleton } from '../../routeHubShared.jsx';
 import { minsOf } from './overspeedHelpers.js';
 
-export default function FleetRankingCard({ rank, openVehicle, loading, thr, dur }) {
+export default function FleetRankingCard({ rank, openVehicle, loading, failed, thr, dur }) {
   return (
     <div className="card s7 ovs-pane">
       <div className="card-head">
@@ -35,7 +35,7 @@ export default function FleetRankingCard({ rank, openVehicle, loading, thr, dur 
                     className="num mono strong"
                     style={{ color: r.eventCount ? '#C56200' : 'var(--fg-tertiary)' }}
                   >
-                    {r.eventCount}
+                    {r.dataState === 'no-pings' ? 'No GPS' : r.eventCount}
                   </td>
                   <td className="num mono">
                     {r.longestDurationSec ? `${minsOf(r.longestDurationSec)} min` : '—'}
@@ -59,6 +59,14 @@ export default function FleetRankingCard({ rank, openVehicle, loading, thr, dur 
             </tbody>
           ) : loading ? (
             <TableSkeleton cols={6} />
+          ) : failed ? (
+            <TableEmpty
+              colSpan={6}
+              icon="alert"
+              tone="#C56200"
+              title="The audit did not load"
+              sub="No truck has been checked for these dates yet."
+            />
           ) : (
             <TableEmpty
               colSpan={6}

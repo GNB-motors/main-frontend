@@ -1,12 +1,12 @@
 import { Skel } from '../../routeHubShared.jsx';
 import { fmtT } from '../../routeHubFormat';
 import { EVC } from './replayConstants.js';
-import { isNoMovement, NO_MOVEMENT } from './replayMovement.js';
 
-export default function TripLog({ trip, error, loading, setPlaying, setT }) {
-  // A vehicle that reported its position all day and never moved is a real
-  // answer. The log says so in words, and the events below it stay usable.
-  const still = isNoMovement(trip);
+/**
+ * `note` says in words that there is no drive to replay (parked, or one fix).
+ * That is a real answer, so the events below it stay usable.
+ */
+export default function TripLog({ trip, note, error, loading, setPlaying, setT }) {
   return (
     <aside className="log">
       <div className="lh">
@@ -34,11 +34,7 @@ export default function TripLog({ trip, error, loading, setPlaying, setT }) {
           ))
         ) : (
           <>
-            {still ? (
-              <p className="log-note">
-                {NO_MOVEMENT} — the vehicle kept reporting its position but did not travel.
-              </p>
-            ) : null}
+            {note ? <p className="log-note">{note}</p> : null}
             {(trip?.events || []).map((e, i) => (
               <button
                 type="button"

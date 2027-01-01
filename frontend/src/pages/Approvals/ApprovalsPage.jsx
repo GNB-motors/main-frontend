@@ -123,7 +123,7 @@ export default function ApprovalsPage() {
           <div>
             <h1 className="ra-header__title">Approvals</h1>
             <p className="ra-header__subtitle">
-              Everything waiting for your approval, in one place.
+              What needs your approval, and what was saved without it.
             </p>
           </div>
         </div>

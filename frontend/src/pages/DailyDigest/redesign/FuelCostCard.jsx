@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '../../../components/ui/table';
+import { overLimitText, shortStopsText } from '../../Idling/idlingText';
 import DigestLink from '../DigestLink';
 import DIGEST_COPY from './copy';
 import { decimal, inr, minutes } from './drFormat';
@@ -132,8 +133,8 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
                     ) : null}
                     {part.key === 'excessIdling' && part.measuredHours != null ? (
                       <p className="dr-small">
-                        Cost covers {decimal(part.measuredHours + (part.estimatedHours || 0))} h of
-                        confirmed idling.
+                        Cost covers {decimal(part.measuredHours + (part.estimatedHours || 0))} h in{' '}
+                        {overLimitText(part.idleThresholdMin)}.
                       </p>
                     ) : null}
                     {part.trucks.length ? (
@@ -204,7 +205,10 @@ export default function FuelCostCard({ cost, brief$, money, picked, day }) {
       {cost.parts.map((part) => (
         <div key={part.key} className="dr-small dr-fuel-coverage">
           {part.unpricedHours > 0 ? (
-            <p>{decimal(part.unpricedHours)} h of confirmed idling remain unpriced.</p>
+            <p>{decimal(part.unpricedHours)} h of excess idling remain unpriced.</p>
+          ) : null}
+          {part.shortStops?.stops > 0 ? (
+            <p>{shortStopsText({ ...part.shortStops, limitMin: part.idleThresholdMin })}</p>
           ) : null}
           {part.ignitionHours > 0 ? (
             <p>
