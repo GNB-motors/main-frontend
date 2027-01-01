@@ -4,6 +4,7 @@
  * paperModel.test.js. The server decides money and verification; these only
  * say what the user is looking at.
  */
+import { isCancelledBill } from '../EwayBills/ewbModel';
 import normalizeReg from './normalizeReg';
 
 /** Expired, expiring, vehicle mismatch, Part-B and extend states of one e-way bill. */
@@ -11,14 +12,19 @@ export function ewbState(ewb, { tripReg, delivered = false, now = Date.now() } =
   const valid = ewb?.validUpto ? new Date(ewb.validUpto).getTime() : null;
   const onEwb = normalizeReg(ewb?.vehicleOnEwb);
   const trip = normalizeReg(tripReg);
+  const cancelled = isCancelledBill(ewb?.status);
+  const vehicleMismatch = Boolean(onEwb && trip && onEwb !== trip);
   return {
     expired: valid != null && valid < now && !delivered,
     validUntil: ewb?.validUpto || null,
-    cancelled: ewb?.status === 'CANCELLED',
-    vehicleMismatch: Boolean(onEwb && trip && onEwb !== trip),
+    cancelled,
+    vehicleMismatch,
+    // The truck on the road is not on the bill: another one is, or none yet (Part-A only).
+    needsPartB: !cancelled && (vehicleMismatch || Boolean(trip && !onEwb)),
     partBPending: ewb?.partB?.status === 'PENDING',
     partBFailed: ewb?.partB?.status === 'FAILED',
     extendNotAvailable: ewb?.extend?.status === 'NOT_AVAILABLE',
+    extendUnconfirmed: ewb?.extend?.status === 'UNCONFIRMED',
   };
 }
 

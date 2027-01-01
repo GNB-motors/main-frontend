@@ -2,7 +2,12 @@ import OpsPill from '../../TripOps/shared/OpsPill';
 import OpsRows from '../../TripOps/shared/OpsRows';
 import { ago, dayTime } from '../../TripOps/shared/opsFormat';
 import { isNotFound, opsErrorMessage } from '../../TripOps/shared/opsErrors';
-import { nextStep, setupState, syncState } from '../../TripOps/EwayBills/gstStatus';
+import {
+  nextStep,
+  pullsSwitchedOff,
+  setupState,
+  syncState,
+} from '../../TripOps/EwayBills/gstStatus';
 import './locationGst.css';
 
 /** The branch's live GST setup and pull state [20], when the GST integration is on. */
@@ -21,6 +26,7 @@ export default function GstLiveStatus({ status, loading, error }) {
   const setup = setupState(status.setup);
   const pull = syncState(status.sync);
   const step = nextStep(status);
+  const off = pullsSwitchedOff(status);
   return (
     <div className="lgst-live">
       <p className="lgst-live-title">Live state</p>
@@ -37,8 +43,8 @@ export default function GstLiveStatus({ status, loading, error }) {
           {
             label: 'Pull',
             value: (
-              <OpsPill tone={pull.tone} small>
-                {pull.text}
+              <OpsPill tone={off ? 'warn' : pull.tone} small>
+                {off ? 'Switched off at GNB' : pull.text}
               </OpsPill>
             ),
           },

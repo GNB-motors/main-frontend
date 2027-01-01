@@ -8,6 +8,9 @@ import {
   mergeItems,
   tripIdOf,
   verificationOf,
+  isCancelledBill,
+  loadOptionLabel,
+  loadsToPickFrom,
 } from './ewbModel';
 
 const NOW = new Date('2026-11-29T06:00:00Z').getTime();
@@ -29,6 +32,27 @@ describe('ewbModel', () => {
     });
     expect(validityOf('2026-12-05T06:00:00Z', { now: NOW }).tone).toBe('neutral');
     expect(validityOf(null, { now: NOW }).missing).toBe(true);
+  });
+
+  it('knows a cancelled bill by the portal’s short word too', () => {
+    for (const status of ['CANCELLED', 'Canceled', 'CNL'])
+      expect(isCancelledBill(status)).toBe(true);
+    for (const status of ['ACTIVE', 'ACT', '', null]) expect(isCancelledBill(status)).toBe(false);
+    expect(validityOf('2026-12-05T06:00:00Z', { status: 'CNL', now: NOW }).text).toBe('Cancelled');
+  });
+
+  it('names a load by what is known of it', () => {
+    const load = { material: { text: 'Coal' }, loaded: { qty: 20, unit: 'MT' } };
+    expect(loadOptionLabel(load, 1)).toBe('Load 2 · Coal · 20 MT');
+    expect(loadOptionLabel({}, 0)).toBe('Load 1');
+  });
+
+  it('asks which load only for a 409 that lists them', () => {
+    const asks = { status: 409, body: { data: { loadIds: ['l1', 'l2'] } } };
+    expect(loadsToPickFrom(asks)).toEqual(['l1', 'l2']);
+    expect(loadsToPickFrom({ status: 409, body: {} })).toBeNull();
+    expect(loadsToPickFrom({ status: 422, body: asks.body })).toBeNull();
+    expect(loadsToPickFrom(null)).toBeNull();
   });
 
   it('warns about expiry only when the server says so, with no cutoff of its own', () => {

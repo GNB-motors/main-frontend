@@ -71,14 +71,16 @@ export default function EwbCard({ load, tripReg, canAct, onAction }) {
                         ? `Failed: ${ewb.partB?.error || 'no reason given'}`
                         : words(ewb.partB?.status) || 'None'}
                     </td>
-                    <td className="is-secondary">
+                    <td className="is-secondary" title={ewb.extend?.error || undefined}>
                       {state.extendNotAvailable
                         ? 'Not available through GST yet'
-                        : words(ewb.extend?.status) || 'None'}
+                        : state.extendUnconfirmed
+                          ? 'Not confirmed · check the portal'
+                          : words(ewb.extend?.status) || 'None'}
                     </td>
                     {canAct ? (
                       <td>
-                        {state.vehicleMismatch ? (
+                        {state.needsPartB ? (
                           <button
                             type="button"
                             className="tops-link"
