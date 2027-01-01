@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatAgoText } from './minutesAgoFormat.js';
-import { formatFuelValue, fuelUnitTitle } from '../../utils/liveView.js';
+import { fuelSlot, speedSlot } from './vehicleCardSlots.js';
 
 /**
  * Live telemetry strip: the selected vehicle, or a rotation through the live
@@ -23,6 +23,8 @@ export default function TelemetryTicker({
   const live = selectedVehicle ? null : vehicles.filter((v) => v.live);
   const vehicle = selectedVehicle || (live.length ? live[index % live.length] : null);
   if (!vehicle) return null;
+  const speed = speedSlot(vehicle);
+  const fuel = fuelSlot(vehicle);
 
   return (
     <div className={`telemetry ${highlighted ? 'on' : ''}`}>
@@ -30,16 +32,15 @@ export default function TelemetryTicker({
       <span className="tplate">{vehicle.plate}</span>
       <span className="tsep" />
       <span className="tval">
-        <b>{vehicle.speed != null ? vehicle.speed : '—'}</b> km/h
+        <b title={speed.title || undefined}>
+          {speed.estimated ? '≈ ' : ''}
+          {speed.empty ? 'No speed' : speed.text}
+        </b>
       </span>
       <span className="tsep" />
       <span className="tval tfuel">
-        Fuel{' '}
-        <b
-          title={fuelUnitTitle(vehicle.fuelReading) || `Fuel ${formatFuelValue(vehicle.fuelReading)}`}
-        >
-          {formatFuelValue(vehicle.fuelReading)}
-        </b>
+        {fuel.kind === 'engine' ? 'Engine on' : 'Fuel'}{' '}
+        <b title={fuel.title || `Fuel ${fuel.text}`}>{fuel.text}</b>
       </span>
       {vehicle.ignition && vehicle.ignition !== '—' ? (
         <>
@@ -54,7 +55,9 @@ export default function TelemetryTicker({
         GPS <b>{vehicle.gps}</b>
       </span>
       <span className="tsep opt2" />
-      <span className="tval opt2">{vehicle.ago != null ? formatAgoText(vehicle.ago) : '—'}</span>
+      <span className="tval opt2">
+        {vehicle.ago != null ? formatAgoText(vehicle.ago) : 'No update yet'}
+      </span>
     </div>
   );
 }

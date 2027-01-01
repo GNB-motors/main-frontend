@@ -7,8 +7,6 @@ import {
   setProfileField,
   removeProfileField,
   hasProfileData as sessionHasProfileData,
-  getThemeColor,
-  setThemeColor,
 } from './session.js';
 import logger from './logger';
 
@@ -22,8 +20,6 @@ export const storeProfileData = (profileData) => {
     if (profileData.ownerEmail) setProfileField('owner_email', profileData.ownerEmail);
     if (profileData.companyName) setProfileField('company_name', profileData.companyName);
     if (profileData.gstin) setProfileField('gstin', profileData.gstin);
-    // setThemeColor persists the colour AND dispatches 'themeColorChange'.
-    if (profileData.primaryThemeColor) setThemeColor(profileData.primaryThemeColor);
   } catch (error) {
     logger.warn('profileStorage', 'Failed to store profile data in the session store', error);
   }
@@ -40,7 +36,6 @@ export const storeMeProfile = ({ user, organization } = {}) =>
     ownerEmail: organization?.ownerEmail ?? user?.email,
     companyName: organization?.companyName,
     gstin: organization?.gstin,
-    primaryThemeColor: user?.primaryThemeColor,
   });
 
 /**
@@ -54,7 +49,6 @@ export const getProfileData = () => {
       ownerEmail: getProfileField('owner_email'),
       companyName: getProfileField('company_name'),
       gstin: getProfileField('gstin'),
-      primaryThemeColor: getThemeColor(),
     };
 
     // Check if any required field is missing

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { placeApiId, isOurPlace, placePanelStats } from './placePanelModel.js';
+import { placeApiId, isOurPlace, placeOwnership, placePanelStats } from './placePanelModel.js';
 
 describe('place ids', () => {
   it('strips the source prefix the APIs do not know', () => {
@@ -27,6 +27,18 @@ describe('our places', () => {
     expect(isOurPlace({ source: 'landmark', type: 'FUEL_STATION' })).toBe(false);
     expect(isOurPlace({ type: 'SITE' })).toBe(true);
     expect(isOurPlace(null)).toBe(false);
+  });
+});
+
+describe('whose place it is', () => {
+  it('does not call a place learned from our trips a map landmark', () => {
+    expect(placeOwnership({ source: 'site', status: 'PROPOSED' }).label).toBe(
+      'Learned from your trips, not confirmed',
+    );
+    expect(placeOwnership({ source: 'site', status: 'CONFIRMED' }).label).toBe('Our place');
+    expect(placeOwnership({ source: 'site', status: 'REJECTED' }).label).toBe('Not a place');
+    expect(placeOwnership({ source: 'site' })).toBeNull();
+    expect(placeOwnership({ source: 'landmark', type: 'DHABA' }).label).toBe('Map landmark');
   });
 });
 

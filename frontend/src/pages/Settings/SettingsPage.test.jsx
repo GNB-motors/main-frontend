@@ -87,15 +87,15 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getUserRole.mockReturnValue('OWNER');
-    FleetDataService.getFleetCoverage.mockResolvedValue({ summary: { onlyFleetMaster: 2 } });
+    FleetDataService.getFleetCoverage.mockResolvedValue({ summary: { inFleetNoGps: 2 } });
   });
 
-  it('shows the location count and offline trucks on the nav', async () => {
+  it('shows the location count and trucks without GPS on the nav', async () => {
     renderAt('/settings');
     expect(screen.getByText('Fleet')).toBeInTheDocument();
     expect(screen.getByText('Rules')).toBeInTheDocument();
     expect(screen.getByText('6')).toBeInTheDocument();
-    expect(await screen.findByText('2 offline')).toBeInTheDocument();
+    expect(await screen.findByText('2 without GPS')).toBeInTheDocument();
   });
 
   it('does not ask for coverage when the viewer may not see it', () => {

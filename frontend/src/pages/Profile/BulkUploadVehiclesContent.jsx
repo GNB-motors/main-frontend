@@ -1,7 +1,6 @@
-import React, { useId, useMemo, useRef, useState, useEffect } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Send } from 'lucide-react';
-import { getThemeCSS } from '../../utils/colorTheme.js';
 
 import './BulkUploadVehiclesPage.css';
 import NewButton from '@/components/ui/NewButton';
@@ -53,24 +52,10 @@ const BulkUploadVehiclesContent = ({ onCompleted, variant = 'page' }) => {
   const [uploadProgress, setUploadProgress] = useState(null);
   const [editingRowIndex, setEditingRowIndex] = useState(null);
   const [filterStatus, setFilterStatus] = useState('all');
-  const [themeColors, setThemeColors] = useState(getThemeCSS());
   const fileInputRef = useRef(null);
   const toolbarId = useId();
 
   const businessRefId = null; // Set to null since profile context was removed
-
-  useEffect(() => {
-    const updateTheme = () => {
-      setThemeColors(getThemeCSS());
-    };
-
-    updateTheme();
-
-    window.addEventListener('storage', updateTheme);
-    return () => {
-      window.removeEventListener('storage', updateTheme);
-    };
-  }, []);
 
   const columns = useMemo(() => VEHICLE_COLUMNS, []);
   const validator = useMemo(() => validateVehicleRow, []);
@@ -283,7 +268,6 @@ const BulkUploadVehiclesContent = ({ onCompleted, variant = 'page' }) => {
       className={`bulk-upload-vehicles-container${
         variant === 'panel' ? ' bulk-upload-vehicles-container--panel' : ''
       }`}
-      style={themeColors}
     >
       <form onSubmit={handleSubmit}>
         {/* Options toolbar */}

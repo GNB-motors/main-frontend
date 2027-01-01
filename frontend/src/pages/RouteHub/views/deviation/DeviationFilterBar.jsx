@@ -25,7 +25,8 @@ function Chips({ options, value, onChange, counts = {} }) {
   );
 }
 
-export default function DeviationFilterBar({ filters, dispatch, legCounts }) {
+/** `scoped`: the page around it already picks the truck and the period. */
+export default function DeviationFilterBar({ filters, dispatch, legCounts, scoped = false }) {
   const set = (field) => (value) => dispatch({ type: 'set', field, value });
   return (
     <div className="fbar">
@@ -33,32 +34,40 @@ export default function DeviationFilterBar({ filters, dispatch, legCounts }) {
         <Ico n="search" />
         <input
           type="search"
-          aria-label="Search vehicle number or place"
+          aria-label={scoped ? 'Search a place' : 'Search vehicle number or place'}
           maxLength={64}
-          placeholder="Vehicle number or place (e.g. WB25R9540, Durgapur)…"
+          placeholder={
+            scoped
+              ? 'Place (e.g. Durgapur)…'
+              : 'Vehicle number or place (e.g. WB25R9540, Durgapur)…'
+          }
           value={filters.q}
           onChange={(e) => set('q')(e.target.value)}
         />
       </label>
-      <label className="field">
-        <input
-          type="date"
-          aria-label="From date"
-          value={filters.from}
-          onChange={(e) => set('from')(e.target.value)}
-        />
-      </label>
-      <span style={{ color: 'var(--fg-tertiary)', display: 'flex' }}>
-        <Ico n="arrowR" s={14} />
-      </span>
-      <label className="field">
-        <input
-          type="date"
-          aria-label="To date"
-          value={filters.to}
-          onChange={(e) => set('to')(e.target.value)}
-        />
-      </label>
+      {scoped ? null : (
+        <>
+          <label className="field">
+            <input
+              type="date"
+              aria-label="From date"
+              value={filters.from}
+              onChange={(e) => set('from')(e.target.value)}
+            />
+          </label>
+          <span style={{ color: 'var(--fg-tertiary)', display: 'flex' }}>
+            <Ico n="arrowR" s={14} />
+          </span>
+          <label className="field">
+            <input
+              type="date"
+              aria-label="To date"
+              value={filters.to}
+              onChange={(e) => set('to')(e.target.value)}
+            />
+          </label>
+        </>
+      )}
       <span style={{ flex: 1 }} />
       <Chips options={STATUS_FILTERS} value={filters.status} onChange={set('status')} />
       <Chips options={LEG_FILTERS} value={filters.leg} onChange={set('leg')} counts={legCounts} />

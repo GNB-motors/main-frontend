@@ -3,6 +3,7 @@
  * GET /api/intelligence/issues  (contract §4.2)
  * GET /api/intelligence/report-cards  (contract §4.3)
  * GET /api/intelligence/instances  (contract §4.4)
+ * GET /api/intelligence/views
  */
 import { z } from 'zod';
 import {
@@ -27,8 +28,19 @@ export const IntelligenceSummaryPayloadSchema = z
     fleet: z
       .object({
         trucks: z.number(),
-        reporting: z.number(),
-        disconnected: z.number(),
+        // Null for a period that already ended: the count is a live one.
+        reporting: z.number().nullable(),
+        silent: z.number().nullable().optional(),
+        neverReported: z.number().nullable().optional(),
+        disconnected: z.number().nullable(),
+        quiet: z
+          .array(
+            z
+              .object({ registrationNumber: z.string(), lastDataAt: z.string().nullable() })
+              .passthrough(),
+          )
+          .nullable()
+          .optional(),
       })
       .passthrough(),
     runs: z
@@ -66,6 +78,7 @@ export const IntelligenceIssuesPayloadSchema = z
   .object({
     items: z.array(IssueSchema).default([]),
     total: z.number(),
+    checkedAt: z.string().nullable().optional(),
     counts: z
       .object({
         good: z.number(),
@@ -136,7 +149,9 @@ export const InstancesPayloadSchema = z
     kind: z.string(),
     summary: z
       .object({
-        count: z.number(),
+        // null with measured:false = the truck's box sends no reading to count from.
+        count: z.number().nullable(),
+        measured: z.boolean().nullish(),
         totalMin: z.number().nullable(),
         totalL: z.number().nullable(),
         totalInr: z.number().nullable(),
@@ -165,6 +180,11 @@ export const CruiseShareResponseSchema = heldOr(
             .passthrough(),
         )
         .default([]),
+      // Absent from a server older than this page.
+      coverage: z
+        .object({ trucksWithEngineData: z.number(), trucksSendingGear: z.number() })
+        .passthrough()
+        .nullish(),
     })
     .passthrough(),
 );
@@ -193,9 +213,22 @@ export const HomeResponseSchema = z
     groups: z
       .array(
         z
-          .object({ ownerQuestion: z.string().optional(), features: z.array(HomeFeatureSchema).default([]) })
+          .object({
+            ownerQuestion: z.string().optional(),
+            features: z.array(HomeFeatureSchema).default([]),
+          })
           .passthrough(),
       )
       .default([]),
+  })
+  .passthrough();
+
+/** Which views can have data for this fleet; decided by what its trucks sent. */
+export const IntelligenceViewsSchema = z
+  .object({
+    trucks: z.number().nullish(),
+    trucksWithEngineData: z.number().nullish(),
+    hidden: z.array(z.object({ id: z.string(), why: z.string() }).passthrough()).nullish(),
+    driverScores: z.boolean().nullish(),
   })
   .passthrough();

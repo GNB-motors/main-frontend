@@ -12,6 +12,11 @@
   box-sizing: border-box;
   width: 100%;
 }
+/* The app shell stays light in the dark theme: without a ground of its own the page
+   title is white on white. */
+html.dark .pshell.ui-design:not(.pshell--embedded) {
+  background: var(--ui-page);
+}
 .ui-design .pshell-head-main,
 .ui-design .pshell-body,
 .ui-design .pshell-filters {

@@ -7,19 +7,18 @@ export function digestDestination(to, day, days = 1) {
   if (!destination || !day) return destination;
   const url = new URL(destination, 'https://fleet.invalid');
   if (url.pathname === '/intelligence') {
-    if (
-      url.searchParams.get('tab') === 'fuel' &&
-      !url.searchParams.has('fuelView') &&
-      !url.searchParams.has('hotspot')
-    )
-      url.searchParams.set('fuelView', 'drain');
     if (url.searchParams.get('tab') === 'idling' && !url.searchParams.has('idleView'))
       url.searchParams.set('idleView', 'spots');
   }
   if (
-    !['/mileage', '/auto-trips', '/intelligence', '/khata-ledger', '/idling'].includes(
-      url.pathname,
-    ) &&
+    ![
+      '/mileage',
+      '/auto-trips',
+      '/intelligence',
+      '/khata-ledger',
+      '/idling',
+      '/fuel-checks',
+    ].includes(url.pathname) &&
     !(
       url.pathname === '/vehicles/dashboard' &&
       url.searchParams.get('docFilter') === 'EXPIRING_SOON'

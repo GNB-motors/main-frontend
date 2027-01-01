@@ -61,7 +61,7 @@ export default function ProfitabilityView({ toast }) {
 
   const priceNote =
     totals.tripCount > 0
-      ? `cost from ${totals.economicsTripCount ?? 0} of ${totals.tripCount} priced trips`
+      ? `${totals.economicsTripCount ?? 0} of ${totals.tripCount} trips have a cost`
       : 'no detected trips in window';
 
   const kpis = [
@@ -69,7 +69,7 @@ export default function ProfitabilityView({ toast }) {
       accent: 1,
       ic: 'route',
       l: 'Detected trips',
-      v: totals.tripCount ?? 0,
+      v: totals.tripCount ?? '—',
       s: `${windowLabel.toLowerCase()} · AutoTrip telemetry`,
     },
     {
@@ -78,24 +78,24 @@ export default function ProfitabilityView({ toast }) {
       v: kmFmt(totals.distanceKm),
       u: 'km',
       s: 'driven across detected trips',
-      c: 'var(--nova-rage-600)',
-      tint: 'var(--nova-rage-a10)',
+      c: 'var(--tone-info)',
+      tint: 'var(--tone-info-tint)',
     },
     {
       ic: 'fuel',
       l: 'Running cost',
       v: totals.runningCostInr != null ? inrK(totals.runningCostInr) : '—',
       s: priceNote,
-      c: '#C56200',
-      tint: 'rgba(240,170,72,.16)',
+      c: 'var(--tone-warn)',
+      tint: 'var(--tone-warn-tint)',
     },
     {
       ic: 'ledger',
       l: 'Cost per km',
       v: totals.costPerKmInr != null ? `₹${Math.round(totals.costPerKmInr)}` : '—',
       s: 'fuel + wear, priced trips only',
-      c: '#6A43D8',
-      tint: 'rgba(106,67,216,.12)',
+      c: 'var(--tone-insight)',
+      tint: 'var(--tone-insight-tint)',
     },
   ];
 
@@ -159,7 +159,7 @@ export default function ProfitabilityView({ toast }) {
 
       <div className="card prof-howto">
         <div className="card-head">
-          <span style={{ color: '#2F58EE', display: 'flex' }}>
+          <span style={{ color: 'var(--tone-info)', display: 'flex' }}>
             <Ico n="eye" />
           </span>
           <h3>How to read this</h3>
@@ -184,7 +184,7 @@ export default function ProfitabilityView({ toast }) {
       {error ? (
         <div className="card">
           <div className="empty">
-            <span style={{ color: '#C56200' }}>
+            <span style={{ color: 'var(--tone-warn)' }}>
               <Ico n="alert" s={28} />
             </span>
             <b>Running cost unavailable</b>

@@ -61,6 +61,23 @@ describe('The KPI cards', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
+  it('counts what is waiting in every view, and never shows ₹0 for a view without it', () => {
+    renderGrid({
+      view: 'AUTO',
+      waitingCount: 3,
+      kpis: kpisFromSummary({ totalCount: 276, pendingCount: 0, pendingAmount: 0 }),
+    });
+    const card = screen.getByText('Waiting for you').closest('.ra-kpi-card');
+    expect(card.textContent).toContain('3');
+    expect(card.textContent).not.toContain('₹0');
+  });
+
+  it('says that nothing is waiting instead of a zero amount', () => {
+    renderGrid({ waitingCount: 0, kpis: kpisFromSummary({ totalCount: 0, pendingAmount: 0 }) });
+    expect(screen.getByText('Nothing is waiting for you.')).toBeTruthy();
+    expect(screen.queryByText('₹0')).toBeNull();
+  });
+
   it('filters the inbox by the slips with no odometer', () => {
     const setOdoFilter = vi.fn();
     renderGrid({

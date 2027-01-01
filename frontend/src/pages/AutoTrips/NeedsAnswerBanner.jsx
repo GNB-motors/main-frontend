@@ -10,8 +10,6 @@ export default function NeedsAnswerBanner({
   questionsLoading = false,
   questionsFailed,
   onAnswerPlaces,
-  onShowTrips,
-  showingTrips = false,
 }) {
   if (!total) return null;
   const queue = placeQueue(questions);
@@ -43,14 +41,14 @@ export default function NeedsAnswerBanner({
               {questionsLoading ? (
                 'Loading stops that need review…'
               ) : questionsFailed ? (
-                'Places could not be loaded. Open the affected trips to review their drops.'
+                'Places could not be loaded. Choose “Affected trips” below to review their drops.'
               ) : places > 0 ? (
                 <>
                   <strong>{formatNum(affected)} trips</strong> are linked to these stops in this
                   period. Confirm each place’s name and type to help update matching trips.
                 </>
               ) : (
-                'Open the affected trips to check their delivery locations.'
+                'Choose “Affected trips” below to check their delivery locations.'
               )}
             </p>
           </>
@@ -60,16 +58,6 @@ export default function NeedsAnswerBanner({
         {places > 0 && !questionsLoading && !questionsFailed ? (
           <button type="button" className="atx-btn atx-btn--primary" onClick={onAnswerPlaces}>
             Review places
-          </button>
-        ) : null}
-        {onShowTrips ? (
-          <button
-            type="button"
-            className="atx-btn"
-            onClick={onShowTrips}
-            aria-pressed={showingTrips}
-          >
-            {showingTrips ? 'Show all trips' : 'View affected trips'}
           </button>
         ) : null}
       </div>

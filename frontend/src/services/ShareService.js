@@ -1,5 +1,8 @@
 import axios from 'axios';
 import apiClient from '../utils/axiosConfig';
+import { parseSafe } from '../schemas/validate.js';
+
+const schemas = () => import('../schemas/share.schema.js');
 
 /**
  * Reusable "document-style" share links.
@@ -22,8 +25,9 @@ const publicClient = axios.create({
 export const ShareService = {
   /**
    * Create (or reuse) a share link for one resource.
-   * @param {{ resourceType: string, resource: object, label?: string, ttlDays?: number }} params
-   * @returns {Promise<{ token, url, resourceType, resource, label, expiresAt }>}
+   * @param {{ resourceType: string, resource: object, label?: string, ttlDays?: number, options?: object }} params
+   *   options for a truck: { mode: 'LIVE' | 'BOTH' | 'TRAIL', trailHours?, from?, to? }
+   * @returns {Promise<{ token, url, options, expiresAt, sharedBy, trailHasPoints }>}
    */
   createShareLink: async ({ resourceType, resource, label, ttlDays, options }) => {
     const { data } = await apiClient.post('/api/share', {
@@ -33,13 +37,13 @@ export const ShareService = {
       ttlDays,
       options,
     });
-    return data?.data || {};
+    return parseSafe('shareLinkSchema', schemas, data?.data || {});
   },
 
-  /** List the caller org's share links, optionally filtered by resource. */
-  listShareLinks: async (params = {}) => {
-    const { data } = await apiClient.get('/api/share', { params });
-    return data?.data?.records || [];
+  /** The caller org's share links; `active: true` keeps the ones that still open. */
+  listShareLinks: async (params = {}, { signal } = {}) => {
+    const { data } = await apiClient.get('/api/share', { params, signal });
+    return parseSafe('shareLinksSchema', schemas, data?.data?.records || []);
   },
 
   /** Revoke a share link by token. */
@@ -53,10 +57,10 @@ export const ShareService = {
     const { data } = await publicClient.get(`/api/public/share/${encodeURIComponent(token)}`, {
       signal,
     });
-    return data?.data || {};
+    return parseSafe('publicShareSchema', schemas, data?.data || {});
   },
 
-  /** PUBLIC: recent trail for a vehicle_location share (no auth). */
+  /** PUBLIC: trail for a vehicle_location share (no auth). */
   getPublicShareTrail: async (token, { hours, signal } = {}) => {
     const { data } = await publicClient.get(
       `/api/public/share/${encodeURIComponent(token)}/trail`,

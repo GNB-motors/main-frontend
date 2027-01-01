@@ -5,6 +5,7 @@ import StatusChip from '../../../components/ui/StatusChip';
 import EmptyState from '../../../components/cluster/EmptyState';
 import { useApi } from '../../../hooks/useApi';
 import { formatKm, formatLitres } from '../../../utils/formatters';
+import { isOfMake } from '../makeScope';
 import { MileageApi } from '../mileageApi';
 import { dailyRollup, dieselUse } from '../cycleRows';
 import InfoTip from './InfoTip';
@@ -66,11 +67,16 @@ const COLUMNS = [
 /**
  * GET /api/fuel-model/expected — diesel a truck used each day against what that
  * driving should have needed (fuelModel flag, OWNER/MANAGER). No estimate yet
- * shows as "—", never as zero.
+ * shows as "—", never as zero. `plate` is the truck a link asked for; picking
+ * another one in the list replaces it.
  */
-export default function ExpectedFuelView({ range, toolbarTarget = null }) {
-  const [vehicleId, setVehicleId] = useState('');
+export default function ExpectedFuelView({ range, plate = '', toolbarTarget = null }) {
+  const [picked, setVehicleId] = useState('');
   const vehicles = useApi((signal) => MileageApi.vehicles(signal), []);
+  const asked = (Array.isArray(vehicles.data) ? vehicles.data : []).find(
+    (v) => plate && v.registrationNumber === plate,
+  );
+  const vehicleId = picked || asked?._id || '';
   const result = useApi(
     (signal) => MileageApi.expected(range, vehicleId, signal),
     [vehicleId, range.from, range.to],
@@ -80,12 +86,7 @@ export default function ExpectedFuelView({ range, toolbarTarget = null }) {
     },
   );
   const list = (Array.isArray(vehicles.data) ? vehicles.data : [])
-    .filter(
-      (v) =>
-        v._id &&
-        v.registrationNumber &&
-        (!range.manufacturer || (v.manufacturer || 'UNKNOWN') === range.manufacturer),
-    )
+    .filter((v) => v._id && v.registrationNumber && isOfMake(v, range.manufacturer))
     .sort((a, b) => a.registrationNumber.localeCompare(b.registrationNumber));
   const days = useMemo(
     () => (vehicleId ? dailyRollup(result.data?.windows || []) : []),

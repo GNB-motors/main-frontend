@@ -1,6 +1,11 @@
 /** Position + speed at scrub fraction t, interpolated between bracketing fixes. */
 export default function sampleAt(trip, t) {
   const { fixes } = trip;
+  // One fix is one place at one time: nothing to interpolate, no distance to tell.
+  if (fixes.length === 1) {
+    const [only] = fixes;
+    return { ll: only.ll, speed: only.speed ?? null, km: null, at: only.at, upto: 0 };
+  }
   const clamped = Math.max(0, Math.min(1, t));
   let hi = fixes.findIndex((f) => f.t >= clamped);
   if (hi <= 0) hi = 1;

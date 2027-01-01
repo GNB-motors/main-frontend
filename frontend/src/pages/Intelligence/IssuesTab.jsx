@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import '../Vehicle360/panels/overview/referenceOverview.css';
-import { briefingFromIssues, matchesIssueSearch } from './issuesBriefingModel';
+import { briefingFromIssues, issueSubject, matchesIssueSearch } from './issuesBriefingModel';
 import IssuesBriefing from './IssuesBriefing';
 import './issuesCards.css';
 import useUrlFilter from '@/hooks/useUrlFilter';
@@ -16,6 +16,7 @@ import {
   ISSUE_GROUPS,
   groupIssuesByKind,
   issueCounts,
+  issueSubjects,
   issuesWithFilter,
   selectIssueRows,
 } from './intelligenceModel';
@@ -41,19 +42,14 @@ function latestSeen(group) {
 
 /** Distinct trucks (or accounts) of a kind that need the owner now. */
 function needsYouCount(group) {
-  return new Set(
-    (group.items ?? [])
-      .filter((issue) => issue?.severity === 'act')
-      .map((issue) => issue.registrationNumber || issue.accountName),
-  ).size;
+  return issueSubjects((group.items ?? []).filter((issue) => issue?.severity === 'act')).size;
 }
 
 /** One flat row per dated finding: the truck, when it happened, and what. */
 function findingRows(group) {
   const out = [];
   (group.items ?? []).forEach((issue) => {
-    const subject = issue.registrationNumber || issue.accountName || issue.title || '—';
-    const reg = issue.registrationNumber || null;
+    const { name: subject, reg } = issueSubject(issue);
     const evidence = issue.evidence ?? [];
     if (evidence.length) {
       evidence.forEach((entry, index) =>
@@ -71,7 +67,10 @@ function findingRows(group) {
         key: `${issue.id ?? subject}`,
         subject,
         reg,
-        when: issue.lastSeenAt,
+        // With no dated reading behind it, the useful date is when it began,
+        // not the night it was last checked.
+        when: issue.firstSeenAt ?? issue.lastSeenAt,
+        since: Boolean(issue.firstSeenAt),
         text: issue.detail ?? issue.advice ?? '—',
         mapTo: null,
       });
@@ -115,7 +114,7 @@ function KindFindings({ group }) {
           <tbody>
             {rows.map((row, index) => {
               const sameTruck = index > 0 && rows[index - 1].subject === row.subject;
-              const when = formatIst(row.when, { withDate: true });
+              const when = `${row.since ? 'Since ' : ''}${formatIst(row.when, { withDate: true })}`;
               return (
                 <tr key={row.key}>
                   <td className="intel-kind-truck">
@@ -231,13 +230,14 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '', read = nu
       <header className="intel-issues-heading">
         <h2>Issues</h2>
         <p>
-          Problems with trucks, sensors or accounts, found by scanning every reading. Each truck
-          appears once per issue, with every dated finding inside its own row.
+          Problems with trucks, sensors or accounts that are open now. Open a row to see the trucks
+          and every dated finding.
         </p>
       </header>
       {hasList ? (
         <IssuesBriefing
           briefing={briefingFromIssues(items)}
+          checkedAt={data?.checkedAt}
           onFilter={(value) =>
             value === 'all' || value === 'act' || value === 'watch'
               ? setTone(value)
@@ -327,7 +327,7 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '', read = nu
                   <span className="sr-only">Open</span>
                 </th>
                 <th>Issue</th>
-                <th className="intel-num">Trucks</th>
+                <th className="intel-num">Affected</th>
                 <th className="intel-num">Needs you</th>
                 <th className="intel-num">Last seen</th>
               </tr>
@@ -360,7 +360,7 @@ export default function IssuesTab({ from, to, vehicle = '', kind = '', read = nu
                           <span className="intel-issue-master-label">{group.label}</span>
                         </button>
                       </td>
-                      <td className="intel-num">{group.count}</td>
+                      <td className="intel-num">{group.countLabel}</td>
                       <td className="intel-num">{needsYou || '—'}</td>
                       <td className="intel-num intel-when">
                         {formatIst(latestSeen(group), { withDate: true })}

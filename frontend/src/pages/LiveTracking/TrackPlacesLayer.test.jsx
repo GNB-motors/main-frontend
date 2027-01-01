@@ -52,11 +52,8 @@ describe('TrackPlacesLayer cluster options', () => {
   });
 });
 
-it('enables risk boundaries for tracking while preserving the place type for its marker', () => {
+it('hands the place with its type and its risk to the shape', () => {
   const place = { id: 'risk-unloading', type: 'UNLOADING_POINT', risk: true, lat: 22, lng: 88 };
   render(<TrackPlacesLayer places={[place]} zoom={10} />);
-  expect(PlaceShape).toHaveBeenLastCalledWith(
-    expect.objectContaining({ place, highlightRisk: true }),
-    undefined,
-  );
+  expect(PlaceShape).toHaveBeenLastCalledWith(expect.objectContaining({ place }), undefined);
 });

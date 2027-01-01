@@ -1,19 +1,19 @@
 import Ico from '../../routeHubIcons.jsx';
 import { Skel } from '../../routeHubShared.jsx';
 
-export default function ReplayModule({ go, first, utilization, vehicles }) {
+export default function ReplayModule({ go, first, periodLabel, utilization, vehicles }) {
   return (
     <div className="card s5">
       <div
         className="mhead"
-        style={{ '--c': 'var(--nova-rage-600)', '--tint': 'var(--nova-rage-a10)' }}
+        style={{ '--c': 'var(--tone-info)', '--tint': 'var(--tone-info-tint)' }}
       >
         <span className="mic">
           <Ico n="route" s={18} />
         </span>
         <div className="mt">
           <h3>Route replay</h3>
-          <div className="ms">Today&apos;s vehicles · play any to replay</div>
+          <div className="ms">Km of the last {periodLabel} · play a truck to replay it</div>
         </div>
         <button
           type="button"

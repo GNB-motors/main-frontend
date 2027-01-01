@@ -1,5 +1,5 @@
 import { OverviewCardSkeleton } from './overview/OverviewSkeleton';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PanelErrorBoundary from '../../../components/cluster/PanelErrorBoundary';
 import useApi from '../../../hooks/useApi';
@@ -8,7 +8,6 @@ import { fleetViewService } from '../../../services/fleetViewService';
 import { timeAgo } from '../../../utils/formatters';
 import { viewOf } from '../../../utils/liveView';
 import { trackLink } from '../../../utils/redesign/links';
-import ReferenceOverviewMap from './overview/ReferenceOverviewMap';
 import TruckActivityStrip from './overview/TruckActivityStrip';
 import {
   DistanceCard,
@@ -16,10 +15,12 @@ import {
   DriverCard,
   DocumentsCard,
   FuelCard,
-  RegistryCard,
 } from './overview/ReferenceOverviewCards';
 import { distanceSeries, monthWindow } from './overview/referenceOverviewModel';
+import { locationOf } from '../vehicleHeaderModel';
 import './overview/referenceOverview.css';
+
+const OverviewRouteMap = lazy(() => import('./overview/OverviewRouteMap'));
 
 /** Card structure and measurements follow Vehicle Detail Sections.html. */
 export default function OverviewPanel({
@@ -30,10 +31,8 @@ export default function OverviewPanel({
   documents,
   assignedDriver,
   fleetMaster,
-  fleetEdge,
   ialert,
-  coverage,
-  telematicsProvider,
+  signals,
   overview: sharedOverview,
   onGoTab,
 }) {
@@ -54,12 +53,7 @@ export default function OverviewPanel({
     [overviewData, track.data],
   );
   const view = viewOf(livePosition);
-  const location =
-    livePosition?.address ||
-    livePosition?.area ||
-    (livePosition?.latitude != null && livePosition?.longitude != null
-      ? `${Number(livePosition.latitude).toFixed(4)}, ${Number(livePosition.longitude).toFixed(4)}`
-      : 'Location not reported');
+  const location = locationOf(livePosition) || 'Location not reported';
   const motion = {
     stopped: 'Parked',
     moving: 'Moving',
@@ -78,6 +72,7 @@ export default function OverviewPanel({
               prediction={prediction}
               overview={overviewData}
               loading={overview.loading || track.loading}
+              signals={signals}
             />
             {track.loading && !track.data ? (
               <OverviewCardSkeleton className="vdo-location" map />
@@ -100,12 +95,28 @@ export default function OverviewPanel({
                     Open in tracking →
                   </Link>
                 </div>
-                <ReferenceOverviewMap
-                  track={track.data}
-                  livePosition={livePosition}
-                  series={series}
-                  loading={track.loading}
-                />
+                <div className="vdo-map">
+                  <div className="vdo-map-canvas">
+                    <Suspense fallback={<p className="vdo-map-notice">Loading map…</p>}>
+                      <OverviewRouteMap
+                        track={track.data}
+                        livePosition={livePosition}
+                        status={view.status}
+                      />
+                    </Suspense>
+                  </div>
+                  <div className="vdo-map-legend">
+                    <span>
+                      <i className="vdo-map-key vdo-map-key--route" />
+                      Recorded road
+                    </span>
+                    <span>
+                      <i className="vdo-map-key vdo-map-key--stops" />
+                      Long stops
+                    </span>
+                    <span className="vdo-map-clusters">The number counts stops within 2 km</span>
+                  </div>
+                </div>
               </section>
             )}
           </div>
@@ -116,7 +127,7 @@ export default function OverviewPanel({
               <ServiceCard
                 prediction={prediction}
                 health={health}
-                overview={overviewData}
+                signals={signals}
                 onGoTab={onGoTab}
               />
             )}
@@ -130,18 +141,11 @@ export default function OverviewPanel({
                 health={health}
                 fleetMaster={fleetMaster}
                 ialert={ialert}
+                signals={signals}
                 onGoTab={onGoTab}
               />
             )}
           </div>
-          <RegistryCard
-            fleetMaster={fleetMaster}
-            fleetEdge={fleetEdge}
-            ialert={ialert}
-            coverage={coverage}
-            telematicsProvider={telematicsProvider}
-            overview={overviewData}
-          />
         </div>
       </div>
     </PanelErrorBoundary>

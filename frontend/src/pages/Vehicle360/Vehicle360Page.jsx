@@ -19,6 +19,7 @@ import DriversPanel from './panels/DriversPanel';
 import DowntimePanel from './panels/DowntimePanel';
 import CompliancePanel from './panels/CompliancePanel';
 import DrivingPanel from './panels/DrivingPanel';
+import { sendsEngineData } from '../../utils/vehicleSignals';
 import { tripOpsOn } from '../TripOps/shared/tripOpsAccess';
 import './vehicle360.css';
 
@@ -102,7 +103,8 @@ export default function Vehicle360Page() {
     { id: 'trips', label: 'Trips' },
     { id: 'drivers', label: 'Drivers' },
     { id: 'driving', label: 'Driving' },
-    { id: 'telemetry', label: 'Telemetry' },
+    // Engine readings only. A box that never sent one has nothing to show there.
+    ...(sendsEngineData(p.signals) === false ? [] : [{ id: 'telemetry', label: 'Telemetry' }]),
     { id: 'tyres', label: 'Tyres & Axles' },
     ...(tripOpsOn('vehicleDowntime') ? [{ id: 'downtime', label: 'Downtime' }] : []),
     ...(tripOpsOn('tripLoads') ? [{ id: 'compliance', label: 'Compliance' }] : []),
@@ -195,8 +197,7 @@ export default function Vehicle360Page() {
         <OverviewPanel
           reg={reg}
           ialert={p.ialert}
-          coverage={p.coverage}
-          telematicsProvider={p.telematicsProvider}
+          signals={p.signals}
           vehicleId={p.fleetMaster?.id}
           history={history}
           health={p.health}
@@ -206,14 +207,13 @@ export default function Vehicle360Page() {
           recentFuelLogs={p.recentFuelLogs}
           assignedDriver={p.assignedDriver}
           fleetMaster={p.fleetMaster}
-          fleetEdge={p.fleetEdge}
-          kmPerLitre={p.kmPerLitre}
           onGoTab={setActive}
           overview={sharedOverview}
         />
       ) : null}
       {active === 'service' ? (
         <ServicePanel
+          signals={p.signals}
           prediction={p.prediction}
           health={p.health}
           history={history}
@@ -224,6 +224,7 @@ export default function Vehicle360Page() {
       ) : null}
       {active === 'fuel' ? (
         <FuelPanel
+          signals={p.signals}
           registrationNumber={reg}
           onGoTab={setActive}
           recentFuelLogs={p.recentFuelLogs}
@@ -282,6 +283,7 @@ export default function Vehicle360Page() {
       {active === 'compliance' ? <CompliancePanel vehicleId={p.fleetMaster?.id} /> : null}
       {active === 'driving' ? (
         <DrivingPanel
+          signals={p.signals}
           vehicleId={p.fleetMaster?.id}
           driverId={p.assignedDriver?._id || p.assignedDriver?.id || p.assignedDriver?.driverId || null}
           reg={reg}

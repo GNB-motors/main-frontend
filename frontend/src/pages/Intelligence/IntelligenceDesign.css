@@ -816,83 +816,50 @@ html.dark .intelligence-page {
   }
 }
 
-/* Screen review S14 — on a driving task the fleet-wide strip collapses into
-   one quiet line, so the task, its period and its evidence lead the screen. */
-.intelligence-page .intel-kpi-strip--compact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--rd-line);
-  border-radius: var(--intel-radius);
-  background: var(--rd-card);
-}
+/* Screen review S14 — on a driving task only the driving numbers stay, in one
+   low row, so the task, its period and its evidence lead the screen. */
 .intelligence-page .intel-task-breadcrumb {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--rd-ink-3);
-}
-.intelligence-page .intel-task-breadcrumb-sep {
-  color: var(--rd-ink-3);
-  opacity: 0.7;
-}
-.intelligence-page .intel-kpi-compact {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  margin: 0;
+  margin: 0 0 8px;
   padding: 0;
   list-style: none;
-}
-.intelligence-page .intel-kpi-compact > li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.intelligence-page .intel-kpi-compact button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: var(--rd-ink-2);
-  cursor: pointer;
-}
-.intelligence-page .intel-kpi-compact button:hover span {
-  color: var(--rd-brand-2);
-  text-decoration: underline;
-}
-.intelligence-page .intel-kpi-compact button:focus-visible {
-  outline: 2px solid var(--rd-brand-2);
-  outline-offset: 2px;
-  border-radius: var(--rd-radius-xs);
-}
-.intelligence-page .intel-kpi-compact button span {
   font-size: 12px;
   line-height: 16px;
-  color: var(--rd-ink-2);
-}
-.intelligence-page .intel-kpi-compact button b {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 600;
-  color: var(--rd-ink);
-}
-.intelligence-page .intel-kpi-compact button small {
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 400;
   color: var(--rd-ink-3);
 }
-.intelligence-page .intel-kpi-compact .intel-kpi-why {
-  position: static;
+.intelligence-page .intel-task-breadcrumb li:not(:last-child)::after {
+  content: '›';
+  margin: 0 6px;
+}
+.intelligence-page .intel-task-breadcrumb li:last-child {
+  color: var(--rd-ink);
+  font-weight: 500;
+}
+.intelligence-page .intel-kpi-strip--compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 320px));
+  margin-bottom: 14px;
+}
+.intelligence-page .intel-kpi-strip--compact .intel-kpi-hit {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 14px;
+}
+.intelligence-page .intel-kpi-strip--compact .intel-kpi-label {
+  grid-column: 1 / -1;
+}
+.intelligence-page .intel-kpi-strip--compact .intel-kpi-value {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+}
+.intelligence-page .intel-kpi-strip--compact .intel-kpi-suffix {
+  font-size: 12px;
+}
+.intelligence-page .intel-kpi-strip--compact .intel-kpi-why {
+  top: 8px;
 }
 
 /* The task's own period, next to the task title. */

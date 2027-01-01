@@ -52,28 +52,6 @@ export function truckIcon() {
   });
 }
 
-/** Labelled city dots. `places` is [{ lat, lng, label }]. */
-export function cityLayer(map, places) {
-  places.forEach((p) => {
-    L.marker([p.lat, p.lng], {
-      icon: L.divIcon({
-        className: '',
-        iconSize: [10, 10],
-        iconAnchor: [5, 5],
-        html: '<div class="cdot"></div>',
-      }),
-      interactive: false,
-    })
-      .bindTooltip(p.label, {
-        permanent: true,
-        direction: 'right',
-        offset: [8, 0],
-        className: 'city',
-      })
-      .addTo(map);
-  });
-}
-
 /**
  * Owns one Leaflet instance for a div. Returns { containerRef, mapRef }.
  * Leaflet measures its container on creation, so the map is built after mount

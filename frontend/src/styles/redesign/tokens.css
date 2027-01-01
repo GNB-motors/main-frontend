@@ -52,17 +52,18 @@
   --rd-detour: #dc2626; /* red: ONLY the off-route part of a detour */
   --rd-usual-road: #9ca3af; /* grey, width 8, under the driven line */
 
-  /* place layers */
-  --rd-pl-plant: #1f3fbf;
+  /* place layers. Plant, warehouse, pump and the roadside ones (dhaba, workshop,
+     parking) are the groups of PlaceHub/intelligence/placeTypes.js */
+  --rd-pl-plant: #2f6bea;
   --rd-pl-site: #475569;
   --rd-pl-pump: #0ea5e9;
-  --rd-pl-dhaba: #d97706;
+  --rd-pl-dhaba: #0d8577;
   --rd-pl-hospital: #e11d48;
   --rd-pl-police: #1e40af;
-  --rd-pl-workshop: #be123c;
+  --rd-pl-workshop: #0d8577;
   --rd-pl-dealer: #0f766e;
   --rd-pl-tyre: #374151;
-  --rd-pl-parking: #0891b2;
+  --rd-pl-parking: #0d8577;
   --rd-pl-toll: #6b7280;
   --rd-pl-weighbridge: #92400e;
   --rd-pl-school: #ca8a04;
@@ -70,7 +71,7 @@
   --rd-pl-liquor: #9f1239;
   --rd-pl-food: #ea580c;
   --rd-pl-lodging: #7c3aed;
-  --rd-pl-warehouse: #57534e;
+  --rd-pl-warehouse: #b13cc0;
   --rd-pl-industry: #334155;
 
   --rd-radius: 14px;

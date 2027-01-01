@@ -14,7 +14,6 @@ vi.mock('../../contexts/BranchContext.jsx', () => ({
   useActiveBranch: () => ({ branchId: null, branches: [] }),
 }));
 vi.mock('../../utils/session.js', () => ({
-  getThemeColor: () => null,
   getToken: () => 'test',
   getProfileField: () => null,
   getUserRole: () => 'OWNER',

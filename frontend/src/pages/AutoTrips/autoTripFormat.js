@@ -81,6 +81,9 @@ export function fmtKm(v) {
   return `${Math.round(Number(v)).toLocaleString('en-IN')} km`;
 }
 
+/** A trip's own km: nobody knows a distance that was not measured, and it is never 0. */
+export const fmtTripKm = (v) => (v == null ? 'Not measured' : fmtKm(v));
+
 /** The days a trip spans, from reaching the plant to its last drop. */
 export function tripDateRange(trip) {
   const start = trip?.pickup?.arrivedAt || trip?.pickup?.departedAt;

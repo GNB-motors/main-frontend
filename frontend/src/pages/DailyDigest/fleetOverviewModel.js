@@ -130,7 +130,7 @@ export function buildOverview(digest, legacy = null, work = null) {
               cards.fuel?.why?.text ||
               'Check unexplained fuel loss and tank discrepancies.',
           tone: cards.fuel?.tone || 'info',
-          to: cards.fuel?.link?.to || '/intelligence?tab=fuel',
+          to: cards.fuel?.link?.to || '/fuel-checks',
         },
         {
           id: 'questions',
@@ -149,7 +149,11 @@ export function buildOverview(digest, legacy = null, work = null) {
               ? 'No reconnects reported by the digest.'
               : 'Reconnect accounts to restore vehicle updates.',
           tone: disconnected > 0 ? 'act' : 'info',
-          to: cards.reconnect?.link?.to || '/settings/fleetedge-accounts',
+          // One account to reconnect: open that one, not the list.
+          to:
+            (disconnected === 1 && digest.reconnect[0]?.action?.to) ||
+            cards.reconnect?.link?.to ||
+            '/settings/fleetedge-accounts',
         },
       ];
   const order = { act: 0, watch: 1, info: 2, good: 3 };
@@ -217,6 +221,8 @@ export function buildFuelTrend(payload, endDay) {
     day: shiftDay(endDay, i - 6),
     litres: null,
     measuredTrucks: 0,
+    windowTrucks: null,
+    fleetTrucks: null,
     partial: false,
   }));
   for (const item of payload.items) {
@@ -224,6 +230,8 @@ export function buildFuelTrend(payload, endDay) {
     if (!row) continue;
     row.litres = numeric(item.litres) != null && item.litres >= 0 ? item.litres : null;
     row.measuredTrucks = item.measuredTrucks ?? 0;
+    row.windowTrucks = numeric(item.windowTrucks);
+    row.fleetTrucks = numeric(item.fleetTrucks);
     row.partial = Boolean(item.partial);
   }
   return days;

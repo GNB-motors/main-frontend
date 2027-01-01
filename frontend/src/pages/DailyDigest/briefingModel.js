@@ -207,7 +207,7 @@ export function buildKpis({ byId, brief, briefState, isToday, liveCounts, builtA
 }
 
 /** The owner's word for a leak, whatever older servers called it. */
-const LEAK_TITLES = { excessIdling: 'Idling' };
+const LEAK_TITLES = { excessIdling: 'Excess idling' };
 
 /** What "extra" is measured against, said once under the leak's title. */
 const LEAK_COMPARED_TO = {
@@ -320,6 +320,13 @@ export function attentionGroups({ vehicles, byId, now = Date.now() }) {
       rawReason: f?.lastFailureReason || null,
       reason: feedReason(f?.lastFailureReason),
       lastSuccess,
+      // An older server sends only the pull counter above, with no account.
+      accountName: f?.accountName ?? null,
+      problem: f?.problem ?? null,
+      since: f?.since ?? null,
+      lastDataAt: f?.lastDataAt ?? null,
+      trucks: f?.trucks ?? null,
+      to: f?.action?.to || '/settings/fleetedge-accounts',
     }),
   );
 

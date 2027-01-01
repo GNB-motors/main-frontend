@@ -80,6 +80,16 @@
 .tolls-primary {
   font-weight: 500;
 }
+.tolls-unnamed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.tolls-unnamed .place-label {
+  color: var(--ui-ink-3);
+  font-size: 12px;
+}
 .tolls-track-link {
   display: inline-flex;
   align-items: center;
@@ -158,25 +168,6 @@
   border-top: 1px solid var(--ui-line);
   color: var(--ui-ink-4);
   font: 400 11.5px/1.5 var(--ui-font);
-}
-.tolls-detail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 25px;
-  padding: 14px 0;
-}
-.tolls-detail > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.tolls-detail span {
-  color: var(--ui-ink-4);
-  font-size: 11.5px;
-}
-.tolls-detail strong {
-  font-size: 12px;
-  font-weight: 500;
 }
 .tolls-error {
   padding: 24px 20px;

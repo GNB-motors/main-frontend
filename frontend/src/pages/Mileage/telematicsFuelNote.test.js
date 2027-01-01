@@ -30,4 +30,17 @@ describe('telematicsFuelNote', () => {
   it('says a truck has no fuel report when the engine report has no rows for it', () => {
     expect(telematicsFuelNote({ hasData: true, fuelL: null })).toBe('no fuel report');
   });
+
+  it('waits for nothing when the box never sends engine data', () => {
+    const signals = { position: 'OK', speed: 'OK', fuel: 'NEVER_SENT', odometer: 'NEVER_SENT' };
+    expect(telematicsFuelNote({ hasData: true, fuelL: null, fuelPending: true, signals })).toBe(
+      'not sent by this box',
+    );
+  });
+
+  it('says a partial day report is left out', () => {
+    expect(
+      telematicsFuelNote({ hasData: true, fuelL: 90, fuelMissingDays: 2, fuelPartialDays: 1 }),
+    ).toBe('2 days without a full report');
+  });
 });

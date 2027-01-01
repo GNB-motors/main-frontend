@@ -26,8 +26,8 @@ const square = (lat, lng) => ({
   ],
 });
 
-describe('mergePlaces — core, group and purpose', () => {
-  it('carries the core parts, the group and the purpose', () => {
+describe('mergePlaces — core and group', () => {
+  it('carries the core parts and the group', () => {
     const [p] = mergePlaces({
       sites: [
         site({
@@ -48,7 +48,6 @@ describe('mergePlaces — core, group and purpose', () => {
     expect(p.groupAnchor).toBe(true);
     expect(p.groupParts).toHaveLength(1);
     expect(p.groupMembers).toEqual(['s1', 's2']);
-    expect(p.purpose).toBe('pump');
   });
 
   it('a member carries the group but no group shape, and learns the members', () => {
@@ -83,17 +82,6 @@ describe('mergePlaces — core, group and purpose', () => {
     expect(p.groupMembers).toEqual([]);
     expect(p.coreParts).toHaveLength(1);
   });
-
-  it('a theft outranks the fuel pump and an unknown type stays general', () => {
-    const [pump] = mergePlaces({ sites: [site({ facility: { siteType: 'FUEL_PUMP' } })] });
-    expect(pump.purpose).toBe('pump');
-    const [theft] = mergePlaces({
-      sites: [site({ siteType: 'FUEL_PUMP', risk: { theftIncidents: 2 } })],
-    });
-    expect(theft.purpose).toBe('theft');
-    const [other] = mergePlaces({ sites: [site({ siteType: 'MYSTERY' })] });
-    expect(other.purpose).toBe('general');
-  });
 });
 
 describe('mergePlaces — the backend label for a place with no name', () => {
@@ -127,7 +115,7 @@ describe('mergePlaces — the backend label for a place with no name', () => {
     });
     const yard = places.find((p) => p.sourceId === 'yard');
     expect(yard.name).toBe(
-      'Own yard, near Bhadutala (1.0 km), Medinipur, Paschim Medinipur, West Bengal',
+      'Probably a yard, near Bhadutala (1.0 km), Medinipur, Paschim Medinipur, West Bengal',
     );
     expect(yard.name).not.toContain('Ambuja Plant');
   });

@@ -6,6 +6,7 @@ import {
   formatIst,
 } from '../../utils/redesign/format';
 import { ChevronDown } from 'lucide-react';
+import { neverSent } from '../../utils/vehicleSignals';
 import { todayReadings } from './vehicleCardReadings';
 
 const DAY_MS = 86400000;
@@ -24,6 +25,7 @@ function readingNote(reading) {
 export default function VehicleStats({ vehicle, now, health }) {
   const readings = now?.readings ?? {};
   const today = todayReadings(vehicle);
+  const signals = vehicle?.signals;
   const engine =
     readings.engineHours?.value != null
       ? readings.engineHours
@@ -50,23 +52,40 @@ export default function VehicleStats({ vehicle, now, health }) {
         ? 'Not due yet'
         : DASH;
 
+  // A row the box can never fill is left out: the line under the tiles names
+  // what it does not send. The row comes back with the first value.
+  const hasBattery = Number.isFinite(readings.batteryVoltage?.value);
+  const hasEngine = Number.isFinite(engine.value);
+  const showBattery = hasBattery || !neverSent(signals, 'battery');
+  const showEngine = hasEngine || !neverSent(signals, 'engineHours');
+  const showEconomy = today.fuelEfficiency != null || !neverSent(signals, 'fuel');
+  const showService = hasKm || hasDays || !neverSent(signals, 'service');
+  const engineToday =
+    today.engineHours != null
+      ? decimal(today.engineHours, 'hrs')
+      : estimated(formatDuration(today.engineOnMin), true);
+  const engineTodayEstimated = today.engineHours == null && today.engineOnMin != null;
+
   return (
     <div className="vehicle-statistics">
-      <StatsSection
-        title="More readings"
-        empty={!Number.isFinite(readings.batteryVoltage?.value) && !Number.isFinite(engine.value)}
-      >
-        <Row
-          label="Battery voltage"
-          value={decimal(readings.batteryVoltage?.value, 'V')}
-          note={readingNote(readings.batteryVoltage)}
-        />
-        <Row
-          label="Total engine hours"
-          value={decimal(engine.value, 'hrs')}
-          note={readingNote(engine)}
-        />
-      </StatsSection>
+      {showBattery || showEngine ? (
+        <StatsSection title="More readings" empty={!hasBattery && !hasEngine}>
+          {showBattery ? (
+            <Row
+              label="Battery voltage"
+              value={decimal(readings.batteryVoltage?.value, 'V')}
+              note={readingNote(readings.batteryVoltage)}
+            />
+          ) : null}
+          {showEngine ? (
+            <Row
+              label="Total engine hours"
+              value={decimal(engine.value, 'hrs')}
+              note={readingNote(engine)}
+            />
+          ) : null}
+        </StatsSection>
+      ) : null}
       <StatsSection
         title="Today’s stats"
         empty={[
@@ -74,6 +93,7 @@ export default function VehicleStats({ vehicle, now, health }) {
           today.idlingMin,
           today.stoppedMin,
           today.engineHours,
+          today.engineOnMin,
           today.fuelEfficiency,
         ].every((value) => value == null)}
       >
@@ -92,24 +112,32 @@ export default function VehicleStats({ vehicle, now, health }) {
           value={estimated(formatDuration(today.stoppedMin), today.stoppedEstimated)}
           note={today.stoppedEstimated ? 'GPS estimate' : null}
         />
-        <Row label="Engine hours today" value={decimal(today.engineHours, 'hrs')} />
-        <Row label="Fuel economy" value={decimal(today.fuelEfficiency, 'km/L')} />
-      </StatsSection>
-      <StatsSection title="Service details" empty={!hasKm && !hasDays} emptyLabel="No schedule">
         <Row
-          label="Distance to service"
-          value={hasKm ? `${formatKm(Math.abs(km))}${km < 0 ? ' past due' : ''}` : DASH}
+          label="Engine hours today"
+          value={engineToday}
+          note={engineTodayEstimated ? 'Time with the key on' : null}
         />
-        <Row
-          label="Time to service"
-          value={
-            hasDays
-              ? `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'}${days < 0 ? ' overdue' : ''}`
-              : DASH
-          }
-        />
-        <Row label="Service status" value={serviceStatus} alert={overdue} />
+        {showEconomy ? (
+          <Row label="Fuel economy" value={decimal(today.fuelEfficiency, 'km/L')} />
+        ) : null}
       </StatsSection>
+      {showService ? (
+        <StatsSection title="Service details" empty={!hasKm && !hasDays} emptyLabel="No schedule">
+          <Row
+            label="Distance to service"
+            value={hasKm ? `${formatKm(Math.abs(km))}${km < 0 ? ' past due' : ''}` : DASH}
+          />
+          <Row
+            label="Time to service"
+            value={
+              hasDays
+                ? `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'}${days < 0 ? ' overdue' : ''}`
+                : DASH
+            }
+          />
+          <Row label="Service status" value={serviceStatus} alert={overdue} />
+        </StatsSection>
+      ) : null}
     </div>
   );
 }
@@ -138,15 +166,11 @@ function Row({ label, value, note, alert }) {
     <div>
       <dt>{label}</dt>
       <dd>
-        <strong className={alert ? 'vehicle-service-overdue' : undefined}>
-          {value === DASH ? (
-            <>
-              <span aria-hidden="true">{DASH}</span>
-              <span className="sr-only">No data</span>
-            </>
-          ) : (
-            value
-          )}
+        <strong
+          className={alert ? 'vehicle-service-overdue' : undefined}
+          data-empty={value === DASH || undefined}
+        >
+          {value === DASH ? 'No data' : value}
         </strong>
         {note ? <small>{note}</small> : null}
       </dd>

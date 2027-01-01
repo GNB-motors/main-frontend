@@ -155,8 +155,8 @@ describe('OwnerReportPanel', () => {
     expect(screen.getByText(/Some losses are not included/)).toBeTruthy();
     expect(screen.getByText(/1 idle event is not included/)).toBeTruthy();
     expect(screen.getAllByText(/Incomplete/).length).toBeGreaterThan(0);
-    // An older server still calls it "Diesel used while stopped": the owner reads "Idling".
-    expect(screen.getByText('Idling')).toBeTruthy();
+    // An older server still calls it "Diesel used while stopped": the owner reads "Excess idling".
+    expect(screen.getByText('Excess idling')).toBeTruthy();
     expect(screen.queryByText('Diesel used while stopped')).toBeNull();
   });
 
@@ -370,10 +370,9 @@ describe('OwnerReportPanel', () => {
     // Fuel loss opens the selected truck and day in Fuel checks.
     const chip = screen.getByText('MH12AB1234').closest('a');
     const destination = new URL(chip.getAttribute('href'), 'https://fleet.invalid');
-    expect(destination.pathname).toBe('/intelligence');
+    expect(destination.pathname).toBe('/fuel-checks');
     expect(Object.fromEntries(destination.searchParams)).toMatchObject({
-      tab: 'fuel',
-      fuelView: 'drain',
+      result: 'DAY_SHORT',
       vehicle: 'MH12AB1234',
       from: TODAY_IST,
       to: TODAY_IST,
@@ -383,7 +382,7 @@ describe('OwnerReportPanel', () => {
   });
 
   it.each([
-    ['excessIdling', 'idling', { idleSubview: 'instances', idleShort: '1' }],
+    ['excessIdling', 'idling', { idleSubview: 'instances' }],
     ['fuelOverModel', 'mileage', {}],
   ])('keeps truck and day on %s chips', async (key, tab, extra) => {
     fleetViewService.getMorningBrief.mockResolvedValue({

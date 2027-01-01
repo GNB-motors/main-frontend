@@ -4,6 +4,7 @@ import HubDateBar from '../Mileage/components/HubDateBar';
 import { formatDateTimeIST } from '../../utils/dateUtils';
 import { openInGoogleMaps } from '../../utils/googleMapsLink';
 import { tollTripTrackLink } from '../Tolls/tollTrackLinks';
+import { knownAmount } from '../Tolls/tollCrossingFacts';
 import { inr } from '../Tolls/tollsView';
 import '../Mileage/MileagePage.css';
 import './PlaceDetailPanel.css';
@@ -37,7 +38,7 @@ export default function TollDetailPanel({
       <div className="pd-body">
         <header className="pd-hero">
           <div className="pd-identity">
-            <div className="pd-place-icon" style={{ '--pd-type-color': '#0891b2' }}>
+            <div className="pd-place-icon" style={{ '--pd-type-color': 'var(--rd-pl-toll)' }}>
               <MapPin size={23} aria-hidden />
             </div>
             <div className="pd-title">
@@ -104,7 +105,7 @@ export default function TollDetailPanel({
             <section className="lt-toll-money" aria-label="Toll amount">
               <div>
                 <span>Known toll amount</span>
-                <strong>{ready ? (plaza.charges ? inr(plaza.knownInr) : '—') : '…'}</strong>
+                <strong>{ready ? knownAmount(plaza).text : '…'}</strong>
               </div>
               {ready && plaza.unknownPasses > 0 && (
                 <p className="lt-toll-partial">

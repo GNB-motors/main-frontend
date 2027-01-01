@@ -1,4 +1,4 @@
-import { effectiveType, typeLabel } from './siteType.js';
+import { effectiveType, siteTypeText } from './siteType.js';
 import { kmLabel } from './unitLabels.js';
 
 /**
@@ -97,14 +97,23 @@ export function placeTitle(site, nearest = null) {
   const label = site?.locality?.label;
   if (label) {
     if (type === 'UNKNOWN') return label;
-    return `${typeLabel(type)}, ${label.replace(/^Unmarked,\s*/, '')}`;
+    return `${siteTypeText(site)}, ${label.replace(/^Unmarked,\s*/, '')}`;
   }
   const locality = site?.address?.locality;
-  const what = type === 'UNKNOWN' ? 'Unnamed stop' : typeLabel(type);
+  const what = type === 'UNKNOWN' ? 'Unnamed stop' : siteTypeText(site);
   if (locality) return `${what}, ${locality}`;
   if (type === 'YARD' && nearest?.name)
     return `${what} · ${kmLabel(nearest.distanceM / 1000)} from ${nearest.name}`;
   return what;
+}
+
+/**
+ * The name of one end of a route. A stop nobody named is told by what is near
+ * it: "Near Ambuja Plant (600 m)". Two such ends in one title are long enough
+ * without the word "Unmarked" in front of each.
+ */
+export function legEndTitle(site) {
+  return placeTitle(site).replace(/^Unmarked,\s*near\b/, 'Near');
 }
 
 export function coordsLabel(lat, lng) {

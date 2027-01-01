@@ -1,3 +1,4 @@
+import { parseSafe } from '../../schemas/validate.js';
 import apiClient from '../../utils/axiosConfig';
 
 const BASE = '/api/idling-console';
@@ -12,7 +13,11 @@ const BASE = '/api/idling-console';
 export const IdlingConsoleService = {
   getPeriod: async (params, { signal } = {}) => {
     const response = await apiClient.get(`${BASE}/period`, { params, signal });
-    return response.data;
+    return parseSafe(
+      'idlingPeriodSchema',
+      () => import('../../schemas/idleCoverage.schema.js'),
+      response.data,
+    );
   },
   /** Currently-open idle segments — durationMin/litres/rupees computed live. */
   getLive: async ({ signal } = {}) => {

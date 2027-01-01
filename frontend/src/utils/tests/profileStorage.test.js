@@ -6,7 +6,6 @@ import {
   clearProfileData,
   hasProfileData,
 } from '../profileStorage.js';
-import { getThemeColor } from '../session.js';
 
 describe('profileStorage.js — profile data in the session store', () => {
   beforeEach(() => {
@@ -20,29 +19,18 @@ describe('profileStorage.js — profile data in the session store', () => {
         ownerEmail: 'owner@gnb.in',
         companyName: 'GNB Motors',
         gstin: '22AAAAA0000A1Z5',
-        primaryThemeColor: '#ff8800',
       });
       expect(localStorage.getItem('profile_id')).toBe('p1');
       expect(localStorage.getItem('profile_owner_email')).toBe('owner@gnb.in');
       expect(localStorage.getItem('profile_company_name')).toBe('GNB Motors');
       expect(localStorage.getItem('profile_gstin')).toBe('22AAAAA0000A1Z5');
-      expect(getThemeColor()).toBe('#ff8800');
 
       expect(getProfileData()).toEqual({
         _id: 'p1',
         ownerEmail: 'owner@gnb.in',
         companyName: 'GNB Motors',
         gstin: '22AAAAA0000A1Z5',
-        primaryThemeColor: '#ff8800',
       });
-    });
-
-    it('persists the theme colour and dispatches themeColorChange', () => {
-      const listener = vi.fn();
-      window.addEventListener('themeColorChange', listener);
-      storeProfileData({ primaryThemeColor: '#123456' });
-      expect(listener).toHaveBeenCalled();
-      window.removeEventListener('themeColorChange', listener);
     });
 
     it('skips absent fields', () => {
@@ -61,7 +49,7 @@ describe('profileStorage.js — profile data in the session store', () => {
   describe('storeMeProfile', () => {
     it('stores the nested /api/auth/me payload', () => {
       storeMeProfile({
-        user: { id: 'u1', email: 'user@gnb.in', primaryThemeColor: '#ff8800' },
+        user: { id: 'u1', email: 'user@gnb.in' },
         organization: {
           companyName: 'GNB Motors',
           gstin: '22AAAAA0000A1Z5',
@@ -74,15 +62,12 @@ describe('profileStorage.js — profile data in the session store', () => {
         ownerEmail: 'owner@gnb.in',
         companyName: 'GNB Motors',
         gstin: '22AAAAA0000A1Z5',
-        primaryThemeColor: '#ff8800',
       });
     });
 
-    it('falls back to the user email and keeps the colour when the user has none', () => {
-      storeMeProfile({ user: { _id: 'u2', email: 'user@gnb.in', primaryThemeColor: '#123456' } });
+    it('falls back to the user email without an organization', () => {
       storeMeProfile({ user: { _id: 'u2', email: 'user@gnb.in' }, organization: null });
       expect(getProfileData().ownerEmail).toBe('user@gnb.in');
-      expect(getThemeColor()).toBe('#123456');
     });
   });
 
@@ -125,7 +110,6 @@ describe('profileStorage.js — profile data in the session store', () => {
       expect(getProfileField('company_name')).toBeNull();
       expect(getProfileField('gstin')).toBeNull();
       expect(localStorage.getItem('authToken')).toBe('tok');
-      // theme colour is stored via setThemeColor and intentionally survives
     });
 
     it('is safe when storage throws (session.js swallows the error before it propagates)', () => {

@@ -94,6 +94,7 @@
   --ui-line: rgba(255, 255, 255, 0.1);
   --ui-line-strong: rgba(255, 255, 255, 0.18);
   --ui-card-edge: rgba(255, 255, 255, 0.1);
+  --ui-card-edge-on-grey: rgba(255, 255, 255, 0.12);
   --ui-control-edge: rgba(255, 255, 255, 0.18);
   --ui-tooltip-edge: rgba(255, 255, 255, 0.18);
   --ui-ink: #e8eef7;
@@ -104,6 +105,7 @@
   --ui-ink-6: rgba(255, 255, 255, 0.18);
   --ui-link: #7aa2ff;
   --ui-link-hover: #a9c1ff;
+  --ui-brand-deep: #a9c1ff;
   --ui-brand-wash: rgba(68, 105, 240, 0.16);
   --ui-selected: rgba(68, 105, 240, 0.12);
   --ui-ok: #74d68a;

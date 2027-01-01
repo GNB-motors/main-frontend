@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import { groupRowsByReason, silentCount } from './notSendingLogic.js';
 import NotSendingPanel from './NotSendingPanel.jsx';
 
 const ASOF = '2026-11-20T00:00:00Z';
@@ -132,13 +133,23 @@ describe('NotSendingPanel', () => {
     expect(screen.queryByText(/^Live \(/)).not.toBeInTheDocument();
   });
 
+  it('counts and lists only trucks that are not sending', () => {
+    const rows = ['STOPPED', 'LIVE', 'MARKET', 'ACCOUNT_LINK_LOST'].map((reason, i) => ({
+      registrationNumber: `WB01ZZ000${i}`,
+      reason,
+    }));
+    expect(silentCount(rows)).toBe(2);
+    expect(silentCount(undefined)).toBeNull();
+    expect(groupRowsByReason(rows).map((group) => group.key)).not.toContain('LIVE');
+  });
+
   it('says what to do for each reason', () => {
     render(<NotSendingPanel signal={SIGNAL} />);
 
-    expect(screen.getByText(/Relink the account\./)).toBeInTheDocument();
+    expect(screen.getByText(/Sign in to the GPS account again\./)).toBeInTheDocument();
     expect(screen.getByText(/Renew the subscription\./)).toBeInTheDocument();
     expect(screen.getAllByText(/Fit or check the device\./)).toHaveLength(2);
-    expect(screen.getAllByText(/Ask FleetEdge/)).toHaveLength(2);
+    expect(screen.getAllByText(/Ask your GPS provider/)).toHaveLength(2);
   });
 
   it('renders unknown values as a dash, never as 0', () => {

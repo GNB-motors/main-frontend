@@ -1,12 +1,11 @@
 import { OverviewCardSkeleton } from './OverviewSkeleton';
 import DataTooltip from '../../../../components/ui/DataTooltip';
 import useOpenDriverEditor from './useOpenDriverEditor';
-import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatKm, formatNum } from '../../../../utils/formatters';
 import { formatDateIST } from '../../../../utils/dateUtils';
-import { coverageSources, daysSince } from '../../vehicle360Logic';
-import { providerLabel } from '../../vehicle360Provider';
+import { neverSent, notWorking } from '../../../../utils/vehicleSignals';
+import { daysSince } from '../../vehicle360Logic';
 import { initials } from './initials';
 import {
   documentRows,
@@ -25,9 +24,9 @@ function CardHead({ title, children }) {
   );
 }
 
-export function DistanceCard({ series, prediction, overview, loading }) {
+export function DistanceCard({ series, prediction, overview, loading, signals }) {
   const measured = series.filter((day) => day.km != null);
-  const total = measured.length ? measured.reduce((sum, day) => sum + day.km, 0) : null;
+  const total = measured.reduce((sum, day) => sum + day.km, 0);
   const max = Math.max(1, ...measured.map((day) => day.km));
   const pace = numeric(prediction?.avgKmPerDay);
   const target = numeric(overview?.monthlyTargetKm);
@@ -35,6 +34,19 @@ export function DistanceCard({ series, prediction, overview, loading }) {
   const hasGpsAfter =
     lastEngineIndex >= 0 && series.slice(lastEngineIndex + 1).some((day) => day.gpsOnly);
   if (loading && !measured.length) return <OverviewCardSkeleton className="vdo-distance" chart />;
+  if (!measured.length) {
+    // Thirty empty bars look like thirty days parked. One line says what is true.
+    return (
+      <section className="vdo-card vdo-distance">
+        <h3>Last 30 days</h3>
+        <p className="vdo-missing">
+          {neverSent(signals, 'odometer')
+            ? 'Daily distance is not measured: this GPS box sends no odometer.'
+            : 'No distance was measured in the last 30 days.'}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="vdo-card vdo-distance">
       <div className="vdo-distance-head">
@@ -42,13 +54,9 @@ export function DistanceCard({ series, prediction, overview, loading }) {
           <h3>Last 30 days</h3>
           <p>
             {[
-              total != null
-                ? formatKm(total)
-                : loading
-                  ? 'Loading distance…'
-                  : 'No measured distance',
+              formatKm(total),
               pace != null ? `${formatNum(pace)} km/day pace` : null,
-              target > 0 && total != null
+              target > 0
                 ? `${Math.round((total / target) * 100)}% of the ${formatNum(target)} km target`
                 : null,
             ]
@@ -119,8 +127,22 @@ export function DistanceCard({ series, prediction, overview, loading }) {
   );
 }
 
-export function ServiceCard({ prediction, health, onGoTab }) {
+export function ServiceCard({ prediction, health, signals, onGoTab }) {
   const service = serviceProgress(prediction, health);
+  const hasForecast = service.remaining != null || Boolean(prediction?.projectedServiceDueDate);
+  if (neverSent(signals, 'service') && !hasForecast) {
+    return (
+      <section className="vdo-card">
+        <CardHead title="Next service" />
+        <p className="vdo-missing">
+          No service readings from this GPS box. Add a service record to track this.
+        </p>
+        <Link className="vdo-button" to="/vehicles/service-intelligence/add-service">
+          Add service record
+        </Link>
+      </section>
+    );
+  }
   const overdue = service.remaining != null && service.remaining < 0;
   return (
     <section className="vdo-card">
@@ -211,7 +233,7 @@ export function DriverCard({ driver }) {
           {initials(driver?.name) || '—'}
         </span>
         <div className="vdo-driver-info">
-          <strong>{driver?.name || 'No driver assigned'}</strong>
+          <strong>{driver?.name || 'No driver assigned yet'}</strong>
           <span>
             {[
               dutyDays != null
@@ -294,8 +316,20 @@ export function DocumentsCard({ documents, onGoTab }) {
   );
 }
 
-export function FuelCard({ overview, health, fleetMaster, ialert, onGoTab }) {
-  const fluids = fluidLevels(overview, health, fleetMaster, ialert);
+const readingSource = (fluid) => {
+  if (fluid.broken) return 'stays the same while driving';
+  return fluid.at ? `from ${shortDate(fluid.at)}` : 'not reported';
+};
+
+export function FuelCard({ overview, health, fleetMaster, ialert, signals, onGoTab }) {
+  // A tank the box never reported has no row; a stuck sensor has one that says so.
+  const fluids = fluidLevels(overview, health, fleetMaster, ialert)
+    .filter((fluid) => !neverSent(signals, fluid.signal))
+    .map((fluid) =>
+      notWorking(signals, fluid.signal)
+        ? { ...fluid, broken: true, percent: null, litres: null, at: null }
+        : fluid,
+    );
   const dates = fluids.map((fluid) => fluid.at).filter(Boolean);
   const sameDate = dates.length === 2 && shortDate(dates[0]) === shortDate(dates[1]);
   const stale = fluids.some((fluid) => daysSince(fluid.at) >= 1);
@@ -313,8 +347,11 @@ export function FuelCard({ overview, health, fleetMaster, ialert, onGoTab }) {
             <div className="vdo-fluid-label">
               <span>{fluid.label}</span>
               <strong>
-                {fluid.percent != null ? `${formatNum(fluid.percent)}%` : '—'} ·{' '}
-                {fluid.litres != null ? `${formatNum(fluid.litres)} L` : '— L'}
+                {fluid.broken
+                  ? 'Not working'
+                  : `${fluid.percent != null ? `${formatNum(fluid.percent)}%` : '—'} · ${
+                      fluid.litres != null ? `${formatNum(fluid.litres)} L` : '— L'
+                    }`}
               </strong>
             </div>
             <div className="vdo-level-track vdo-fluid-track">
@@ -328,81 +365,31 @@ export function FuelCard({ overview, health, fleetMaster, ialert, onGoTab }) {
             </div>
           </div>
         ))}
-        <span className={`vdo-reading-date${stale ? ' vdo-reading-date--stale' : ''}`}>
-          {sameDate
-            ? `Both readings from ${shortDate(dates[0])}`
-            : fluids
-                .map(
-                  (fluid) =>
-                    `${fluid.label.split(' · ')[0]} ${fluid.at ? `from ${shortDate(fluid.at)}` : 'not reported'}`,
-                )
-                .join(' · ')}
-        </span>
+        {fluids.length ? (
+          <span className={`vdo-reading-date${stale ? ' vdo-reading-date--stale' : ''}`}>
+            {sameDate
+              ? `Both readings from ${shortDate(dates[0])}`
+              : fluids
+                  .map((fluid) => `${fluid.label.split(' · ')[0]} ${readingSource(fluid)}`)
+                  .join(' · ')}
+          </span>
+        ) : (
+          <p className="vdo-missing">No fuel sensor data from this GPS box.</p>
+        )}
       </div>
       <div className="vdo-fuel-bills">
         <span>Fuel bills logged · 30 days</span>
         <strong>{formatNum(bills)}</strong>
       </div>
       <p className="vdo-note">
-        {bills === 0
-          ? 'Without bills, refuels can’t be matched to sensor readings for loss detection.'
-          : bills == null
-            ? 'Fuel bills appear once the vehicle’s receipt history is available.'
-            : 'Open fuel history to match receipts with the sensor readings.'}
+        {!fluids.length
+          ? 'Bills are the only fuel record of this truck.'
+          : bills === 0
+            ? 'Without bills, refuels can’t be matched to sensor readings for loss detection.'
+            : bills == null
+              ? 'Fuel bills appear once the vehicle’s receipt history is available.'
+              : 'Open fuel history to match receipts with the sensor readings.'}
       </p>
-    </section>
-  );
-}
-
-export function RegistryCard({
-  fleetMaster,
-  fleetEdge,
-  ialert,
-  coverage,
-  telematicsProvider,
-  overview,
-}) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const fields = [
-    [
-      'Manufacturer',
-      fleetMaster?.manufacturer || fleetEdge?.manufacturer || (ialert ? 'Ashok Leyland' : null),
-    ],
-    ['Model', fleetEdge?.vehicleModel || ialert?.vehicleModel || fleetMaster?.model],
-    ['Category', fleetMaster?.vehicleCategory || fleetEdge?.vehicleType || ialert?.vehicleType],
-    ['Line of business', fleetEdge?.lobName],
-    [
-      'Emission norm',
-      fleetEdge?.emissionNorm || ialert?.emissionNorm || (ialert?.isBs6 ? 'BS VI' : null),
-    ],
-    ['VIN / chassis', fleetEdge?.vin || ialert?.vin || fleetMaster?.chassisNumber, true],
-    ['Device ID / OBU', overview?.deviceId || ialert?.obuId, true],
-    ['Provider', providerLabel(telematicsProvider)],
-    ['Known to', coverageSources(coverage).join(' · ')],
-    ['Cellular', ialert?.cellular || fleetEdge?.cellular],
-  ];
-  return (
-    <section className="vdo-card vdo-registry">
-      <button
-        className="vdo-registry-toggle"
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        Registry &amp; device <span>{open ? 'Hide' : 'Show 10 fields'}</span>
-      </button>
-      {open ? (
-        <div className="vdo-registry-fields" id={id}>
-          {fields.map(([label, value, code]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <span className={code ? 'vdo-code' : undefined}>{value || '—'}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
     </section>
   );
 }

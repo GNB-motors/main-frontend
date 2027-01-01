@@ -7,6 +7,22 @@ import IntelCard from './IntelCard';
 import InstancesTab from './InstancesTab';
 import DataTable from '../../components/ui/DataTable';
 
+/**
+ * Why trucks are missing. A cruise share needs a gear number, and most providers
+ * send none, so an empty list does not mean the trucks did not drive.
+ */
+function cruiseCoverageText(coverage, vehicle) {
+  const withData = coverage?.trucksWithEngineData ?? 0;
+  const withGear = coverage?.trucksSendingGear ?? 0;
+  if (!withData) return null;
+  if (!withGear)
+    return vehicle
+      ? `${vehicle} sends engine readings but no gear number, so its cruise share cannot be worked out.`
+      : 'The GPS provider sends engine readings but no gear number, so a cruise share cannot be worked out for these trucks.';
+  if (withGear === withData) return null;
+  return `${withGear} of ${withData} trucks with engine readings send a gear number. The others cannot be judged.`;
+}
+
 function CruiseShare({ from, to, vehicle }) {
   const { data, loading, error, refetch } = useApi(
     (signal) => IntelligenceService.getCruiseShare({ from, to, vehicle, signal }),
@@ -14,17 +30,21 @@ function CruiseShare({ from, to, vehicle }) {
     { scopeKey: `${from}:${to}:${vehicle}` },
   );
   const rows = data?.items || [];
+  const coverageText = cruiseCoverageText(data?.coverage, vehicle);
   return (
     <IntelligenceDataState
       loading={loading}
       error={error}
       isEmpty={!rows.length}
-      emptyMessage="No consecutive engine readings with a drive gear for these dates."
+      emptyMessage={
+        coverageText || 'No consecutive engine readings with a drive gear for these dates.'
+      }
       what="Cruise share"
       onRetry={refetch}
     >
       <IntelCard title="Share of recorded driving time in the cruise band">
         <p>900–1,700 rpm with a drive gear engaged. Gaps over five minutes are excluded.</p>
+        {coverageText ? <p>{coverageText}</p> : null}
         <DataTable
           columns={[
             { key: 'registrationNumber', label: 'Truck' },

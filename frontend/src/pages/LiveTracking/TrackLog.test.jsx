@@ -123,9 +123,31 @@ describe('TrackLog', () => {
     expect(onSeek).toHaveBeenCalled();
   });
 
-  it('says the drive was empty when nothing was recorded', () => {
-    render(<TrackLog track={{ stops: [], events: [], points: [] }} />);
-    expect(screen.getByText('Nothing was recorded on this drive.')).toBeInTheDocument();
+  it('says there are no GPS points when the period has none', () => {
+    render(<TrackLog track={{ points: [], stops: [], events: [] }} />);
+    expect(screen.getByText('No GPS points for this period.')).toBeInTheDocument();
+  });
+
+  it('never prints a distance or a time it does not know', () => {
+    const summary = { km: null, driveMin: null, stopMin: null };
+    render(<TrackLog track={{ points: [], stops: [], events: [], summary }} />);
+    expect(screen.getByText('Distance').nextSibling).toHaveTextContent('Not known');
+    expect(screen.getAllByText('Not known')).toHaveLength(3);
+  });
+
+  it('shows Not known when summary distance is null or undefined', () => {
+    render(
+      <TrackLog
+        track={{
+          points: [],
+          stops: [],
+          events: [],
+          summary: { km: null, driveMin: 10, stopMin: 5 },
+        }}
+      />,
+    );
+    expect(screen.getByText('Not known')).toBeInTheDocument();
+    expect(screen.queryByText(/null km/i)).not.toBeInTheDocument();
   });
 
   it('displays active moving and final status when track continues past last event', () => {

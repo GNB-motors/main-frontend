@@ -3,7 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import { fleetViewService } from '../../services/fleetViewService';
 import RoadService from '../../services/RoadService';
 import { parseTrackParams, toIso } from './trackUrlModel';
-import { MS_PER_TRACK_MINUTE, indexAtTime, timeAtIndex } from './trackPlayback';
+import { MS_PER_TRACK_MINUTE, indexAtTime } from './trackPlayback';
 
 /**
  * useTrackMode — the state of Track mode.
@@ -97,6 +97,11 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     setIsPlaying(false);
   }, [urlReg, urlAt]);
 
+  // A period without a drive has nothing to play: not by the button, not by the
+  // space bar.
+  const canPlay = points.length > 1;
+  const setPlaying = useCallback((next) => setIsPlaying(canPlay ? next : false), [canPlay]);
+
   // The animation. requestAnimationFrame, paused when the tab is hidden —
   // a background tab must not burn the owner's battery.
   const frameRef = useRef(null);
@@ -168,14 +173,6 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     [isTrackMode, setSearchParams],
   );
 
-  const seekToIndex = useCallback(
-    (index) => {
-      const time = timeAtIndex(points, index);
-      if (time) seekToTime(time);
-    },
-    [points, seekToTime],
-  );
-
   /**
    * Write the range back into the URL.
    * `replace: true` — the owner's range choice is not a history entry, it
@@ -244,9 +241,8 @@ export default function useTrackMode({ searchParams, setSearchParams }) {
     isPlaying,
     speed,
     setSpeed,
-    setIsPlaying,
+    setIsPlaying: setPlaying,
     seekToTime,
-    seekToIndex,
     applyRange,
     exitTrackMode,
   };

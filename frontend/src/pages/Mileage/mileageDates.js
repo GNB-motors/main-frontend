@@ -16,6 +16,9 @@ export const HUB_DATE_PRESETS = [
 
 export const DEFAULT_PRESET = '30DAYS';
 
+/** The longest period the By truck list can be read for, first and last day included. */
+export const TELEMATICS_MAX_DAYS = 92;
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Preset → inclusive { from, to } IST calendar dates (YYYY-MM-DD). */

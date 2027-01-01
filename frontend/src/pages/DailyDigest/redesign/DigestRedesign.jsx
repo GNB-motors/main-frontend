@@ -125,7 +125,12 @@ export default function DigestRedesign({
             picked={picked}
             day={date}
           />
-          <AttentionGrid rows={attentionRows(byId.exceptions)} loading={reportLoading} day={date} />
+          <AttentionGrid
+            rows={attentionRows(byId.exceptions)}
+            loading={reportLoading}
+            day={date}
+            picked={picked}
+          />
         </div>
         <div className="dr-grid2 dr-work-grid">
           <WaitingCard
@@ -155,7 +160,7 @@ export default function DigestRedesign({
           </p>
         ) : null}
 
-        <DayNumbers byId={byId} loading={reportLoading} />
+        <DayNumbers byId={byId} day={date} isToday={isToday} loading={reportLoading} />
 
         <RunningSection
           fuelTrend={fuelTrend}

@@ -1,7 +1,7 @@
 export const RANGES = [
-  { value: 24, label: '24 h' },
-  { value: 168, label: '7 days' },
-  { value: 720, label: '30 days' },
+  { value: 24, label: '24 h', long: '24 hours' },
+  { value: 168, label: '7 days', long: '7 days' },
+  { value: 720, label: '30 days', long: '30 days' },
 ];
 export const SCALE_PCT = 35;
 export const OS_THRESHOLD = 60;

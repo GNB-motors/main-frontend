@@ -38,9 +38,8 @@ const ICONS = {
  */
 const DESTINATION = {
   sos: '/alert-inbox?inboxSource=incidents&inboxType=safety&inboxStatus=OPEN',
-  // No page lists the daily fuel check's flagged trucks: possible fuel loss
-  // names them as chips, each opening that truck's Fuel tab (TruckList).
-  fuelOrRoute: '/intelligence?tab=fuel',
+  // Possible fuel loss is not here: its trucks are links of their own (TruckList).
+  fuelOrRoute: '/fuel-checks',
   routeDeviations: '/intelligence?tab=detours',
   idling: '/intelligence?tab=idling&idleSubview=instances',
   stuckAtPlant: '/auto-trips?tab=history&minDwellMin=180',
@@ -110,7 +109,7 @@ function TruckList({ row, day }) {
           <DigestLink
             className="db-chip"
             day={day}
-            to={`/intelligence?tab=fuel&fuelView=drain&vehicle=${encodeURIComponent(t.registrationNumber)}`}
+            to={`/fuel-checks?result=DAY_SHORT&vehicle=${encodeURIComponent(t.registrationNumber)}`}
           >
             <span className="db-chip-reg">{t.registrationNumber}</span>
             {t.missingL != null ? (
@@ -139,8 +138,7 @@ function Category({ row, day }) {
       </li>
     );
   }
-  // Possible fuel loss has no page to review on: its trucks are listed under
-  // it instead, so the row has no Review column to leave empty.
+  // Its trucks are listed under it as links, so the row has no Review column.
   const trucksRow = row.kind === 'moneyTheft';
   const Icon = ICONS[row.kind] || Bell;
   return (

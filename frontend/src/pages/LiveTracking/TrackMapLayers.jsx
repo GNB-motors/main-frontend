@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { MarkerF, PolylineF } from '@react-google-maps/api';
 import { buildTrackLayers } from './trackLayersModel';
 import { cssToken } from '../../utils/redesign/tone';
 import { resolveMapColor } from './mapColor.js';
+import TrackEndPins from './TrackEndPins.jsx';
 import { toLayers } from '../../lib/roadTrail';
-import { polylineOptions } from '../../lib/roadTrailGoogle';
+import { casingOptions, polylineOptions } from '../../lib/roadTrailGoogle';
 import replayAppearance from '../../components/map/replayAppearance.js';
 
 /**
@@ -50,14 +51,18 @@ export default function TrackMapLayers({
             match, otherwise the raw-point line. */}
       {roadPaths.length > 0
         ? roadPaths.map((road) => (
-            <PolylineF
-              key={road.key}
-              path={road.path}
-              options={polylineOptions(road, {
-                color: routeColor,
-                symbolCircle: window.google.maps.SymbolPath.CIRCLE,
-              })}
-            />
+            <Fragment key={road.key}>
+              {casingOptions(road) ? (
+                <PolylineF path={road.path} options={casingOptions(road)} />
+              ) : null}
+              <PolylineF
+                path={road.path}
+                options={polylineOptions(road, {
+                  color: routeColor,
+                  symbolCircle: window.google.maps.SymbolPath.CIRCLE,
+                })}
+              />
+            </Fragment>
           ))
         : layers.segments.map((segment) =>
             segment.path.length > 1 ? (
@@ -133,7 +138,10 @@ export default function TrackMapLayers({
         />
       ))}
 
-      {/* 7. The playhead is NOT drawn here: the truck itself is an overlay
+      {/* 7. Where the period starts and ends. */}
+      <TrackEndPins points={track?.points} color={routeColor} />
+
+      {/* 8. The playhead is NOT drawn here: the truck itself is an overlay
             (ReplayTruckMarker) so it sits above the line and turns with the
             heading. Two trucks on one drive is worse than none. */}
     </>

@@ -1,3 +1,4 @@
+import { formatIstDate } from '../../../../utils/redesign/format';
 import Ico from '../../routeHubIcons.jsx';
 import { Skel } from '../../routeHubShared.jsx';
 
@@ -7,9 +8,7 @@ export default function ReplayStatsHead({ vehicle, trip, loading, stats }) {
       <span className="eyebrow">Replay canvas</span>
       <span className="hint">
         {vehicle ? `${vehicle.registrationNumber}` : ''}
-        {trip
-          ? ` · ${trip.startAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-          : ''}
+        {trip ? ` · ${formatIstDate(trip.startAt)}` : ''}
       </span>
       <span className="sp" />
       <div className="stats">

@@ -58,6 +58,9 @@ export default function useFleetVehicles({
             master ? master.manufacturer : meta.manufacturer || meta.make,
           ),
           provider: p.provider || null,
+          // What its GPS box sends, per signal (utils/vehicleSignals.js); null = not known.
+          signals: p.signals ?? null,
+          gpsBox: p.gpsBox ?? null,
           // A WheelsEye truck the owner has not added to Vehicles yet (no chassis
           // from WheelsEye): shown, but flagged so the owner adds it.
           inVehicleList: p.inVehicleList !== false,

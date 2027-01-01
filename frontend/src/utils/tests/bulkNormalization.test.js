@@ -121,7 +121,12 @@ describe('bulkNormalization.js — bulk upload column detection and normalizatio
 
     it('flags empty fields', () => {
       const issues = validateVehicleRow({});
-      expect(issues).toHaveLength(3);
+      expect(issues).toHaveLength(2);
+    });
+
+    it('accepts a truck without a chassis number', () => {
+      const row = { registration_no: 'WB01ZZ0001', model: 'Tata 407', chassis_number: '' };
+      expect(validateVehicleRow(row)).toEqual([]);
     });
   });
 

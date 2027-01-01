@@ -32,16 +32,16 @@ export default function MileageKpiBar({
   onOpenCheck,
   refreshKey = 0,
 }) {
-  const scope = JSON.stringify([range.manufacturers || range.manufacturer, range.from, range.to]);
+  const scope = JSON.stringify([range.manufacturer, range.from, range.to]);
   const feed = useApi(
     (signal) =>
       MileageApi.unifiedFeed(range, { fuelType: 'DIESEL', summaryOnly: true, limit: 1 }, signal),
-    [range.manufacturers || range.manufacturer, range.from, range.to, refreshKey],
+    [range.manufacturer, range.from, range.to, refreshKey],
     { scopeKey: scope },
   );
   const models = useApi(
     (signal) => MileageApi.modelComparison(range, signal),
-    [range.manufacturers || range.manufacturer, range.from, range.to, refreshKey],
+    [range.manufacturer, range.from, range.to, refreshKey],
     { enabled: showFleetKmL, scopeKey: scope },
   );
 

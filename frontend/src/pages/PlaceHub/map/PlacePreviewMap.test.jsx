@@ -130,3 +130,15 @@ it('cancels the pending modal camera update when the preview unmounts', () => {
     vi.useRealTimers();
   }
 });
+
+it('keeps a name 20 px from its dot, and a number inside it', () => {
+  const at = (extra) => ({ lat: 23, lng: 87, label: '1', ...extra });
+  const pixels = ({ icon }) => icon.labelOrigin.y * icon.scale;
+  const view = render(
+    <PlacePreviewMap label="Two places" points={[at({ id: 'a' }), at({ id: 'b', lat: 23.1 })]} />,
+  );
+  expect(markers.mock.calls.slice(-2).map(([props]) => pixels(props))).toEqual([-20, 20]);
+  view.rerender(<PlacePreviewMap label="Numbered" points={[at({ id: 'a', numbered: true })]} />);
+  expect(pixels(markers.mock.lastCall[0])).toBe(0);
+  expect(markers.mock.lastCall[0].label).toMatchObject({ text: '1', color: '#ffffff' });
+});

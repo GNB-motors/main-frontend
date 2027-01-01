@@ -8,10 +8,12 @@ export function compactVehicleIcon(
   zoom = 12,
   cameraHeading = 0,
 ) {
-  const course = Number(vehicle.courseDegrees ?? vehicle.heading ?? 0);
+  const raw = vehicle.courseDegrees ?? vehicle.heading ?? null;
+  const course = raw === null ? NaN : Number(raw);
   return createVehicleMarkerIcon({
     status: vehicle.status || 'offline',
-    courseDegrees: Number.isFinite(course) ? (((course - cameraHeading) % 360) + 360) % 360 : 0,
+    // null = the box sent no direction; the marker then shows none.
+    courseDegrees: Number.isFinite(course) ? (((course - cameraHeading) % 360) + 360) % 360 : null,
     plate: String(vehicle.plate || vehicle.registrationNumber || '').replace(/[<>&"']/g, ''),
     isSelected: selected,
     showLabel,

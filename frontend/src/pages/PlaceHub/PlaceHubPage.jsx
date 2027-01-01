@@ -6,13 +6,14 @@ import { useFullPageLayout } from '../../hooks/usePageLayout';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { useConfirm } from '../../components/ui/confirmContext';
 import { getUserRole } from '../../utils/session.js';
-import { num } from '../../utils/formatMoney.js';
 import PlaceHubMap from './PlaceHubMap.jsx';
 import RoutesPanel from './panels/RoutesPanel.jsx';
 import { decodeRoutes, filterRoutes, drawableRoutes, routeFitPoints } from './model/routes.js';
 import PlaceHubDrawer from './PlaceHubDrawer.jsx';
 import { canEditPlaces } from './model/placeHubConfig.js';
 import useHtmlDark from './page/useHtmlDark.js';
+import useMapFullScreen from './page/useMapFullScreen.js';
+import tabBadges from './page/tabBadges.js';
 import placeHubTabs from './page/placeHubTabs.js';
 import usePlaceHubData from './page/usePlaceHubData.js';
 import useLiveIdlingRefresh from './page/useLiveIdlingRefresh.js';
@@ -440,13 +441,15 @@ export default function PlaceHubPage() {
     setVehicleHalts([]);
   };
 
-  const unexplainedHours = data.summary?.unproductive?.hours;
-  const tabBadge = {
-    places: loaded.places ? num(totals.places) : null,
-    idling: loaded.idling ? num(liveTotals.count) : null,
-    fuel: loaded.fuel ? num(fuel.active) : null,
-    stops: unexplainedHours ? `${num(unexplainedHours)} h` : null,
-  };
+  const tabBadge = tabBadges({
+    loaded,
+    errors,
+    totals,
+    liveTotals,
+    spots: idleSpots.length,
+    fuel,
+    stopHours: data.summary?.unproductive?.hours,
+  });
   const activeSelection =
     tab !== 'routes'
       ? selection
@@ -455,6 +458,7 @@ export default function PlaceHubPage() {
         : { kind: 'leg', item: routeSelection };
   const panelOpen = Boolean(draft || activeSelection?.item);
   const isMapTab = MAP_TABS.has(tab) && !sapView;
+  const mapScreen = useMapFullScreen({ enabled: isMapTab });
   const lastRunAt = data.summary?.lastRunAt;
 
   /* ─── Render ──────────────────────────────────────────────────────────── */
@@ -518,7 +522,10 @@ export default function PlaceHubPage() {
       )}
 
       {/* Hidden, not unmounted, on the table tabs: every new map is a billed map load. */}
-      <div className={`ph-body${panelOpen ? ' has-panel' : ''}`} hidden={!isMapTab}>
+      <div
+        className={`ph-body${panelOpen ? ' has-panel' : ''}${mapScreen.fullScreen ? ' is-full' : ''}`}
+        hidden={!isMapTab}
+      >
         {tab === 'routes' && deliveryView ? (
           <DeliveryRoutesPanel d={delivery} />
         ) : tab === 'routes' ? (
@@ -666,6 +673,8 @@ export default function PlaceHubPage() {
             satellite={satellite}
             setSatellite={setSatellite}
             setFitNonce={setFitNonce}
+            fullScreen={mapScreen.fullScreen}
+            onFullScreen={mapScreen.toggle}
           />
 
           {draft && <DraftHint draft={draft} />}

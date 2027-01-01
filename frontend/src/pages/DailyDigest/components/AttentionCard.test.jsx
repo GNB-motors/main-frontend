@@ -20,7 +20,7 @@ const SECTION = {
     kindRow('sos', 0),
     kindRow('moneyTheft', 2, 'day', {
       rows: [
-        { id: 'l1', registrationNumber: 'WB11T0662', missingL: 329.7 },
+        { id: 'l1', registrationNumber: 'WB01ZZ0001', missingL: 329.7 },
         { id: 'l2', registrationNumber: 'WB11L8862', missingL: 255.2 },
       ],
     }),
@@ -85,9 +85,9 @@ describe('Needs attention', () => {
   it('opens fuel checks for the flagged truck and selected day', () => {
     renderCard();
     expect(screen.queryByRole('link', { name: 'Review Possible fuel loss' })).toBeNull();
-    const chip = screen.getByRole('link', { name: /WB11T0662/ });
+    const chip = screen.getByRole('link', { name: /WB01ZZ0001/ });
     expect(chip.getAttribute('href')).toBe(
-      '/intelligence?tab=fuel&fuelView=drain&vehicle=WB11T0662&from=2026-11-04&to=2026-11-04',
+      '/fuel-checks?result=DAY_SHORT&vehicle=WB01ZZ0001&from=2026-11-04&to=2026-11-04',
     );
     expect(chip.textContent).toContain('329.7 L missing');
     expect(screen.getByRole('link', { name: /WB11L8862/ })).toBeTruthy();

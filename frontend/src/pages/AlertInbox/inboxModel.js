@@ -7,6 +7,8 @@
  * the page before it renders anything, so an empty ask can never reach a user.
  */
 
+import { fuelChecksLink } from '@/pages/FuelInsights/fuelChecks/fuelChecksModel';
+
 export const SEVERITY_COPY = Object.freeze({
   critical: { label: 'Needs someone now', rank: 0 },
   caution: { label: 'Needs a decision', rank: 1 },
@@ -123,13 +125,12 @@ function vehiclePlate(item) {
  * truck; the rest open the right tab of the truck's own page, and anything
  * without a special home opens the vehicle. The inbox stores no trip id, so
  * there is no per-trip destination — the alert is about a truck, not a trip.
+ * (Fuel hotspots and detours are opened by their own id in `reviewTarget`.)
  */
 function targetForCondition(condition, plate) {
   switch (condition) {
     case 'CHALLAN':
       return { to: '/challans', label: 'View challans' };
-    case 'DEVIATION':
-      return { to: '/route-hub?tab=deviation', label: 'View route' };
     case 'MILEAGE':
       return { to: '/mileage', label: 'View mileage' };
     case 'PAPERS':
@@ -170,6 +171,18 @@ export function reviewTarget(item) {
       to: `/place-hub?tab=fuel${hotspot ? `&hotspot=${encodeURIComponent(hotspot.refId)}` : ''}`,
       label: 'Review hotspot',
     };
+  }
+  if (item.condition === 'DEVIATION') {
+    // Several detours of one truck merge into one item; the first is the one it opens.
+    const detour = item.sources?.find((s) => s.source === 'deviations' && s.refId);
+    return {
+      to: `/route-hub?tab=deviation${detour ? `&d=${encodeURIComponent(detour.refId)}` : ''}`,
+      label: 'View route',
+    };
+  }
+  if (isFuelIssue(item) && item.latest?.caseId) {
+    const { caseId, at } = item.latest;
+    return { to: fuelChecksLink({ caseId, from: at }), label: 'Review fuel drop' };
   }
   // Every other condition routes to the page where it is acted on, keyed by the
   // condition and the truck (`subjectKey`). An org-level alert with no truck and

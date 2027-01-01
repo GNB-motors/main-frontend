@@ -73,6 +73,32 @@ describe('Place detail in the Places tab', () => {
     expect(screen.queryByRole('link', { name: 'Manage places' })).not.toBeInTheDocument();
   });
 
+  it('keeps every action on one short line', () => {
+    render(
+      <MemoryRouter>
+        <PlaceDetailPanel
+          place={{ ...place, raw: { _id: 's1', status: 'CONFIRMED' } }}
+          vehicles={[]}
+          canEdit
+          placeLists={{ lists: [] }}
+          onBack={() => {}}
+          onPickVehicle={() => {}}
+          onEditFence={() => {}}
+          onReopened={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const names = screen
+      .getAllByRole('button')
+      .filter((b) => b.classList.contains('pd-action'))
+      .map((b) => b.textContent.trim());
+    expect(names).toEqual(['Open in Maps', 'Edit fence', 'Review again', 'Save']);
+    expect(screen.getByRole('button', { name: 'Review again' })).toHaveAttribute(
+      'title',
+      expect.stringContaining('goes back to the review list'),
+    );
+  });
+
   it('renders nothing open when no place is picked', () => {
     const { container } = render(
       <MemoryRouter>

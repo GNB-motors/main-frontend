@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import PlaceRouteSkeletons from './PlaceRouteSkeletons.jsx';
 import TrackPlacesFilter from './TrackPlacesFilter.jsx';
 import { styleOfType } from '../PlaceHub/placeHubStyle.js';
-import { placeTypeLabel } from '../PlaceHub/model/placeGroups.js';
+import { placeTypeText } from '../PlaceHub/model/placeGroups.js';
 import { vehicleCountsByPlace } from './trackPlaces.js';
 
 /* The Places tab: the same confirmed places as the map layer, searchable,
@@ -69,7 +69,7 @@ export default function PlacesListView({ trackPlaces, vehicles, onPick, query = 
                 <span className="pcard__dot" style={{ background: styleOfType(p.type).color }} />
                 <span className="pcard__main">
                   <b>{p.name}</b>
-                  <span>{[placeTypeLabel(p.type), p.subtitle].filter(Boolean).join(' · ')}</span>
+                  <span>{[placeTypeText(p), p.subtitle].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className={`pcard__here ${n ? 'is-busy' : ''}`}>
                   {n} {n === 1 ? 'vehicle' : 'vehicles'}

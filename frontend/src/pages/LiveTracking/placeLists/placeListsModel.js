@@ -1,3 +1,4 @@
+import { distanceM } from '../../PlaceHub/intelligence/model/siteSummary.js';
 import { isOurPlace } from '../placePanelModel.js';
 
 /**
@@ -11,6 +12,12 @@ import { isOurPlace } from '../placePanelModel.js';
 
 /** The colours a list may be drawn in, in the order they are offered. */
 export const LIST_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+/**
+ * Two saved spots this close are one place. The server uses the same distance
+ * and does not add the second one, so the tick has to follow the same rule.
+ */
+export const SAME_SPOT_M = 25;
 
 /** The name a pinned spot gets: where it was, to four decimals. */
 export function pinName(lat, lng) {
@@ -35,9 +42,9 @@ function coordinate(value) {
  * The item body for a place — what is sent to the backend when a place is
  * saved into a list.
  *
- * Ours is a SITE, a landmark is a LANDMARK, and a bare click on the map is a
- * PIN named after where the pointer landed. Null comes back for anything we
- * could not put on a map at all.
+ * Ours is a SITE, also while nobody has confirmed it yet. A landmark is a
+ * LANDMARK, and a bare click on the map is a PIN named after where the pointer
+ * landed. Null comes back for anything we could not put on a map at all.
  */
 export function itemFromPlace(place) {
   if (!place) return null;
@@ -47,7 +54,8 @@ export function itemFromPlace(place) {
 
   const name = String(place.name || '').trim();
   const isRawSpot = place.source === 'pin' || (!name && !place.source && !place.id);
-  const source = isRawSpot ? 'PIN' : isOurPlace(place) ? 'SITE' : 'LANDMARK';
+  const ours = isOurPlace(place) || place.source === 'site';
+  const source = isRawSpot ? 'PIN' : ours ? 'SITE' : 'LANDMARK';
 
   const item = {
     name: isRawSpot ? pinName(lat, lng) : name || pinName(lat, lng),
@@ -66,21 +74,17 @@ export function itemFromPlace(place) {
 }
 
 /**
- * Are two items the same spot?
- *
- * The same place saved twice is matched by its source id; a pinned spot has
- * none, so it is matched by where it is.
+ * Are two items the same spot? Either it is the same record, or the two lie
+ * within SAME_SPOT_M of each other, whatever they are called.
  */
 export function sameSpot(a, b) {
   if (!a || !b) return false;
-  if (a.source && b.source && a.source !== b.source) return false;
-  if (a.sourceId && b.sourceId) return String(a.sourceId) === String(b.sourceId);
-  const latA = coordinate(a.lat);
-  const latB = coordinate(b.lat);
-  const lngA = coordinate(a.lng);
-  const lngB = coordinate(b.lng);
-  if (latA === null || latB === null || lngA === null || lngB === null) return false;
-  return Math.abs(latA - latB) < 1e-6 && Math.abs(lngA - lngB) < 1e-6;
+  if (a.sourceId && a.source === b.source && String(a.sourceId) === String(b.sourceId)) return true;
+  const metres = distanceM(
+    { lat: coordinate(a.lat) ?? NaN, lng: coordinate(a.lng) ?? NaN },
+    { lat: coordinate(b.lat) ?? NaN, lng: coordinate(b.lng) ?? NaN },
+  );
+  return metres !== null && metres <= SAME_SPOT_M;
 }
 
 /** The ids of the lists that already hold this item. */
@@ -91,10 +95,11 @@ export function listsContaining(lists, item) {
     .map((list) => list.id);
 }
 
-/** The item of this list that is the same spot, or null. */
+/** The item of this list that is the same spot, or null. The same record wins over a near one. */
 export function findItem(list, item) {
   if (!list || !item) return null;
-  return (list.items || []).find((row) => sameSpot(row, item)) || null;
+  const rows = (list.items || []).filter((row) => sameSpot(row, item));
+  return rows.find((row) => item.sourceId && row.sourceId === item.sourceId) || rows[0] || null;
 }
 
 /**

@@ -1,5 +1,5 @@
-import { Check, XCircle, AlertCircle, HelpCircle } from 'lucide-react';
-import { bucketFor, formatDocumentExpiry, BUCKET_STYLES } from './vehicleDashboardLogic';
+import { AlertCircle, Check, HelpCircle, XCircle } from 'lucide-react';
+import { formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 
 /**
  * Cell/presentational components for the Vehicle Dashboard. Kept separate
@@ -8,67 +8,32 @@ import { bucketFor, formatDocumentExpiry, BUCKET_STYLES } from './vehicleDashboa
  * non-components, never both (rule 15).
  */
 
+const TONE_ICON = {
+  expired: XCircle,
+  critical: AlertCircle,
+  warning: AlertCircle,
+  valid: Check,
+  pending: HelpCircle,
+  missing: HelpCircle,
+};
+
+/** One paper in the table: its expiry date when we know it, else what is known about it. */
 export const DocBadge = ({ docEntry, onClick, isSelected = false }) => {
-  const bucket = bucketFor(docEntry);
+  const { bucket, label, tone } = paperStatus(docEntry);
   const expiry = formatDocumentExpiry(docEntry?.expiryDate);
-
-  let icon = null;
-  let text = '';
-  let badgeClass = 'v-dash-badge';
-
-  if (bucket === 'expired') {
-    icon = <XCircle size={13} strokeWidth={2.4} className="v-dash-badge-icon" />;
-    text = expiry || 'Expired';
-    badgeClass += ' v-dash-badge--expired';
-  } else if (bucket === 'verified') {
-    icon = <Check size={13} strokeWidth={2.6} className="v-dash-badge-icon" />;
-    text = expiry || 'Verified';
-    badgeClass += ' v-dash-badge--valid';
-  } else if (bucket === 'healthy') {
-    icon = <Check size={13} strokeWidth={2.6} className="v-dash-badge-icon" />;
-    text = expiry || 'Valid';
-    badgeClass += ' v-dash-badge--valid';
-  } else if (bucket === 'warning') {
-    icon = <AlertCircle size={13} strokeWidth={2.4} className="v-dash-badge-icon" />;
-    text = expiry || 'Expiring soon';
-    badgeClass += ' v-dash-badge--warning';
-  } else if (bucket === 'critical') {
-    icon = <AlertCircle size={13} strokeWidth={2.4} className="v-dash-badge-icon" />;
-    text = expiry || 'Expiring soon';
-    badgeClass += ' v-dash-badge--critical';
-  } else if (bucket === 'rejected') {
-    icon = <XCircle size={13} strokeWidth={2.2} className="v-dash-badge-icon" />;
-    text = 'Rejected';
-    badgeClass += ' v-dash-badge--expired';
-  } else if (bucket === 'pending') {
-    icon = <HelpCircle size={13} strokeWidth={2.2} className="v-dash-badge-icon" />;
-    text = docEntry?.ocrStatus === 'FAILED' ? 'Verify needed' : 'OCR pending';
-    badgeClass += ' v-dash-badge--pending';
-  } else if (bucket === 'uploaded') {
-    icon = <Check size={13} strokeWidth={2.2} className="v-dash-badge-icon" />;
-    text = 'Uploaded';
-    badgeClass += ' v-dash-badge--valid';
-  } else {
-    // genuinely missing (never uploaded)
-    icon = <HelpCircle size={13} strokeWidth={2.2} className="v-dash-badge-icon" />;
-    text = 'Missing';
-    badgeClass += ' v-dash-badge--missing';
-  }
-
-  if (isSelected) {
-    badgeClass += ' v-dash-badge--selected';
-  }
+  const Icon = TONE_ICON[tone];
+  const text = bucket === 'missing' ? 'Missing' : expiry || label;
 
   const title = expiry
-    ? `${BUCKET_STYLES[bucket]?.label || 'Document'}. Expiry: ${expiry}`
-    : docEntry?.uploaded
-      ? 'Uploaded — click to view'
-      : 'No document uploaded — click to view';
+    ? `${label}. Expiry: ${expiry}`
+    : bucket === 'missing'
+      ? 'No document uploaded — click to view'
+      : `${label} — click to view`;
 
   return (
     <button
       type="button"
-      className={badgeClass}
+      className={`v-dash-badge v-dash-badge--${tone}${isSelected ? ' v-dash-badge--selected' : ''}`}
       onClick={(e) => {
         e.stopPropagation();
         onClick?.(e);
@@ -76,59 +41,29 @@ export const DocBadge = ({ docEntry, onClick, isSelected = false }) => {
       title={title}
       aria-label={`${text}. ${title}`}
     >
-      {icon}
+      <Icon size={13} strokeWidth={2.4} className="v-dash-badge-icon" />
       <span>{text}</span>
     </button>
   );
 };
 
-export const StatCard = (props) => {
-  const { title, value, subtext, icon, accent } = props;
+/** A figure above the table. With `onClick` it sets the filter that lists what it counts. */
+export const StatCard = ({ title, value, subtext, icon, accent, onClick, pressed = false }) => {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div
-      style={{
-        flex: '1 1 220px',
-        minWidth: 200,
-        background: '#fff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        padding: '16px 18px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
-      }}
+    <Tag
+      className={`v-dash-stat${onClick ? ' v-dash-stat--button' : ''}`}
+      {...(onClick && { type: 'button', onClick, 'aria-pressed': pressed })}
     >
-      <div
-        style={{
-          width: 44,
-          height: 44,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 10,
-          background: `${accent}1a`,
-          color: accent,
-        }}
-      >
+      <span className="v-dash-stat__icon" style={{ background: `${accent}1a`, color: accent }}>
         {icon}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            color: '#64748b',
-            textTransform: 'uppercase',
-            letterSpacing: 0.4,
-          }}
-        >
-          {title}
-        </div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', marginTop: 2 }}>{value}</div>
-        {subtext && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{subtext}</div>}
-      </div>
-    </div>
+      </span>
+      <span className="v-dash-stat__text">
+        <span className="v-dash-stat__title">{title}</span>
+        <span className="v-dash-stat__value">{value}</span>
+        {subtext && <span className="v-dash-stat__sub">{subtext}</span>}
+      </span>
+    </Tag>
   );
 };
 
