@@ -5,40 +5,27 @@ import ReportsSidebar from '../../components/ReportsSidebar';
 import '../PageStyles.css';
 import './ReportsPage.css';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
-import { DEFAULT_REPORT, resolveReport } from './reportCatalog';
-import { FULL_TANK_REPORT_ID, useFullTankAvailable } from './fullTankAvailability';
+import { DEFAULT_REPORT, canonicalReportId, resolveReport } from './reportCatalog';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from './copy';
 
-import DriverReport from './reports/DriverReport.jsx';
 import VehicleReport from './reports/VehicleReport.jsx';
 import MileageIntervalReport from './reports/MileageIntervalReport.jsx';
 import DieselRefuelReport from './reports/DieselRefuelReport.jsx';
+import ModelComparisonReport from './reports/ModelComparisonReport.jsx';
 import AdBlueComparisonReport from './reports/AdBlueComparisonReport.jsx';
-import ModelComparisonPage from '../MileageTracking/ModelComparisonPage.jsx';
 import TripReport from './reports/TripReport.jsx';
-import FuelCyclesReport from './reports/FuelCyclesReport.jsx';
-import FullTankTabReport from './reports/FullTankTabReport.jsx';
-import NonBusinessReport from './reports/NonBusinessReport.jsx';
-import RunningCostReport from './reports/RunningCostReport.jsx';
-import OilAverageReport from './reports/OilAverageReport.jsx';
-import RegisterMatchReport from './reports/RegisterMatchReport.jsx';
 import LaneKmReport from './reports/LaneKmReport.jsx';
 import BdReport from './reports/BdReport.jsx';
 import CustomReportsPage from './reports/custom/CustomReportsPage.jsx';
 
 const REPORT_COMPONENTS = {
-  driver: () => <DriverReport />,
   vehicle: () => <VehicleReport />,
   mileageIntervals: () => <MileageIntervalReport />,
-  modelComparison: () => <ModelComparisonPage />,
+  modelComparison: () => <ModelComparisonReport />,
   dieselReport: () => <DieselRefuelReport />,
   adblueReport: () => <AdBlueComparisonReport />,
   trips: () => <TripReport />,
-  oilAverage: () => <OilAverageReport />,
-  fuelCycles: () => <FuelCyclesReport />,
-  fullTankTab: () => <FullTankTabReport />,
-  nonBusiness: () => <NonBusinessReport />,
-  runningCost: () => <RunningCostReport />,
-  registerMatch: () => <RegisterMatchReport />,
   laneKm: () => <LaneKmReport />,
   bdReport: () => <BdReport />,
   customReports: () => <CustomReportsPage />,
@@ -46,11 +33,12 @@ const REPORT_COMPONENTS = {
 
 const ReportsPage = () => {
   const [reportNavOpen, setReportNavOpen] = useState(false);
+  // The key of the notice in the Reports words, so it follows the app language.
   const [scopeNotice, setScopeNotice] = useState('');
+  const { t } = useCopy(REPORTS_COPY);
   const [isMainSidebarCollapsed, setIsMainSidebarCollapsed] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEnabled, loading: flagsLoading } = useFeatureFlags();
-  const { available: fullTankAvailable } = useFullTankAvailable();
 
   // The selected report lives in the URL (?report=vehicle) so a refresh or a
   // shared link opens the same report. Until flags load, trust the URL; after,
@@ -58,26 +46,21 @@ const ReportsPage = () => {
   // Switching reports keeps the shared filter params (?dates, ?vehicle, …) so
   // the same slice of the business can be compared across two reports.
   const requested = searchParams.get('report') || DEFAULT_REPORT;
-  const selectedReport = flagsLoading ? requested : resolveReport(requested, isEnabled);
-  // The full-tank endpoint is newer than the rest of the Reports API. A
-  // backend that answers 404 has no such report: its row is hidden, and a
-  // direct link to it falls back to the default report instead of opening a
-  // screen that can only show an error.
-  const activeReport =
-    selectedReport === FULL_TANK_REPORT_ID && !fullTankAvailable ? DEFAULT_REPORT : selectedReport;
-  const unsupportedManufacturer = ['registerMatch', 'laneKm'].includes(activeReport);
+  // A report folded into another one (see REPORT_ALIASES) opens its successor.
+  const activeReport = flagsLoading
+    ? canonicalReportId(requested)
+    : resolveReport(requested, isEnabled);
+  const unsupportedManufacturer = activeReport === 'laneKm';
   useEffect(() => {
     if (!unsupportedManufacturer || !searchParams.has('manufacturer')) return;
-    setScopeNotice(
-      'Manufacturer filter cleared: this report uses reference or snapshot data that cannot be filtered by manufacturer.',
-    );
+    setScopeNotice('hubMakerCleared');
     const next = new URLSearchParams(searchParams);
     next.delete('manufacturer');
     setSearchParams(next, { replace: true });
   }, [unsupportedManufacturer, searchParams, setSearchParams]);
   const setSelectedReport = (id) => {
     setReportNavOpen(false);
-    if (!['registerMatch', 'laneKm'].includes(id)) setScopeNotice('');
+    if (id !== 'laneKm') setScopeNotice('');
     const next = new URLSearchParams(searchParams);
     next.set('report', id);
     setSearchParams(next, { replace: true });
@@ -137,13 +120,13 @@ const ReportsPage = () => {
             ) : (
               <ListFilter size={16} aria-hidden="true" />
             )}
-            {reportNavOpen ? 'Close reports' : 'Browse reports'}
+            {reportNavOpen ? t('hubClose') : t('hubBrowse')}
           </button>
         </div>
         <div className="reports-main-content">
           {scopeNotice ? (
             <p role="status" className="p-3 text-sm">
-              {scopeNotice}
+              {t(scopeNotice)}
             </p>
           ) : null}
           {renderReport()}

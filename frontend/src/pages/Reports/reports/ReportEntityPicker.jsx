@@ -5,6 +5,8 @@ import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import SearchableDropdown from '@/components/SearchableDropdown/SearchableDropdown';
 import { ReportsService } from '../ReportsService.js';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 
 const RESULT_LIMIT = 20;
 const ALL = 'all';
@@ -33,6 +35,7 @@ export default function ReportEntityPicker({
   width = 200,
   scopeKey = '',
 }) {
+  const { t } = useCopy(REPORTS_COPY);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query.trim(), 250);
@@ -94,7 +97,7 @@ export default function ReportEntityPicker({
         searchLabel={searchPlaceholder}
         searchPlaceholder={searchPlaceholder}
         loading={loading}
-        error={failed ? 'Could not load the list.' : null}
+        error={failed ? t('pickLoadFail') : null}
         isOptionSelected={(row) => row.id === (isAll ? ALL : value)}
         renderOption={(row) => (
           <span>
@@ -104,11 +107,9 @@ export default function ReportEntityPicker({
         )}
         footer={
           !loading && !failed && debouncedQuery && options.length === 0 ? (
-            <div className="rpt-picker-note">No match for “{debouncedQuery}”.</div>
+            <div className="rpt-picker-note">{t('pickNoMatch', { query: debouncedQuery })}</div>
           ) : !loading && options.length >= RESULT_LIMIT ? (
-            <div className="rpt-picker-note">
-              Type to narrow — showing the first {RESULT_LIMIT}.
-            </div>
+            <div className="rpt-picker-note">{t('pickNarrow', { n: RESULT_LIMIT })}</div>
           ) : null
         }
       />
@@ -124,6 +125,11 @@ const fetchDrivers = (query, signal) =>
 
 export function VehiclePicker({ value, valueLabel, onChange, width = 200, manufacturer: make }) {
   const { manufacturer: urlMake } = useManufacturerFilter();
+  const { t } = useCopy(REPORTS_COPY);
+  // The toast is raised from an effect; the ref keeps its words current
+  // without making the language a reason to run the effect again.
+  const clearedNotice = useRef('');
+  clearedNotice.current = t('pickVehicleCleared');
   const manufacturer = make ?? urlMake;
   const fetchScopedVehicles = useCallback(
     (query, signal) =>
@@ -146,7 +152,7 @@ export function VehiclePicker({ value, valueLabel, onChange, width = 200, manufa
         if (selectedVehicle && (selectedVehicle.manufacturer || 'UNKNOWN') === manufacturer) return;
         if (controller.signal.aborted) return;
         onChangeRef.current(ALL, null);
-        toast.info('Vehicle selection cleared for the selected manufacturer.');
+        toast.info(clearedNotice.current);
       })
       .catch(() => {
         /* Backend still intersects a conflicting selection. */
@@ -155,29 +161,30 @@ export function VehiclePicker({ value, valueLabel, onChange, width = 200, manufa
   }, [manufacturer, value]);
   return (
     <ReportEntityPicker
-      label="Vehicle"
+      label={t('pickVehicle')}
       value={value}
       valueLabel={valueLabel}
       onChange={onChange}
       fetchOptions={fetchScopedVehicles}
       scopeKey={manufacturer}
-      allLabel="All vehicles"
-      searchPlaceholder="Search vehicle number"
+      allLabel={t('pickAllVehicles')}
+      searchPlaceholder={t('searchVehicleNumber')}
       width={width}
     />
   );
 }
 
 export function DriverPicker({ value, valueLabel, onChange, width = 200 }) {
+  const { t } = useCopy(REPORTS_COPY);
   return (
     <ReportEntityPicker
-      label="Driver"
+      label={t('pickDriver')}
       value={value}
       valueLabel={valueLabel}
       onChange={onChange}
       fetchOptions={fetchDrivers}
-      allLabel="All drivers"
-      searchPlaceholder="Search name or phone"
+      allLabel={t('pickAllDrivers')}
+      searchPlaceholder={t('pickSearchDriver')}
       width={width}
     />
   );

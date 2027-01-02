@@ -6,28 +6,31 @@
  * Pure: unit tests live next to it.
  */
 
+import { enT } from '../copy';
+
 export const FLEET_REPORT_PAGE_SIZE = 10;
 
 /** "2 cycles · 1 excluded" — what a km/L figure is based on. */
-export function cycleNote(cycleCount = 0, excludedCycleCount = 0) {
-  const used = cycleCount === 1 ? '1 cycle' : `${cycleCount} cycles`;
-  if (!cycleCount && !excludedCycleCount) return 'No completed cycle';
+export function cycleNote(cycleCount = 0, excludedCycleCount = 0, t = enT) {
+  const used = t(cycleCount === 1 ? 'cycleOne' : 'cycleMany', { n: cycleCount });
+  if (!cycleCount && !excludedCycleCount) return t('cycleNone');
   if (!excludedCycleCount) return used;
-  return `${used} · ${excludedCycleCount} excluded`;
+  return t('cycleExcluded', { used, n: excludedCycleCount });
 }
 
 /** Tooltip explaining why distance and mileage are missing when no cycle is completed. */
-export function noCycleHint() {
-  return 'Distance and mileage require at least two consecutive full-tank refuels with valid odometer readings to form a completed cycle.';
+export function noCycleHint(t = enT) {
+  return t('noCycleHint');
 }
 
 /** Tooltip explaining why cycles were left out of the ratios. */
-export function excludedCycleHint(plausible) {
-  const band = plausible ? ` (${plausible.min}–${plausible.max} km/L)` : '';
-  return `Cycles with no distance or an impossible km/L${band} are left out of km/L and ₹/km — usually a mistyped odometer.`;
+export function excludedCycleHint(plausible, t = enT) {
+  return plausible
+    ? t('excludedHintBand', { min: plausible.min, max: plausible.max })
+    : t('excludedHint');
 }
 
-/** Filter labels written into the exported sheet's preamble. */
+/** Filter labels written into the exported sheet's preamble. A sheet is English. */
 export function exportFilterMeta({ from, to, entityLabel, manufacturer }) {
   return [
     manufacturer

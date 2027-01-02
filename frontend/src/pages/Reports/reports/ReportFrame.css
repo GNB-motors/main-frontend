@@ -380,6 +380,18 @@
   margin-bottom: 12px;
 }
 
+/* One line under the filters: where the figures come from and how fresh they are. */
+.rpt-note {
+  margin: 0;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.rpt-note .is-warn {
+  color: var(--ui-warn-ink);
+}
+
 .rpt-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -792,4 +804,146 @@
 .dark .rpt-slip-tag--partial {
   background: rgba(166, 99, 0, 0.22);
   color: #f2c26b;
+}
+
+/* ── Compact: data first ──────────────────────────────────────────────────
+   Opt-in (ReportFrame `compact`). The same parts in less height: the title and
+   its subtitle share a line, the KPI cards are a thin strip and table rows are
+   one line, so the table starts high on the page. Reports that do not ask for
+   it are unchanged. */
+
+.rpt--compact {
+  padding: 14px 20px var(--rpt-bottom-space);
+}
+
+.rpt--compact .rpt-head {
+  margin-bottom: 10px;
+}
+
+.rpt--compact .rpt-head--stacked {
+  gap: 10px;
+}
+
+.rpt--compact .rpt-head-row {
+  align-items: center;
+}
+
+.rpt--compact .rpt-head-text {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 2px 10px;
+}
+
+.rpt--compact .rpt-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.rpt--compact .rpt-head p {
+  font-size: 12.5px;
+}
+
+/* Picked dates already show in the From and To boxes. */
+.rpt--compact .rpt-date-range-group:has(input[type='date']) .rpt-date-display {
+  display: none;
+}
+
+/* The search box gives way first, so the filters stay on one row. */
+.rpt--compact .rpt-filters > .rpt-search,
+.rpt--compact .rpt-bar-row > .rpt-search {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 160px;
+  max-width: 260px;
+}
+
+.rpt--compact .rpt-notice {
+  margin-bottom: 10px;
+}
+
+.rpt--compact .rpt-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rpt--compact .rpt-kpi {
+  min-height: 0;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+/* Two lines: the label with what the figure rests on beside it, then the
+   figure. The icon is left out; a warning tone colours the note instead. */
+.rpt--compact .rpt-kpi svg {
+  display: none;
+}
+
+.rpt--compact .rpt-kpi div {
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'label note'
+    'value value';
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.rpt--compact .rpt-kpi span {
+  grid-area: label;
+}
+
+.rpt--compact .rpt-kpi strong {
+  grid-area: value;
+}
+
+.rpt--compact .rpt-kpi small {
+  grid-area: note;
+  text-align: right;
+}
+
+.rpt--compact .rpt-kpi--orange small,
+.rpt--compact .rpt-kpi--red small {
+  color: currentColor;
+}
+
+.rpt--compact .rpt-kpi span {
+  font-size: 11.5px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.rpt--compact .rpt-kpi strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rpt-kpi small {
+  overflow: hidden;
+  color: var(--rpt-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rpt--compact .dt-table thead th {
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rpt--compact .dt-table tbody td {
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .rpt--compact {
+    padding: 12px 16px var(--rpt-bottom-space);
+  }
 }

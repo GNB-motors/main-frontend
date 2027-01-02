@@ -32,7 +32,12 @@ const LARGEST_CHUNK_BUDGET = 800_000;
 // Of today's growth ~152 KB is code; fresh resolution (recharts 3.11 and
 // others) adds ~140 KB over an older local install. 8.95 MB leaves ~2.1% room;
 // entry and largest-chunk limits stay fixed.
-const TOTAL_JS_BUDGET = 8_950_000;
+// Basis 2027-01-02 (raised on the owner's call): main on a fresh install is
+// ~8,898,500 B, 51 KB under the old 8.95 MB. The Reports hub's Hinglish, Hindi
+// and Bengali words add 173,741 B in one lazy shared chunk (the rest of that
+// rework is 1,893 B smaller): 9,070,384 B on CI. 9.2 MB leaves ~1.4% room;
+// entry (404 KB) and largest-chunk limits stay fixed.
+const TOTAL_JS_BUDGET = 9_200_000;
 
 const DIST = join(process.cwd(), 'dist');
 const ASSETS = join(DIST, 'assets');

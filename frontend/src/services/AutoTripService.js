@@ -36,12 +36,6 @@ export const AutoTripService = {
   coverage: async ({ signal } = {}) =>
     parsed('autoTripCoverageSchema', await apiClient.get(`${BASE}/coverage`, { signal })),
 
-  oilAverage: async (params = {}, { signal } = {}) =>
-    parsed(
-      'autoTripOilAverageSchema',
-      await apiClient.get(`${BASE}/oil-average`, { params, signal }),
-    ),
-
   get: async (id, { signal } = {}) =>
     parsed('autoTripDetailSchema', await apiClient.get(`${BASE}/${id}`, { signal })),
 

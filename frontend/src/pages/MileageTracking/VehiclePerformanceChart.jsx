@@ -36,7 +36,7 @@ const VehiclePerformanceChart = (props) => {
         </div>
         <div className="mc-card-header-text">
           <div className="mc-card-title-row">
-            <h3 className="mc-card-title">Vehicle Performance vs Model Average</h3>
+            <h3 className="mc-card-title">Trucks against the model average (recorded km/L)</h3>
             {selectedModel && <span className="mc-card-model-tag">{selectedModel}</span>}
           </div>
           {selectedModelData && atRiskCount > 0 && (

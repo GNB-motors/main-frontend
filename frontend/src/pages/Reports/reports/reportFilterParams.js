@@ -111,6 +111,16 @@ export function readFilterParams(search) {
 }
 
 /**
+ * `filters` with a report's default quick range applied when the link names no
+ * dates at all. Picked dates and a picked quick range are left alone.
+ */
+export function withDefaultDates(filters, defaultDates) {
+  if (!defaultDates || !isPreset(defaultDates)) return filters;
+  if (filters.dates || filters.from || filters.to) return filters;
+  return { ...filters, dates: defaultDates };
+}
+
+/**
  * `search` with `patch` merged in and every filter param serialised canonically.
  * Params that drop back to their unset value are deleted rather than written
  * empty, so the bar never leaves `?vehicle=all` behind in a shared link.

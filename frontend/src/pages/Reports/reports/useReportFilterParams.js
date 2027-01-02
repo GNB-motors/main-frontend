@@ -9,6 +9,7 @@ import {
   readFilterParams,
   resolveRange,
   toRequestParams,
+  withDefaultDates,
   writeFilterParams,
 } from './reportFilterParams';
 
@@ -28,6 +29,10 @@ import {
  * switcher uses (no second scope mechanism); an unpinned report simply runs
  * under whatever location the app is already on.
  *
+ * `defaultDates` is the quick range a report opens on when the link names no
+ * dates (for a report that cannot answer for all time). Pass the same value to
+ * the report's <ReportFilterBar/>.
+ *
  * Returns:
  *   filters          current filter values (unset entities read as 'all')
  *   range            the selected {from,to}, empty when unbounded
@@ -38,15 +43,22 @@ import {
  *   applyRangePreset set a quick range from a REPORT_RANGE_PRESETS entry
  *   clearFilters     drop every filter param, keep the rest of the query
  */
-export default function useReportFilterParams({ searchDebounceMs = 300 } = {}) {
+export default function useReportFilterParams({ searchDebounceMs = 300, defaultDates = '' } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { branchId, setBranch } = useActiveBranch();
 
-  const filters = useMemo(() => readFilterParams(searchParams), [searchParams]);
+  const urlFilters = useMemo(() => readFilterParams(searchParams), [searchParams]);
+  // A report that cannot answer for all time names the quick range it opens
+  // on. The URL stays bare, so the link still means "this report's default".
+  const filters = useMemo(
+    () => withDefaultDates(urlFilters, defaultDates),
+    [urlFilters, defaultDates],
+  );
   // Not memoised: a relative range has to re-resolve when the day rolls over,
   // or a tab left open overnight keeps reporting yesterday's "Today".
   const range = resolveRange(filters);
-  const activeCount = countActiveFilters(filters);
+  // Only what the user picked counts as a filter; the report's own default does not.
+  const activeCount = countActiveFilters(urlFilters);
 
   // The search box stays responsive because `filters.search` updates on every
   // keystroke; only the request waits for a pause.

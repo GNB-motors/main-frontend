@@ -282,10 +282,10 @@ const dashboardRoutes = (
     <Route path="/data-imports" element={<DataImportsPage />} />
     <Route path="/warehouses" element={<RedirectWithState to="/auto-trips" />} />
     <Route path="/auto-trips" element={<AutoTripsPage />} />
-    {/* The Oil & Average report lives on the Reports page now. */}
+    {/* Oil & Average is part of the Trip Report on the Reports page now. */}
     <Route
       path="/auto-trips/oil-average"
-      element={<RedirectWithState to="/reports?report=oilAverage" />}
+      element={<RedirectWithState to="/reports?report=trips" />}
     />
     <Route path="/auto-trips/excursions" element={<ExcursionsPage />} />
     <Route path="/auto-trips/excursions/:id" element={<ExcursionDetailPage />} />

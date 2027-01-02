@@ -4,6 +4,8 @@ import { useActiveBranch } from '../../../contexts/BranchContext';
 import { ReportDateRange, ReportSearch, ReportSelect } from './ReportFrame';
 import { DriverPicker, VehiclePicker } from './ReportEntityPicker';
 import useReportFilterParams from './useReportFilterParams';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import './ReportFilterBar.css';
 
 /**
@@ -22,32 +24,40 @@ import './ReportFilterBar.css';
  * receiving { filters, setFilter } when the control has to read the URL state.
  */
 export default function ReportFilterBar({
-  searchPlaceholder = 'Search',
+  searchPlaceholder = null,
   showSearch = true,
   showLocation = true,
   showVehicle = true,
   showDriver = true,
   extra = null,
+  // The quick range the report opens on; the same value the report passes to
+  // useReportFilterParams.
+  defaultDates = '',
+  // One row: no "N filters applied" line, a Reset at the end of the row, and
+  // no Location control for an organization that has a single location.
+  compact = false,
 }) {
   const { filters, range, activeCount, setFilter, setFilters, clearFilters } =
-    useReportFilterParams();
+    useReportFilterParams({ defaultDates });
   const { branches } = useActiveBranch();
+  const { t } = useCopy(REPORTS_COPY);
+  const offerLocation = showLocation && (!compact || branches.length > 0);
 
   const locationOptions = [
-    { value: '', label: 'All locations' },
+    { value: '', label: t('barAllLocations') },
     ...branches.map((b) => ({ value: String(b._id), label: b.name })),
   ];
 
   return (
     <div className="rpt-bar">
       <div className="rpt-bar-row">
-        {showLocation ? (
+        {offerLocation ? (
           <ReportSelect
-            label="Location"
+            label={t('barLocation')}
             value={filters.loc}
             onChange={(value) => setFilter('loc', value)}
             options={locationOptions}
-            width={180}
+            width={compact ? 150 : 180}
           />
         ) : null}
 
@@ -89,20 +99,28 @@ export default function ReportFilterBar({
         ) : null}
 
         {typeof extra === 'function' ? extra({ filters, setFilter }) : extra}
-      </div>
 
-      <div className="rpt-bar-foot">
-        <span className="rpt-bar-count">
-          {activeCount
-            ? `${activeCount} filter${activeCount === 1 ? '' : 's'} applied`
-            : 'Showing everything'}
-        </span>
-        {activeCount ? (
+        {compact && activeCount ? (
           <button type="button" className="rpt-btn rpt-btn--ghost" onClick={clearFilters}>
-            <RotateCcw size={14} aria-hidden="true" /> Reset filters
+            <RotateCcw size={14} aria-hidden="true" /> {t('barReset')}
           </button>
         ) : null}
       </div>
+
+      {compact ? null : (
+        <div className="rpt-bar-foot">
+          <span className="rpt-bar-count">
+            {activeCount
+              ? t(activeCount === 1 ? 'barFilterOne' : 'barFilterMany', { n: activeCount })
+              : t('barShowingAll')}
+          </span>
+          {activeCount ? (
+            <button type="button" className="rpt-btn rpt-btn--ghost" onClick={clearFilters}>
+              <RotateCcw size={14} aria-hidden="true" /> {t('barResetFilters')}
+            </button>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

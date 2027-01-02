@@ -148,49 +148,6 @@ export const autoTripTrackSchema = z
   })
   .passthrough();
 
-export const autoTripOilAverageSchema = z
-  .object({
-    rows: z.array(
-      z
-        .object({
-          autoTripId: str,
-          date: str,
-          vehicleNumber: str,
-          driverName: str,
-          from: str,
-          to: str,
-          odometerStart: num,
-          odometerEnd: num,
-          distanceKm: num,
-          // Contract renames refuelLitres→refuelL, fuelUsedLitres→fuelUsedL (V-69);
-          // both kept so the page reads either shape during the migration.
-          refuelL: num,
-          refuelLitres: num,
-          fuelUsedL: num,
-          fuelUsedLitres: num,
-          mileageKmPerL: num,
-          fuelCost: num,
-          fuelStation: str,
-          status: str,
-          dropSource: str,
-          // Role / cost columns (v2) — null until the backend ships them.
-          kmApproach: num,
-          kmLaden: num,
-          kmReturn: num,
-          ladenFuelL: num,
-          ladenFuelInr: num,
-          ladenWearInr: num,
-          ladenTotalInr: num,
-          emptySharePct: num,
-          totalCostInr: num,
-        })
-        .passthrough(),
-    ),
-    total: num,
-    truncated: z.boolean().nullish(),
-  })
-  .passthrough();
-
 export const autoTripCoverageSchema = z
   .object({
     trucksMissing: num,

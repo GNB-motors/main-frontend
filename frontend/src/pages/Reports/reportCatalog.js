@@ -3,6 +3,10 @@
  * Mileage, Fuel Integrity and DEF Ledger pages; they do not belong in this catalog.
  * Entries retain their feature flags so reports with gated APIs stay hidden
  * when the organization cannot open them.
+ *
+ * `label` is the English name. `labelKey` is the same name in the Reports words
+ * (pages/Reports/copy), which the side list reads in the app language. An entry
+ * with no `labelKey` keeps its `label` in every language.
  */
 
 export const DEFAULT_REPORT = 'vehicle';
@@ -11,48 +15,72 @@ export const REPORT_GROUPS = [
   {
     id: 'fuel',
     label: 'FUEL & MILEAGE',
+    labelKey: 'grpFuel',
     children: [
-      { id: 'vehicle', label: 'Vehicle Report' },
-      { id: 'driver', label: 'Driver Report' },
-      { id: 'mileageIntervals', label: 'Mileage Report' },
-      { id: 'modelComparison', label: 'Model Comparison', flag: 'vehicleActivity' },
-      { id: 'dieselReport', label: 'Diesel Report' },
-      { id: 'adblueReport', label: 'AdBlue Report', flag: 'fuelIntegrity' },
-      // The BD oil & DEF report (GF): one file per day per kind, built and
-      // downloaded from this hub. No feature flag — the backend decides which
-      // organizations may open it.
+      { id: 'vehicle', label: 'Vehicle Report', labelKey: 'navVehicle' },
+      // Full tank to full tank: the recorded cycle beside what the sensors
+      // measured over the same cycle. No feature flag, so every org has it.
+      { id: 'mileageIntervals', label: 'Fuel Cycles', labelKey: 'navCycles' },
+      { id: 'dieselReport', label: 'Diesel Report', labelKey: 'navDiesel' },
+      { id: 'adblueReport', label: 'AdBlue Report', labelKey: 'navAdblue', flag: 'fuelIntegrity' },
+      {
+        id: 'modelComparison',
+        label: 'Model Comparison',
+        labelKey: 'navModels',
+        flag: 'vehicleActivity',
+      },
     ],
   },
   {
     id: 'trips',
     label: 'TRIPS & ECONOMICS',
+    labelKey: 'grpTrips',
     children: [
-      { id: 'trips', label: 'Trip Report', flag: 'autoTrips' },
-      // Oil & Average's API (/api/auto-trips/oil-average) sits on the Auto Trips
-      // router, which is gated by requireFeature('autoTrips') like this group.
-      { id: 'oilAverage', label: 'Oil & Average Report', flag: 'autoTrips' },
-      { id: 'fuelCycles', label: 'Fuel Cycles', flag: 'autoTrips' },
-      // Full tank (/api/reports/fuel-cycles/full-tank-tab) is newer than the
-      // rest of this API, so the row is also hidden until the backend says
-      // the endpoint exists — see pages/Reports/fullTankAvailability.js.
-      { id: 'fullTankTab', label: 'Full tank', flag: 'autoTrips' },
-      { id: 'nonBusiness', label: 'Non-Business', flag: 'autoTrips' },
-      { id: 'runningCost', label: 'Running Cost', flag: 'autoTrips' },
-      { id: 'registerMatch', label: 'Trip Register Match', flag: 'autoTrips' },
+      { id: 'trips', label: 'Trip Report', labelKey: 'navTrips', flag: 'autoTrips' },
       // Route settings belong in Place Hub, not the Reports navigation. Keep
       // the old URL available for bookmarks and orgs using the legacy SAP view.
-      { id: 'laneKm', label: 'SAP routes', flag: 'sapV2', hidden: true },
+      { id: 'laneKm', label: 'SAP routes', labelKey: 'navSapRoutes', flag: 'sapV2', hidden: true },
     ],
   },
   {
     id: 'custom',
     label: 'CUSTOM REPORTS',
+    labelKey: 'grpCustom',
     children: [
-      { id: 'customReports', label: 'Custom Reports' },
+      { id: 'customReports', label: 'Custom Reports', labelKey: 'navCustom' },
+      // The BD oil & DEF report (GF): one file per day per kind, built and
+      // downloaded from this hub. No feature flag — the backend decides which
+      // organizations may open it.
       { id: 'bdReport', label: 'BD Oil & DEF Report' },
     ],
   },
 ];
+
+/**
+ * Reports that were folded into another one. An old link or bookmark opens the
+ * report that took the work over, so nobody lands on the default by surprise.
+ *
+ *   driver         the driver is a column of the Vehicle Report
+ *   oilAverage     the same trips as the Trip Report, which now has its columns
+ *   fuelCycles,
+ *   fullTankTab    one cycle report: Fuel Cycles
+ *   runningCost,
+ *   nonBusiness    the Trip Report rolls the same trips up by vehicle, day or
+ *                  loading place; diesel cost per truck is on the Vehicle Report
+ *   registerMatch  retired; the nearest report that is still here
+ */
+export const REPORT_ALIASES = {
+  driver: 'vehicle',
+  oilAverage: 'trips',
+  fuelCycles: 'mileageIntervals',
+  fullTankTab: 'mileageIntervals',
+  nonBusiness: 'trips',
+  runningCost: 'trips',
+  registerMatch: 'trips',
+};
+
+/** The catalog id a requested id stands for today. */
+export const canonicalReportId = (id) => REPORT_ALIASES[id] || id;
 
 /** Groups with only the entries this org can open; empty groups are dropped. */
 export function visibleReportGroups(isEnabled, groups = REPORT_GROUPS) {
@@ -79,7 +107,7 @@ export function reportDestination(id, groups = REPORT_GROUPS) {
  */
 export function activeReportId(pathname, search, groups = REPORT_GROUPS) {
   if (pathname === '/reports') {
-    return new URLSearchParams(search || '').get('report') || DEFAULT_REPORT;
+    return canonicalReportId(new URLSearchParams(search || '').get('report') || DEFAULT_REPORT);
   }
   const entry = groups
     .flatMap((group) => group.children)
@@ -104,5 +132,6 @@ export function resolveReport(requestedId, isEnabled, groups = REPORT_GROUPS) {
   const visible = groups
     .flatMap((g) => g.children)
     .filter((report) => !report.to && (!report.flag || isEnabled(report.flag)));
-  return visible.some((r) => r.id === requestedId) ? requestedId : DEFAULT_REPORT;
+  const wanted = canonicalReportId(requestedId);
+  return visible.some((r) => r.id === wanted) ? wanted : DEFAULT_REPORT;
 }
