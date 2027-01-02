@@ -1,41 +1,51 @@
-/* AdBlue report cells — the page layout itself comes from ReportFrame.css. */
+/* AdBlue Report: one line per truck, the sensor figures first. Scoped to .abrpt. */
 
-.rpt .variance-positive {
-  color: #b45309;
-  font-weight: 700;
-}
-
-.adblue-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  padding: 5px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+.abrpt .dt-table td {
   white-space: nowrap;
 }
 
-.adblue-status.ok {
-  background: #ecfdf3;
-  color: #187a32;
-}
-.adblue-status.review {
-  background: #fff7ed;
-  color: #c2410c;
-}
-.adblue-status.stale {
-  background: #fefce8;
-  color: #a16207;
-}
-.adblue-status.no-data {
-  background: #f1f5f9;
-  color: #64748b;
+/* A long heading wraps to a second line before it pushes a column off screen. */
+.abrpt .dt-table thead th {
+  line-height: 1.3;
+  vertical-align: bottom;
+  white-space: normal;
 }
 
-.adblue-method-note {
-  margin: 10px 2px 0;
-  color: var(--rpt-muted);
-  font-size: 12px;
+.abrpt .abrpt-plate {
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.abrpt .abrpt-text {
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+}
+
+.abrpt .abrpt-num {
+  color: var(--ui-ink);
+  font: 12px var(--ui-font-mono);
+  white-space: nowrap;
+}
+
+/* The sensor figures lead; what was logged by hand sits beside them, quieter. */
+.abrpt .abrpt-num.is-manual:not(.is-warn, .is-missing) {
+  color: var(--ui-ink-3);
+}
+
+.abrpt .cell-hint.is-muted {
+  color: var(--ui-ink-4);
+}
+
+.abrpt .cell-hint.is-warn {
+  color: var(--ui-warn-ink);
+}
+
+.abrpt .cell-hint.is-bad {
+  color: var(--ui-bad-ink);
+}
+
+.abrpt .cell-hint.is-missing {
+  color: var(--ui-ink-5);
+  font-weight: 400;
 }
