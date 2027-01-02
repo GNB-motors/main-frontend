@@ -1,16 +1,5 @@
 /* Vehicle Report: one-line figures, sensor first. Scoped to .vrpt. */
 
-.vrpt-note {
-  margin: 0;
-  color: var(--ui-ink-3);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.vrpt-note .is-warn {
-  color: var(--ui-warn-ink);
-}
-
 .vrpt .dt-table td,
 .vrpt .dt-table th {
   white-space: nowrap;

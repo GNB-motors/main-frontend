@@ -260,7 +260,7 @@ function SourceNote({ meta, range, sensorFirst }) {
       ? 'No fuel bill has been logged yet.'
       : `Latest fuel bill: ${formatDateIST(meta.dataAsOf)} (${daysAgoLabel(age.days)}).`;
   return (
-    <p className="vrpt-note" role="status">
+    <p className="rpt-note" role="status">
       {gap ? <span className="is-warn">{gap} </span> : null}
       {sensorFirst ? (
         <span>

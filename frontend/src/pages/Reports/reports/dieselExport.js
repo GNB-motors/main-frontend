@@ -1,6 +1,6 @@
-import { label } from '../../../lib/vocabulary';
 import { formatInIST } from '../../../utils/dateUtils';
 import { ODOMETER_SOURCE } from '../../Mileage/refuelRows';
+import { resultLabel, tankMinusBill } from './dieselReportModel';
 
 /** The unified feed's largest page (GET /api/fuel-logs/unified, limit ≤ 200). */
 export const DIESEL_EXPORT_PAGE_SIZE = 200;
@@ -16,8 +16,9 @@ export const DIESEL_EXPORT_COLUMNS = [
   { key: 'date', label: 'Date', type: 'date' },
   { key: 'time', label: 'Time (IST)' },
   { key: 'driver', label: 'Driver' },
-  { key: 'sensorLitres', label: 'Sensor (L)', type: 'number' },
+  { key: 'sensorLitres', label: 'In tank (L)', type: 'number' },
   { key: 'billLitres', label: 'On bill (L)', type: 'number' },
+  { key: 'tankMinusBill', label: 'Tank − bill (L)', type: 'number' },
   { key: 'result', label: 'Result' },
   { key: 'pump', label: 'Pump' },
   { key: 'rate', label: 'Rate (₹/L)', type: 'number' },
@@ -37,7 +38,9 @@ export function dieselExportRow(row) {
     // A gauge jump is a sensor glitch, not fuel: the table shows 0 L for it.
     sensorLitres: row.result === 'GAUGE_JUMP' ? 0 : row.sensorLitres,
     billLitres: row.slipLitres,
-    result: row.result ? label('refuel', row.result, null) : null,
+    // Blank when the two cannot be compared: a missing side is not a gap of 0.
+    tankMinusBill: tankMinusBill(row),
+    result: resultLabel(row),
     pump: row.location,
     rate: row.rate?.value ?? null,
     amount: row.totalAmount,

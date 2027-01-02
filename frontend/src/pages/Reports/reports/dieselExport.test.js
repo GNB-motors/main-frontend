@@ -34,6 +34,7 @@ describe('dieselExportRow', () => {
       driver: 'Satradhun Rai',
       sensorLitres: 198.4,
       billLitres: 200,
+      tankMinusBill: -1.6,
       result: 'Bill matches',
       pump: 'HP Kolaghat',
       rate: 92.5,
@@ -48,8 +49,22 @@ describe('dieselExportRow', () => {
     const row = dieselExportRow(
       mapUnifiedRow(feedRow({ slip: null, verificationStatus: 'UNVERIFIED' })),
     );
-    expect(row).toMatchObject({ billLitres: null, rate: null, amount: null, driver: null });
+    expect(row).toMatchObject({
+      billLitres: null,
+      tankMinusBill: null,
+      rate: null,
+      amount: null,
+      driver: null,
+      result: 'Bill missing',
+    });
     expect(row.sensorLitres).toBe(198.4);
+  });
+
+  it('says so when the office closed a fill without a bill', () => {
+    const row = dieselExportRow(
+      mapUnifiedRow(feedRow({ slip: null, verificationStatus: 'UNVERIFIED', closed: true })),
+    );
+    expect(row.result).toBe('No bill · closed');
   });
 
   it('names a typed-in odometer', () => {

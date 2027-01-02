@@ -49,6 +49,15 @@ export const unifiedFeedSchema = list(
       totalLitres: num,
       truncated: z.boolean().nullish(),
       totalSpendInr: num,
+      // Sensor and bill litres are totalled apart (servers before that send neither).
+      sensorLitres: num,
+      sensorFills: num,
+      billedLitres: num,
+      bills: num,
+      unbilledSensorLitres: num,
+      unconfirmedRises: num,
+      closedNoSlip: num,
+      latestBillAt: str,
     })
     .passthrough()
     .nullish(),

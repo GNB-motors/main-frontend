@@ -137,7 +137,7 @@ function SourceNote({ meta, sensorFirst }) {
       ? 'No fuel bill has been logged yet.'
       : `Latest fuel bill: ${formatDateIST(meta.dataAsOf)} (${daysAgoLabel(age.days)}).`;
   return (
-    <p className="fcrpt-note" role="status">
+    <p className="rpt-note" role="status">
       {sensorFirst ? (
         <span>
           Sensor columns are the truck&apos;s own readings between the two full-tank bills; recorded
