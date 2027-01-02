@@ -6,6 +6,8 @@ import '../PageStyles.css';
 import './ReportsPage.css';
 import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { DEFAULT_REPORT, canonicalReportId, resolveReport } from './reportCatalog';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from './copy';
 
 import VehicleReport from './reports/VehicleReport.jsx';
 import MileageIntervalReport from './reports/MileageIntervalReport.jsx';
@@ -31,7 +33,9 @@ const REPORT_COMPONENTS = {
 
 const ReportsPage = () => {
   const [reportNavOpen, setReportNavOpen] = useState(false);
+  // The key of the notice in the Reports words, so it follows the app language.
   const [scopeNotice, setScopeNotice] = useState('');
+  const { t } = useCopy(REPORTS_COPY);
   const [isMainSidebarCollapsed, setIsMainSidebarCollapsed] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEnabled, loading: flagsLoading } = useFeatureFlags();
@@ -49,9 +53,7 @@ const ReportsPage = () => {
   const unsupportedManufacturer = activeReport === 'laneKm';
   useEffect(() => {
     if (!unsupportedManufacturer || !searchParams.has('manufacturer')) return;
-    setScopeNotice(
-      'Manufacturer filter cleared: this report uses reference or snapshot data that cannot be filtered by manufacturer.',
-    );
+    setScopeNotice('hubMakerCleared');
     const next = new URLSearchParams(searchParams);
     next.delete('manufacturer');
     setSearchParams(next, { replace: true });
@@ -118,13 +120,13 @@ const ReportsPage = () => {
             ) : (
               <ListFilter size={16} aria-hidden="true" />
             )}
-            {reportNavOpen ? 'Close reports' : 'Browse reports'}
+            {reportNavOpen ? t('hubClose') : t('hubBrowse')}
           </button>
         </div>
         <div className="reports-main-content">
           {scopeNotice ? (
             <p role="status" className="p-3 text-sm">
-              {scopeNotice}
+              {t(scopeNotice)}
             </p>
           ) : null}
           {renderReport()}

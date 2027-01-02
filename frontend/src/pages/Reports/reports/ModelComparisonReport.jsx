@@ -6,6 +6,8 @@ import CellHint from '../../../components/ui/CellHint';
 import DataTable from '../../../components/ui/DataTable';
 import ExportButton from '../../../components/ui/ExportButton';
 import { useApi } from '../../../hooks/useApi';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import useManufacturerFilter from '../../../hooks/useManufacturerFilter';
 import { MileageTrackingService } from '../../MileageTracking/MileageTrackingService';
 import ModelAverageBarChart from '../../MileageTracking/ModelAverageBarChart';
@@ -80,34 +82,34 @@ const number = (key, label, build, manual = false) => ({
 });
 
 /** The sensor km/L first, then what the bills record, model by model. */
-function buildColumns(withSensor) {
+function buildColumns(withSensor, t) {
   return [
     {
       key: 'model',
-      label: 'Model',
-      render: (row) => <Cell label="Model" cell={modelCell(row)} kind="name" />,
+      label: t('colModel'),
+      render: (row) => <Cell label={t('colModel')} cell={modelCell(row, t)} kind="name" />,
     },
     withSensor
       ? {
           key: 'runs',
-          label: 'Runs',
-          render: (row) => <Cell label="Runs" cell={runsCell(row)} kind="text" />,
+          label: t('mdlColRuns'),
+          render: (row) => <Cell label={t('mdlColRuns')} cell={runsCell(row, t)} kind="text" />,
         }
       : null,
-    { key: 'vehicleCount', label: 'Trucks', align: 'right' },
+    { key: 'vehicleCount', label: t('colTrucks'), align: 'right' },
     {
       key: 'cycles',
-      label: 'Cycles',
+      label: t('colCycles'),
       align: 'right',
       render: (row) => row.bill?.cycles ?? row.recordCount ?? '—',
     },
-    withSensor ? number('sensor', 'Sensor km/L', sensorCell) : null,
-    number('recorded', 'Recorded km/L', recordedCell, true),
-    withSensor ? number('gap', 'Recorded vs sensor', gapCell) : null,
-    number('range', 'Truck range (km/L)', truckRangeCell, true),
-    number('distance', 'Distance (km)', distanceCell, true),
-    number('diesel', 'Diesel (L)', dieselCell, true),
-    number('below', 'Below average', belowAverageCell),
+    withSensor ? number('sensor', t('colSensorKmpl'), (row) => sensorCell(row, t)) : null,
+    number('recorded', t('colRecordedKmpl'), (row) => recordedCell(row, t), true),
+    withSensor ? number('gap', t('colRecordedVsSensor'), (row) => gapCell(row, t)) : null,
+    number('range', t('mdlColRange'), (row) => truckRangeCell(row, t), true),
+    number('distance', t('mdlColDistance'), (row) => distanceCell(row, t), true),
+    number('diesel', t('mdlColDiesel'), (row) => dieselCell(row, t), true),
+    number('below', t('mdlColBelow'), (row) => belowAverageCell(row, t)),
   ].filter(Boolean);
 }
 
@@ -127,6 +129,7 @@ function SourceNote({ note }) {
  * hub's Models view reads the same endpoint with its own layout.
  */
 export default function ModelComparisonReport() {
+  const { t, lang } = useCopy(REPORTS_COPY);
   const { manufacturer, setManufacturer } = useManufacturerFilter();
   const [range, setRange] = useState(NO_DATES);
   const [minCycles, setMinCycles] = useState(1);
@@ -168,8 +171,13 @@ export default function ModelComparisonReport() {
     [data, query],
   );
   const withSensor = sendsSensorSide(data);
-  const columns = useMemo(() => buildColumns(withSensor), [withSensor]);
-  const note = modelComparisonNote(meta);
+  const columns = useMemo(
+    () => buildColumns(withSensor, t),
+    // `t` is a new function on every render; the language is what changes its words.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [withSensor, lang],
+  );
+  const note = modelComparisonNote(meta, undefined, t);
   const totalTrucks = models.reduce((total, row) => total + (row.vehicleCount || 0), 0);
 
   // Chart view: one model at a time, its trucks against the model's average.
@@ -186,7 +194,7 @@ export default function ModelComparisonReport() {
     if (chartedTrucks.includes(plate)) {
       setChartedTrucks(chartedTrucks.filter((p) => p !== plate));
     } else if (chartedTrucks.length >= MAX_CHART_TRUCKS) {
-      toast.error(`At most ${MAX_CHART_TRUCKS} trucks can be charted together`);
+      toast.error(t('mdlMaxTrucks', { n: MAX_CHART_TRUCKS }));
     } else {
       setChartedTrucks([...chartedTrucks, plate]);
     }
@@ -203,24 +211,20 @@ export default function ModelComparisonReport() {
     <ReportFrame
       compact
       className="mcrpt"
-      title="Model Comparison"
-      subtitle={
-        withSensor || !data.length
-          ? 'km/L by truck model: what the sensors measured, with the recorded figure beside it.'
-          : 'Recorded km/L by truck model, from completed full-tank cycles.'
-      }
+      title={t('mdlTitle')}
+      subtitle={withSensor || !data.length ? t('mdlSubtitleSensor') : t('mdlSubtitleBills')}
       filters={
         <>
           <ReportDateRange from={range.from} to={range.to} onChange={setRange} />
           <ManufacturerFilter value={manufacturer} onChange={setManufacturer} />
           <ReportSelect
-            label="Min cycles per truck"
+            label={t('mdlMinCycles')}
             value={String(minCycles)}
             onChange={(value) => setMinCycles(Number(value))}
             options={MIN_CYCLE_OPTIONS}
             width={150}
           />
-          <ReportSearch value={search} onChange={setSearch} placeholder="Search model" />
+          <ReportSearch value={search} onChange={setSearch} placeholder={t('mdlSearch')} />
           <ReportClear
             active={activeFilters > 0}
             onClear={() => {
@@ -255,13 +259,21 @@ export default function ModelComparisonReport() {
         </>
       }
       notice={note ? <SourceNote note={note} /> : null}
-      kpis={modelComparisonKpis(models)}
+      kpis={modelComparisonKpis(models, t)}
       footer={
         data.length ? (
           <ReportFooter
-            summary={`${query ? `${models.length} of ${data.length}` : data.length} ${
-              data.length === 1 ? 'model' : 'models'
-            } · ${totalTrucks.toLocaleString('en-IN')} ${totalTrucks === 1 ? 'truck' : 'trucks'}`}
+            summary={[
+              query
+                ? t(data.length === 1 ? 'mdlModelsOfOne' : 'mdlModelsOfMany', {
+                    shown: models.length,
+                    total: data.length,
+                  })
+                : t(data.length === 1 ? 'modelOne' : 'modelMany', { n: data.length }),
+              t(totalTrucks === 1 ? 'truckOne' : 'truckMany', {
+                n: totalTrucks.toLocaleString('en-IN'),
+              }),
+            ].join(' · ')}
           />
         ) : null
       }
@@ -293,7 +305,7 @@ export default function ModelComparisonReport() {
           rows={models}
           rowKey={rowKey}
           loading={loading && !response}
-          error={error ? 'Couldn’t load the model comparison.' : null}
+          error={error ? t('mdlLoadFail') : null}
           onRetry={refetch}
           showing={models.length}
           total={data.length}
@@ -302,14 +314,8 @@ export default function ModelComparisonReport() {
             setPickedModel(rowKey(row));
             setViewMode('chart');
           }}
-          emptyTitle={
-            data.length ? 'No model matches this search' : 'No completed cycles to compare'
-          }
-          emptyHint={
-            data.length
-              ? 'Try another model name or clear the search.'
-              : 'A model appears once its trucks complete a full-tank cycle. Widen the dates or lower the minimum cycles.'
-          }
+          emptyTitle={data.length ? t('mdlEmptySearch') : t('mdlEmptyNone')}
+          emptyHint={data.length ? t('mdlEmptyHintSearch') : t('mdlEmptyHintNone')}
         />
       )}
     </ReportFrame>

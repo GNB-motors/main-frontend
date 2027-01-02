@@ -9,15 +9,17 @@ import { ReportsService } from '../ReportsService.js';
 import { exportFilteredReportCsv } from '../../../utils/reportCsvExport';
 import { formatINR, formatKm, formatLitres, formatNum } from '../../../utils/formatters';
 import { formatDateIST } from '../../../utils/dateUtils';
-import { daysAgoLabel, reportDataAge } from '../../../lib/reportFreshness';
+import { reportDataAge } from '../../../lib/reportFreshness';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import { useMileageIntervalReportColumns } from './useMileageIntervalReportColumns.jsx';
 import ReportFrame, { ReportFooter, ReportSelect } from './ReportFrame';
 import ReportFilterBar from './ReportFilterBar';
+import { daysAgoText } from './reportWords';
 import { rangeLabel } from './reportFilters';
 import useReportFilterParams from './useReportFilterParams';
 import useReportPage from './useReportPage';
 import {
-  CYCLE_STATUS_OPTIONS,
   DEFAULT_CYCLE_STATUS,
   FUEL_CYCLE_PAGE_SIZE,
   billedCell,
@@ -27,6 +29,7 @@ import {
   costCell,
   cycleSensorAnswered,
   cycleStatus,
+  cycleStatusOptions,
   defCell,
   fuelCycleKpis,
   openedCell,
@@ -74,51 +77,63 @@ const number = (key, label, build, recorded = false) => ({
 });
 
 /** Sensor figure, then the figure from the bills, measure by measure. */
-const SENSOR_COLUMNS = [
+const sensorColumns = (t) => [
   {
     key: 'vehicle',
-    label: 'Vehicle',
-    render: (row) => <Cell label="Vehicle" cell={vehicleCell(row)} kind="plate" />,
+    label: t('colVehicle'),
+    render: (row) => <Cell label={t('colVehicle')} cell={vehicleCell(row, t)} kind="plate" />,
   },
   {
     key: 'opened',
-    label: 'Opened',
-    render: (row) => <Cell label="Cycle opened" cell={openedCell(row)} kind="text" />,
+    label: t('cycColOpened'),
+    render: (row) => <Cell label={t('cycOpenedLabel')} cell={openedCell(row, t)} kind="text" />,
   },
   {
     key: 'closed',
-    label: 'Closed',
-    render: (row) => <Cell label="Cycle closed" cell={closedCell(row)} kind="text" />,
+    label: t('cycColClosed'),
+    render: (row) => (
+      <Cell label={t('cycClosedLabel')} cell={closedCell(row, undefined, t)} kind="text" />
+    ),
   },
-  number('sensorKm', 'Sensor km', sensorDistanceCell),
-  number('recordedKm', 'Recorded km', recordedDistanceCell, true),
-  number('burned', 'Diesel burned (L)', burnedCell),
-  number('billed', 'Diesel billed (L)', billedCell, true),
-  number('sensorKmPerL', 'Sensor km/L', sensorMileageCell),
-  number('recordedKmPerL', 'Recorded km/L', recordedMileageCell, true),
-  number('def', 'DEF used (L)', defCell),
-  number('cost', 'Diesel cost (est.)', costCell),
+  number('sensorKm', t('cycColSensorKm'), (row) => sensorDistanceCell(row, t)),
+  number('recordedKm', t('cycColRecordedKm'), (row) => recordedDistanceCell(row, t), true),
+  number('burned', t('cycColBurned'), (row) => burnedCell(row, t)),
+  number('billed', t('cycColBilled'), (row) => billedCell(row, t), true),
+  number('sensorKmPerL', t('colSensorKmpl'), (row) => sensorMileageCell(row, t)),
+  number('recordedKmPerL', t('colRecordedKmpl'), (row) => recordedMileageCell(row, t), true),
+  number('def', t('colDefUsedL'), (row) => defCell(row, t)),
+  number('cost', t('colCostEst'), (row) => costCell(row, t)),
   {
     key: 'compare',
-    label: 'Recorded vs sensor',
-    render: (row) => <Cell label="Recorded vs sensor" cell={compareCell(row)} kind="text" />,
+    label: t('colRecordedVsSensor'),
+    render: (row) => (
+      <Cell label={t('colRecordedVsSensor')} cell={compareCell(row, t)} kind="text" />
+    ),
   },
 ];
 
 const KPI_ICONS = { completed: ListChecks, sensor: Gauge, recorded: Gauge, gaps: Route };
 
 /** What a server without the sensor half gives: the bill-only totals. */
-const billKpis = (summary) => [
-  { label: 'Cycles', value: formatNum(summary.totalCycles), icon: ListChecks },
-  { label: 'Distance', value: formatKm(summary.totalDistanceKm), icon: Route, tone: 'violet' },
+const billKpis = (summary, t) => [
+  { key: 'cycles', label: t('colCycles'), value: formatNum(summary.totalCycles), icon: ListChecks },
   {
-    label: 'Fuel',
+    key: 'distance',
+    label: t('colDistance'),
+    value: formatKm(summary.totalDistanceKm),
+    icon: Route,
+    tone: 'violet',
+  },
+  {
+    key: 'fuel',
+    label: t('cycKpiFuel'),
     value: formatLitres(summary.totalFuelLiters, { decimals: 0 }),
     icon: Fuel,
     tone: 'teal',
   },
   {
-    label: 'Average mileage',
+    key: 'mileage',
+    label: t('cycKpiAvgMileage'),
     value:
       summary.averageKmPerL != null
         ? `${formatNum(summary.averageKmPerL, { decimals: 2 })} km/L`
@@ -126,24 +141,26 @@ const billKpis = (summary) => [
     icon: Gauge,
     tone: 'orange',
   },
-  { label: 'Fuel cost', value: formatINR(summary.totalCost), icon: IndianRupee, tone: 'green' },
+  {
+    key: 'cost',
+    label: t('cycKpiFuelCost'),
+    value: formatINR(summary.totalCost),
+    icon: IndianRupee,
+    tone: 'green',
+  },
 ];
 
 /** Where the figures come from and how fresh the bills are, in one line. */
 function SourceNote({ meta, sensorFirst }) {
+  const { t } = useCopy(REPORTS_COPY);
   const age = reportDataAge(meta.dataAsOf);
   const bills =
     age.level === 'none'
-      ? 'No fuel bill has been logged yet.'
-      : `Latest fuel bill: ${formatDateIST(meta.dataAsOf)} (${daysAgoLabel(age.days)}).`;
+      ? t('noBillYet')
+      : t('latestBill', { date: formatDateIST(meta.dataAsOf), ago: daysAgoText(age.days, t) });
   return (
     <p className="rpt-note" role="status">
-      {sensorFirst ? (
-        <span>
-          Sensor columns are the truck&apos;s own readings between the two full-tank bills; recorded
-          columns come from the bills.{' '}
-        </span>
-      ) : null}
+      {sensorFirst ? <span>{t('cycNoteSensor')} </span> : null}
       <span className={age.level === 'fresh' ? '' : 'is-warn'}>{bills}</span>
     </p>
   );
@@ -151,6 +168,7 @@ function SourceNote({ meta, sensorFirst }) {
 
 /** Every full-tank to full-tank cycle (?report=mileageIntervals). */
 const MileageIntervalReport = () => {
+  const { t } = useCopy(REPORTS_COPY);
   // Filters live in the URL (see <ReportFilterBar/>), so this report keeps no
   // filter state and a filtered view can be shared as a link.
   const { filters, requestParams, activeCount } = useReportFilterParams();
@@ -183,7 +201,10 @@ const MileageIntervalReport = () => {
   const exportCycles = async (format) => {
     if (meta.total > MILEAGE_EXPORT_CAP) {
       toast.info(
-        `The file holds the newest ${MILEAGE_EXPORT_CAP.toLocaleString('en-IN')} of ${meta.total.toLocaleString('en-IN')} cycles. Narrow the dates for the rest.`,
+        t('cycExportCap', {
+          cap: MILEAGE_EXPORT_CAP.toLocaleString('en-IN'),
+          total: meta.total.toLocaleString('en-IN'),
+        }),
       );
     }
     // Excel: the owner workbook (what to check, where each vehicle's litres
@@ -194,44 +215,40 @@ const MileageIntervalReport = () => {
       filters: format === 'xlsx' ? { ...params, format: 'xlsx' } : params,
       filenamePrefix: 'fuel_cycles_report',
       extension: format,
-      errorMessage: 'Could not export the fuel cycles report.',
+      errorMessage: t('cycExportFail'),
     });
   };
 
   const kpis = !summary
     ? response
-      ? [{ label: 'Cycles', value: formatNum(meta.total), icon: ListChecks }]
+      ? [{ key: 'cycles', label: t('colCycles'), value: formatNum(meta.total), icon: ListChecks }]
       : null
     : sensorFirst
-      ? fuelCycleKpis(summary).map((kpi) => ({
+      ? fuelCycleKpis(summary, t).map((kpi) => ({
           ...kpi,
           icon: KPI_ICONS[kpi.key],
           tone: kpi.tone === 'warn' ? 'orange' : 'blue',
         }))
-      : billKpis(summary);
+      : billKpis(summary, t);
 
   return (
     <ReportFrame
       compact
       className="fcrpt"
-      title="Fuel Cycles"
-      subtitle={
-        sensorFirst || !response
-          ? 'Full tank to full tank: what the sensors measured, with the bills beside it'
-          : 'Full tank to full tank, from the fuel bills'
-      }
+      title={t('cycTitle')}
+      subtitle={sensorFirst || !response ? t('cycSubtitleSensor') : t('cycSubtitleBills')}
       filters={
         <ReportFilterBar
           compact
-          searchPlaceholder="Search vehicle number"
+          searchPlaceholder={t('searchVehicleNumber')}
           showVehicle={false}
           showDriver={false}
           extra={({ setFilter }) => (
             <ReportSelect
-              label="Cycles"
+              label={t('colCycles')}
               value={status}
               onChange={(value) => setFilter('status', value === DEFAULT_CYCLE_STATUS ? '' : value)}
-              options={CYCLE_STATUS_OPTIONS}
+              options={cycleStatusOptions(t)}
               width={130}
             />
           )}
@@ -255,7 +272,9 @@ const MileageIntervalReport = () => {
       kpis={kpis}
       footer={
         <ReportFooter
-          summary={`${rangeLabel(page, FUEL_CYCLE_PAGE_SIZE, meta.total)} cycles`}
+          summary={t('cycFooter', {
+            range: rangeLabel(page, FUEL_CYCLE_PAGE_SIZE, meta.total, t),
+          })}
           page={page}
           totalPages={meta.totalPages}
           onPage={setPage}
@@ -263,7 +282,7 @@ const MileageIntervalReport = () => {
       }
     >
       <DataTable
-        columns={sensorFirst ? SENSOR_COLUMNS : billColumns}
+        columns={sensorFirst ? sensorColumns(t) : billColumns}
         rows={rows}
         rowKey={(r) => r.id}
         loading={loading}
@@ -272,10 +291,8 @@ const MileageIntervalReport = () => {
         showing={rows.length}
         total={meta.total}
         activeFilters={activeCount}
-        emptyTitle={
-          status === 'ONGOING' ? 'No cycle is open for these filters' : 'No fuel cycles found'
-        }
-        emptyHint="A cycle is listed once a full-tank bill opens it. Widen the dates, clear the search or choose All cycles."
+        emptyTitle={status === 'ONGOING' ? t('cycEmptyOpen') : t('cycEmptyNone')}
+        emptyHint={t('cycEmptyHint')}
       />
     </ReportFrame>
   );

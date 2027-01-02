@@ -1,7 +1,9 @@
-import { daysAgoLabel, reportDataAge } from '../../../lib/reportFreshness';
+import { reportDataAge } from '../../../lib/reportFreshness';
 import { formatDateIST } from '../../../utils/dateUtils';
 import { formatNum } from '../../../utils/formatters';
 import { getVariancePercent } from '../../MileageTracking/modelComparisonLogic';
+import { enT } from '../copy';
+import { daysAgoText } from './reportWords';
 
 /**
  * Pure model of the Model Comparison report: the KPI strip, the one-line note
@@ -11,6 +13,10 @@ import { getVariancePercent } from '../../MileageTracking/modelComparisonLogic';
  * measured and what the fuel bills record. They are shown side by side with
  * the gap between them and are never averaged. A figure with no reading is a
  * dash whose tooltip says why, never 0.
+ *
+ * Every function that returns words takes `t` (the report's useCopy words) as
+ * its last argument and falls back to English, which is what a downloaded
+ * sheet and the unit tests read.
  */
 
 const DASH = '—';
@@ -22,7 +28,9 @@ const SHOWN_PLATES = 6;
 
 const known = (v) => typeof v === 'number' && Number.isFinite(v);
 const kmpl = (v) => v.toFixed(2);
-const counted = (n, single, many) => `${formatNum(n)} ${n === 1 ? single : many}`;
+/** "3 trucks": the count grouped the Indian way, in the `…One`/`…Many` wording. */
+const count = (t, key, n, vars) =>
+  t(`${key}${n === 1 ? 'One' : 'Many'}`, { n: formatNum(n), ...vars });
 const lines = (...items) => items.filter(Boolean);
 const missing = (...why) => ({ text: DASH, missing: true, details: lines(...why) });
 const ratio = (km, litres) => (known(km) && known(litres) && litres > 0 ? km / litres : null);
@@ -49,121 +57,106 @@ export function trucksBelowAverage(row) {
     .sort((a, b) => a.avgMileage - b.avgMileage);
 }
 
-function rankLine(row) {
+function rankLine(row, t) {
   if (known(row.rank)) {
-    return `Ranked ${row.rank} of ${counted(row.rankedInGroup || row.rank, 'model', 'models')} doing similar runs, on recorded km/L.`;
+    return t('mdlRanked', {
+      rank: row.rank,
+      models: count(t, 'model', row.rankedInGroup || row.rank),
+    });
   }
   // Why a row is not ranked is the server's to say; its wording is plain.
   return row.compareNote || null;
 }
 
-export function modelCell(row) {
+export function modelCell(row, t = enT) {
   return {
-    text: row.model || 'Unknown',
-    details: lines(row.manufacturer ? `Maker: ${row.manufacturer}` : null, rankLine(row)),
+    text: row.model || t('mdlUnknown'),
+    details: lines(
+      row.manufacturer ? t('mdlMaker', { name: row.manufacturer }) : null,
+      rankLine(row, t),
+    ),
   };
 }
 
-const RUNS = { 0: 'Short runs', 1: 'Long runs' };
+const RUNS = { 0: 'mdlRunsShort', 1: 'mdlRunsLong' };
 
-export function runsCell(row) {
+export function runsCell(row, t = enT) {
   const label = RUNS[row.dutyBin];
-  if (!label) return missing('Too few cycles to tell what kind of runs these trucks do.');
+  if (!label) return missing(t('mdlRunsUnknown'));
   const typical = row.duty?.medianKmPerCycle;
   return {
-    text: label,
+    text: t(label),
     details: lines(
-      known(typical) ? `Typically ${formatNum(Math.round(typical))} km between full tanks.` : null,
-      'Models are compared only with others doing the same kind of runs.',
+      known(typical) ? t('mdlTypically', { km: formatNum(Math.round(typical)) }) : null,
+      t('mdlSameRuns'),
     ),
   };
 }
 
-export function sensorCell(row) {
+const kmOnLitres = (km, litres, t) =>
+  known(km) && known(litres)
+    ? t('mdlKmOnL', { km: formatNum(Math.round(km)), litres: formatNum(Math.round(litres)) })
+    : null;
+
+export function sensorCell(row, t = enT) {
   const value = sensorKmPerL(row);
-  if (!known(value)) return missing('No sensor reading over these trucks’ cycles.');
+  if (!known(value)) return missing(t('mdlNoSensor'));
   return {
     text: kmpl(value),
-    details: lines(
-      'From the trucks’ own distance and fuel sensors, over the same runs as the bills.',
-      known(row.ecu?.km) && known(row.ecu?.litres)
-        ? `${formatNum(Math.round(row.ecu.km))} km on ${formatNum(Math.round(row.ecu.litres))} L`
-        : null,
-    ),
+    details: lines(t('mdlSensorHow'), kmOnLitres(row.ecu?.km, row.ecu?.litres, t)),
   };
 }
 
-export function recordedCell(row) {
+export function recordedCell(row, t = enT) {
   const value = recordedKmPerL(row);
-  if (!known(value)) return missing('No usable full-tank cycle in these dates.');
-  const km = recordedKm(row);
-  const fuel = recordedLitres(row);
+  if (!known(value)) return missing(t('mdlNoCycle'));
   return {
     text: kmpl(value),
-    details: lines(
-      'Total km ÷ total litres of completed full-tank cycles, from the fuel bills.',
-      known(km) && known(fuel)
-        ? `${formatNum(Math.round(km))} km on ${formatNum(Math.round(fuel))} L`
-        : null,
-    ),
+    details: lines(t('mdlRecordedHow'), kmOnLitres(recordedKm(row), recordedLitres(row), t)),
   };
 }
 
-export function gapCell(row) {
+export function gapCell(row, t = enT) {
   const gap = row.billEcuGapPct;
-  if (!known(gap)) return missing('Needs both a sensor and a recorded km/L.');
+  if (!known(gap)) return missing(t('mdlGapNeeds'));
   const large = Math.abs(gap) > LARGE_GAP_PCT;
   return {
     text: `${gap > 0 ? '+' : ''}${gap.toFixed(1)}%`,
     warn: large,
     details: lines(
-      gap > 0
-        ? 'The bills show more km per litre than the sensors measured.'
-        : gap < 0
-          ? 'The bills show fewer km per litre than the sensors measured.'
-          : 'The bills and the sensors agree.',
-      large
-        ? `More than ${LARGE_GAP_PCT}% apart: check the odometer and litres on these trucks’ bills.`
-        : null,
-      'Shown as it is: neither figure is adjusted to the other.',
+      gap > 0 ? t('mdlGapMore') : gap < 0 ? t('mdlGapFewer') : t('mdlGapAgree'),
+      large ? t('mdlGapLarge', { pct: LARGE_GAP_PCT }) : null,
+      t('mdlGapAsIs'),
     ),
   };
 }
 
-export function truckRangeCell(row) {
+export function truckRangeCell(row, t = enT) {
   const { minMileage: low, maxMileage: high } = row;
-  if (!known(low) || !known(high)) return missing('No truck of this model has a usable cycle.');
+  if (!known(low) || !known(high)) return missing(t('mdlNoTruckCycle'));
   return {
     text: low === high ? kmpl(low) : `${kmpl(low)} – ${kmpl(high)}`,
-    details: [
-      low === high
-        ? 'One truck, so there is no spread to show.'
-        : 'Recorded km/L of the lowest and the highest truck of this model.',
-    ],
+    details: [low === high ? t('mdlOneTruck') : t('mdlRangeHow')],
   };
 }
 
-export function distanceCell(row) {
+export function distanceCell(row, t = enT) {
   const km = recordedKm(row);
-  if (!known(km)) return missing('No completed cycle in these dates.');
-  return { text: formatNum(Math.round(km)), details: ['Distance over the completed cycles.'] };
+  if (!known(km)) return missing(t('mdlNoCompleted'));
+  return { text: formatNum(Math.round(km)), details: [t('mdlDistanceHow')] };
 }
 
-export function dieselCell(row) {
+export function dieselCell(row, t = enT) {
   const fuel = recordedLitres(row);
-  if (!known(fuel)) return missing('No completed cycle in these dates.');
-  return { text: formatNum(Math.round(fuel)), details: ['Diesel on the bills of those cycles.'] };
+  if (!known(fuel)) return missing(t('mdlNoCompleted'));
+  return { text: formatNum(Math.round(fuel)), details: [t('mdlDieselHow')] };
 }
 
-export function belowAverageCell(row) {
-  if (!known(recordedKmPerL(row))) return missing('No recorded km/L to compare the trucks with.');
+export function belowAverageCell(row, t = enT) {
+  if (!known(recordedKmPerL(row))) return missing(t('mdlBelowNeeds'));
   const trucks = trucksBelowAverage(row);
   if (!trucks.length) {
-    return {
-      text: 'None',
-      muted: true,
-      details: ['No truck is more than 5% under this model’s recorded km/L.'],
-    };
+    return { text: t('mdlNone'), muted: true, details: [t('mdlNoneWhy')] };
   }
   const shown = trucks
     .slice(0, SHOWN_PLATES)
@@ -172,14 +165,14 @@ export function belowAverageCell(row) {
     text: formatNum(trucks.length),
     warn: true,
     details: lines(
-      'More than 5% under this model’s recorded km/L:',
+      t('mdlBelowList'),
       ...shown,
-      trucks.length > SHOWN_PLATES ? `+${trucks.length - SHOWN_PLATES} more` : null,
+      trucks.length > SHOWN_PLATES ? t('mdlMore', { n: trucks.length - SHOWN_PLATES }) : null,
     ),
   };
 }
 
-export function modelComparisonKpis(rows) {
+export function modelComparisonKpis(rows, t = enT) {
   if (!rows || !rows.length) return null;
   const withSensor = sendsSensorSide(rows);
   const recorded = ratio(sum(rows, recordedKm), sum(rows, recordedLitres));
@@ -193,25 +186,25 @@ export function modelComparisonKpis(rows) {
 
   const recordedKpi = {
     key: 'recorded',
-    label: 'Recorded km/L',
+    label: t('colRecordedKmpl'),
     value: known(recorded) ? kmpl(recorded) : DASH,
-    note: `${counted(cycles, 'cycle', 'cycles')} from bills`,
-    hint: 'Total km ÷ total litres of every completed full-tank cycle in these dates, from the fuel bills.',
+    note: t('mdlKpiFromBills', { cycles: count(t, 'cycle', cycles) }),
+    hint: t('mdlKpiRecordedHint'),
   };
   const modelsKpi = {
     key: 'models',
-    label: 'Models',
+    label: t('mdlKpiModels'),
     value: formatNum(rows.length),
-    note: counted(trucks, 'truck', 'trucks'),
-    hint: 'Models with at least one usable full-tank cycle in these dates. The same model on short and on long runs is two rows.',
+    note: count(t, 'truck', trucks),
+    hint: t('mdlKpiModelsHint'),
   };
   const belowKpi = {
     key: 'below',
-    label: 'Below average',
+    label: t('mdlColBelow'),
     value: formatNum(below),
     tone: below ? 'orange' : undefined,
-    note: 'trucks 5%+ under model',
-    hint: 'Trucks whose recorded km/L is more than 5% under the recorded km/L of their own model.',
+    note: t('mdlKpiBelowNote'),
+    hint: t('mdlKpiBelowHint'),
   };
   if (!withSensor) {
     return [
@@ -219,10 +212,10 @@ export function modelComparisonKpis(rows) {
       modelsKpi,
       {
         key: 'cycles',
-        label: 'Cycles used',
+        label: t('mdlKpiCyclesUsed'),
         value: formatNum(cycles),
-        note: 'completed full-tank cycles',
-        hint: 'Completed full-tank cycles the averages are built from.',
+        note: t('mdlKpiCompletedCycles'),
+        hint: t('mdlKpiCyclesHint'),
       },
       belowKpi,
     ];
@@ -230,10 +223,10 @@ export function modelComparisonKpis(rows) {
   return [
     {
       key: 'sensor',
-      label: 'Sensor km/L',
+      label: t('colSensorKmpl'),
       value: known(sensor) ? kmpl(sensor) : DASH,
-      note: known(sensor) ? 'same runs as the bills' : 'no sensor reading',
-      hint: 'Total sensor km ÷ total sensor litres, counted only inside each truck’s own full-tank cycles so both figures cover the same driving.',
+      note: known(sensor) ? t('mdlKpiSameRuns') : t('mdlKpiNoSensor'),
+      hint: t('mdlKpiSensorHint'),
     },
     recordedKpi,
     modelsKpi,
@@ -241,35 +234,35 @@ export function modelComparisonKpis(rows) {
   ];
 }
 
-const plural = (n, word) => `${formatNum(n)} ${word}${n === 1 ? '' : 's'}`;
-
 /**
  * The note under the filters: how fresh the cycles are and what was left out.
  * @returns {{ cycles: { text: string, warn: boolean }, leftOut: string[] }|null}
  */
-export function modelComparisonNote(meta, now = Date.now()) {
+export function modelComparisonNote(meta, now = Date.now(), t = enT) {
   if (!meta) return null;
   const age = reportDataAge(meta.dataAsOf, now);
   const stale = age.level === 'stale';
   const cycles =
     age.level === 'none'
-      ? { text: 'No completed full-tank cycle yet.', warn: true }
+      ? { text: t('mdlNoteNone'), warn: true }
       : {
-          text: `Latest completed cycle: ${formatDateIST(meta.dataAsOf)} (${daysAgoLabel(age.days)}).${
-            stale ? ' A cycle completes only when the next full-tank bill is logged.' : ''
-          }`,
+          text: [
+            t('mdlNoteLatest', {
+              date: formatDateIST(meta.dataAsOf),
+              ago: daysAgoText(age.days, t),
+            }),
+            stale ? t('mdlNoteStale') : null,
+          ]
+            .filter(Boolean)
+            .join(' '),
           warn: stale,
         };
   const leftOut = [];
   if (meta.excludedCycleCount) {
-    leftOut.push(
-      `${plural(meta.excludedCycleCount, 'cycle')} with no distance or an impossible km/L left out.`,
-    );
+    leftOut.push(count(t, 'mdlLeftOut', meta.excludedCycleCount));
   }
   if (meta.belowMinVehicleCount) {
-    leftOut.push(
-      `${plural(meta.belowMinVehicleCount, 'truck')} with fewer than ${meta.minCycles} usable cycles hidden.`,
-    );
+    leftOut.push(count(t, 'mdlHidden', meta.belowMinVehicleCount, { min: meta.minCycles }));
   }
   return { cycles, leftOut };
 }
@@ -295,11 +288,14 @@ const EXPORT_COLUMNS = [
 export const modelComparisonExportColumns = (withSensor) =>
   withSensor ? EXPORT_COLUMNS : EXPORT_COLUMNS.filter((c) => !SENSOR_EXPORT_KEYS.has(c.key));
 
-/** One model as the sheet shows it: the table's values, blank where the table has a dash. */
+/**
+ * One model as the sheet shows it: the table's values, blank where the table
+ * has a dash. A sheet is English.
+ */
 export function modelComparisonExportRow(row) {
   return {
-    model: row.model || 'Unknown',
-    runs: RUNS[row.dutyBin] || null,
+    model: row.model || enT('mdlUnknown'),
+    runs: RUNS[row.dutyBin] ? enT(RUNS[row.dutyBin]) : null,
     trucks: row.vehicleCount ?? null,
     cycles: cyclesOf(row),
     sensorKmPerL: sensorKmPerL(row),

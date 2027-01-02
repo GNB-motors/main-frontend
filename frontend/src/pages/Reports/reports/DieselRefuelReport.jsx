@@ -4,6 +4,9 @@ import CellHint from '../../../components/ui/CellHint';
 import DataTable from '../../../components/ui/DataTable';
 import ExportButton from '../../../components/ui/ExportButton';
 import StatusChip from '../../../components/ui/StatusChip';
+import { toneOf } from '../../../lib/vocabulary';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext';
 import { useApi } from '../../../hooks/useApi';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -25,6 +28,7 @@ import { DIESEL_EXPORT_COLUMNS, DIESEL_EXPORT_PAGE_SIZE, dieselExportRow } from 
 import {
   ALL_FILLS,
   DIESEL_PAGE_SIZE,
+  RESULT_KEY,
   allFillsCount,
   amountCell,
   billCell,
@@ -84,61 +88,75 @@ const number = (key, label, build, manual = false) => ({
   render: (row) => <Cell label={label} cell={build(row)} manual={manual} />,
 });
 
+/** The result chip: the product's own tone, the words in the app language. */
+function ResultChip({ row, t }) {
+  if (closedWithoutBill(row)) {
+    return <span className="status-chip status-chip--inert">{resultLabel(row, t)}</span>;
+  }
+  // A result this report has no words for falls back to the shared chip.
+  if (!RESULT_KEY[row.result]) return <StatusChip group="refuel" value={row.result} />;
+  return (
+    <span className={`status-chip status-chip--${toneOf('refuel', row.result)}`}>
+      {resultLabel(row, t)}
+    </span>
+  );
+}
+
 /** The tank figure first, then what the bill says, fill by fill. */
-const COLUMNS = [
+const buildColumns = (t) => [
   {
     key: 'truck',
-    label: 'Truck',
-    render: (row) => <Cell label="Truck" cell={truckCell(row)} kind="plate" />,
+    label: t('colTruck'),
+    render: (row) => <Cell label={t('colTruck')} cell={truckCell(row, t)} kind="plate" />,
   },
   {
     key: 'when',
-    label: 'When',
+    label: t('dslColWhen'),
     sortKey: 'at',
     sortable: true,
-    render: (row) => <Cell label="When" cell={whenCell(row)} kind="text" />,
+    render: (row) => <Cell label={t('dslColWhen')} cell={whenCell(row, t)} kind="text" />,
   },
-  number('tank', 'In tank (L)', tankCell),
-  number('bill', 'On bill (L)', billCell, true),
-  number('gap', 'Tank − bill (L)', gapCell),
+  number('tank', t('dslColTank'), (row) => tankCell(row, t)),
+  number('bill', t('dslColBill'), (row) => billCell(row, t), true),
+  number('gap', t('dslColGap'), (row) => gapCell(row, t)),
   {
     key: 'result',
-    label: 'Result',
-    render: (row) => (
-      <CellHint
-        label="Result"
-        details={resultDetails(row)}
-        ariaLabel={`Result: ${resultLabel(row) || 'none'}. ${resultDetails(row).join('. ')}`}
-        align="start"
-      >
-        {closedWithoutBill(row) ? (
-          <span className="status-chip status-chip--inert">{resultLabel(row)}</span>
-        ) : (
-          <StatusChip group="refuel" value={row.result} />
-        )}
-      </CellHint>
-    ),
+    label: t('colResult'),
+    render: (row) => {
+      const details = resultDetails(row, t);
+      return (
+        <CellHint
+          label={t('colResult')}
+          details={details}
+          ariaLabel={`${t('colResult')}: ${resultLabel(row, t) || t('dslNone')}. ${details.join('. ')}`}
+          align="start"
+        >
+          <ResultChip row={row} t={t} />
+        </CellHint>
+      );
+    },
   },
   {
     key: 'pump',
-    label: 'Pump',
-    render: (row) => <Cell label="Pump" cell={pumpCell(row)} kind="text" />,
+    label: t('dslColPump'),
+    render: (row) => <Cell label={t('dslColPump')} cell={pumpCell(row, t)} kind="text" />,
   },
   {
     key: 'driver',
-    label: 'Driver',
-    render: (row) => <Cell label="Driver" cell={driverCell(row)} kind="text" />,
+    label: t('colDriver'),
+    render: (row) => <Cell label={t('colDriver')} cell={driverCell(row, t)} kind="text" />,
   },
-  number('rate', 'Rate (₹/L)', rateCell, true),
-  number('amount', 'Amount', amountCell, true),
-  number('odometer', 'Odometer (km)', odometerCell),
+  number('rate', t('dslColRate'), (row) => rateCell(row, t), true),
+  number('amount', t('dslColAmount'), (row) => amountCell(row, t), true),
+  number('odometer', t('dslColOdometer'), (row) => odometerCell(row, t)),
 ];
 
 const BILL_ONLY_COLUMNS = new Set(['driver', 'rate', 'amount']);
 
 /** How far behind the bills are and what the list leaves out, in one line. */
 function SourceNote({ meta }) {
-  const note = dieselNote(meta);
+  const { t } = useCopy(REPORTS_COPY);
+  const note = dieselNote(meta, undefined, t);
   if (!note) return null;
   return (
     <p className="rpt-note" role="status">
@@ -155,6 +173,7 @@ function SourceNote({ meta }) {
  * the tank sensor's litres first and the bill's beside them.
  */
 export default function DieselRefuelReport() {
+  const { t, lang } = useCopy(REPORTS_COPY);
   const { canAccess } = useFeatureFlags();
   const manages = ['OWNER', 'MANAGER'].includes(getUserRole());
   const { manufacturer, setManufacturer } = useManufacturerFilter();
@@ -202,8 +221,13 @@ export default function DieselRefuelReport() {
   const meta = data?.meta || null;
   const total = meta?.total ?? 0;
   const columns = useMemo(
-    () => (pageHasBill(rows) ? COLUMNS : COLUMNS.filter((c) => !BILL_ONLY_COLUMNS.has(c.key))),
-    [rows],
+    () => {
+      const all = buildColumns(t);
+      return pageHasBill(rows) ? all : all.filter((c) => !BILL_ONLY_COLUMNS.has(c.key));
+    },
+    // `t` is a new function on every render; the language is what changes its words.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, lang],
   );
 
   const defaults = defaultRange();
@@ -218,24 +242,20 @@ export default function DieselRefuelReport() {
     <ReportFrame
       compact
       className="drpt"
-      title="Diesel Report"
-      subtitle="Every diesel fill: what reached the tank, what the bill says, and whether they match."
+      title={t('dslTitle')}
+      subtitle={t('dslSubtitle')}
       filters={
         <>
           <ReportDateRange from={range.from} to={range.to} onChange={setRange} />
           <ManufacturerFilter value={manufacturer} onChange={setManufacturer} />
           <ReportSelect
-            label="Result"
+            label={t('colResult')}
             value={status}
             onChange={setStatus}
-            options={resultOptions(meta)}
+            options={resultOptions(meta, t)}
             width={200}
           />
-          <ReportSearch
-            value={search}
-            onChange={setSearch}
-            placeholder="Search truck, driver or pump"
-          />
+          <ReportSearch value={search} onChange={setSearch} placeholder={t('dslSearch')} />
           <ReportClear
             active={activeFilters > 0}
             onClear={() => {
@@ -272,10 +292,12 @@ export default function DieselRefuelReport() {
         />
       }
       notice={dieselNote(meta) ? <SourceNote meta={meta} /> : null}
-      kpis={dieselKpis(meta)}
+      kpis={dieselKpis(meta, t)}
       footer={
         <ReportFooter
-          summary={`${rangeLabel(page, DIESEL_PAGE_SIZE, total)} ${total === 1 ? 'fill' : 'fills'}`}
+          summary={t(total === 1 ? 'dslFooterOne' : 'dslFooterMany', {
+            range: rangeLabel(page, DIESEL_PAGE_SIZE, total, t),
+          })}
           page={page}
           totalPages={meta?.totalPages || 1}
           onPage={setPage}
@@ -287,7 +309,7 @@ export default function DieselRefuelReport() {
         rows={rows}
         rowKey={(row) => row.id}
         loading={loading && !data}
-        error={error ? 'Couldn’t load the fills.' : null}
+        error={error ? t('dslLoadFail') : null}
         onRetry={refetch}
         sortBy="at"
         sortOrder={newestFirst ? 'desc' : 'asc'}
@@ -296,13 +318,11 @@ export default function DieselRefuelReport() {
         total={total}
         activeFilters={activeFilters}
         onRowClick={(row) => setDrawerDetail(drawerFromLiveRow(row))}
-        emptyTitle={
-          status === ALL_FILLS ? 'No diesel fills in these dates' : 'No fills with this result'
-        }
+        emptyTitle={status === ALL_FILLS ? t('dslEmptyAll') : t('dslEmptyResult')}
         emptyHint={
           status === ALL_FILLS
-            ? 'A fill appears when a bill is logged or the tank sensor sees diesel go in. Widen the dates or clear the search.'
-            : `Choose All fills to see the ${formatNum(allFillsCount(meta))} in these dates.`
+            ? t('dslEmptyHintAll')
+            : t('dslEmptyHintResult', { n: formatNum(allFillsCount(meta)) })
         }
       />
       <RefuelDetailDrawer

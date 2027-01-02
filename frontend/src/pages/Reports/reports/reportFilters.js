@@ -65,10 +65,14 @@ export function pageSlice(rows, page, pageSize = REPORT_PAGE_SIZE) {
   return list.slice(start, start + pageSize);
 }
 
-/** "11–20 of 54" for a page of a list. */
-export function rangeLabel(page, pageSize, total) {
+/**
+ * "11–20 of 54" for a page of a list. `t` (a report's useCopy words) says it in
+ * the app language; without it the label is English.
+ */
+export function rangeLabel(page, pageSize, total, t = null) {
   if (!total) return '0';
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
-  return `${start}–${end} of ${total.toLocaleString('en-IN')}`;
+  const of = total.toLocaleString('en-IN');
+  return t ? t('pageRange', { start, end, total: of }) : `${start}–${end} of ${of}`;
 }

@@ -1,6 +1,7 @@
 import { formatDateTimeIST, formatInIST, istDayString } from '../../../utils/dateUtils';
 import { formatDuration } from '../../../utils/redesign/format';
 import { PLAUSIBLE_KMPL, isPlausibleKmPerL } from '../../Mileage/cycleRows';
+import { enT } from '../copy';
 import { numOrNull, sumOf } from './tripReportsUtils';
 
 /** Minutes from leaving the loading place to reaching the unloading place; null when either is unknown. */
@@ -21,9 +22,9 @@ const shortWhen = (v) => (v ? formatInIST(v, 'D MMM, h:mm a') : null);
 /** Rows per page: the compact frame shows one-line rows, so a screen holds more. */
 export const TRIP_REPORT_PAGE_SIZE = 25;
 
+// The English words are what a downloaded file carries. The table prints them
+// in the app language (`trpUnnamed`) and explains them on hover (`trpUnnamedHint`).
 export const UNNAMED_TURNAROUND = 'Unnamed turnaround';
-export const UNNAMED_TURNAROUND_HINT =
-  'Where the truck turned back. No named place is saved at this spot.';
 
 /**
  * Where the truck unloaded. About half the trips end at a turnaround the system
@@ -39,16 +40,16 @@ export function unloadedAt(row) {
  * figure outside the band, so the diesel read on that leg is the likely cause;
  * the figure stays on screen, marked, and is not hidden or replaced.
  */
-export function loadedMileageDoubt(row) {
+export function loadedMileageDoubt(row, t = enT) {
   const kmPerL = numOrNull(row?.mileageKmPerL);
   if (kmPerL == null || isPlausibleKmPerL(kmPerL)) return null;
-  return `Outside ${PLAUSIBLE_KMPL.min}–${PLAUSIBLE_KMPL.max} km/L, which a loaded truck cannot do. The diesel reading on this leg is probably incomplete.`;
+  return t('trpDoubt', { min: PLAUSIBLE_KMPL.min, max: PLAUSIBLE_KMPL.max });
 }
 
 /** Both ends of the drive, in full, for the hover on "Time on road". */
-export const tripTimeDetails = (row) => [
-  `Left loading: ${when(row?.leftAt ?? row?.date) ?? 'not recorded'}`,
-  `Reached unloading: ${when(row?.reachedAt) ?? 'not recorded'}`,
+export const tripTimeDetails = (row, t = enT) => [
+  t('trpLeft', { when: when(row?.leftAt ?? row?.date) ?? t('trpNotRecorded') }),
+  t('trpReached', { when: when(row?.reachedAt) ?? t('trpNotRecorded') }),
 ];
 
 const DISTANCE_SOURCE = { ROAD: 'Road', ODOMETER: 'Odometer', GPS_PATH: 'GPS path' };
@@ -59,6 +60,8 @@ const DISTANCE_SOURCE = { ROAD: 'Road', ODOMETER: 'Odometer', GPS_PATH: 'GPS pat
  * prints it. Times are written as Indian-time text: a spreadsheet date would be
  * read in the reader's own zone. `fileOnly` columns are in the file but not on
  * screen; `clip` marks names the table may cut short and say in full on hover.
+ * `label` is the file's English heading; `labelKey` is the same heading in the
+ * Reports words, which the table reads in the app language.
  *
  * The driver is the one the roster has on the truck, not a driver read off the
  * trip, so the column says "Assigned driver". A trip owns its loaded km and the
@@ -67,27 +70,41 @@ const DISTANCE_SOURCE = { ROAD: 'Road', ODOMETER: 'Odometer', GPS_PATH: 'GPS pat
  * shown beside it, the two get added and every empty km is counted twice.
  */
 const COLUMNS = [
-  { key: 'vehicleNumber', label: 'Vehicle', value: (r) => r.vehicleNumber || null },
+  {
+    key: 'vehicleNumber',
+    label: 'Vehicle',
+    labelKey: 'colVehicle',
+    value: (r) => r.vehicleNumber || null,
+  },
   {
     key: 'driverName',
     label: 'Assigned driver',
+    labelKey: 'assignedDriver',
     value: (r) => r.driverName || null,
     clip: true,
   },
-  { key: 'from', label: 'Loaded at', value: (r) => r.from || null, clip: true },
+  {
+    key: 'from',
+    label: 'Loaded at',
+    labelKey: 'trpColFrom',
+    value: (r) => r.from || null,
+    clip: true,
+  },
   {
     key: 'leftAt',
     label: 'Left loading',
+    labelKey: 'trpColLeft',
     value: (r) => when(r.leftAt ?? r.date),
     screen: (r) => shortWhen(r.leftAt ?? r.date),
   },
-  { key: 'to', label: 'Unloaded at', value: unloadedAt, clip: true },
+  { key: 'to', label: 'Unloaded at', labelKey: 'trpColTo', value: unloadedAt, clip: true },
   // On screen the arrival is in the hover on "Time on road": a second full
   // date column pushed the km and diesel columns off a laptop screen.
   { key: 'reachedAt', label: 'Reached unloading', value: (r) => when(r.reachedAt), fileOnly: true },
   {
     key: 'minutes',
     label: 'Time on road',
+    labelKey: 'trpColMinutes',
     value: (r) => {
       const min = tripMinutes(r);
       return min == null ? null : formatDuration(min);
@@ -97,6 +114,7 @@ const COLUMNS = [
   {
     key: 'distanceKm',
     label: 'Loaded km',
+    labelKey: 'trpLoadedKm',
     value: (r) => numOrNull(r.distanceKm),
     show: decimals(1),
     number: true,
@@ -104,6 +122,7 @@ const COLUMNS = [
   {
     key: 'kmReturn',
     label: 'Empty km back',
+    labelKey: 'trpColReturn',
     value: (r) => numOrNull(r.kmReturn),
     show: decimals(0),
     number: true,
@@ -111,6 +130,7 @@ const COLUMNS = [
   {
     key: 'fuelUsedL',
     label: 'Loaded diesel (L)',
+    labelKey: 'trpColFuel',
     value: (r) => numOrNull(r.fuelUsedL ?? r.fuelUsedLitres),
     show: decimals(1),
     number: true,
@@ -118,6 +138,7 @@ const COLUMNS = [
   {
     key: 'mileageKmPerL',
     label: 'Loaded km/L',
+    labelKey: 'trpColKmpl',
     value: (r) => numOrNull(r.mileageKmPerL),
     show: decimals(2),
     number: true,
@@ -147,6 +168,7 @@ const COLUMNS = [
 export const TRIP_TABLE_COLUMNS = COLUMNS.filter((c) => !c.fileOnly).map((c) => ({
   key: c.key,
   label: c.label,
+  labelKey: c.labelKey,
   align: c.number || c.end ? 'right' : 'left',
   number: Boolean(c.number || c.end),
   clip: Boolean(c.clip),
@@ -217,12 +239,16 @@ export function loadedMileage(rows) {
 }
 
 /** How the trips can be rolled up. "Each trip" is the plain list. */
-export const TRIP_GROUPS = [
-  { value: 'trip', label: 'Each trip' },
-  { value: 'vehicle', label: 'By vehicle' },
-  { value: 'day', label: 'By day' },
-  { value: 'place', label: 'By loading place' },
+const TRIP_GROUPS = [
+  { value: 'trip', labelKey: 'trpGrpTrip' },
+  { value: 'vehicle', labelKey: 'trpGrpVehicle' },
+  { value: 'day', labelKey: 'trpGrpDay' },
+  { value: 'place', labelKey: 'trpGrpPlace' },
 ];
+
+/** The "Show" filter, in the app language. */
+export const tripGroupOptions = (t = enT) =>
+  TRIP_GROUPS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }));
 
 export const isTripGroup = (groupBy) =>
   groupBy !== 'trip' && TRIP_GROUPS.some((g) => g.value === groupBy);
@@ -233,22 +259,18 @@ const GROUP_KEY = {
   day: (r) => ((r.leftAt ?? r.date) ? istDayString(r.leftAt ?? r.date) : null),
   place: (r) => r.from || null,
 };
-const GROUP_HEADING = { vehicle: 'Vehicle', day: 'Day', place: 'Loading place' };
-const GROUP_NOUN = { vehicle: 'vehicles', day: 'days', place: 'loading places' };
-const UNNAMED_GROUP = {
-  vehicle: 'No vehicle number',
-  day: 'Day not recorded',
-  place: 'Loading place not named',
-};
+const GROUP_HEADING = { vehicle: 'colVehicle', day: 'trpHeadDay', place: 'trpHeadPlace' };
+const GROUP_NOUN = { vehicle: 'trpNounVehicles', day: 'trpNounDays', place: 'trpNounPlaces' };
+const UNNAMED_GROUP = { vehicle: 'trpNoVehicle', day: 'trpNoDay', place: 'trpNoPlace' };
 
-export const tripGroupNoun = (groupBy) => GROUP_NOUN[groupBy] || 'trips';
+export const tripGroupNoun = (groupBy, t = enT) => t(GROUP_NOUN[groupBy] || 'trpNounTrips');
 
 /**
  * The trips rolled up by vehicle, day or loading place: the same rows as the
  * list, so a group's figures always add up to the trips under it. Vehicles and
  * places come busiest first; days newest first.
  */
-export function groupTrips(rows, groupBy) {
+export function groupTrips(rows, groupBy, t = enT) {
   const keyOf = GROUP_KEY[groupBy];
   if (!keyOf) return [];
   const buckets = new Map();
@@ -260,7 +282,7 @@ export function groupTrips(rows, groupBy) {
   const groups = [...buckets].map(([key, list]) => ({
     key: key || 'none',
     label: !key
-      ? UNNAMED_GROUP[groupBy]
+      ? t(UNNAMED_GROUP[groupBy])
       : groupBy === 'day'
         ? formatInIST(`${key}T12:00:00+05:30`, 'D MMM YYYY')
         : key,
@@ -277,84 +299,95 @@ export function groupTrips(rows, groupBy) {
 }
 
 const whole = (v) => (v == null ? DASH : Math.round(v).toLocaleString('en-IN'));
-const tripsOf = (n, total) => `${n} of ${total} ${total === 1 ? 'trip' : 'trips'}`;
+const tripsOf = (n, total, t) => t(total === 1 ? 'trpOfTripsOne' : 'trpOfTripsMany', { n, total });
 
 /**
  * Columns of the rolled-up table and its file. `hint(group)` is what the hover
  * says: which trips a figure rests on, so a figure over some trips is not read
  * as all of them.
  */
-export function tripGroupColumns(groupBy) {
+export function tripGroupColumns(groupBy, t = enT) {
   return [
     {
       key: 'label',
-      label: GROUP_HEADING[groupBy] || 'Group',
+      label: t(GROUP_HEADING[groupBy] || 'trpHeadGroup'),
       value: (g) => g.label,
       clip: groupBy === 'place',
     },
-    { key: 'trips', label: 'Trips', value: (g) => g.trips, show: whole, number: true },
+    { key: 'trips', label: t('trpColTrips'), value: (g) => g.trips, show: whole, number: true },
     ...(groupBy === 'vehicle'
       ? []
-      : [{ key: 'trucks', label: 'Trucks', value: (g) => g.trucks, show: whole, number: true }]),
-    { key: 'km', label: 'Loaded km', value: (g) => g.km, show: whole, number: true },
+      : [
+          {
+            key: 'trucks',
+            label: t('colTrucks'),
+            value: (g) => g.trucks,
+            show: whole,
+            number: true,
+          },
+        ]),
+    { key: 'km', label: t('trpLoadedKm'), value: (g) => g.km, show: whole, number: true },
     {
       key: 'emptyKm',
-      label: 'Empty km back',
+      label: t('trpColReturn'),
       value: (g) => g.emptyKm,
       show: whole,
       number: true,
-      hint: () => ['Km driven empty after unloading, until the next loading.'],
+      hint: () => [t('trpEmptyHow')],
     },
     {
       key: 'emptySharePct',
-      label: 'Empty share',
+      label: t('trpColEmptyShare'),
       value: (g) => g.emptySharePct,
       show: (v) => (v == null ? DASH : `${v}%`),
       number: true,
       hint: (g) =>
         g.emptySharePct == null
-          ? ['Needs trips that have both the loaded and the empty km.']
-          : [
-              'Empty km ÷ (loaded km + empty km)',
-              `Over ${tripsOf(g.emptyTrips, g.trips)} that have both figures`,
-            ],
+          ? [t('trpShareNeeds')]
+          : [t('trpShareHow'), t('trpShareOver', { trips: tripsOf(g.emptyTrips, g.trips, t) })],
     },
     {
       key: 'fuelL',
-      label: 'Loaded diesel (L)',
+      label: t('trpColFuel'),
       value: (g) => g.fuelL,
       show: whole,
       number: true,
       hint: (g) =>
         g.fuelL == null
-          ? ['No trip here has a diesel reading on the loaded leg.']
-          : [`Diesel burned on the loaded leg, read on ${tripsOf(g.fuelTrips, g.trips)}`],
+          ? [t('trpFuelNone')]
+          : [t('trpFuelHow', { trips: tripsOf(g.fuelTrips, g.trips, t) })],
     },
     {
       key: 'kmPerL',
-      label: 'Loaded km/L',
+      label: t('trpColKmpl'),
       value: (g) => (g.kmPerL == null ? null : Number(g.kmPerL.toFixed(2))),
       show: decimals(2),
       number: true,
       hint: (g) =>
         g.kmPerL == null
-          ? ['Needs trips with both loaded km and loaded diesel.']
+          ? [t('trpKmplNeeds')]
           : [
-              `Loaded km ÷ loaded diesel over ${tripsOf(g.kmPerLTrips, g.trips)}`,
+              t('trpKmplHow', { trips: tripsOf(g.kmPerLTrips, g.trips, t) }),
               g.kmPerLLeftOut
-                ? `${g.kmPerLLeftOut} left out: outside ${PLAUSIBLE_KMPL.min}–${PLAUSIBLE_KMPL.max} km/L`
+                ? t('trpKmplLeftOut', {
+                    n: g.kmPerLLeftOut,
+                    min: PLAUSIBLE_KMPL.min,
+                    max: PLAUSIBLE_KMPL.max,
+                  })
                 : null,
             ].filter(Boolean),
     },
     {
       key: 'typicalMin',
-      label: 'Typical time on road',
+      label: t('trpTypical'),
       value: (g) => (g.typicalMin == null ? null : formatDuration(g.typicalMin)),
       number: true,
-      hint: () => ['Half of these trips were quicker than this, half were slower.'],
+      hint: () => [t('trpTypicalHow')],
     },
   ];
 }
+
+// A downloaded file is English in every app language.
 
 export const tripGroupFileColumns = (groupBy) =>
   tripGroupColumns(groupBy).map(({ key, label, number }) => ({

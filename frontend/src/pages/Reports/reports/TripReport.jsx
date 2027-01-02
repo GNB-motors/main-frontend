@@ -8,6 +8,8 @@ import DataTable from '../../../components/ui/DataTable';
 import ExportButton from '../../../components/ui/ExportButton';
 import ShareFileButton from '../../../components/ui/ShareFileButton';
 import useApi from '../../../hooks/useApi';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import { ReportsService } from '../ReportsService.js';
 import { formatKm, formatNum } from '../../../utils/formatters';
 import { formatDuration } from '../../../utils/redesign/format';
@@ -33,11 +35,9 @@ import {
 } from './tripReportsUtils';
 import {
   TRIP_FILE_COLUMNS,
-  TRIP_GROUPS,
   TRIP_REPORT_PAGE_SIZE,
   TRIP_TABLE_COLUMNS,
   UNNAMED_TURNAROUND,
-  UNNAMED_TURNAROUND_HINT,
   groupTrips,
   isTripGroup,
   loadedMileageDoubt,
@@ -46,6 +46,7 @@ import {
   tripGroupFileColumns,
   tripGroupFileRow,
   tripGroupNoun,
+  tripGroupOptions,
   tripTimeDetails,
   tripTotals,
   unloadedAt,
@@ -55,55 +56,59 @@ import './TripReport.css';
 const DASH = '—';
 
 /** Numbers in the figure font; names on one line, in full on hover or focus. */
-const TABLE_COLUMNS = TRIP_TABLE_COLUMNS.map((column) => ({
-  ...column,
-  render: (row) => {
-    const shown = column.render(row);
-    if (shown === DASH) return <span className="trpt-missing">{DASH}</span>;
-    if (column.key === 'minutes') {
-      const details = tripTimeDetails(row);
-      return (
-        <CellHint
-          label={column.label}
-          value={shown}
-          details={details}
-          ariaLabel={`${column.label}: ${shown}. ${details.join('. ')}`}
-        >
-          <span className="trpt-num">{shown}</span>
-        </CellHint>
-      );
-    }
-    const doubt = column.key === 'mileageKmPerL' ? loadedMileageDoubt(row) : null;
-    if (doubt) {
-      return (
-        <CellHint
-          label={column.label}
-          value={shown}
-          details={[doubt]}
-          ariaLabel={`${column.label}: ${shown}. ${doubt}`}
-        >
-          <span className="trpt-num is-warn">{shown}</span>
-        </CellHint>
-      );
-    }
-    if (column.number) return <span className="trpt-num">{shown}</span>;
-    if (!column.clip) return shown;
-    const details = shown === UNNAMED_TURNAROUND ? [UNNAMED_TURNAROUND_HINT] : [shown];
-    return (
-      <CellHint
-        label={column.label}
-        details={details}
-        ariaLabel={`${column.label}: ${details.join('. ')}`}
-      >
-        <span className={`trpt-clip trpt-clip--${column.key}`}>{shown}</span>
-      </CellHint>
-    );
-  },
-}));
+const tableColumns = (t) =>
+  TRIP_TABLE_COLUMNS.map((column) => {
+    const label = t(column.labelKey);
+    return {
+      ...column,
+      label,
+      render: (row) => {
+        const value = column.render(row);
+        if (value === DASH) return <span className="trpt-missing">{DASH}</span>;
+        if (column.key === 'minutes') {
+          const details = tripTimeDetails(row, t);
+          return (
+            <CellHint
+              label={label}
+              value={value}
+              details={details}
+              ariaLabel={`${label}: ${value}. ${details.join('. ')}`}
+            >
+              <span className="trpt-num">{value}</span>
+            </CellHint>
+          );
+        }
+        const doubt = column.key === 'mileageKmPerL' ? loadedMileageDoubt(row, t) : null;
+        if (doubt) {
+          return (
+            <CellHint
+              label={label}
+              value={value}
+              details={[doubt]}
+              ariaLabel={`${label}: ${value}. ${doubt}`}
+            >
+              <span className="trpt-num is-warn">{value}</span>
+            </CellHint>
+          );
+        }
+        if (column.number) return <span className="trpt-num">{value}</span>;
+        if (!column.clip) return value;
+        // A turnaround with no name is said in words, in the app language.
+        const unnamed = value === UNNAMED_TURNAROUND;
+        const shown = unnamed ? t('trpUnnamed') : value;
+        const details = unnamed ? [t('trpUnnamedHint')] : [shown];
+        return (
+          <CellHint label={label} details={details} ariaLabel={`${label}: ${details.join('. ')}`}>
+            <span className={`trpt-clip trpt-clip--${column.key}`}>{shown}</span>
+          </CellHint>
+        );
+      },
+    };
+  });
 
 /** The rolled-up table: one line per vehicle, day or loading place. */
-const groupTableColumns = (groupBy) =>
-  tripGroupColumns(groupBy).map((column) => ({
+const groupTableColumns = (groupBy, t) =>
+  tripGroupColumns(groupBy, t).map((column) => ({
     key: column.key,
     label: column.label,
     align: column.number ? 'right' : 'left',
@@ -139,6 +144,7 @@ const ROLLED_UP_LINKS = ['runningCost', 'nonBusiness'];
  * (?report=trips). "Show" rolls the same trips up by vehicle, day or loading place.
  */
 export default function TripReport() {
+  const { t, lang } = useCopy(REPORTS_COPY);
   const navigate = useNavigate();
   const { manufacturer, setManufacturer } = useManufacturerFilter();
   // The Trips page opens this report with its own period and truck in the link.
@@ -173,29 +179,45 @@ export default function TripReport() {
     () => (error ? [] : newestFirst(response?.data || [], (r) => r.leftAt ?? r.date)),
     [response, error],
   );
+  // `t` is a new function on every render; the language is what changes its words.
+  /* eslint-disable react-hooks/exhaustive-deps */
   const filtered = useMemo(
     () =>
-      rows.filter((r) =>
-        matchesSearch(search, [r.vehicleNumber, r.driverName, r.from, unloadedAt(r)]),
-      ),
-    [rows, search],
+      rows.filter((r) => {
+        const to = unloadedAt(r);
+        return matchesSearch(search, [
+          r.vehicleNumber,
+          r.driverName,
+          r.from,
+          to,
+          // The table prints an unnamed turnaround in the app language.
+          to === UNNAMED_TURNAROUND ? t('trpUnnamed') : null,
+        ]);
+      }),
+    [rows, search, lang],
   );
   const groups = useMemo(
+    () => (grouped ? groupTrips(filtered, groupBy, t) : []),
+    [grouped, filtered, groupBy, lang],
+  );
+  // The file is English in every app language: its groups are named in English.
+  const fileGroups = useMemo(
     () => (grouped ? groupTrips(filtered, groupBy) : []),
     [grouped, filtered, groupBy],
   );
   const list = grouped ? groups : filtered;
   const fileColumns = grouped ? tripGroupFileColumns(groupBy) : TRIP_FILE_COLUMNS;
   const fileRows = useMemo(
-    () => (grouped ? groups.map(tripGroupFileRow(groupBy)) : filtered.map(tripFileRow)),
-    [grouped, groups, groupBy, filtered],
+    () => (grouped ? fileGroups.map(tripGroupFileRow(groupBy)) : filtered.map(tripFileRow)),
+    [grouped, fileGroups, groupBy, filtered],
   );
   const filename = grouped ? `trip-report-by-${groupBy}` : 'trip-report';
   const totals = useMemo(() => tripTotals(filtered), [filtered]);
   const columns = useMemo(
-    () => (grouped ? groupTableColumns(groupBy) : TABLE_COLUMNS),
-    [grouped, groupBy],
+    () => (grouped ? groupTableColumns(groupBy, t) : tableColumns(t)),
+    [grouped, groupBy, lang],
   );
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   const [page, setPage] = useReportPage(`${paramsKey}|${search.trim()}|${groupBy}`);
   const pageRows = pageSlice(list, page, TRIP_REPORT_PAGE_SIZE);
@@ -227,35 +249,45 @@ export default function TripReport() {
 
   const kpis = [
     {
-      label: 'Finished trips',
+      key: 'trips',
+      label: t('trpKpiFinished'),
       value: formatNum(totals.trips),
-      note: `${formatNum(totals.trucks)} ${totals.trucks === 1 ? 'truck' : 'trucks'}`,
+      note: t(totals.trucks === 1 ? 'truckOne' : 'truckMany', { n: formatNum(totals.trucks) }),
       icon: Waypoints,
     },
     {
-      label: 'Loaded km',
+      key: 'loaded',
+      label: t('trpLoadedKm'),
       value: formatKm(totals.km),
       icon: Route,
       tone: 'violet',
-      hint: 'Km from the loading place to the unloading place, all trips together',
+      hint: t('trpKpiLoadedHint'),
     },
     {
-      label: 'Empty km',
+      key: 'empty',
+      label: t('trpKpiEmpty'),
       value: formatKm(totals.emptyKm),
       note:
         totals.emptySharePct == null
           ? null
-          : `${totals.emptySharePct}% of km on ${formatNum(totals.emptyTrips)} trips`,
+          : t('trpKpiEmptyNote', {
+              pct: totals.emptySharePct,
+              n: formatNum(totals.emptyTrips),
+            }),
       icon: Truck,
       tone: 'teal',
-      hint: `Km driven empty after unloading, until the next loading. Measured on ${formatNum(totals.emptyTrips)} of ${formatNum(totals.trips)} trips; the share is over those trips only.`,
+      hint: t('trpKpiEmptyHint', {
+        n: formatNum(totals.emptyTrips),
+        total: formatNum(totals.trips),
+      }),
     },
     {
-      label: 'Typical time on road',
+      key: 'typical',
+      label: t('trpTypical'),
       value: totals.typicalMin == null ? '—' : formatDuration(totals.typicalMin),
       icon: Clock,
       tone: 'orange',
-      hint: 'Half of these trips were quicker than this, half were slower',
+      hint: t('trpKpiTypicalHint'),
     },
   ];
 
@@ -263,9 +295,9 @@ export default function TripReport() {
     <ReportFrame
       compact
       className="trpt"
-      title="Trip Report"
+      title={t('trpTitle')}
       back={<TripReturnButton />}
-      subtitle="Finished trips only. Running trips and trips waiting for your check are on the Trips page."
+      subtitle={t('trpSubtitle')}
       filters={
         <>
           <ReportDateRange from={range.from} to={range.to} onChange={setRange} />
@@ -279,16 +311,12 @@ export default function TripReport() {
               onChange={setVehicleId}
             />
           ) : null}
-          <ReportSearch
-            value={search}
-            onChange={setSearch}
-            placeholder="Search vehicle, driver, place"
-          />
+          <ReportSearch value={search} onChange={setSearch} placeholder={t('trpSearch')} />
           <ReportSelect
-            label="Show"
+            label={t('trpShow')}
             value={groupBy}
             onChange={setGroupBy}
-            options={TRIP_GROUPS}
+            options={tripGroupOptions(t)}
             width={150}
           />
           <ReportClear
@@ -330,10 +358,11 @@ export default function TripReport() {
           summary={tripReportSummary({
             page,
             total: list.length,
-            noun: grouped ? tripGroupNoun(groupBy) : 'trips',
+            noun: grouped ? tripGroupNoun(groupBy, t) : t('trpNounTrips'),
             truncated: Boolean(response?.truncated),
-            capNoun: 'trips',
+            capNoun: t('trpNounTrips'),
             pageSize: TRIP_REPORT_PAGE_SIZE,
+            t,
           })}
           page={page}
           totalPages={pageCount(list.length, TRIP_REPORT_PAGE_SIZE)}
@@ -352,8 +381,8 @@ export default function TripReport() {
         total={list.length}
         activeFilters={activeFilters}
         onRowClick={openRow}
-        emptyTitle="No finished trips in these dates"
-        emptyHint="Widen the dates or clear the filters. A trip is listed once the truck has reached the unloading place."
+        emptyTitle={t('trpEmptyTitle')}
+        emptyHint={t('trpEmptyHint')}
       />
     </ReportFrame>
   );

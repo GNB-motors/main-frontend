@@ -57,6 +57,8 @@ const ROW_CAP = 5000;
 /**
  * "11–20 of 54 trips", plus a note when the API stopped at its 5,000-record
  * cap. `capNoun` names what was capped (a rolled-up view caps trips, not groups).
+ * `t` (a report's useCopy words) says it in the app language, with `noun` and
+ * `capNoun` already in that language; without it the line is English.
  */
 export function tripReportSummary({
   page,
@@ -65,9 +67,13 @@ export function tripReportSummary({
   truncated = false,
   capNoun = 'rows',
   pageSize = REPORT_PAGE_SIZE,
+  t = null,
 }) {
-  const base = `${rangeLabel(page, pageSize, total)} ${noun}`;
-  return truncated
-    ? `${base} · capped at ${formatNumber(ROW_CAP)} ${capNoun} — narrow the dates to see the rest`
-    : base;
+  const range = rangeLabel(page, pageSize, total, t);
+  const base = t ? t('trpFooter', { range, noun }) : `${range} ${noun}`;
+  if (!truncated) return base;
+  const cap = formatNumber(ROW_CAP);
+  return t
+    ? t('trpCapped', { base, cap, capNoun })
+    : `${base} · capped at ${cap} ${capNoun} — narrow the dates to see the rest`;
 }

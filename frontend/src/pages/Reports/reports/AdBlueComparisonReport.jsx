@@ -3,6 +3,8 @@ import CellHint from '../../../components/ui/CellHint';
 import DataTable from '../../../components/ui/DataTable';
 import ExportButton from '../../../components/ui/ExportButton';
 import useApi from '../../../hooks/useApi';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 import { ReportsService } from '../ReportsService.js';
 import ReportFrame, { ReportFooter } from './ReportFrame';
 import ReportFilterBar from './ReportFilterBar';
@@ -63,32 +65,34 @@ const number = (key, label, build, manual = false) => ({
 });
 
 /** The two sensor figures first, then what was logged by hand, truck by truck. */
-function buildColumns({ withSensorFills, lowPercent }) {
+function buildColumns({ withSensorFills, lowPercent, t }) {
   return [
     {
       key: 'truck',
-      label: 'Truck',
-      render: (row) => <Cell label="Truck" cell={truckCell(row)} kind="plate" />,
+      label: t('colTruck'),
+      render: (row) => <Cell label={t('colTruck')} cell={truckCell(row, t)} kind="plate" />,
     },
-    number('used', 'DEF used (L)', usedCell),
-    withSensorFills ? number('fills', 'Sensor fills (L)', fillsCell) : null,
-    number('logged', 'Logged manually (L)', loggedCell, true),
-    number('tank', 'Tank now', (row) => tankCell(row, lowPercent)),
+    number('used', t('colDefUsedL'), (row) => usedCell(row, t)),
+    withSensorFills ? number('fills', t('adbColFills'), (row) => fillsCell(row, t)) : null,
+    number('logged', t('adbColLogged'), (row) => loggedCell(row, t), true),
+    number('tank', t('adbColTank'), (row) => tankCell(row, lowPercent, t)),
     {
       key: 'reading',
-      label: 'Last reading',
-      render: (row) => <Cell label="Last reading" cell={readingCell(row)} kind="text" />,
+      label: t('adbColReading'),
+      render: (row) => (
+        <Cell label={t('adbColReading')} cell={readingCell(row, undefined, t)} kind="text" />
+      ),
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('colStatus'),
       render: (row) => {
-        const status = statusOf(row, lowPercent);
+        const status = statusOf(row, lowPercent, t);
         return (
           <CellHint
-            label="Status"
+            label={t('colStatus')}
             details={status.details}
-            ariaLabel={`Status: ${status.label}. ${status.details.join('. ')}`}
+            ariaLabel={`${t('colStatus')}: ${status.label}. ${status.details.join('. ')}`}
             align="start"
           >
             <span className={`status-chip status-chip--${status.tone}`}>{status.label}</span>
@@ -117,6 +121,7 @@ function SourceNote({ note }) {
  * beside them (GET /api/adblue-logs/comparison).
  */
 const AdBlueComparisonReport = () => {
+  const { t, lang } = useCopy(REPORTS_COPY);
   // Filters live in the URL (see <ReportFilterBar/>), so a filtered view can be shared as a link.
   const { filters, range, requestParams, activeCount } = useReportFilterParams({
     defaultDates: ADBLUE_DEFAULT_DATES,
@@ -146,22 +151,24 @@ const AdBlueComparisonReport = () => {
   const withSensorFills = sendsSensorFills(summary);
   const lowPercent = lowPercentOf(response?.methodology);
   const columns = useMemo(
-    () => buildColumns({ withSensorFills, lowPercent }),
-    [withSensorFills, lowPercent],
+    () => buildColumns({ withSensorFills, lowPercent, t }),
+    // `t` is a new function on every render; the language is what changes its words.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [withSensorFills, lowPercent, lang],
   );
-  const note = adblueNote(meta, summary);
+  const note = adblueNote(meta, summary, undefined, t);
 
   return (
     <ReportFrame
       compact
       className="abrpt"
-      title="AdBlue Report"
-      subtitle="AdBlue each truck used and the fills its tank sensor saw, with the top-ups logged by hand beside them."
+      title={t('adbTitle')}
+      subtitle={t('adbSubtitle')}
       filters={
         <ReportFilterBar
           compact
           defaultDates={ADBLUE_DEFAULT_DATES}
-          searchPlaceholder="Search truck"
+          searchPlaceholder={t('adbSearch')}
           showVehicle={false}
           showDriver={false}
         />
@@ -192,10 +199,12 @@ const AdBlueComparisonReport = () => {
         />
       }
       notice={note ? <SourceNote note={note} /> : null}
-      kpis={adblueKpis(summary, response?.methodology)}
+      kpis={adblueKpis(summary, response?.methodology, t)}
       footer={
         <ReportFooter
-          summary={`${rangeLabel(page, ADBLUE_PAGE_SIZE, total)} ${total === 1 ? 'truck' : 'trucks'}`}
+          summary={t(total === 1 ? 'adbFooterOne' : 'adbFooterMany', {
+            range: rangeLabel(page, ADBLUE_PAGE_SIZE, total, t),
+          })}
           page={page}
           totalPages={meta?.totalPages || 1}
           onPage={setPage}
@@ -207,13 +216,13 @@ const AdBlueComparisonReport = () => {
         rows={rows}
         rowKey={(row) => row.vehicleId}
         loading={loading && !response}
-        error={error ? 'Couldn’t load the AdBlue figures.' : null}
+        error={error ? t('adbLoadFail') : null}
         onRetry={refetch}
         showing={rows.length}
         total={total}
         activeFilters={activeCount}
-        emptyTitle="No DEF reading or AdBlue top-up in these dates"
-        emptyHint="A truck appears when its DEF sensors report or a top-up is logged for it. Widen the dates or clear the search."
+        emptyTitle={t('adbEmptyTitle')}
+        emptyHint={t('adbEmptyHint')}
       />
     </ReportFrame>
   );

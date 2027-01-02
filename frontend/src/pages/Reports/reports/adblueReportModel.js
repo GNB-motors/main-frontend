@@ -1,5 +1,7 @@
-import { formatINR, formatNum, timeAgo } from '../../../utils/formatters';
+import { formatINR, formatNum } from '../../../utils/formatters';
 import { humanDateTime } from '../../Mileage/mileageDates';
+import { enT } from '../copy';
+import { sinceText } from './reportWords';
 
 /**
  * Pure model of the AdBlue Report: the KPI strip, the one-line note and the
@@ -9,6 +11,10 @@ import { humanDateTime } from '../../Mileage/mileageDates';
  * what the engine's DEF counter says was used, what the DEF tank sensor saw
  * going in, and what people logged by hand. A figure with no reading is a dash
  * whose tooltip says why, never 0.
+ *
+ * Every function that returns words takes `t` (the report's useCopy words) as
+ * its last argument and falls back to English, which is what a downloaded
+ * sheet and the unit tests read.
  */
 
 export const ADBLUE_PAGE_SIZE = 25;
@@ -25,7 +31,8 @@ const known = (v) => typeof v === 'number' && Number.isFinite(v);
 const whole = (v) => (known(v) ? v : 0);
 const one = (v) => formatNum(v, { decimals: 1 });
 const litres = (v) => `${one(v)} L`;
-const counted = (n, single, many) => `${formatNum(n)} ${n === 1 ? single : many}`;
+/** "3 trucks": the count grouped the Indian way, in the `…One`/`…Many` wording. */
+const count = (t, key, n) => t(`${key}${n === 1 ? 'One' : 'Many'}`, { n: formatNum(n) });
 const lines = (...items) => items.filter(Boolean);
 const missing = (...why) => ({ text: DASH, missing: true, details: lines(...why) });
 
@@ -51,83 +58,80 @@ export function isTankLow(row, lowPercent = DEFAULT_LOW_PERCENT) {
 
 const named = (value) => Boolean(value) && value !== '-' && value !== 'NA';
 
-export function truckCell(row) {
+export function truckCell(row, t = enT) {
   return {
     text: row.registrationNumber || DASH,
-    details: [named(row.model) ? `Model ${row.model}` : 'Model not on record'],
+    details: [named(row.model) ? t('adbModel', { model: row.model }) : t('modelMissing')],
   };
 }
 
-export function usedCell(row) {
+export function usedCell(row, t = enT) {
   const used = row.telemetryConsumedLitres;
-  if (!known(used)) return missing('This truck sent no DEF use reading in these dates.');
+  if (!known(used)) return missing(t('adbNoUse'));
   if (defUseNotReported(row)) {
-    return missing(
-      'This truck’s DEF use counter is not reporting: it burns diesel while the counter stays at 0.',
-      'The figure is missing, not zero.',
-    );
+    return missing(t('adbCounterSilent'), t('adbMissingNotZero'));
   }
-  const hours = row.telemetryHours ? `${formatNum(row.telemetryHours)} hours of readings` : null;
+  const hours = row.telemetryHours ? t('adbHours', { n: formatNum(row.telemetryHours) }) : null;
   if (used === 0) {
     return {
       text: '0',
       muted: true,
       details: lines(
-        'The truck’s DEF use counter shows 0 L in these dates.',
-        row.defUseReported === null
-          ? 'It burned too little diesel to tell whether the counter is working.'
-          : null,
+        t('adbCounterZero'),
+        row.defUseReported === null ? t('adbTooLittle') : null,
         hours,
       ),
     };
   }
-  return { text: one(used), details: lines('From the truck’s own DEF use counter.', hours) };
+  return { text: one(used), details: lines(t('adbFromCounter'), hours) };
 }
 
-export function fillsCell(row) {
+export function fillsCell(row, t = enT) {
   const filled = row.sensorFillLitres;
   if (!known(filled)) {
-    return missing('No DEF tank readings for this truck, so its fills cannot be seen.');
+    return missing(t('adbNoTankReadings'));
   }
   const partial = row.sensorFillsFrom
-    ? `Tank readings start ${humanDateTime(row.sensorFillsFrom)}: fills before that are not counted.`
+    ? t('adbReadingsStart', { when: humanDateTime(row.sensorFillsFrom) })
     : null;
-  const count = whole(row.sensorFillCount);
-  if (!count) {
+  const fills = whole(row.sensorFillCount);
+  if (!fills) {
     return {
       text: '0',
       muted: true,
       warn: Boolean(partial),
-      details: lines('The tank sensor saw no fill in these dates.', partial),
+      details: lines(t('adbNoFillSeen'), partial),
     };
   }
   return {
     text: one(filled),
     warn: Boolean(partial),
     details: lines(
-      `${counted(count, 'fill', 'fills')} seen by the tank sensor`,
-      row.lastSensorFillAt ? `Last fill ${humanDateTime(row.lastSensorFillAt)}` : null,
+      count(t, 'adbFillsSeen', fills),
+      row.lastSensorFillAt ? t('adbLastFill', { when: humanDateTime(row.lastSensorFillAt) }) : null,
       partial,
     ),
   };
 }
 
-export function loggedCell(row) {
-  const count = whole(row.additionCount);
-  if (!count) return missing('No AdBlue top-up was logged for this truck in these dates.');
+export function loggedCell(row, t = enT) {
+  const topUps = whole(row.additionCount);
+  if (!topUps) return missing(t('adbNoTopUp'));
   return {
     text: one(row.recordedLitres),
     details: lines(
-      `${counted(count, 'top-up', 'top-ups')} logged by hand`,
-      row.recordedAmount > 0 ? `${formatINR(row.recordedAmount)} paid` : 'No amount on the entries',
-      row.lastAdditionAt ? `Last logged ${humanDateTime(row.lastAdditionAt)}` : null,
+      count(t, 'adbTopUps', topUps),
+      row.recordedAmount > 0
+        ? t('adbPaid', { amount: formatINR(row.recordedAmount) })
+        : t('adbNoAmount'),
+      row.lastAdditionAt ? t('adbLastLogged', { when: humanDateTime(row.lastAdditionAt) }) : null,
     ),
   };
 }
 
-export function tankCell(row, lowPercent = DEFAULT_LOW_PERCENT) {
+export function tankCell(row, lowPercent = DEFAULT_LOW_PERCENT, t = enT) {
   const level = row.currentDefLevel;
-  if (!known(level)) return missing('This truck sends no DEF tank level.');
+  if (!known(level)) return missing(t('adbNoLevel'));
   const hasLitres = known(row.currentDefLitres);
   const low = isTankLow(row, lowPercent) === true;
   const stale = !row.isFresh;
@@ -136,20 +140,20 @@ export function tankCell(row, lowPercent = DEFAULT_LOW_PERCENT) {
     bad: low,
     warn: stale,
     details: lines(
-      row.lastSyncedAt ? `Read ${humanDateTime(row.lastSyncedAt)}` : null,
-      stale ? 'Older than 24 hours: the level may have changed since.' : null,
-      low ? `Under ${lowPercent}%: top up soon.` : null,
-      hasLitres ? null : 'The tank size is not reported, so litres are not shown.',
+      row.lastSyncedAt ? t('adbRead', { when: humanDateTime(row.lastSyncedAt) }) : null,
+      stale ? t('adbOlder') : null,
+      low ? t('adbUnder', { pct: lowPercent }) : null,
+      hasLitres ? null : t('adbNoTankSize'),
     ),
   };
 }
 
-export function readingCell(row, now = Date.now()) {
-  if (!row.lastSyncedAt) return missing('No DEF tank level in the last 30 days.');
+export function readingCell(row, now = Date.now(), t = enT) {
+  if (!row.lastSyncedAt) return missing(t('adbNoLevel30'));
   return {
-    text: timeAgo(row.lastSyncedAt, now),
+    text: sinceText(row.lastSyncedAt, now, t),
     warn: !row.isFresh,
-    details: lines(humanDateTime(row.lastSyncedAt), row.isFresh ? null : 'Older than 24 hours.'),
+    details: lines(humanDateTime(row.lastSyncedAt), row.isFresh ? null : t('adbOlderShort')),
   };
 }
 
@@ -158,95 +162,78 @@ export function readingCell(row, now = Date.now()) {
  * text is not shown: it names the telematics provider.
  * @returns {{ label: string, tone: 'ok'|'caution'|'critical'|'inert', details: string[] }}
  */
-export function statusOf(row, lowPercent = DEFAULT_LOW_PERCENT) {
+export function statusOf(row, lowPercent = DEFAULT_LOW_PERCENT, t = enT) {
   if (isTankLow(row, lowPercent) === true) {
     return {
-      label: 'Tank low',
+      label: t('adbStLow'),
       tone: 'critical',
-      details: [`The DEF tank is under ${lowPercent}% on a reading from the last 24 hours.`],
+      details: [t('adbStLowWhy', { pct: lowPercent })],
     };
   }
   if (row.status === 'REVIEW') {
     return {
-      label: 'Check',
+      label: t('adbStCheck'),
       tone: 'caution',
-      details: [
-        'More AdBlue was logged than the truck used, and the tank is still under 30%.',
-        'A reason to look, not proof of anything.',
-      ],
+      details: [t('adbStCheckWhy'), t('adbStCheckNote')],
     };
   }
   if (row.status === 'STALE') {
-    return {
-      label: 'Old reading',
-      tone: 'caution',
-      details: ['The last tank level is more than 24 hours old.'],
-    };
+    return { label: t('adbStOld'), tone: 'caution', details: [t('adbStOldWhy')] };
   }
   if (row.status === 'NO_DATA') {
-    return {
-      label: 'No reading',
-      tone: 'inert',
-      details: ['This truck sent no DEF reading in these dates.'],
-    };
+    return { label: t('adbStNone'), tone: 'inert', details: [t('adbStNoneWhy')] };
   }
   if (!known(row.currentDefLevel)) {
-    return {
-      label: 'No tank level',
-      tone: 'inert',
-      details: ['DEF use is reported, but this truck sends no tank level.'],
-    };
+    return { label: t('adbStNoLevel'), tone: 'inert', details: [t('adbStNoLevelWhy')] };
   }
-  return {
-    label: 'OK',
-    tone: 'ok',
-    details: [`The tank level is fresh and at or above ${lowPercent}%.`],
-  };
+  return { label: t('ok'), tone: 'ok', details: [t('adbStOkWhy', { pct: lowPercent })] };
 }
 
 /** The KPI strip of a server that sends no sensor fills yet. */
-function legacyKpis(summary) {
+function legacyKpis(summary, t) {
   const review = whole(summary.reviewCount);
   return [
     {
       key: 'used',
-      label: 'DEF used',
+      label: t('adbKpiUsed'),
       value: known(summary.totalTelemetryConsumedLitres)
         ? litres(summary.totalTelemetryConsumedLitres)
         : DASH,
-      note: 'from the trucks’ counters',
-      hint: 'AdBlue the engines used, from each truck’s own DEF use counter.',
+      note: t('adbKpiFromCounters'),
+      hint: t('adbKpiUsedHintOld'),
     },
     {
       key: 'logged',
-      label: 'Logged manually',
+      label: t('adbKpiLogged'),
       value: summary.totalRecordedLitres > 0 ? litres(summary.totalRecordedLitres) : DASH,
-      note: summary.totalRecordedLitres > 0 ? 'top-ups entered by hand' : 'no top-up logged',
-      hint: 'AdBlue top-ups people entered for these dates.',
+      note: summary.totalRecordedLitres > 0 ? t('adbKpiByHand') : t('adbKpiNoTopUp'),
+      hint: t('adbKpiLoggedHintOld'),
     },
     {
       key: 'level',
-      label: 'Average tank level',
+      label: t('adbKpiLevel'),
       value: known(summary.averageCurrentDefLevel)
         ? `${formatNum(Math.round(summary.averageCurrentDefLevel))}%`
         : DASH,
-      note: `across ${counted(whole(summary.freshLiveVehicleCount), 'truck', 'trucks')}`,
-      hint: 'Across the trucks whose DEF tank level was read in the last 24 hours.',
+      note: t('adbKpiAcross', {
+        trucks: count(t, 'truck', whole(summary.freshLiveVehicleCount)),
+      }),
+      hint: t('adbKpiLevelHint'),
     },
     {
       key: 'check',
-      label: 'To check',
+      label: t('adbKpiToCheck'),
       value: formatNum(review),
       tone: review ? 'orange' : undefined,
-      note: 'tank low or figures disagree',
-      hint: 'Trucks whose DEF tank is low, or that logged more AdBlue than they used while the tank is still low.',
+      note: t('adbKpiLowOrDisagree'),
+      hint: t('adbKpiCheckHint'),
     },
   ];
 }
 
-export function adblueKpis(summary, methodology) {
+export function adblueKpis(summary, methodology, t = enT) {
   if (!summary) return null;
-  if (!sendsSensorFills(summary)) return legacyKpis(summary);
+  if (!sendsSensorFills(summary)) return legacyKpis(summary, t);
 
   const lowPercent = lowPercentOf(methodology);
   const unreported = whole(summary.unreportedUseVehicleCount);
@@ -260,48 +247,49 @@ export function adblueKpis(summary, methodology) {
   return [
     {
       key: 'used',
-      label: 'DEF used',
+      label: t('adbKpiUsed'),
       value:
         reporting && known(summary.totalTelemetryConsumedLitres)
           ? litres(summary.totalTelemetryConsumedLitres)
           : DASH,
       tone: unreported ? 'orange' : undefined,
       note: lines(
-        reporting ? counted(reporting, 'truck', 'trucks') : 'no reading in these dates',
-        unreported ? `${formatNum(unreported)} not reporting` : null,
+        reporting ? count(t, 'truck', reporting) : t('adbKpiNoReading'),
+        unreported ? t('adbKpiNotReporting', { n: formatNum(unreported) }) : null,
       ).join(' · '),
-      hint: 'AdBlue the engines used, from each truck’s own DEF use counter. A truck whose counter stays at 0 while it burns diesel is left out, not counted as 0 L.',
+      hint: t('adbKpiUsedHint'),
     },
     {
       key: 'fills',
-      label: 'Sensor fills',
+      label: t('adbKpiFills'),
       value: known(summary.totalSensorFillLitres) ? litres(summary.totalSensorFillLitres) : DASH,
       note: readTrucks
-        ? `${counted(fills, 'fill', 'fills')} · ${counted(readTrucks, 'truck', 'trucks')} read`
-        : 'no tank reading in these dates',
-      hint: 'AdBlue the DEF tank sensors saw going in. A fill the sensor did not see is not counted.',
+        ? t('adbKpiFillsNote', {
+            fills: count(t, 'fill', fills),
+            trucks: count(t, 'truck', readTrucks),
+          })
+        : t('noTankReadingDates'),
+      hint: t('adbKpiFillsHint'),
     },
     {
       key: 'logged',
-      label: 'Logged manually',
+      label: t('adbKpiLogged'),
       value: loggedTrucks ? litres(summary.totalRecordedLitres) : DASH,
       note: loggedTrucks
         ? lines(
-            counted(loggedTrucks, 'truck', 'trucks'),
+            count(t, 'truck', loggedTrucks),
             summary.totalRecordedAmount > 0 ? formatINR(summary.totalRecordedAmount) : null,
           ).join(' · ')
-        : 'none in these dates',
-      hint: 'AdBlue top-ups people entered. A separate source: it is never added to the sensor fills.',
+        : t('adbKpiNone'),
+      hint: t('adbKpiLoggedHint'),
     },
     {
       key: 'low',
-      label: 'Tank low',
+      label: t('adbStLow'),
       value: fresh ? formatNum(low) : DASH,
       tone: low ? 'red' : undefined,
-      note: fresh
-        ? `of ${counted(fresh, 'truck', 'trucks')} with a fresh level`
-        : 'no tank level in the last 24 hours',
-      hint: `Trucks whose DEF tank is under ${lowPercent}% on a reading from the last 24 hours.`,
+      note: fresh ? t('adbKpiOfFresh', { trucks: count(t, 'truck', fresh) }) : t('adbKpiNoLevel24'),
+      hint: t('adbKpiLowHint', { pct: lowPercent }),
     },
   ];
 }
@@ -311,19 +299,19 @@ export function adblueKpis(summary, methodology) {
  * are empty for a reason. Null before the first answer.
  * @returns {{ reading: { text: string, warn: boolean }|null, gaps: string[] }|null}
  */
-export function adblueNote(meta, summary, now = Date.now()) {
+export function adblueNote(meta, summary, now = Date.now(), t = enT) {
   if (!meta) return null;
   let reading = null;
   if ('dataAsOf' in meta) {
     const at = meta.dataAsOf ? new Date(meta.dataAsOf).getTime() : NaN;
     if (Number.isNaN(at)) {
-      reading = { text: 'No DEF reading for these trucks in these dates.', warn: true };
+      reading = { text: t('adbNoteNone'), warn: true };
     } else {
       const old = now - at > DAY_MS;
       reading = {
-        text: `Latest DEF reading: ${humanDateTime(meta.dataAsOf)}${
-          old ? '. No truck has sent one since.' : '.'
-        }`,
+        text: t(old ? 'adbNoteLatestOld' : 'adbNoteLatest', {
+          when: humanDateTime(meta.dataAsOf),
+        }),
         warn: old,
       };
     }
@@ -331,16 +319,8 @@ export function adblueNote(meta, summary, now = Date.now()) {
   const gaps = [];
   if (sendsSensorFills(summary)) {
     const unreported = whole(summary.unreportedUseVehicleCount);
-    if (unreported) {
-      gaps.push(
-        `${counted(unreported, 'truck does', 'trucks do')} not report DEF use, so DEF used is blank for ${
-          unreported === 1 ? 'it' : 'them'
-        }.`,
-      );
-    }
-    if (!whole(summary.loggedVehicleCount)) {
-      gaps.push('No AdBlue top-up is logged in these dates.');
-    }
+    if (unreported) gaps.push(count(t, 'adbGap', unreported));
+    if (!whole(summary.loggedVehicleCount)) gaps.push(t('adbGapNoTopUp'));
   }
   return reading || gaps.length ? { reading, gaps } : null;
 }
@@ -373,7 +353,10 @@ export const adblueExportColumns = (withSensorFills) =>
     ? EXPORT_COLUMNS
     : EXPORT_COLUMNS.filter((column) => !SENSOR_FILL_EXPORT_KEYS.has(column.key));
 
-/** One truck as the sheet shows it: the same values as the table, blank where the table has a dash. */
+/**
+ * One truck as the sheet shows it: the same values as the table, blank where
+ * the table has a dash. A sheet is English, so the status is not translated.
+ */
 export function adblueExportRow(row, lowPercent = DEFAULT_LOW_PERCENT) {
   const logged = whole(row.additionCount) > 0;
   return {

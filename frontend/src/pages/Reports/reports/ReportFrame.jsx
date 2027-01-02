@@ -3,6 +3,8 @@ import { Calendar, Search, X } from 'lucide-react';
 import { presetRange, rangeLabel } from '../../Mileage/mileageDates';
 import './ReportFrame.css';
 import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
+import useCopy from '@/i18n/useCopy';
+import REPORTS_COPY from '../copy';
 
 /**
  * ReportFrame — the one layout every Reports-page report uses, taken from the
@@ -93,15 +95,17 @@ export default function ReportFrame({
   );
 }
 
+// `key` is the label's entry in the Reports words, read when the list is drawn
+// so a language change reaches a report that is already open.
 const PRESET_OPTIONS = [
-  { value: 'TODAY', label: 'Today' },
-  { value: 'YESTERDAY', label: 'Yesterday' },
-  { value: '7DAYS', label: 'Last 7 Days' },
-  { value: '15DAYS', label: 'Last 15 Days' },
-  { value: '30DAYS', label: 'Last 30 Days' },
-  { value: 'MONTH', label: 'This Month' },
-  { value: 'LAST_MONTH', label: 'Last Month' },
-  { value: 'CUSTOM', label: 'Custom Range' },
+  { value: 'TODAY', key: 'presetToday' },
+  { value: 'YESTERDAY', key: 'presetYesterday' },
+  { value: '7DAYS', key: 'preset7' },
+  { value: '15DAYS', key: 'preset15' },
+  { value: '30DAYS', key: 'preset30' },
+  { value: 'MONTH', key: 'presetMonth' },
+  { value: 'LAST_MONTH', key: 'presetLastMonth' },
+  { value: 'CUSTOM', key: 'presetCustom' },
 ];
 
 /**
@@ -116,6 +120,7 @@ export function ReportDateRange({
   className = '',
   showPresetSelector = true,
 }) {
+  const { t } = useCopy(REPORTS_COPY);
   const [isCustomMode, setIsCustomMode] = useState(false);
 
   // Detect which preset matches the given from & to (or dates param)
@@ -162,18 +167,21 @@ export function ReportDateRange({
     <div className={`rpt-date-range-group ${className}`.trim()}>
       {showPresetSelector ? (
         <ReportSelect
-          label="Quick range"
+          label={t('frameQuickRange')}
           value={activePreset}
           onChange={handlePresetChange}
-          options={PRESET_OPTIONS}
+          options={PRESET_OPTIONS.map((p) => ({ value: p.value, label: t(p.key) }))}
           width={155}
         />
       ) : null}
 
       {activeRangeText ? (
         <div className="rpt-field rpt-date-display">
-          <span>Selected range</span>
-          <div className="rpt-date-range-badge" title={`Current date range: ${activeRangeText}`}>
+          <span>{t('frameSelectedRange')}</span>
+          <div
+            className="rpt-date-range-badge"
+            title={t('frameCurrentRange', { range: activeRangeText })}
+          >
             <Calendar size={13} aria-hidden="true" />
             <span>{activeRangeText}</span>
           </div>
@@ -183,20 +191,20 @@ export function ReportDateRange({
       {showCustomInputs ? (
         <>
           <label className="rpt-field">
-            From
+            {t('frameFrom')}
             <input
               type="date"
-              aria-label="From date"
+              aria-label={t('frameFromDate')}
               value={from}
               max={to || undefined}
               onChange={(e) => handleFromChange(e.target.value)}
             />
           </label>
           <label className="rpt-field">
-            To
+            {t('frameTo')}
             <input
               type="date"
-              aria-label="To date"
+              aria-label={t('frameToDate')}
               value={to}
               min={from || undefined}
               onChange={(e) => handleToChange(e.target.value)}
@@ -208,7 +216,9 @@ export function ReportDateRange({
   );
 }
 
-export function ReportSearch({ value, onChange, placeholder = 'Search' }) {
+export function ReportSearch({ value, onChange, placeholder = null }) {
+  const { t } = useCopy(REPORTS_COPY);
+  const hint = placeholder || t('frameSearch');
   return (
     <div className="rpt-search">
       <Search size={15} aria-hidden="true" />
@@ -216,15 +226,15 @@ export function ReportSearch({ value, onChange, placeholder = 'Search' }) {
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
+        placeholder={hint}
+        aria-label={hint}
       />
       {value ? (
         <button
           type="button"
           className="rpt-search-x"
           onClick={() => onChange('')}
-          aria-label="Clear search"
+          aria-label={t('frameClearSearch')}
         >
           <X size={13} />
         </button>
@@ -258,10 +268,11 @@ export function ReportSelect({ label, value, onChange, options, width = 160 }) {
 
 /** "Clear" — shown only while at least one filter is set. */
 export function ReportClear({ active, onClear }) {
+  const { t } = useCopy(REPORTS_COPY);
   if (!active) return null;
   return (
     <button type="button" className="rpt-btn rpt-btn--ghost" onClick={onClear}>
-      Clear
+      {t('frameClear')}
     </button>
   );
 }
@@ -296,6 +307,7 @@ export function ReportKpis({ items }) {
 
 /** The count line on the left, Previous · Page x of y · Next on the right. */
 export function ReportFooter({ summary = null, page = 1, totalPages = 1, onPage = null }) {
+  const { t } = useCopy(REPORTS_COPY);
   const pages = Math.max(1, totalPages || 1);
   return (
     <div className="rpt-foot">
@@ -303,13 +315,11 @@ export function ReportFooter({ summary = null, page = 1, totalPages = 1, onPage 
       {onPage ? (
         <div className="rpt-pager">
           <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            Previous
+            {t('framePrevious')}
           </button>
-          <span>
-            Page {Math.min(page, pages)} of {pages}
-          </span>
+          <span>{t('framePageOf', { page: Math.min(page, pages), pages })}</span>
           <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-            Next
+            {t('frameNext')}
           </button>
         </div>
       ) : null}

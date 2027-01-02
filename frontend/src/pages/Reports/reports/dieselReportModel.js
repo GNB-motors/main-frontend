@@ -1,10 +1,12 @@
-import { daysAgoLabel, reportDataAge } from '../../../lib/reportFreshness';
+import { reportDataAge } from '../../../lib/reportFreshness';
 import { label as vocabularyLabel } from '../../../lib/vocabulary';
 import { formatDateIST } from '../../../utils/dateUtils';
 import { formatINR, formatNum } from '../../../utils/formatters';
 import { fillExplanation } from '../../Mileage/fillExplanations';
 import { humanDateTime } from '../../Mileage/mileageDates';
 import { ODOMETER_SOURCE } from '../../Mileage/refuelRows';
+import { enT } from '../copy';
+import { daysAgoText } from './reportWords';
 
 /**
  * Pure model of the Diesel Report: the KPI strip and the one-line note, built
@@ -14,6 +16,10 @@ import { ODOMETER_SOURCE } from '../../Mileage/refuelRows';
  * What the tank sensors measured and what the bills say are two sources. They
  * are shown as two figures and never added together. A cell with no value is a
  * dash whose tooltip says why, never 0.
+ *
+ * Every function that returns words takes `t` (the report's useCopy words) as
+ * its last argument and falls back to English, which is what a downloaded
+ * sheet and the unit tests read.
  */
 
 export const DIESEL_PAGE_SIZE = 25;
@@ -23,13 +29,14 @@ const DASH = '—';
 const known = (v) => typeof v === 'number' && Number.isFinite(v);
 const whole = (v) => (known(v) ? v : 0);
 const litres = (v) => `${formatNum(Math.round(v))} L`;
-const counted = (n, one, many) => `${formatNum(n)} ${n === 1 ? one : many}`;
+/** "3 fills": the count grouped the Indian way, in the `…One`/`…Many` wording. */
+const count = (t, key, n) => t(`${key}${n === 1 ? 'One' : 'Many'}`, { n: formatNum(n) });
 
 /** A server that totals sensor and bill litres apart (older ones send neither). */
 export const feedHasLitreTotals = (meta) => Boolean(meta) && known(meta.sensorLitres);
 
 /** The KPI strip of a server that has no litre totals yet. */
-function countKpis(meta) {
+function countKpis(meta, t) {
   const verified = whole(meta.verified);
   const flagged = whole(meta.flagged);
   const unverified = whole(meta.unverified);
@@ -37,40 +44,40 @@ function countKpis(meta) {
   return [
     {
       key: 'fills',
-      label: 'Fills',
+      label: t('dslKpiFills'),
       value: formatNum(fills),
-      note: `${formatNum(verified)} with a matching bill`,
-      hint: 'Every fill in these dates: from a bill, from the tank sensor, or both.',
+      note: t('dslKpiWithBill', { n: formatNum(verified) }),
+      hint: t('dslKpiFillsHint'),
     },
     {
       key: 'spend',
-      label: 'Fuel spend',
+      label: t('kpiFuelSpend'),
       value: formatINR(meta.totalSpendInr),
-      note: 'from bill amounts',
-      hint: 'The amounts written on the bills. A bill with no amount adds nothing.',
+      note: t('dslKpiFromAmounts'),
+      hint: t('dslKpiSpendHint'),
     },
     {
       key: 'check',
-      label: 'Bills to check',
+      label: t('dslKpiToCheck'),
       value: formatNum(flagged),
       tone: 'orange',
-      note: 'bill and tank disagree',
-      hint: 'The bill and the tank reading are further apart than this truck’s usual spread.',
+      note: t('dslKpiDisagree'),
+      hint: t('dslKpiCheckHint'),
     },
     {
       key: 'noBill',
-      label: 'Bills missing',
+      label: t('dslKpiMissing'),
       value: formatNum(unverified),
       tone: 'red',
-      note: 'tank rose, no bill logged',
-      hint: 'The tank sensor saw diesel go in and no bill is logged for it.',
+      note: t('dslKpiRoseNoBill'),
+      hint: t('dslKpiMissingHint'),
     },
   ];
 }
 
-export function dieselKpis(meta) {
+export function dieselKpis(meta, t = enT) {
   if (!meta) return null;
-  if (!feedHasLitreTotals(meta)) return countKpis(meta);
+  if (!feedHasLitreTotals(meta)) return countKpis(meta, t);
 
   const sensorFills = whole(meta.sensorFills);
   const bills = whole(meta.bills);
@@ -78,42 +85,40 @@ export function dieselKpis(meta) {
   const closed = whole(meta.closedNoSlip);
   const flagged = whole(meta.flagged);
   const noBillParts = [
-    open ? `${formatNum(open)} to check` : null,
-    closed ? `${formatNum(closed)} closed` : null,
+    open ? t('dslKpiToCheckN', { n: formatNum(open) }) : null,
+    closed ? t('dslKpiClosedN', { n: formatNum(closed) }) : null,
   ].filter(Boolean);
 
   return [
     {
       key: 'tank',
-      label: 'In tank (sensor)',
+      label: t('dslKpiTank'),
       value: sensorFills ? litres(meta.sensorLitres) : DASH,
-      note: sensorFills ? counted(sensorFills, 'fill', 'fills') : 'no tank reading in these dates',
-      hint: 'Diesel the tank sensors measured going in, over every fill in these dates. A gauge jump that was not a refuel is not counted.',
+      note: sensorFills ? count(t, 'fill', sensorFills) : t('noTankReadingDates'),
+      hint: t('dslKpiTankHint'),
     },
     {
       key: 'bills',
-      label: 'On bills',
+      label: t('dslKpiBills'),
       value: bills ? litres(meta.billedLitres) : DASH,
-      note: bills ? counted(bills, 'bill', 'bills') : 'no bill in these dates',
-      hint: 'Litres written on the fuel bills logged for these dates. This is a separate source: it is not added to the tank figure.',
+      note: bills ? count(t, 'bill', bills) : t('dslKpiNoBills'),
+      hint: t('dslKpiBillsHint'),
     },
     {
       key: 'noBill',
-      label: 'No bill',
+      label: t('dslKpiNoBill'),
       value: sensorFills ? litres(whole(meta.unbilledSensorLitres)) : DASH,
       tone: open ? 'red' : undefined,
-      note: sensorFills
-        ? noBillParts.join(' · ') || 'every fill has a bill'
-        : 'no tank reading in these dates',
-      hint: 'Diesel the sensors saw go into a tank with no bill logged for it. “Closed” fills are no longer chased: the truck’s own refuel alert confirmed them, or the office closed the period.',
+      note: sensorFills ? noBillParts.join(' · ') || t('dslKpiEveryBill') : t('noTankReadingDates'),
+      hint: t('dslKpiNoBillHint'),
     },
     {
       key: 'check',
-      label: 'Bills to check',
+      label: t('dslKpiToCheck'),
       value: formatNum(flagged),
       tone: flagged ? 'orange' : undefined,
-      note: 'bill and tank disagree',
-      hint: 'The bill and the tank reading are further apart than this truck’s usual spread.',
+      note: t('dslKpiDisagree'),
+      hint: t('dslKpiCheckHint'),
     },
   ];
 }
@@ -123,58 +128,84 @@ export function dieselKpis(meta) {
  * leaves out. Null when the server says neither.
  * @returns {{ bills: { text: string, warn: boolean }|null, leftOut: string|null }|null}
  */
-export function dieselNote(meta, now = Date.now()) {
+export function dieselNote(meta, now = Date.now(), t = enT) {
   if (!meta) return null;
   let bills = null;
   if ('latestBillAt' in meta) {
     const age = reportDataAge(meta.latestBillAt, now);
     if (age.level === 'none') {
-      bills = { text: 'No diesel bill has been logged yet.', warn: true };
+      bills = { text: t('dslNoBillYet'), warn: true };
     } else {
       const stale = age.level === 'stale';
       bills = {
-        text: `Latest fuel bill: ${formatDateIST(meta.latestBillAt)} (${daysAgoLabel(age.days)}).${
-          stale ? ' Fills after it have no bill to compare with yet.' : ''
-        }`,
+        text: [
+          t('latestBill', {
+            date: formatDateIST(meta.latestBillAt),
+            ago: daysAgoText(age.days, t),
+          }),
+          stale ? t('dslAfterIt') : null,
+        ]
+          .filter(Boolean)
+          .join(' '),
         warn: stale,
       };
     }
   }
   const rises = whole(meta.unconfirmedRises);
-  const leftOut = rises
-    ? `${counted(rises, 'tank rise', 'tank rises')} not confirmed as ${
-        rises === 1 ? 'a refuel is' : 'refuels are'
-      } left out.`
-    : null;
+  const leftOut = rises ? count(t, 'dslRises', rises) : null;
   return bills || leftOut ? { bills, leftOut } : null;
 }
 
 /** A no-bill fill that is closed is done with: it is not a bill to chase. */
-export const CLOSED_NO_BILL = 'No bill · closed';
 export const closedWithoutBill = (row) => Boolean(row.raw?.closed) && row.result === 'BILL_MISSING';
 
 // Why a fill with no bill is no longer one to chase (the feed's `closedBy`).
 const CLOSED_REASON = {
-  ALERT: 'Closed: the truck’s own refuel alert confirmed this fill',
-  PHOTO: 'Closed: a bill photo is attached to this fill',
-  SLIP: 'Closed: a bill is linked to this fill',
-  PERIOD: 'Closed: the office closed this period',
+  ALERT: 'dslClosedAlert',
+  PHOTO: 'dslClosedPhoto',
+  SLIP: 'dslClosedSlip',
+  PERIOD: 'dslClosedPeriod',
+};
+
+// The feed's `result` values in the Reports words. English matches the product
+// vocabulary (lib/vocabulary, group "refuel"); a unit test holds the two together.
+export const RESULT_KEY = {
+  BILL_MATCHES: 'dslChipMatches',
+  BILL_TOO_HIGH: 'dslChipTooHigh',
+  BILL_TOO_LOW: 'dslChipTooLow',
+  BILL_MISSING: 'dslChipMissing',
+  NO_TANK_READING: 'dslChipNoTank',
+  COMPARISON_UNAVAILABLE: 'dslChipUnavailable',
+  GAUGE_JUMP: 'dslChipGaugeJump',
+};
+
+// The one sentence behind each result. English matches the Mileage hub's
+// fillExplanation; the same unit test holds the two together.
+export const RESULT_WHY_KEY = {
+  COMPARISON_UNAVAILABLE: 'dslWhyUnavailable',
+  GAUGE_JUMP: 'dslWhyGaugeJump',
+  NO_TANK_READING: 'dslWhyNoTank',
+  BILL_MISSING: 'dslWhyMissing',
+  BILL_MATCHES: 'dslWhyMatches',
+  BILL_TOO_HIGH: 'dslWhyTooHigh',
+  BILL_TOO_LOW: 'dslWhyTooLow',
 };
 
 /** The fill's result in words, or null when it has none. */
-export const resultLabel = (row) =>
-  closedWithoutBill(row)
-    ? CLOSED_NO_BILL
-    : row.result
-      ? vocabularyLabel('refuel', row.result, null)
-      : null;
+export const resultLabel = (row, t = enT) => {
+  if (closedWithoutBill(row)) return t('dslClosedNoBill');
+  if (!row.result) return null;
+  return RESULT_KEY[row.result]
+    ? t(RESULT_KEY[row.result])
+    : vocabularyLabel('refuel', row.result, null);
+};
 
 // The feed's `status` values. "All fills" holds every row but the gauge jumps,
 // the closed fills included, so its count is the list's own total.
 const RESULTS = [
   {
     value: ALL_FILLS,
-    label: 'All fills',
+    key: 'dslResAll',
     count: (m) =>
       whole(m.verified) +
       whole(m.flagged) +
@@ -183,24 +214,24 @@ const RESULTS = [
       whole(m.slipOnly) +
       whole(m.unassessed),
   },
-  { value: 'verified', label: 'Bill matches', count: (m) => whole(m.verified) },
-  { value: 'flagged', label: 'Needs checking', count: (m) => whole(m.flagged) },
-  { value: 'unverified', label: 'Bill missing', count: (m) => whole(m.unverified) },
-  { value: 'closed', label: CLOSED_NO_BILL, count: (m) => whole(m.closedNoSlip) },
-  { value: 'slip_only', label: 'No tank reading', count: (m) => whole(m.slipOnly) },
-  { value: 'unassessed', label: 'Comparison unavailable', count: (m) => whole(m.unassessed) },
+  { value: 'verified', key: 'dslResVerified', count: (m) => whole(m.verified) },
+  { value: 'flagged', key: 'dslResFlagged', count: (m) => whole(m.flagged) },
+  { value: 'unverified', key: 'dslResUnverified', count: (m) => whole(m.unverified) },
+  { value: 'closed', key: 'dslClosedNoBill', count: (m) => whole(m.closedNoSlip) },
+  { value: 'slip_only', key: 'dslResSlipOnly', count: (m) => whole(m.slipOnly) },
+  { value: 'unassessed', key: 'dslResUnassessed', count: (m) => whole(m.unassessed) },
   // A gauge jump is never in "All fills" or any total; it is listed only when asked for.
-  { value: 'sensor_glitch', label: 'Gauge jumps', count: (m) => whole(m.sensorGlitch) },
+  { value: 'sensor_glitch', key: 'dslResGlitch', count: (m) => whole(m.sensorGlitch) },
 ];
 
 /** How many fills "All fills" holds for this answer. */
 export const allFillsCount = (meta) => (meta ? RESULTS[0].count(meta) : 0);
 
 /** The "Result" filter: every result the list can be narrowed to, with its count. */
-export function resultOptions(meta) {
+export function resultOptions(meta, t = enT) {
   return RESULTS.map((result) => ({
     value: result.value,
-    label: meta ? `${result.label} (${formatNum(result.count(meta))})` : result.label,
+    label: meta ? `${t(result.key)} (${formatNum(result.count(meta))})` : t(result.key),
   }));
 }
 
@@ -216,65 +247,52 @@ const wholeLitres = (v) => formatNum(Math.round(v));
 const rupeesPerLitre = (v) =>
   v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function truckCell(row) {
-  if (!row.vehicleNo) return missing('No truck on this fill');
-  return cell(row.vehicleNo, [row.model || 'Model not on record']);
+export function truckCell(row, t = enT) {
+  if (!row.vehicleNo) return missing(t('dslNoTruck'));
+  return cell(row.vehicleNo, [row.model || t('modelMissing')]);
 }
 
-export function whenCell(row) {
+export function whenCell(row, t = enT) {
   const when = row.at ? humanDateTime(row.at) : null;
-  if (!when) return missing('No time on this fill');
-  return cell(when, [
-    row.slipLitres != null
-      ? 'The time written on the bill'
-      : 'The time the tank sensor saw the diesel go in',
-  ]);
+  if (!when) return missing(t('dslNoTime'));
+  return cell(when, [row.slipLitres != null ? t('dslTimeBill') : t('dslTimeSensor')]);
 }
 
-export function tankCell(row) {
+export function tankCell(row, t = enT) {
   if (row.result === 'GAUGE_JUMP') {
     return cell(
       '0',
       [
-        'Gauge jump: the level went up and came back, so no diesel went in',
-        known(row.rawLitres) ? `The gauge jumped ${oneDecimal(row.rawLitres)}` : null,
+        t('dslGaugeJump'),
+        known(row.rawLitres) ? t('dslGaugeJumped', { litres: oneDecimal(row.rawLitres) }) : null,
       ],
       { muted: true },
     );
   }
   if (!known(row.sensorLitres)) {
-    return missing(
-      'No tank reading for this bill',
-      'The sensor may have been offline, or the bill is for another truck',
-    );
+    return missing(t('dslNoTankReading'), t('dslSensorOffline'));
   }
   return cell(wholeLitres(row.sensorLitres), [
-    known(row.rawLitres) ? `The gauge rose ${oneDecimal(row.rawLitres)}` : null,
-    row.gainBills > 0
-      ? `Corrected from ${counted(row.gainBills, 'bill', 'bills')} of this truck`
-      : 'Corrected with the fleet average: no bills for this truck yet',
-    known(row.bandL) ? `Normal error ± ${oneDecimal(row.bandL)}` : null,
+    known(row.rawLitres) ? t('dslGaugeRose', { litres: oneDecimal(row.rawLitres) }) : null,
+    row.gainBills > 0 ? count(t, 'dslCorrected', row.gainBills) : t('dslCorrectedFleet'),
+    known(row.bandL) ? t('dslNormalError', { litres: oneDecimal(row.bandL) }) : null,
   ]);
 }
 
-export function billCell(row) {
-  if (!known(row.slipLitres)) return missing('No bill logged for this fill');
+export function billCell(row, t = enT) {
+  if (!known(row.slipLitres)) return missing(t('dslNoBillLogged'));
   return cell(wholeLitres(row.slipLitres), [
-    `${oneDecimal(row.slipLitres)} written on the bill`,
-    row.channel === 'WHATSAPP' ? 'Sent on WhatsApp' : null,
-    row.acceptedBy === 'AUTO'
-      ? 'Accepted automatically'
-      : row.acceptedBy === 'PERSON'
-        ? 'Accepted by a person'
-        : null,
+    t('dslWritten', { litres: oneDecimal(row.slipLitres) }),
+    row.channel === 'WHATSAPP' ? t('dslWhatsapp') : null,
+    row.acceptedBy === 'AUTO' ? t('dslAuto') : row.acceptedBy === 'PERSON' ? t('dslPerson') : null,
   ]);
 }
 
 const NO_GAP_REASON = {
-  BILL_MISSING: 'No bill to compare the tank with',
-  NO_TANK_READING: 'No tank reading to compare the bill with',
-  COMPARISON_UNAVAILABLE: 'This tank reading cannot be compared with a single bill',
-  GAUGE_JUMP: 'Not a refuel',
+  BILL_MISSING: 'dslNoGapBillMissing',
+  NO_TANK_READING: 'dslNoGapNoTank',
+  COMPARISON_UNAVAILABLE: 'dslNoGapUnavailable',
+  GAUGE_JUMP: 'dslNoGapGaugeJump',
 };
 
 /** Tank litres minus bill litres, or null when the two cannot be compared. */
@@ -288,83 +306,85 @@ export function tankMinusBill(row) {
   return comparable ? row.billVarianceL : null;
 }
 
-export function gapCell(row) {
+export function gapCell(row, t = enT) {
   const difference = tankMinusBill(row);
   if (difference == null) {
-    return missing(NO_GAP_REASON[row.result] || 'Tank and bill cannot be compared');
+    return missing(t(NO_GAP_REASON[row.result] || 'dslNoGapOther'));
   }
   const gap = Math.round(difference);
   const text = gap > 0 ? `+${formatNum(gap)}` : gap < 0 ? `−${formatNum(-gap)}` : '0';
   return cell(
     text,
     [
-      `Tank ${oneDecimal(row.sensorLitres)} − bill ${oneDecimal(row.slipLitres)}`,
+      t('dslGapHow', { tank: oneDecimal(row.sensorLitres), bill: oneDecimal(row.slipLitres) }),
       known(row.billToleranceL)
-        ? `This truck’s usual gap: ± ${oneDecimal(row.billToleranceL)}`
+        ? t('dslUsualGap', { litres: oneDecimal(row.billToleranceL) })
         : null,
-      row.status === 'FLAGGED' ? 'Outside the usual gap: check the bill' : null,
+      row.status === 'FLAGGED' ? t('dslOutside') : null,
     ],
     { warn: row.status === 'FLAGGED' },
   );
 }
 
 /** What the result chip's tooltip says. */
-export function resultDetails(row) {
+export function resultDetails(row, t = enT) {
   const explanation = fillExplanation(row);
+  const why = RESULT_WHY_KEY[row.result];
   return [
-    explanation ? explanation.text : 'No result for this fill',
-    closedWithoutBill(row) ? CLOSED_REASON[row.raw.closedBy] || CLOSED_REASON.PERIOD : null,
+    explanation ? (why ? t(why) : explanation.text) : t('dslNoResult'),
+    closedWithoutBill(row) ? t(CLOSED_REASON[row.raw.closedBy] || CLOSED_REASON.PERIOD) : null,
   ].filter(Boolean);
 }
 
-export function pumpCell(row) {
+export function pumpCell(row, t = enT) {
   if (!row.location) {
-    return missing('No saved pump at this spot and no station name on the bill');
+    return missing(t('dslNoPump'));
   }
   return cell(row.location, [
-    row.pumpNameSource === 'SAVED' ? 'A pump saved in Place Hub' : 'The station name on the bill',
+    row.pumpNameSource === 'SAVED' ? t('dslPumpSaved') : t('dslPumpBill'),
     row.billLocation && row.billLocation !== row.location
-      ? `On the bill: ${row.billLocation}`
+      ? t('dslOnBill', { name: row.billLocation })
       : null,
   ]);
 }
 
-export function driverCell(row) {
+export function driverCell(row, t = enT) {
   const name = row.raw?.slip?.driverName || null;
-  if (name) return cell(name, ['The driver on the bill']);
-  return missing(
-    known(row.slipLitres) ? 'No driver on the bill' : 'No bill, so no driver on record',
-  );
+  if (name) return cell(name, [t('dslDriverOnBill')]);
+  return missing(known(row.slipLitres) ? t('dslNoDriverOnBill') : t('dslNoBillNoDriver'));
 }
 
-export function rateCell(row) {
+export function rateCell(row, t = enT) {
   if (!known(row.rate?.value)) {
-    return missing(known(row.slipLitres) ? 'No rate or amount on the bill' : 'No bill logged');
+    return missing(known(row.slipLitres) ? t('dslNoRate') : t('dslNoBillShort'));
   }
   return cell(rupeesPerLitre(row.rate.value), [
-    row.rate.provenance === 'CALCULATED'
-      ? 'Bill amount ÷ bill litres'
-      : 'The rate written on the bill',
+    row.rate.provenance === 'CALCULATED' ? t('dslRateCalc') : t('dslRateWritten'),
   ]);
 }
 
-export function amountCell(row) {
+export function amountCell(row, t = enT) {
   if (!known(row.totalAmount)) {
-    return missing(known(row.slipLitres) ? 'No amount on the bill' : 'No bill logged');
+    return missing(known(row.slipLitres) ? t('dslNoAmount') : t('dslNoBillShort'));
   }
   const written = row.raw?.slip?.totalAmount;
   return cell(formatINR(row.totalAmount), [
-    written != null && written !== ''
-      ? 'The amount written on the bill'
-      : 'Bill litres × bill rate',
+    written != null && written !== '' ? t('dslAmountWritten') : t('dslAmountCalc'),
   ]);
 }
 
-export function odometerCell(row) {
-  if (!known(row.odometer)) return missing('No odometer reading with this fill');
+// Where an odometer reading came from (the feed's `odometerSource`).
+const ODOMETER_FROM = { FLEETEDGE: 'dslOdoTracker', OCR: 'dslOdoPhoto' };
+
+export function odometerCell(row, t = enT) {
+  if (!known(row.odometer)) return missing(t('dslNoOdo'));
   const source = row.odometerSource ? ODOMETER_SOURCE[row.odometerSource] : null;
   return cell(formatNum(Math.round(row.odometer)), [
-    source ? `From: ${source.toLowerCase()}` : 'Typed in with the bill',
+    ODOMETER_FROM[row.odometerSource]
+      ? t(ODOMETER_FROM[row.odometerSource])
+      : source
+        ? `From: ${source.toLowerCase()}`
+        : t('dslOdoTyped'),
   ]);
 }
 
