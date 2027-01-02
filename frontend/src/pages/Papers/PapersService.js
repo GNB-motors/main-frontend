@@ -32,7 +32,8 @@ export const PAPERS_CONTRACT = {
   autopilot: {
     method: 'get',
     path: '/etp/autopilot',
-    returns: '{ loggedIn, sessions: [{ userName, state, lastSeenAt, installId }], jobs: { queued, lastDoneAt } }',
+    returns:
+      '{ loggedIn, sessions: [{ userName, state, lastSeenAt, installId }], jobs: { queued, lastDoneAt } }',
   },
   markExtended: {
     method: 'post',
@@ -186,6 +187,22 @@ export async function fetchBoard(filters = {}, signal) {
   };
 }
 
+/**
+ * The whole board, with every paper that needs a person on it.
+ *
+ * The server answers with its 200 oldest end times and keeps the papers that are
+ * over, so in time those fill the answer and a paper at risk today falls off it.
+ * The ones at risk are therefore asked for on their own as well.
+ */
+export async function fetchWholeBoard(filters = {}, signal) {
+  const [board, atRisk] = await Promise.all([
+    fetchBoard(filters, signal),
+    fetchBoard({ ...filters, state: 'AT_RISK' }, signal),
+  ]);
+  const byId = new Map([...board.items, ...atRisk.items].map((item) => [item.id, item]));
+  return { items: [...byId.values()], asOf: board.asOf };
+}
+
 /** Everything that happened to one paper: which rung went to whom, and when. */
 export async function fetchHistory(id, signal) {
   const data = await request(PAPERS_CONTRACT.history, { args: [id], signal });
@@ -260,6 +277,7 @@ export async function saveLadder(ladder) {
 
 export const PapersApi = {
   board: fetchBoard,
+  wholeBoard: fetchWholeBoard,
   history: fetchHistory,
   autopilot: fetchAutopilot,
   runAction,
@@ -267,7 +285,8 @@ export const PapersApi = {
   saveLadder,
   markExtended: (loadId, passId, newValidUpto) =>
     request(PAPERS_CONTRACT.markExtended, { args: [loadId, passId], body: { newValidUpto } }),
-  verifyPass: (loadId, passId) => request(PAPERS_CONTRACT.verifyPass, { args: [loadId, passId], body: {} }),
+  verifyPass: (loadId, passId) =>
+    request(PAPERS_CONTRACT.verifyPass, { args: [loadId, passId], body: {} }),
 };
 
 export default PapersApi;
