@@ -143,8 +143,7 @@ describe('framed map documents', () => {
   // to show it long after the config was fixed. Writing the policy into the
   // document makes its bytes, and so its ETag, change whenever the policy does.
   it.each(FRAME_DOCUMENTS)('%s states the framing policy it is served with', (file) => {
-    expect(read(`${FRAME_DIR}/${file}`)).toContain(
-      `<meta name="served-framing-policy" content="${policy}">`,
-    );
+    const doc = new DOMParser().parseFromString(read(`${FRAME_DIR}/${file}`), 'text/html');
+    expect(doc.querySelector('meta[name="served-framing-policy"]')?.content).toBe(policy);
   });
 });
