@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import PUBLIC_PAGES from './publicPages.js';
@@ -9,6 +9,11 @@ const read = (relative) => readFileSync(path.resolve(__dirname, '../..', relativ
 const vercel = JSON.parse(read('vercel.json'));
 const nginx = read('nginx.conf');
 const robots = read('public/robots.txt');
+
+const FRAME_DIR = 'public/landing-v2';
+const FRAME_DOCUMENTS = readdirSync(path.resolve(__dirname, '../..', FRAME_DIR)).filter((file) =>
+  file.endsWith('.html'),
+);
 
 const APP_SHELL = '/app-shell.html';
 const APP_PATHS = ['/login', '/digest', '/trips/123', '/track/abc', '/no-such-page', '/about/team'];
@@ -22,6 +27,19 @@ function rewriteTarget(urlPath) {
   }
   return null;
 }
+
+// Every rule whose source matches adds its headers; a later rule replaces an
+// earlier one for the same key. Host-conditional rules are left out.
+function vercelHeaders(urlPath) {
+  const result = {};
+  for (const { source, has, headers } of vercel.headers) {
+    if (has || !new RegExp(`^${source}$`).test(urlPath)) continue;
+    for (const { key, value } of headers) result[key] = value;
+  }
+  return result;
+}
+
+const frameAncestors = (csp) => /frame-ancestors ([^;]+)/.exec(csp)[1].trim();
 
 describe('prerenderedFile', () => {
   it('writes the home page as index.html and the rest under prerendered/', () => {
@@ -97,5 +115,36 @@ describe('robots.txt', () => {
   // fetchable and rely on the tag in the app shell.
   it('blocks nothing', () => {
     expect(lines.some((line) => /^disallow:\s*\S/i.test(line))).toBe(false);
+  });
+});
+
+// The home page and the live map page show these documents in an <iframe>.
+describe('framed map documents', () => {
+  const served = vercelHeaders(`/landing-v2/${FRAME_DOCUMENTS[0]}`);
+  const policy = [
+    `X-Frame-Options: ${served['X-Frame-Options']}`,
+    `frame-ancestors ${frameAncestors(served['Content-Security-Policy-Report-Only'])}`,
+  ].join('; ');
+
+  it('exist', () => {
+    expect(FRAME_DOCUMENTS).toEqual(['fleet-map-live.html', 'india-map.html']);
+  });
+
+  it('may be framed by the site itself, on Vercel and behind nginx', () => {
+    expect(policy).toBe("X-Frame-Options: SAMEORIGIN; frame-ancestors 'self'");
+    const location = /location \/landing-v2\/ \{[^}]*\}/.exec(nginx)[0];
+    expect(location).toContain('add_header X-Frame-Options "SAMEORIGIN" always;');
+    expect(location).toContain("frame-ancestors 'self'");
+  });
+
+  // A browser keeps the headers it stored with a file, and the host answers an
+  // unchanged file with a 304 that carries none. A browser that stored one of
+  // these documents while the site sent "X-Frame-Options: DENY" kept refusing
+  // to show it long after the config was fixed. Writing the policy into the
+  // document makes its bytes, and so its ETag, change whenever the policy does.
+  it.each(FRAME_DOCUMENTS)('%s states the framing policy it is served with', (file) => {
+    expect(read(`${FRAME_DIR}/${file}`)).toContain(
+      `<meta name="served-framing-policy" content="${policy}">`,
+    );
   });
 });

@@ -20,12 +20,14 @@ const jsonLdScript = (data, path) =>
  * `template` is the index.html Vite built (it carries the entry script and
  * stylesheet). The result keeps everything in it and adds: the page's title and
  * head tags, its structured data, <link>s for the page's own CSS and JS so the
- * first paint is styled, and the rendered markup inside #root.
+ * first paint is styled, the font hints in `fontTags` (see fontHintTags.js),
+ * and the rendered markup inside #root.
  *
  * `data-prerendered` tells the client which path the markup belongs to; it
  * hydrates only when that matches the address it was served at.
  */
-export default function pageDocument(template, { page, appHtml, assets, jsonLd }) {
+export default function pageDocument(template, options) {
+  const { page, appHtml, assets, jsonLd, fontTags = [] } = options;
   if (!TITLE.test(template) || !template.includes(EMPTY_ROOT) || !template.includes(HEAD_END)) {
     throw new Error('pageDocument: index.html no longer has the <title>, </head> or empty #root');
   }
@@ -48,7 +50,7 @@ export default function pageDocument(template, { page, appHtml, assets, jsonLd }
   // Function replacements: a "$" in a title or in the markup must stay literal.
   return template
     .replace(TITLE, () => [`<title>${escapeHtml(page.title)}</title>`, ...seoTags].join('\n    '))
-    .replace(HEAD_END, () => `  ${assetLinks.join('\n    ')}\n  ${HEAD_END}`)
+    .replace(HEAD_END, () => `  ${[...fontTags, ...assetLinks].join('\n    ')}\n  ${HEAD_END}`)
     .replace(
       EMPTY_ROOT,
       () => `<div id="root" data-prerendered="${escapeHtml(page.path)}">${appHtml}</div>`,

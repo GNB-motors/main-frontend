@@ -98,6 +98,14 @@ describe('pageDocument', () => {
     expect(build({ jsonLd: null })).not.toContain('application/ld+json');
   });
 
+  it('adds the font hints ahead of the page’s own files', () => {
+    const fontTags = ['<link rel="preconnect" href="https://fonts.googleapis.com">'];
+    const html = build({ fontTags });
+    expect(html.indexOf(fontTags[0])).toBeGreaterThan(html.indexOf('index-a.css'));
+    expect(html.indexOf(fontTags[0])).toBeLessThan(html.indexOf('Trips-b.css'));
+    expect(build()).not.toContain('preconnect');
+  });
+
   it('refuses a template it no longer recognises', () => {
     const args = { page, appHtml: '', assets, jsonLd: null };
     expect(() => pageDocument(TEMPLATE.replace('<div id="root"></div>', ''), args)).toThrow();
@@ -114,6 +122,13 @@ describe('appShellDocument', () => {
     expect(doc.getElementById('root').hasChildNodes()).toBe(false);
     expect(doc.getElementById('root').dataset.prerendered).toBeUndefined();
     expect(html.replace('  <meta name="robots" content="noindex" />\n  ', '')).toBe(TEMPLATE);
+  });
+
+  it('adds the font hints it is given after noindex', () => {
+    const fontTags = ['<link rel="preconnect" href="https://fonts.googleapis.com">'];
+    const head = parse(appShellDocument(TEMPLATE, fontTags)).head;
+    expect(head.querySelector('meta[name="robots"]').content).toBe('noindex');
+    expect(head.lastElementChild.rel).toBe('preconnect');
   });
 
   it('refuses a template with no head', () => {
