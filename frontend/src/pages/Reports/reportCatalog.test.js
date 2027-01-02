@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_REPORT,
+  REPORT_ALIASES,
   REPORT_GROUPS,
   activeReportId,
+  canonicalReportId,
   isInlineReport,
   reportDestination,
   resolveReport,
@@ -21,29 +23,34 @@ describe('DEFAULT_REPORT', () => {
 });
 
 describe('visibleReportGroups', () => {
-  it('keeps the six reports this page renders in front, in order', () => {
+  it('lists the fuel reports first, in order', () => {
     const visible = ids(visibleReportGroups(flags(ALL_FLAGS)));
-    expect(visible.slice(0, 6)).toEqual([
+    expect(visible.slice(0, 5)).toEqual([
       'vehicle',
-      'driver',
       'mileageIntervals',
-      'modelComparison',
       'dieselReport',
       'adblueReport',
+      'modelComparison',
     ]);
   });
 
-  it('consolidates the Trip Economics reports this page renders', () => {
+  it('keeps the whole list to the nine reports that are left', () => {
+    expect(ids(visibleReportGroups(flags(ALL_FLAGS)))).toEqual([
+      'vehicle',
+      'mileageIntervals',
+      'dieselReport',
+      'adblueReport',
+      'modelComparison',
+      'trips',
+      'runningCost',
+      'customReports',
+      'bdReport',
+    ]);
+  });
+
+  it('no longer lists a report that was folded into another', () => {
     const visible = ids(visibleReportGroups(flags(ALL_FLAGS)));
-    expect(visible).toEqual(
-      expect.arrayContaining([
-        'oilAverage',
-        'fuelCycles',
-        'nonBusiness',
-        'runningCost',
-        'registerMatch',
-      ]),
-    );
+    Object.keys(REPORT_ALIASES).forEach((id) => expect(visible).not.toContain(id));
   });
 
   it('no longer carries the empty Tolls group', () => {
@@ -66,11 +73,8 @@ describe('visibleReportGroups', () => {
 
   it('keeps SAP routes out of Reports navigation while preserving existing authorized URLs', () => {
     const visible = ids(visibleReportGroups(flags(['vehicleActivity', 'fuelIntegrity', 'sapV2'])));
-    expect(visible).not.toContain('oilAverage');
-    expect(visible).not.toContain('fuelCycles');
-    expect(visible).not.toContain('nonBusiness');
+    expect(visible).not.toContain('trips');
     expect(visible).not.toContain('runningCost');
-    expect(visible).not.toContain('registerMatch');
     expect(visible).not.toContain('laneKm');
     expect(ids(visibleReportGroups(flags(ALL_FLAGS)))).not.toContain('laneKm');
     expect(resolveReport('laneKm', flags(['sapV2']))).toBe('laneKm');
@@ -78,10 +82,10 @@ describe('visibleReportGroups', () => {
     expect(resolveReport('laneKm', flags([]))).toBe(DEFAULT_REPORT);
   });
 
-  it('hides the Oil & Average report without autoTrips (its API router is gated)', () => {
-    expect(ids(visibleReportGroups(flags([])))).not.toContain('oilAverage');
-    expect(resolveReport('oilAverage', flags([]))).toBe(DEFAULT_REPORT);
-    expect(resolveReport('oilAverage', flags(['autoTrips']))).toBe('oilAverage');
+  it('hides the Trip Report without autoTrips (its API router is gated)', () => {
+    expect(ids(visibleReportGroups(flags([])))).not.toContain('trips');
+    expect(resolveReport('trips', flags([]))).toBe(DEFAULT_REPORT);
+    expect(resolveReport('trips', flags(['autoTrips']))).toBe('trips');
   });
 
   it('hides AdBlue for an org without fuelIntegrity (its API would 404)', () => {
@@ -97,8 +101,8 @@ describe('visibleReportGroups', () => {
 
 describe('reportDestination', () => {
   it('returns null for a report this page renders', () => {
-    expect(reportDestination('driver')).toBeNull();
-    expect(isInlineReport('driver')).toBe(true);
+    expect(reportDestination('vehicle')).toBeNull();
+    expect(isInlineReport('vehicle')).toBe(true);
   });
 
   it.each(['fuelIntegrity', 'fuelComparison', 'defLedger'])(
@@ -148,6 +152,34 @@ describe('BD oil & DEF report (GF, D1)', () => {
     expect(reportDestination('bdReport')).toBeNull();
     expect(isInlineReport('bdReport')).toBe(true);
     expect(resolveReport('bdReport', flags([]))).toBe('bdReport');
+  });
+});
+
+describe('reports folded into another one', () => {
+  it('an old link opens the report that took the work over', () => {
+    expect(canonicalReportId('driver')).toBe('vehicle');
+    expect(canonicalReportId('vehicle')).toBe('vehicle');
+    expect(resolveReport('driver', flags([]))).toBe('vehicle');
+    expect(resolveReport('fuelCycles', flags([]))).toBe('mileageIntervals');
+    expect(resolveReport('fullTankTab', flags(ALL_FLAGS))).toBe('mileageIntervals');
+    expect(resolveReport('oilAverage', flags(['autoTrips']))).toBe('trips');
+    expect(resolveReport('registerMatch', flags(['autoTrips']))).toBe('trips');
+    expect(resolveReport('nonBusiness', flags(['autoTrips']))).toBe('runningCost');
+  });
+
+  it('still respects the flag of the report it lands on', () => {
+    expect(resolveReport('oilAverage', flags([]))).toBe(DEFAULT_REPORT);
+    expect(resolveReport('nonBusiness', flags([]))).toBe(DEFAULT_REPORT);
+  });
+
+  it('every alias points at a report that is in the catalog', () => {
+    const known = REPORT_GROUPS.flatMap((g) => g.children.map((c) => c.id));
+    Object.values(REPORT_ALIASES).forEach((id) => expect(known).toContain(id));
+  });
+
+  it('the rail highlights the successor for an old link', () => {
+    expect(activeReportId('/reports', '?report=driver')).toBe('vehicle');
+    expect(activeReportId('/reports', '?report=oilAverage')).toBe('trips');
   });
 });
 

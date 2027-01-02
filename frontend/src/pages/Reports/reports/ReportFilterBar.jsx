@@ -28,10 +28,17 @@ export default function ReportFilterBar({
   showVehicle = true,
   showDriver = true,
   extra = null,
+  // The quick range the report opens on; the same value the report passes to
+  // useReportFilterParams.
+  defaultDates = '',
+  // One row: no "N filters applied" line, a Reset at the end of the row, and
+  // no Location control for an organization that has a single location.
+  compact = false,
 }) {
   const { filters, range, activeCount, setFilter, setFilters, clearFilters } =
-    useReportFilterParams();
+    useReportFilterParams({ defaultDates });
   const { branches } = useActiveBranch();
+  const offerLocation = showLocation && (!compact || branches.length > 0);
 
   const locationOptions = [
     { value: '', label: 'All locations' },
@@ -41,13 +48,13 @@ export default function ReportFilterBar({
   return (
     <div className="rpt-bar">
       <div className="rpt-bar-row">
-        {showLocation ? (
+        {offerLocation ? (
           <ReportSelect
             label="Location"
             value={filters.loc}
             onChange={(value) => setFilter('loc', value)}
             options={locationOptions}
-            width={180}
+            width={compact ? 150 : 180}
           />
         ) : null}
 
@@ -89,20 +96,28 @@ export default function ReportFilterBar({
         ) : null}
 
         {typeof extra === 'function' ? extra({ filters, setFilter }) : extra}
-      </div>
 
-      <div className="rpt-bar-foot">
-        <span className="rpt-bar-count">
-          {activeCount
-            ? `${activeCount} filter${activeCount === 1 ? '' : 's'} applied`
-            : 'Showing everything'}
-        </span>
-        {activeCount ? (
+        {compact && activeCount ? (
           <button type="button" className="rpt-btn rpt-btn--ghost" onClick={clearFilters}>
-            <RotateCcw size={14} aria-hidden="true" /> Reset filters
+            <RotateCcw size={14} aria-hidden="true" /> Reset
           </button>
         ) : null}
       </div>
+
+      {compact ? null : (
+        <div className="rpt-bar-foot">
+          <span className="rpt-bar-count">
+            {activeCount
+              ? `${activeCount} filter${activeCount === 1 ? '' : 's'} applied`
+              : 'Showing everything'}
+          </span>
+          {activeCount ? (
+            <button type="button" className="rpt-btn rpt-btn--ghost" onClick={clearFilters}>
+              <RotateCcw size={14} aria-hidden="true" /> Reset filters
+            </button>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,9 +8,6 @@ import { getStorageItem, setStorageItem } from '../../utils/session';
 import apiClient from '../../utils/axiosConfig'; // Use the configured axios instance
 import ApiError from '../../errors/ApiError';
 import logger from '../../utils/logger';
-import { parseSafe } from '../../schemas/validate';
-
-const hubSchemas = () => import('../../schemas/mileageHub.schema.js');
 
 /**
  * Service functions for fetching report data.
@@ -102,67 +99,9 @@ export const ReportsService = {
     }
   },
 
-  getFuelCycles: (params = {}, signal) =>
-    ReportsService._getTripReport('/api/reports/fuel-cycles', params, signal),
-  /**
-   * One fuel cycle's trips and fuel slips (drop-down under a Fuel Cycles row).
-   * @returns {Promise<{ cycle: Object, summary: Object|null, trips: Array, slips: Array }>}
-   */
-  getFuelCycleTrips: async (cycleId, signal) => {
-    try {
-      const response = await apiClient.get(
-        `/api/reports/fuel-cycles/${encodeURIComponent(cycleId)}/trips`,
-        { signal },
-      );
-      const body = await parseSafe('fuelCycleTripsSchema', hubSchemas, response.data ?? null);
-      const data = body?.data ?? {};
-      return {
-        cycle: data.cycle || null,
-        summary: data.summary || null,
-        trips: Array.isArray(data.trips) ? data.trips : [],
-        slips: Array.isArray(data.slips) ? data.slips : [],
-      };
-    } catch (error) {
-      if (error?.name === 'CanceledError') throw error;
-      if (error?.name === 'CanceledError') throw error;
-      throw ApiError.from(error);
-    }
-  },
-  /**
-   * The "Full tank" report tab (GET /api/reports/fuel-cycles/full-tank-tab).
-   *
-   * This endpoint is newer than the rest of the Reports API, so a backend
-   * that has not shipped it yet answers 404. That is not a failure of the
-   * request but an answer about the server, so it is reported as
-   * `available: false` instead of being thrown: the caller hides the tab
-   * rather than showing a broken report. Every other failure still throws a
-   * typed ApiError, and the response body is returned under `data` with the
-   * endpoint's own field names (trucks, summary, models, days).
-   * @param {object} params - { days, search }
-   * @param {AbortSignal} signal
-   * @returns {Promise<{ available: boolean, data: Object|null }>}
-   */
-  getFullTankTab: async (params = {}, signal) => {
-    try {
-      const response = await apiClient.get('/api/reports/fuel-cycles/full-tank-tab', {
-        params,
-        signal,
-      });
-      const body = response.data?.data ?? response.data ?? {};
-      return { available: true, data: body };
-    } catch (error) {
-      if (error?.name === 'CanceledError') throw error;
-      const apiError = ApiError.from(error);
-      if (apiError.status === 404) return { available: false, data: null };
-      throw apiError;
-    }
-  },
-
   /** Finished trips, one row each (the Trip Report). */
   getTrips: (params = {}, signal) =>
     ReportsService._getTripReport('/api/reports/trips', params, signal),
-  getNonBusiness: (params = {}, signal) =>
-    ReportsService._getTripReport('/api/reports/non-business', params, signal),
   getRunningCost: (params = {}, signal) =>
     ReportsService._getTripReport('/api/reports/running-cost', params, signal),
 
@@ -200,26 +139,6 @@ export const ReportsService = {
           cause: error,
         });
       }
-      if (error?.name === 'CanceledError') throw error;
-      throw ApiError.from(error);
-    }
-  },
-
-  /**
-   * Driver fuel & efficiency report (server-paginated).
-   * @param {object} params - { page, limit, startDate, endDate, driverId }
-   * @returns {Promise<{ data: Array, meta: Object, summary: Object }>}
-   */
-  getDriverReports: async (params = {}, signal) => {
-    try {
-      const response = await apiClient.get(`/api/reports/drivers`, { params, signal });
-      return {
-        data: Array.isArray(response.data?.data) ? response.data.data : [],
-        meta: response.data?.meta || { total: 0, page: 1, limit: 20, totalPages: 0 },
-        summary: response.data?.summary || null,
-      };
-    } catch (error) {
-      if (error?.name === 'CanceledError') throw error;
       if (error?.name === 'CanceledError') throw error;
       throw ApiError.from(error);
     }

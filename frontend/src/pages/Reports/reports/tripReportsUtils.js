@@ -64,8 +64,8 @@ export const buildTripFilterParams = ({
 
 export const EMPTY_RANGE = { from: '', to: '' };
 
-/** The last 30 IST days — what these backends cover anyway when no dates are sent. */
-export const defaultTripRange = () => ({ from: istDaysAgo(30), to: istToday() });
+/** The "Last 30 days" quick range: today and the 29 IST days before it. */
+export const defaultTripRange = () => ({ from: istDaysAgo(29), to: istToday() });
 
 export const rangeFilterCount = (range, defaults = EMPTY_RANGE) =>
   (range.from !== defaults.from ? 1 : 0) + (range.to !== defaults.to ? 1 : 0);
@@ -97,8 +97,15 @@ const ROW_CAP = 5000;
  * "11–20 of 54 trips", plus a note when the API stopped at its 5,000-record
  * cap. `capNoun` names what was capped (running cost caps trips, not groups).
  */
-export function tripReportSummary({ page, total, noun, truncated = false, capNoun = 'rows' }) {
-  const base = `${rangeLabel(page, REPORT_PAGE_SIZE, total)} ${noun}`;
+export function tripReportSummary({
+  page,
+  total,
+  noun,
+  truncated = false,
+  capNoun = 'rows',
+  pageSize = REPORT_PAGE_SIZE,
+}) {
+  const base = `${rangeLabel(page, pageSize, total)} ${noun}`;
   return truncated
     ? `${base} · capped at ${formatNumber(ROW_CAP)} ${capNoun} — narrow the dates to see the rest`
     : base;

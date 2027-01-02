@@ -13,14 +13,12 @@ export const REPORT_GROUPS = [
     label: 'FUEL & MILEAGE',
     children: [
       { id: 'vehicle', label: 'Vehicle Report' },
-      { id: 'driver', label: 'Driver Report' },
-      { id: 'mileageIntervals', label: 'Mileage Report' },
-      { id: 'modelComparison', label: 'Model Comparison', flag: 'vehicleActivity' },
+      // Full tank to full tank: the recorded cycle beside what the sensors
+      // measured over the same cycle. No feature flag, so every org has it.
+      { id: 'mileageIntervals', label: 'Fuel Cycles' },
       { id: 'dieselReport', label: 'Diesel Report' },
       { id: 'adblueReport', label: 'AdBlue Report', flag: 'fuelIntegrity' },
-      // The BD oil & DEF report (GF): one file per day per kind, built and
-      // downloaded from this hub. No feature flag — the backend decides which
-      // organizations may open it.
+      { id: 'modelComparison', label: 'Model Comparison', flag: 'vehicleActivity' },
     ],
   },
   {
@@ -28,17 +26,7 @@ export const REPORT_GROUPS = [
     label: 'TRIPS & ECONOMICS',
     children: [
       { id: 'trips', label: 'Trip Report', flag: 'autoTrips' },
-      // Oil & Average's API (/api/auto-trips/oil-average) sits on the Auto Trips
-      // router, which is gated by requireFeature('autoTrips') like this group.
-      { id: 'oilAverage', label: 'Oil & Average Report', flag: 'autoTrips' },
-      { id: 'fuelCycles', label: 'Fuel Cycles', flag: 'autoTrips' },
-      // Full tank (/api/reports/fuel-cycles/full-tank-tab) is newer than the
-      // rest of this API, so the row is also hidden until the backend says
-      // the endpoint exists — see pages/Reports/fullTankAvailability.js.
-      { id: 'fullTankTab', label: 'Full tank', flag: 'autoTrips' },
-      { id: 'nonBusiness', label: 'Non-Business', flag: 'autoTrips' },
       { id: 'runningCost', label: 'Running Cost', flag: 'autoTrips' },
-      { id: 'registerMatch', label: 'Trip Register Match', flag: 'autoTrips' },
       // Route settings belong in Place Hub, not the Reports navigation. Keep
       // the old URL available for bookmarks and orgs using the legacy SAP view.
       { id: 'laneKm', label: 'SAP routes', flag: 'sapV2', hidden: true },
@@ -49,10 +37,36 @@ export const REPORT_GROUPS = [
     label: 'CUSTOM REPORTS',
     children: [
       { id: 'customReports', label: 'Custom Reports' },
+      // The BD oil & DEF report (GF): one file per day per kind, built and
+      // downloaded from this hub. No feature flag — the backend decides which
+      // organizations may open it.
       { id: 'bdReport', label: 'BD Oil & DEF Report' },
     ],
   },
 ];
+
+/**
+ * Reports that were folded into another one. An old link or bookmark opens the
+ * report that took the work over, so nobody lands on the default by surprise.
+ *
+ *   driver         the driver is a column of the Vehicle Report
+ *   oilAverage     the same trips as the Trip Report, which now has its columns
+ *   fuelCycles,
+ *   fullTankTab    one cycle report: Fuel Cycles
+ *   nonBusiness,
+ *   registerMatch  retired; the nearest report that is still here
+ */
+export const REPORT_ALIASES = {
+  driver: 'vehicle',
+  oilAverage: 'trips',
+  fuelCycles: 'mileageIntervals',
+  fullTankTab: 'mileageIntervals',
+  nonBusiness: 'runningCost',
+  registerMatch: 'trips',
+};
+
+/** The catalog id a requested id stands for today. */
+export const canonicalReportId = (id) => REPORT_ALIASES[id] || id;
 
 /** Groups with only the entries this org can open; empty groups are dropped. */
 export function visibleReportGroups(isEnabled, groups = REPORT_GROUPS) {
@@ -79,7 +93,7 @@ export function reportDestination(id, groups = REPORT_GROUPS) {
  */
 export function activeReportId(pathname, search, groups = REPORT_GROUPS) {
   if (pathname === '/reports') {
-    return new URLSearchParams(search || '').get('report') || DEFAULT_REPORT;
+    return canonicalReportId(new URLSearchParams(search || '').get('report') || DEFAULT_REPORT);
   }
   const entry = groups
     .flatMap((group) => group.children)
@@ -104,5 +118,6 @@ export function resolveReport(requestedId, isEnabled, groups = REPORT_GROUPS) {
   const visible = groups
     .flatMap((g) => g.children)
     .filter((report) => !report.to && (!report.flag || isEnabled(report.flag)));
-  return visible.some((r) => r.id === requestedId) ? requestedId : DEFAULT_REPORT;
+  const wanted = canonicalReportId(requestedId);
+  return visible.some((r) => r.id === wanted) ? wanted : DEFAULT_REPORT;
 }

@@ -14,16 +14,9 @@ import {
   reportDestination,
   visibleReportGroups,
 } from '../pages/Reports/reportCatalog';
-import {
-  useFullTankAvailable,
-  withoutFullTankReport,
-} from '../pages/Reports/fullTankAvailability';
 
 const ReportsSidebar = ({ isOpen, selectedReport, setSelectedReport, mobileOpen = false }) => {
   const { isEnabled } = useFeatureFlags();
-  // The full-tank endpoint is newer than the rest of the Reports API: a
-  // backend that answers 404 has no such report, so its row is not shown.
-  const { available: fullTankAvailable } = useFullTankAvailable();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -46,7 +39,7 @@ const ReportsSidebar = ({ isOpen, selectedReport, setSelectedReport, mobileOpen 
       variant="reports"
       className={mobileOpen ? 'reports-sidebar--mobile-open' : ''}
       scrollId="report-side-nav"
-      items={fullTankAvailable ? groups : withoutFullTankReport(groups)}
+      items={groups}
       activeOption={active}
       onSelect={onSelect}
     />,

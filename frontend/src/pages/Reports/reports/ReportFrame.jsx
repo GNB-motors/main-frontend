@@ -16,6 +16,9 @@ import SearchableSelect from '@/components/SearchableDropdown/SearchableSelect';
  *   which would otherwise wrap beside the title and leave a gap.
  * - 'inline': filters to the right of the title, on one row.
  *
+ * `compact` keeps the same parts in less height (see ReportFrame.css), for a
+ * report whose table should be the first thing on the screen.
+ *
  *   <ReportFrame
  *     title="Vehicle Report" subtitle="…"
  *     filters={<><ReportDateRange …/><ReportSearch …/><VehiclePicker …/></>}
@@ -38,6 +41,9 @@ export default function ReportFrame({
   kpis = null,
   footer = null,
   layout = 'stacked',
+  // Data first: the title and its subtitle share one line, the KPI cards are a
+  // thin strip and the spacing is tight, so the table starts high on the page.
+  compact = false,
   className = '',
   children,
 }) {
@@ -57,7 +63,9 @@ export default function ReportFrame({
   );
 
   return (
-    <div className={`rpt ${className}`.trim()}>
+    <div
+      className={`rpt ${compact ? 'rpt--compact' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
+    >
       {layout === 'inline' ? (
         <header className="rpt-head rpt-head--inline">
           {heading}
@@ -260,7 +268,7 @@ export function ReportClear({ active, onClear }) {
 
 const KPI_TONES = new Set(['blue', 'teal', 'violet', 'orange', 'red', 'green']);
 
-/** KPI cards. items: [{ label, value, icon?: LucideIcon, tone?: 'blue'|…, hint? }]. */
+/** KPI cards. items: [{ label, value, note?, icon?: LucideIcon, tone?: 'blue'|…, hint? }]. */
 export function ReportKpis({ items }) {
   return (
     <div className="rpt-kpis">
@@ -277,6 +285,7 @@ export function ReportKpis({ items }) {
             <div>
               <span>{item.label}</span>
               <strong>{item.value}</strong>
+              {item.note ? <small>{item.note}</small> : null}
             </div>
           </div>
         );
