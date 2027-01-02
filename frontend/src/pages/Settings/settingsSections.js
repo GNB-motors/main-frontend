@@ -27,7 +27,7 @@ export const SETTINGS_SECTIONS = [
     key: 'email-reports',
     group: 'Reports',
     label: 'Email reports',
-    hint: 'Daily and weekly fuel report',
+    hint: 'Fuel, mileage and compliance',
     icon: Mail,
   },
   {

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FileSpreadsheet } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import FilterBar from '@/components/ui/FilterBar';
 import PageShell from '@/components/ui/PageShell';
 import { useApi } from '@/hooks/useApi';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { PaperFilesService } from '@/services/PaperFilesService';
-import BackToVehicles from './BackToVehicles';
+import ComplianceExcelDialog from '../Compliance/ComplianceExcelDialog';
 import EmployeePapersPanel from './EmployeePapersPanel';
 import PaperDocSelect from './PaperDocSelect';
 import { DocBadge } from './vehicleDashboardCells';
@@ -17,11 +18,16 @@ import './VehicleDashboardPage.css';
 
 const OPTIONS = { cols: EMPLOYEE_PAPERS };
 
-/** Licence, Aadhaar and PAN of every employee: who has them, what expires, what is missing. */
-export default function EmployeePapersTab({ tabs }) {
+/**
+ * The Employees tab of the Compliance page: licence, Aadhaar and PAN of every employee, who
+ * has them, what expires, what is missing. `?employee=<id>` opens one of them.
+ */
+export default function EmployeePapersTab({ tabs = null }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState(params.get('employee'));
+  const [excelOpen, setExcelOpen] = useState(false);
   const [docFilter, setDocFilter] = useUrlFilter('docFilter', 'ALL');
   const { data, loading, error, refetch } = useApi(
     (signal) => PaperFilesService.listEmployeePapers({ signal }),
@@ -29,6 +35,11 @@ export default function EmployeePapersTab({ tabs }) {
   );
 
   const rows = useMemo(() => (data?.data || []).map(toEmployeeRow), [data]);
+  // The Excel file is about licences, so it lists the people who need one.
+  const withLicence = useMemo(
+    () => rows.filter((row) => !row.documents.DRIVER_LICENSE.notNeeded),
+    [rows],
+  );
   const found = useMemo(() => searchEmployees(rows, search), [rows, search]);
   const filter = useMemo(() => parsePaperFilter(docFilter), [docFilter]);
   const shown = useMemo(
@@ -71,9 +82,8 @@ export default function EmployeePapersTab({ tabs }) {
         style={{ paddingBottom: 48, alignItems: 'stretch' }}
       >
         <PageShell
-          title="Employee Documents"
+          title="Compliance"
           subtitle="Licence, Aadhaar and PAN of your employees."
-          leading={<BackToVehicles />}
           actions={
             <div className="v-dash-header-tools" aria-busy={loading}>
               <PaperDocSelect
@@ -88,6 +98,14 @@ export default function EmployeePapersTab({ tabs }) {
                 onSearchChange={setSearch}
                 searchPlaceholder="Search employee"
               />
+              <button
+                type="button"
+                className="pshell-btn"
+                onClick={() => setExcelOpen(true)}
+                disabled={!withLicence.length}
+              >
+                <FileSpreadsheet size={15} aria-hidden="true" /> Fill from Excel
+              </button>
             </div>
           }
           filters={
@@ -130,9 +148,18 @@ export default function EmployeePapersTab({ tabs }) {
                 employee={selected}
                 onClose={() => setSelectedId(null)}
                 onOpenProfile={(id) => navigate(`/drivers/${encodeURIComponent(id)}`)}
+                onSaved={refetch}
               />
             </div>
           </div>
+          {excelOpen && (
+            <ComplianceExcelDialog
+              kind="drivers"
+              rows={withLicence}
+              onClose={() => setExcelOpen(false)}
+              onSaved={refetch}
+            />
+          )}
         </PageShell>
       </div>
     </div>

@@ -22,6 +22,7 @@ export function extractLicenseNumber(doc) {
       src.licenseNumber ||
       src.licenceNumber ||
       src.dl_no ||
+      src.dl_number ||
       src.dlNumber ||
       src.driving_license_number ||
       src.drivingLicenseNumber;

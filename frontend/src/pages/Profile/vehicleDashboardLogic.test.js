@@ -58,11 +58,43 @@ describe('a date beats a failed reading, and only a person verifies', () => {
 
   it('says who or what looked at the paper', () => {
     const label = (paper) => paperStatus({ uploaded: true, ...paper }, NOW).label;
-    expect(label({ readAutomatically: true, ocrStatus: 'SUCCESS' })).toBe('Read automatically');
     expect(label({ ocrStatus: 'PENDING' })).toBe('Being read');
     expect(label({ isRejected: true })).toBe('Could not read');
     expect(label({ ocrStatus: 'MANUAL_REVIEW' })).toBe('To check');
-    expect(label({ readAutomatically: true, isVerified: true })).toBe('Verified');
+    expect(label({ isVerified: true, expiryDate: '2027-03-15' })).toBe('Verified');
+  });
+
+  it('does not take a check for a date, except on papers that never expire', () => {
+    const status = (paper) => paperStatus({ uploaded: true, ...paper }, NOW);
+    expect(status({ isVerified: true })).toMatchObject({
+      bucket: 'pending',
+      label: 'Date not known',
+    });
+    expect(status({ readAutomatically: true, ocrStatus: 'SUCCESS' }).label).toBe('Date not known');
+    expect(status({ isVerified: true, noExpiry: true }).label).toBe('Verified');
+    expect(status({ readAutomatically: true, noExpiry: true }).label).toBe('Read automatically');
+  });
+
+  it('stops saying "Being read" when the reading never finished', () => {
+    const label = (uploadedAt) =>
+      paperStatus({ uploaded: true, ocrStatus: 'PENDING', uploadedAt }, NOW).label;
+    expect(label('2026-03-14T23:55:00.000Z')).toBe('Being read');
+    expect(label('2026-03-14T23:00:00.000Z')).toBe('To check');
+  });
+
+  it('takes a typed date as it is, also before anybody added the photo', () => {
+    const status = (expiryDate) =>
+      paperStatus({ id: 'd1', uploaded: false, files: [], expiryDate }, NOW);
+    expect(status('2027-03-15')).toMatchObject({ bucket: 'healthy', label: 'Valid, no photo' });
+    expect(status('2026-03-01').bucket).toBe('expired');
+    expect(status(null).bucket).toBe('missing');
+  });
+
+  it('says why a paper does not apply', () => {
+    expect(paperStatus({ uploaded: false, notNeeded: 'No driver linked' }, NOW)).toMatchObject({
+      bucket: 'none',
+      label: 'No driver linked',
+    });
   });
 });
 
@@ -85,6 +117,13 @@ describe('computeVehicleDashboardKpis', () => {
     expect(computeVehicleDashboardKpis(rows, NOW).totalDocSlots).toBe(
       rows.length * DOC_COLS.length,
     );
+  });
+
+  it('does not count a paper that does not apply', () => {
+    const rows = [{ documents: { LICENCE: { notNeeded: 'No driver linked' } } }];
+    const kpis = computeVehicleDashboardKpis(rows, NOW, [{ key: 'LICENCE' }, ...DOC_COLS]);
+    expect(kpis.totalDocSlots).toBe(DOC_COLS.length);
+    expect(kpis.missing).toBe(DOC_COLS.length);
   });
 
   it('buckets each document slot across the fleet', () => {

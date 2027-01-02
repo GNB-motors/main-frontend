@@ -271,7 +271,7 @@ const AlertsTab = ({ search = '', refreshKey = 0 }) => {
               alert={a}
               resolving={resolvingId === a.id}
               onResolve={() => handleResolve(a)}
-              onGoToVehicle={() => navigate('/vehicles/dashboard')}
+              onGoToVehicle={() => navigate('/compliance')}
             />
           ))}
         </div>

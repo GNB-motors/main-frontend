@@ -156,3 +156,17 @@ describe('sidebar destinations stay in their original groups regardless of usage
     expect(items.some((item) => item.label === 'Workforce')).toBe(false);
   });
 });
+
+describe('Compliance nav access', () => {
+  it.each([[['vehicles']], [['drivers']], [['vehicles', 'drivers']]])(
+    'shows with %j, because each of its tabs needs only one of them',
+    (on) => {
+      const item = getVisibleNavItems(flags(on)).find((entry) => entry.to === '/compliance');
+      expect(item?.label).toBe('Compliance');
+    },
+  );
+
+  it('hides from somebody who manages neither trucks nor employees', () => {
+    expect(shows(getVisibleNavItems(flags(['vehicleActivity'])), '/compliance')).toBe(false);
+  });
+});

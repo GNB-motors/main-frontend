@@ -69,7 +69,7 @@ export default function FleetHealthCard({ health }) {
                 <span className="dr-health-alert">
                   <CircleAlert size={15} aria-hidden="true" />
                   {t('hDocsMissing', { n: count(p.missing.n), total: count(p.missing.total) })}
-                  <Link to="/vehicles/dashboard?docFilter=MISSING_ANY">{t('hDocsAdd')}</Link>
+                  <Link to="/compliance?docFilter=MISSING_ANY">{t('hDocsAdd')}</Link>
                 </span>
               ) : null}
             </span>

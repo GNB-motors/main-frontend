@@ -4,6 +4,8 @@ import { toast } from 'react-toastify';
 import { DriverService } from './DriverService.js';
 import AccessControlApi from '../AccessControl/accessControlService';
 import DriverVehicleAssignmentService from '../../services/DriverVehicleAssignmentService';
+import { ComplianceService } from '../../services/ComplianceService';
+import { licenceChanges, toLicenceForm } from '../Compliance/licenceValues';
 import { useActiveBranch } from '../../contexts/BranchContext';
 import { getProfileField } from '../../utils/session.js';
 import PageHeader from './Component/PageHeader.jsx';
@@ -26,6 +28,8 @@ const AddDriverPage = () => {
   const [isEdit, setIsEdit] = useState(false);
   const [driverId, setDriverId] = useState(null);
   const [initialFormData, setInitialFormData] = useState({});
+  // The licence facts on file; null = they could not be read, so they are not offered.
+  const [savedLicence, setSavedLicence] = useState(() => toLicenceForm());
   // RBAC roles available to this enterprise — dynamic source for the role
   // selectors (Enterprise Role / Branch Role). New roles show up automatically.
   const [roles, setRoles] = useState([]);
@@ -60,14 +64,19 @@ const AddDriverPage = () => {
         const empId = editing.id || editing._id;
         setDriverId(empId);
 
-        let assignment = null;
-        try {
-          assignment = await DriverVehicleAssignmentService.getActiveAssignment({
-            driverId: empId,
-          });
-        } catch (err) {
-          logger.warn('AddDriverPage', 'Failed to load vehicle assignment', err);
-        }
+        const [assignment, licence] = await Promise.all([
+          DriverVehicleAssignmentService.getActiveAssignment({ driverId: empId }).catch((err) => {
+            logger.warn('AddDriverPage', 'Failed to load vehicle assignment', err);
+            return null;
+          }),
+          ComplianceService.getLicence(empId)
+            .then(toLicenceForm)
+            .catch((err) => {
+              logger.warn('AddDriverPage', 'Failed to load the licence details', err);
+              return null;
+            }),
+        ]);
+        setSavedLicence(licence);
 
         // Map existing role to an enterprise/branch role option if available
         let matchedRoleId = editing.enterpriseRoleId || editing.branchRoleId || '';
@@ -91,19 +100,13 @@ const AddDriverPage = () => {
           status: editing.status || 'PENDING',
           password: '', // Don't prefill password
           vehicleId: assignment ? DriverVehicleAssignmentService.idOf(assignment.vehicleId) : '',
+          ...licence,
         };
-        logger.info('AddDriverPage', 'Editing driver', editing);
-        logger.info('AddDriverPage', 'Setting form data', formData);
         setInitialFormData(formData);
 
         try {
           const fetchedDocs = await DriverService.getEmployeeDocuments(empId);
-          logger.info('AddDriverPage', 'Fetched documents', fetchedDocs);
-          const updatedDocs = mapFetchedEmployeeDocs(fetchedDocs);
-          if (editing.licenseNumber && !updatedDocs.driverLicense.licenseNumber) {
-            updatedDocs.driverLicense.licenseNumber = editing.licenseNumber;
-          }
-          setDocuments(updatedDocs);
+          setDocuments(mapFetchedEmployeeDocs(fetchedDocs));
         } catch (err) {
           logger.warn('AddDriverPage', 'Failed to load documents', err);
         }
@@ -112,6 +115,7 @@ const AddDriverPage = () => {
         setIsEdit(false);
         setDriverId(null);
         setInitialFormData({});
+        setSavedLicence(toLicenceForm());
         setDocuments({
           driverLicense: {
             file: null,
@@ -197,27 +201,22 @@ const AddDriverPage = () => {
                   /* best effort */
                 }
               }
-              const uploadRes = await DriverService.uploadDocument(entityId, docType, docData.file);
-              // If OCR extracted a licence number, sync it without overwriting with empty
-              if (docType === 'DRIVER_LICENSE') {
-                const { extractLicenseNumber } = await import('./employeeDocMapping.js');
-                const extracted = extractLicenseNumber(uploadRes?.data || uploadRes);
-                if (extracted) {
-                  try {
-                    await DriverService.updateDriver(businessRefId, entityId, {
-                      licenseNumber: extracted,
-                    });
-                  } catch {
-                    /* best effort */
-                  }
-                }
-              }
+              // The server reads a licence by itself and fills the facts that are still empty.
+              await DriverService.uploadDocument(entityId, docType, docData.file);
             } catch (docErr) {
               logger.warn('AddDriverPage', `Failed to upload ${docType}`, docErr);
               toast.warning(`Failed to upload ${key} document`);
             }
           }
         }
+      };
+
+      // Before the photos: what a person typed must be there when the photo is read.
+      const saveLicence = async (entityId) => {
+        if (!savedLicence) return;
+        const changes = licenceChanges(savedLicence, formData);
+        if (!Object.keys(changes).length) return;
+        setSavedLicence(toLicenceForm(await ComplianceService.saveLicence(entityId, changes)));
       };
 
       if (isEdit) {
@@ -236,10 +235,9 @@ const AddDriverPage = () => {
           updatePayload.role = formData.role;
         }
         if (formData.status !== undefined) updatePayload.status = formData.status;
-        if (documents.driverLicense?.licenseNumber)
-          updatePayload.licenseNumber = documents.driverLicense.licenseNumber;
 
         await DriverService.updateDriver(businessRefId, driverId, updatePayload);
+        await saveLicence(driverId);
         await uploadDocuments(driverId);
         await syncVehicleAssignment(driverId, formData.vehicleId);
 
@@ -255,9 +253,6 @@ const AddDriverPage = () => {
           lastName: formData.lastName || null,
           email: formData.email || null,
           mobileNumber: formData.mobileNumber || null,
-          ...(documents.driverLicense?.licenseNumber
-            ? { licenseNumber: documents.driverLicense.licenseNumber }
-            : {}),
           // Location is a free-text field only shown at the enterprise scope; inside
           // a branch it's implied by the active location, so omit it when empty
           // rather than sending null (the create validator wants a string or nothing).
@@ -280,6 +275,7 @@ const AddDriverPage = () => {
         setDriverId(empId);
         setIsEdit(true);
         setInitialFormData({ ...formData, password: '' });
+        await saveLicence(empId);
         await uploadDocuments(empId);
         await syncVehicleAssignment(empId, formData.vehicleId);
 
@@ -441,6 +437,7 @@ const AddDriverPage = () => {
           isSubmitting={isSubmitting}
           isEdit={isEdit}
           roles={roles}
+          showLicence={savedLicence !== null}
         />
 
         <DocumentUpload

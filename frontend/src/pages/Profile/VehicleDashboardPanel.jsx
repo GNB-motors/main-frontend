@@ -1,18 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { X, ShieldCheck, Copy, Check } from 'lucide-react';
+import { X, Copy, Check } from 'lucide-react';
 import { DOC_COLS, formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 import { VehicleService } from './VehicleService';
 import './VehicleDashboardPage.css';
-import VehicleDashboardEmptyPanel from './VehicleDashboardEmptyPanel.jsx';
 import VehicleDocumentDetail from './VehicleDocumentDetail.jsx';
+import { TruckDriverCard, TruckStatusCard } from '../Compliance/TruckOverviewCards';
+import { LICENCE_COL } from '../Compliance/truckStatus';
 import logger from '../../utils/logger';
 
 /**
- * WheelsEye-style slide-over / split panel for Vehicle Dashboard.
- * 3 Modes:
- *   1. Empty state: No vehicle selected.
- *   2. Vehicle Overview: All 7 documents + Challans for selected vehicle.
- *   3. Document Detail: Single document's photo, status, details & actions.
+ * The side panel of the Vehicles tab.
+ *   1. Overview: is the truck OK, who drives it, and its 7 documents.
+ *   2. Document detail: one document's photo, date, details and actions.
  */
 export default function VehicleDashboardPanel({
   selectedVehicle,
@@ -21,8 +20,9 @@ export default function VehicleDashboardPanel({
   onBackToOverview,
   onClose,
   onManageVehicle,
-  onOpenChallanModal,
   onPaperChecked,
+  onPaperDate,
+  withDrivers = false,
 }) {
   const [activeSide, setActiveSide] = useState('FRONT'); // 'FRONT' | 'BACK'
   const [fullDocs, setFullDocs] = useState([]);
@@ -69,12 +69,7 @@ export default function VehicleDashboardPanel({
     setTimeout(() => setCopiedReg(false), 2000);
   };
 
-  // 1. EMPTY STATE (No vehicle selected)
-  if (!selectedVehicle) {
-    return <VehicleDashboardEmptyPanel />;
-  }
-
-  // 3. DOCUMENT DETAIL MODE
+  // 2. DOCUMENT DETAIL MODE
   if (selectedDocKey) {
     return (
       <VehicleDocumentDetail
@@ -90,16 +85,17 @@ export default function VehicleDashboardPanel({
         onClose={onClose}
         onManageVehicle={onManageVehicle}
         onPaperChecked={onPaperChecked}
+        onPaperDate={onPaperDate}
       />
     );
   }
 
-  // 2. VEHICLE OVERVIEW MODE (All 7 documents + Challans)
+  // 1. OVERVIEW MODE
   return (
     <aside className="v-dash-panel" aria-label="Vehicle overview panel">
       {/* Panel Header */}
       <div className="v-dash-panel-header">
-        <h3 className="v-dash-panel-title">Documents &amp; Challan</h3>
+        <h3 className="v-dash-panel-title">Truck compliance</h3>
         <button
           type="button"
           className="v-dash-close-btn"
@@ -145,23 +141,13 @@ export default function VehicleDashboardPanel({
           </div>
         </div>
 
-        {/* Pending Challans Card (WheelsEye style) */}
-        <div className="v-dash-challan-summary-card">
-          <div className="v-dash-challan-main">
-            <div className="v-dash-challan-icon">
-              <ShieldCheck size={22} className="v-dash-shield-icon" />
-            </div>
-            <div className="v-dash-challan-text-wrap">
-              <h4 className="v-dash-challan-title">0 Pending Challans worth &#8377;0</h4>
-              <p className="v-dash-challan-sub">
-                No active traffic or transport violation penalties reported.
-              </p>
-            </div>
-          </div>
-          <button type="button" className="v-dash-challan-verify-btn" onClick={onOpenChallanModal}>
-            Check Live Status
-          </button>
-        </div>
+        <TruckStatusCard compliance={selectedVehicle.compliance} />
+        {withDrivers && (
+          <TruckDriverCard
+            driver={selectedVehicle.driver}
+            licence={selectedVehicle.documents?.[LICENCE_COL.key]}
+          />
+        )}
 
         {/* Vehicle Documents Grid Section */}
         <div className="v-dash-docs-section">

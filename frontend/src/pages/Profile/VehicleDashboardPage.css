@@ -9,7 +9,7 @@
 
 .v-dash-page .pshell-head {
   display: grid;
-  grid-template-columns: 36px minmax(220px, 1fr) auto;
+  grid-template-columns: minmax(220px, 1fr) auto;
   align-items: start;
   gap: 12px;
 }
@@ -27,30 +27,6 @@
 .v-dash-page .pshell-head-main {
   flex: 1;
   min-width: 0;
-}
-
-.v-dash-back {
-  display: inline-flex;
-  flex: 0 0 36px;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ds-line);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--ds-ink2);
-  cursor: pointer;
-}
-
-.v-dash-back:hover {
-  background: var(--ds-sunk);
-  color: var(--ds-ink);
-}
-
-.v-dash-back:focus-visible {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: 2px;
 }
 
 .v-dash-header-tools {
@@ -107,7 +83,7 @@
 
 @media (max-width: 1200px) {
   .v-dash-page .pshell-head {
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .v-dash-page .pshell-actions {
@@ -424,72 +400,6 @@
   color: #0f172a;
 }
 
-/* WheelsEye Top-Right Pay Challan Banner (Header action) */
-.v-dash-pay-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 8px 14px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.v-dash-pay-banner:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
-}
-
-.v-dash-emblem-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: #f0fdf4;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-
-.v-dash-pay-banner-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.v-dash-pay-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
-  line-height: 1.25;
-}
-
-.v-dash-pay-banner-sub {
-  font-size: 11px;
-  color: #64748b;
-  margin-top: 2px;
-}
-
-.v-dash-pay-banner-btn {
-  background: #2563eb;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  margin-left: 4px;
-}
-
-.v-dash-pay-banner-btn:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
 /* ==========================================================================
    Table Cell Badges & Interactive Rows
    ========================================================================== */
@@ -762,67 +672,6 @@
   background: #fafafa;
 }
 
-.v-dash-empty-content {
-  padding: 32px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 320px;
-}
-
-.v-dash-empty-illustration {
-  margin-bottom: 18px;
-}
-
-.v-dash-empty-title {
-  font-size: 17px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 8px 0;
-}
-
-.v-dash-empty-desc {
-  font-size: 13px;
-  color: #64748b;
-  line-height: 1.5;
-  margin: 0 0 20px 0;
-}
-
-.v-dash-empty-hints {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  text-align: left;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-
-.v-dash-empty-hint-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 12px;
-  color: #475569;
-  line-height: 1.4;
-}
-
-.v-dash-hint-bullet {
-  background: #eff6ff;
-  color: #2563eb;
-  font-weight: 700;
-  font-size: 11px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 /* Vehicle Header Card in Overview Mode */
 .v-dash-vehicle-header-card {
   background: #f8fafc;
@@ -910,72 +759,6 @@
 .v-dash-chassis-sub {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-}
-
-/* Challan Summary Card in Overview Mode (WheelsEye Style) */
-.v-dash-challan-summary-card {
-  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
-  border: 1px solid #bbf7d0;
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.v-dash-challan-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.v-dash-challan-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #dcfce7;
-  color: #16a34a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.v-dash-challan-text-wrap {
-  flex: 1;
-}
-
-.v-dash-challan-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 3px 0;
-}
-
-.v-dash-challan-sub {
-  font-size: 11px;
-  color: #64748b;
-  margin: 0;
-  line-height: 1.4;
-}
-
-.v-dash-challan-verify-btn {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #0f172a;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  align-self: flex-start;
-  transition: all 0.15s ease;
-}
-
-.v-dash-challan-verify-btn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
 }
 
 /* Vehicle Documents Grid Section in Overview Mode */
@@ -1626,6 +1409,93 @@
 .v-dash-stat__sub {
   color: var(--ui-ink-4);
   font-size: 12px;
+}
+
+/* ── Status, driver and typed dates ── */
+.v-dash-none {
+  color: var(--ui-ink-3);
+  font-size: 12.5px;
+}
+.v-dash-driver {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--ui-ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-dash-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  list-style: disc;
+}
+.v-dash-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.v-dash-date .v-dash-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.v-dash-field-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v-dash-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v-dash-field__label {
+  color: var(--ui-ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.v-dash-field__input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-card-edge-on-grey);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ui-ink);
+  font-size: 13px;
+  color-scheme: light;
+}
+.v-dash-field__input:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 1px;
+}
+.v-dash-field__note {
+  margin: 0;
+  color: var(--ui-ink-3);
+  font-size: 12px;
+}
+
+/* The table is wider than the screen; the truck stays in sight while it scrolls sideways. */
+.v-dash-main-pane .dt-table :is(thead th, tbody td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  border-right: 1px solid #e9edf2;
+}
+.v-dash-main-pane .dt-table tbody td:first-child {
+  background: #ffffff;
+}
+.v-dash-main-pane .dt-table thead th:first-child {
+  z-index: 6;
+}
+.v-dash-main-pane .dt-table .dt-row:hover td:first-child {
+  background: #f8fafc;
 }
 
 /* ── Employees tab ── */

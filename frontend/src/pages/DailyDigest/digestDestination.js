@@ -19,10 +19,7 @@ export function digestDestination(to, day, days = 1) {
       '/idling',
       '/fuel-checks',
     ].includes(url.pathname) &&
-    !(
-      url.pathname === '/vehicles/dashboard' &&
-      url.searchParams.get('docFilter') === 'EXPIRING_SOON'
-    )
+    !(url.pathname === '/compliance' && url.searchParams.get('docFilter') === 'EXPIRING_SOON')
   )
     return destination;
   // Questions are a current review queue, not trips departing on the report day.
@@ -34,7 +31,7 @@ export function digestDestination(to, day, days = 1) {
     url.searchParams.set('to', day);
   }
   if (url.pathname === '/auto-trips') url.searchParams.set('range', 'custom');
-  if (url.pathname === '/vehicles/dashboard') url.searchParams.set('to', shiftDay(day, 7));
+  if (url.pathname === '/compliance') url.searchParams.set('to', shiftDay(day, 7));
   if (url.pathname === '/mileage') {
     // The hub searches truck plates through `search`, not `vehicle`.
     if (url.searchParams.has('vehicle') && !url.searchParams.has('search'))

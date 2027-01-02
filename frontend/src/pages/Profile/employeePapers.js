@@ -5,18 +5,26 @@ export const EMPLOYEE_PAPERS = [
   { key: 'PAN', label: 'PAN', fullLabel: 'PAN card' },
 ];
 
-const MISSING = { uploaded: false };
+const LICENCE = 'DRIVER_LICENSE';
+
+const paperOf = (employee, key) => {
+  const paper = employee.documents?.[key];
+  // Only a driver must have a licence. A licence somebody else has is still shown.
+  if (key === LICENCE && employee.role && employee.role !== 'DRIVER' && !paper?.uploaded) {
+    if (!paper?.expiryDate) return { uploaded: false, notNeeded: 'Not a driver' };
+  }
+  return {
+    ...paper,
+    uploaded: Boolean(paper?.uploaded),
+    noExpiry: key !== LICENCE,
+    isRejected: ['FAILED', 'ERROR'].includes(paper?.ocrStatus),
+  };
+};
 
 export const toEmployeeRow = (employee) => ({
   ...employee,
   name: employee.name || 'Name not recorded',
-  documents: Object.fromEntries(
-    EMPLOYEE_PAPERS.map(({ key }) => {
-      const paper = employee.documents?.[key];
-      if (!paper?.uploaded) return [key, MISSING];
-      return [key, { ...paper, isRejected: ['FAILED', 'ERROR'].includes(paper.ocrStatus) }];
-    }),
-  ),
+  documents: Object.fromEntries(EMPLOYEE_PAPERS.map(({ key }) => [key, paperOf(employee, key)])),
 });
 
 export const searchEmployees = (rows, text) => {

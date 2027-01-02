@@ -14,6 +14,7 @@ const FLEET_ROUTES = [
   '/auto-trips/approvals',
   '/vehicles',
   '/vehicles/:registrationNumber',
+  '/compliance',
   '/data-imports',
   '/vehicles/service-intelligence/add-service',
   '/vehicles/service-intelligence/add-repair',
@@ -73,6 +74,7 @@ export function fleetDestination(to) {
   } else if (['/vehicle-tracking', '/refuel-advisory'].includes(path))
     url.pathname = '/live-tracking';
   else if (path === '/driver-management') url.pathname = '/drivers';
+  else if (path === '/vehicles/dashboard') url.pathname = '/compliance';
   else if (path === '/settings/integrations') url.pathname = '/settings/fleetedge-accounts';
   else if (path === '/refuel-logs') {
     url.pathname = '/mileage';

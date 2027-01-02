@@ -1,4 +1,6 @@
 import { istDayString } from '../../utils/dateUtils';
+import { isUploadedDoc } from './vehicleDocNormalization';
+
 /**
  * Pure document-expiry logic for the Vehicle Dashboard (rule 21). `now` is
  * injectable everywhere so bucket/day-count math is deterministic in tests.
@@ -26,8 +28,6 @@ export const EXPIRED_FILTER_PILLS = [
   { key: 'ROAD_TAX', label: 'Road Tax' },
 ];
 
-import { isUploadedDoc } from './vehicleDocNormalization';
-
 // Compare IST calendar days so a document's status does not depend on browser timezone.
 export function daysUntil(d, now = new Date()) {
   if (!d || Number.isNaN(new Date(d).getTime()) || Number.isNaN(new Date(now).getTime()))
@@ -45,19 +45,25 @@ export function formatDocumentExpiry(value) {
   }).format(new Date(value));
 }
 
-// Bucket a doc into one of: 'missing' | 'expired' | 'critical' | 'warning' | 'healthy' | 'verified' | 'rejected' | 'pending'.
+// Bucket a doc into one of: 'missing' | 'expired' | 'critical' | 'warning' | 'healthy' | 'verified' | 'rejected' | 'pending' | 'none'.
+// 'none' = this paper does not apply to this row (`notNeeded` says why).
 export function bucketFor(docEntry, now = new Date()) {
-  if (!isUploadedDoc(docEntry)) return 'missing';
+  if (docEntry?.notNeeded) return 'none';
+  const verified = docEntry?.isVerified || docEntry?.verificationStatus === 'VERIFIED';
 
   // The date comes first: a paper past its date is expired, also when the machine could not
-  // read the photo and somebody typed the date.
-  const days = daysUntil(docEntry.expiryDate, now);
-  if (days !== null && days < 0) return 'expired';
-  if (days !== null && days < 15) return 'critical';
-  if (days !== null && days <= 30) return 'warning';
+  // read the photo, or there is no photo yet, and somebody typed the date.
+  const days = daysUntil(docEntry?.expiryDate, now);
+  if (days !== null) {
+    if (days < 0) return 'expired';
+    if (days < 15) return 'critical';
+    if (days <= 30) return 'warning';
+    return verified ? 'verified' : 'healthy';
+  }
 
-  if (docEntry.isVerified || docEntry.verificationStatus === 'VERIFIED') return 'verified';
-  if (days !== null) return 'healthy';
+  if (!isUploadedDoc(docEntry)) return 'missing';
+  // Aadhaar and PAN never expire. For every other paper a check without a date is not enough.
+  if (verified) return docEntry.noExpiry ? 'verified' : 'pending';
 
   const unreadable =
     docEntry.isRejected ||
@@ -66,11 +72,18 @@ export function bucketFor(docEntry, now = new Date()) {
   return unreadable ? 'rejected' : 'pending';
 }
 
-/** Uploaded, no date known, nobody looked at it: what the machine did with it so far. */
-const pendingLabel = (docEntry) => {
-  if (docEntry?.readAutomatically || docEntry?.ocrStatus === 'SUCCESS') return 'Read automatically';
-  if (['PENDING', 'PROCESSING'].includes(docEntry?.ocrStatus)) return 'Being read';
-  return 'To check';
+/** A photo is read within seconds. After this it is not "being read", it is waiting for a person. */
+const READING_MS = 10 * 60 * 1000;
+const isBeingRead = (docEntry, now) =>
+  ['PENDING', 'PROCESSING'].includes(docEntry?.ocrStatus) &&
+  (!docEntry.uploadedAt || now - new Date(docEntry.uploadedAt) < READING_MS);
+
+/** Uploaded, no date known: what is still to do. */
+const pendingLabel = (docEntry, now) => {
+  if (docEntry?.noExpiry && docEntry.readAutomatically) return 'Read automatically';
+  if (docEntry?.isVerified || docEntry?.readAutomatically || docEntry?.ocrStatus === 'SUCCESS')
+    return 'Date not known';
+  return isBeingRead(docEntry, now) ? 'Being read' : 'To check';
 };
 
 const WORDS = {
@@ -82,18 +95,25 @@ const WORDS = {
   // Only a person makes a paper "Verified".
   verified: { label: 'Verified', tone: 'valid' },
   rejected: { label: 'Could not read', tone: 'pending' },
-  pending: { label: null, tone: 'pending' },
+  pending: { tone: 'pending' },
+  none: { tone: 'missing' },
+};
+
+const labelOf = (bucket, docEntry, now) => {
+  if (bucket === 'none') return docEntry.notNeeded;
+  if (bucket === 'pending') return pendingLabel(docEntry, now);
+  if (bucket === 'healthy' && docEntry.uploaded === false) return 'Valid, no photo';
+  return WORDS[bucket].label;
 };
 
 /** The state of a paper in words, the same everywhere: table, card and detail panel. */
 export function paperStatus(docEntry, now = new Date()) {
   const bucket = bucketFor(docEntry, now);
-  const { label, tone } = WORDS[bucket];
-  return { bucket, tone, label: label || pendingLabel(docEntry) };
+  return { bucket, tone: WORDS[bucket].tone, label: labelOf(bucket, docEntry, now) };
 }
 
 // KPI rollups (document-level counts across the whole fleet).
-export function computeVehicleDashboardKpis(rows, now = new Date()) {
+export function computeVehicleDashboardKpis(rows, now = new Date(), cols = DOC_COLS) {
   let expired = 0;
   let critical = 0; // <15 days
   let warning = 0; // 15-30 days
@@ -103,9 +123,10 @@ export function computeVehicleDashboardKpis(rows, now = new Date()) {
   let totalDocSlots = 0;
 
   rows.forEach((v) => {
-    DOC_COLS.forEach(({ key }) => {
-      totalDocSlots++;
+    cols.forEach(({ key }) => {
       const bucket = bucketFor(v.documents?.[key], now);
+      if (bucket === 'none') return;
+      totalDocSlots++;
       if (bucket === 'expired') expired++;
       else if (bucket === 'critical') critical++;
       else if (bucket === 'warning') warning++;

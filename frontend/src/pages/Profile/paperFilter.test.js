@@ -5,6 +5,7 @@ import {
   paperChips,
   paperFilterValue,
   parsePaperFilter,
+  vehicleStates,
 } from './paperFilter';
 import { DOC_COLS } from './vehicleDashboardLogic';
 
@@ -18,7 +19,7 @@ const rows = [
   },
   { id: 'soon', documents: { NATIONAL_PERMIT: paper({ expiryDate: '2026-04-01' }) } },
   { id: 'unread', documents: { RC: paper({ isRejected: true }) } },
-  { id: 'checked', documents: { RC: paper({ isVerified: true }) } },
+  { id: 'checked', documents: { RC: paper({ isVerified: true, expiryDate: '2027-03-15' }) } },
 ];
 const listed = (value) => {
   const filter = parsePaperFilter(value);
@@ -37,6 +38,9 @@ describe('paper filter', () => {
     'MISSING_ROAD_TAX',
     'TOCHECK_PUCC',
     'DOC_FITNESS',
+    'OK_ANY',
+    'OK_RC',
+    'NODRIVER_ANY',
   ])('reads and writes %s', (value) => {
     expect(paperFilterValue(parsePaperFilter(value))).toBe(value);
   });
@@ -52,6 +56,26 @@ describe('paper filter', () => {
     expect(listed('TOCHECK_ANY')).toEqual(['unread']);
     expect(listed('MISSING_RC')).toEqual(['soon']);
     expect(listed('DOC_RC')).toHaveLength(4);
+  });
+
+  it('lists the trucks that are OK, and those nobody drives', () => {
+    const trucks = [
+      { id: 'ok', driver: { id: 'd1' }, compliance: { key: 'OK' }, documents: rows[3].documents },
+      { id: 'no-driver', driver: null, compliance: { key: 'UNKNOWN' }, documents: {} },
+      // The drivers could not be loaded: that is not the same as "no driver".
+      { id: 'not-loaded', driver: undefined, compliance: { key: 'UNKNOWN' }, documents: {} },
+    ];
+    const ids = (value) =>
+      trucks
+        .filter((row) => matchesPaperFilter(row, parsePaperFilter(value), options))
+        .map((row) => row.id);
+    expect(ids('OK_ANY')).toEqual(['ok']);
+    expect(ids('OK_RC')).toEqual(['ok']);
+    expect(ids('OK_FITNESS')).toEqual([]);
+    expect(ids('NODRIVER_ANY')).toEqual(['no-driver']);
+    const labels = (withDrivers) => vehicleStates(withDrivers).map((state) => state.label);
+    expect(labels(true)).toContain('No driver');
+    expect(labels(false)).not.toContain('No driver');
   });
 
   it('has the number of listed rows on every chip, for every document', () => {

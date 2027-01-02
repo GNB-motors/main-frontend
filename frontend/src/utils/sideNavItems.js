@@ -24,6 +24,7 @@ import {
   Receipt,
   FileUp,
   ScrollText,
+  ShieldCheck,
 } from 'lucide-react';
 
 /**
@@ -38,7 +39,7 @@ import {
  * `groupId`  -> collapsible group open/close state (defaults to `key` when set).
  *
  * type 'link'    -> single NavLink.
- *                   fields: { key, to, label, icon, end? }
+ *                   fields: { key | anyKey, to, label, icon, end? }
  * type 'group'   -> collapsible dropdown.
  *                   fields: { key?, groupId?, label, icon, children[], matchRoutes[] }
  *                   children:    [{ to, label, end?, key?, anyKey? }]
@@ -107,7 +108,6 @@ export const SIDE_NAV_ITEMS = [
     ],
     matchRoutes: [
       '/vehicles',
-      '/vehicles/dashboard',
       '/vehicles/add',
       '/vehicles/bulk-upload',
       '/vehicles/service-intelligence',
@@ -129,6 +129,16 @@ export const SIDE_NAV_ITEMS = [
       { to: '/access-control', label: 'User Management' },
     ],
     matchRoutes: ['/drivers', '/drivers/add', '/drivers/bulk-upload', '/access-control'],
+  },
+  // Truck papers and driver licences on one page. Its two tabs need one flag each, so either
+  // flag opens it.
+  {
+    type: 'link',
+    anyKey: ['vehicles', 'drivers'],
+    to: '/compliance',
+    label: 'Compliance',
+    icon: ShieldCheck,
+    hint: 'Which trucks are OK to run, and which papers and licences expire soon.',
   },
   // ─── ISOCL ERP / CRM — five workspaces ─────────────────────────────────────
   // Ye list ab role ke hisaab se bani hai, feature ke hisaab se nahi: ERP ko
