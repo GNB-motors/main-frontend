@@ -34,7 +34,7 @@ describe('visibleReportGroups', () => {
     ]);
   });
 
-  it('keeps the whole list to the nine reports that are left', () => {
+  it('keeps the whole list to the eight reports that are left', () => {
     expect(ids(visibleReportGroups(flags(ALL_FLAGS)))).toEqual([
       'vehicle',
       'mileageIntervals',
@@ -42,7 +42,6 @@ describe('visibleReportGroups', () => {
       'adblueReport',
       'modelComparison',
       'trips',
-      'runningCost',
       'customReports',
       'bdReport',
     ]);
@@ -74,7 +73,6 @@ describe('visibleReportGroups', () => {
   it('keeps SAP routes out of Reports navigation while preserving existing authorized URLs', () => {
     const visible = ids(visibleReportGroups(flags(['vehicleActivity', 'fuelIntegrity', 'sapV2'])));
     expect(visible).not.toContain('trips');
-    expect(visible).not.toContain('runningCost');
     expect(visible).not.toContain('laneKm');
     expect(ids(visibleReportGroups(flags(ALL_FLAGS)))).not.toContain('laneKm');
     expect(resolveReport('laneKm', flags(['sapV2']))).toBe('laneKm');
@@ -164,7 +162,8 @@ describe('reports folded into another one', () => {
     expect(resolveReport('fullTankTab', flags(ALL_FLAGS))).toBe('mileageIntervals');
     expect(resolveReport('oilAverage', flags(['autoTrips']))).toBe('trips');
     expect(resolveReport('registerMatch', flags(['autoTrips']))).toBe('trips');
-    expect(resolveReport('nonBusiness', flags(['autoTrips']))).toBe('runningCost');
+    expect(resolveReport('nonBusiness', flags(['autoTrips']))).toBe('trips');
+    expect(resolveReport('runningCost', flags(['autoTrips']))).toBe('trips');
   });
 
   it('still respects the flag of the report it lands on', () => {

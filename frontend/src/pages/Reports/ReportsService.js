@@ -102,8 +102,6 @@ export const ReportsService = {
   /** Finished trips, one row each (the Trip Report). */
   getTrips: (params = {}, signal) =>
     ReportsService._getTripReport('/api/reports/trips', params, signal),
-  getRunningCost: (params = {}, signal) =>
-    ReportsService._getTripReport('/api/reports/running-cost', params, signal),
 
   /**
    * Generic filtered CSV export — call any report `/export` endpoint with the

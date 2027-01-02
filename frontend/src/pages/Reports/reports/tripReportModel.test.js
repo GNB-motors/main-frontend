@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  groupTrips,
+  isTripGroup,
+  loadedMileage,
+  loadedMileageDoubt,
   TRIP_FILE_COLUMNS,
   TRIP_TABLE_COLUMNS,
-  loadedMileageDoubt,
   tripFileRow,
+  tripGroupColumns,
+  tripGroupFileColumns,
+  tripGroupFileRow,
+  tripGroupNoun,
   tripMinutes,
   tripTimeDetails,
   tripTotals,
@@ -117,5 +124,102 @@ describe('tripReportModel', () => {
     expect(totals.km).toBeCloseTo(79.96, 2);
     // 25 of (40 + 25): the trips with no empty figure are left out, not read as zero.
     expect(totals.emptySharePct).toBe(38);
+  });
+});
+
+describe('trips rolled up', () => {
+  const rows = [
+    {
+      vehicleNumber: 'XX00AA0001',
+      from: 'Plant A',
+      leftAt: '2026-12-30T05:00:00.000Z',
+      reachedAt: '2026-12-30T09:00:00.000Z',
+      distanceKm: 200,
+      kmReturn: 180,
+      fuelUsedL: 60,
+    },
+    {
+      vehicleNumber: 'XX00AA0001',
+      from: 'Plant A',
+      // 20:00 UTC is already the next day in India.
+      leftAt: '2026-12-30T20:00:00.000Z',
+      reachedAt: '2026-12-30T22:00:00.000Z',
+      distanceKm: 100,
+      kmReturn: null,
+      fuelUsedL: 5,
+    },
+    {
+      vehicleNumber: 'XX00AA0002',
+      from: null,
+      leftAt: '2026-12-31T04:00:00.000Z',
+      reachedAt: '2026-12-31T10:00:00.000Z',
+      distanceKm: 300,
+      kmReturn: 300,
+      fuelUsedL: null,
+    },
+  ];
+
+  it('knows which views are rolled up', () => {
+    expect(isTripGroup('trip')).toBe(false);
+    expect(isTripGroup('vehicle')).toBe(true);
+    expect(isTripGroup('anything')).toBe(false);
+    expect(tripGroupNoun('place')).toBe('loading places');
+    expect(groupTrips(rows, 'trip')).toEqual([]);
+  });
+
+  it('rolls up by vehicle, busiest first, adding up to the trips under it', () => {
+    const [first, second] = groupTrips(rows, 'vehicle');
+    expect(first).toMatchObject({ label: 'XX00AA0001', trips: 2, km: 300, emptyKm: 180 });
+    expect(second).toMatchObject({ label: 'XX00AA0002', trips: 1, km: 300, emptyKm: 300 });
+    // Only the first trip has both figures: 180 ÷ (200 + 180).
+    expect(first).toMatchObject({ emptyTrips: 1, emptySharePct: 47 });
+  });
+
+  it('rolls up by Indian day, newest first', () => {
+    const days = groupTrips(rows, 'day');
+    expect(days.map((d) => d.label)).toEqual(['31 Dec 2026', '30 Dec 2026']);
+    expect(days.map((d) => d.trips)).toEqual([2, 1]);
+  });
+
+  it('keeps trips with no loading place in a named group of their own, last', () => {
+    const places = groupTrips(rows, 'place');
+    expect(places.map((p) => p.label)).toEqual(['Plant A', 'Loading place not named']);
+    expect(places[1]).toMatchObject({ named: false, trips: 1 });
+  });
+
+  it('works the loaded km/L only over trips a loaded truck could have done', () => {
+    // 200 km ÷ 60 L is sound; 100 km ÷ 5 L is 20 km/L and is left out.
+    expect(loadedMileage(rows)).toMatchObject({
+      fuelL: 65,
+      fuelTrips: 2,
+      kmPerLTrips: 1,
+      kmPerLLeftOut: 1,
+    });
+    expect(loadedMileage(rows).kmPerL).toBeCloseTo(3.33, 2);
+    expect(loadedMileage([rows[2]])).toMatchObject({ fuelL: null, kmPerL: null });
+  });
+
+  it('says which trips each rolled-up figure rests on', () => {
+    const [group] = groupTrips(rows, 'vehicle');
+    const column = (key) => tripGroupColumns('vehicle').find((c) => c.key === key);
+    expect(column('emptySharePct').hint(group)[1]).toBe('Over 1 of 2 trips that have both figures');
+    expect(column('fuelL').hint(group)[0]).toMatch(/read on 2 of 2 trips/);
+    expect(column('kmPerL').hint(group)).toEqual([
+      'Loaded km ÷ loaded diesel over 1 of 2 trips',
+      '1 left out: outside 0.8–8 km/L',
+    ]);
+    expect(column('kmPerL').show(column('kmPerL').value(group))).toBe('3.33');
+  });
+
+  it('lists the trucks column only when the group is not a vehicle', () => {
+    const keys = (groupBy) => tripGroupFileColumns(groupBy).map((c) => c.key);
+    expect(keys('vehicle')).not.toContain('trucks');
+    expect(keys('day')).toContain('trucks');
+    const [day] = groupTrips(rows, 'day');
+    expect(tripGroupFileRow('day')(day)).toMatchObject({
+      label: '31 Dec 2026',
+      trips: 2,
+      trucks: 2,
+    });
   });
 });

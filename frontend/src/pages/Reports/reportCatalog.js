@@ -26,7 +26,6 @@ export const REPORT_GROUPS = [
     label: 'TRIPS & ECONOMICS',
     children: [
       { id: 'trips', label: 'Trip Report', flag: 'autoTrips' },
-      { id: 'runningCost', label: 'Running Cost', flag: 'autoTrips' },
       // Route settings belong in Place Hub, not the Reports navigation. Keep
       // the old URL available for bookmarks and orgs using the legacy SAP view.
       { id: 'laneKm', label: 'SAP routes', flag: 'sapV2', hidden: true },
@@ -53,7 +52,9 @@ export const REPORT_GROUPS = [
  *   oilAverage     the same trips as the Trip Report, which now has its columns
  *   fuelCycles,
  *   fullTankTab    one cycle report: Fuel Cycles
- *   nonBusiness,
+ *   runningCost,
+ *   nonBusiness    the Trip Report rolls the same trips up by vehicle, day or
+ *                  loading place; diesel cost per truck is on the Vehicle Report
  *   registerMatch  retired; the nearest report that is still here
  */
 export const REPORT_ALIASES = {
@@ -61,7 +62,8 @@ export const REPORT_ALIASES = {
   oilAverage: 'trips',
   fuelCycles: 'mileageIntervals',
   fullTankTab: 'mileageIntervals',
-  nonBusiness: 'runningCost',
+  nonBusiness: 'trips',
+  runningCost: 'trips',
   registerMatch: 'trips',
 };
 

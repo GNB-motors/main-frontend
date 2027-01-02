@@ -13,7 +13,6 @@ import DieselRefuelReport from './reports/DieselRefuelReport.jsx';
 import AdBlueComparisonReport from './reports/AdBlueComparisonReport.jsx';
 import ModelComparisonPage from '../MileageTracking/ModelComparisonPage.jsx';
 import TripReport from './reports/TripReport.jsx';
-import RunningCostReport from './reports/RunningCostReport.jsx';
 import LaneKmReport from './reports/LaneKmReport.jsx';
 import BdReport from './reports/BdReport.jsx';
 import CustomReportsPage from './reports/custom/CustomReportsPage.jsx';
@@ -25,7 +24,6 @@ const REPORT_COMPONENTS = {
   dieselReport: () => <DieselRefuelReport />,
   adblueReport: () => <AdBlueComparisonReport />,
   trips: () => <TripReport />,
-  runningCost: () => <RunningCostReport />,
   laneKm: () => <LaneKmReport />,
   bdReport: () => <BdReport />,
   customReports: () => <CustomReportsPage />,
