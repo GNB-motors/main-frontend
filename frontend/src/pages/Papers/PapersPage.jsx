@@ -1,234 +1,199 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
-import { AlertTriangle, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
-import PageShell from '@/components/ui/PageShell';
-import SectionCard from '@/components/redesign/SectionCard';
+import { RefreshCw } from 'lucide-react';
+import DesignPage from '@/components/ui/DesignPage';
+import EmptyState from '@/components/cluster/EmptyState';
 import useApi from '@/hooks/useApi';
 import useMutation from '@/hooks/useMutation';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import useCopy from '@/i18n/useCopy';
 import BranchService from '../../services/branchService';
-import PapersApi from './PapersService';
-import PaperCard from './PaperCard';
-import PaperHistoryDrawer from './PaperHistoryDrawer';
-import RejectDialog from './RejectDialog';
-import { KIND_LABELS, STATE_LABELS, actionResultText, groupsOf, isRejectAction } from './papersModel';
-
-const SELECT_CLASS =
-  'rounded-[var(--rd-radius)] border border-[var(--rd-line)] bg-[var(--rd-card)] px-2 py-1.5 text-[13px] text-[var(--rd-ink)]';
-
-const GROUP_ICONS = {
-  'needs-you': AlertTriangle,
-  expired: XCircle,
-  'on-track': CheckCircle2,
-  settled: CheckCheck,
-};
+import useNow from '../TripOps/Downtime/useNow';
+import OpsTabs from '../TripOps/shared/OpsTabs';
+import { opsErrorMessage } from '../TripOps/shared/opsErrors';
+import useUrlTab from '../TripOps/shared/useUrlTab';
+import PaperActionDialog from './PaperActionDialog';
+import PaperDrawer from './PaperDrawer';
+import PapersError from './PapersError';
+import PapersFilters from './PapersFilters';
+import PapersService from './PapersService';
+import PapersSkeleton from './PapersSkeleton';
+import PapersStats from './PapersStats';
+import PapersTable from './PapersTable';
+import PAPERS_COPY from './copy';
+import { actionOutcome, formOf } from './paperActions';
+import { KINDS, TABS, boardSummary, filterPapers, papersOfTab } from './papersModel';
+import './papers.css';
 
 /**
- * The papers board.
- *
- * Every paper on the road — mineral eTP, e-way bill, POD — sits here with the
- * time left on it. The board is quiet when things are fine and loud only when
- * a paper will not make it. Clicking the time opens what already happened to
- * that paper, so no owner ever asks "who called the truck?".
+ * The papers board: every mining pass, e-way bill and POD with the time left on
+ * it. The first tab is the papers that need a person; the rest stay quiet.
  */
 export default function PapersPage() {
-  const [kind, setKind] = useState('');
-  const [state, setState] = useState('');
-  const [branchId, setBranchId] = useState('');
-  const [openPaper, setOpenPaper] = useState(null);
-  const [rejectAction, setRejectAction] = useState(null);
-  const [rejectBusy, setRejectBusy] = useState(false);
-  const [rejectError, setRejectError] = useState(null);
+  const { t } = useCopy(PAPERS_COPY);
+  const now = useNow();
+  const [tab, setTab] = useUrlTab(TABS);
+  const [kind, setKind] = useUrlFilter('kind', '', ['', ...KINDS]);
+  const [branchId, setBranchId] = useUrlFilter('branch');
+  const [query, setQuery] = useState('');
+  const [openId, setOpenId] = useState(null);
+  // The form a step needs first: { paper, action } | null.
+  const [form, setForm] = useState(null);
+  const [toolbar, setToolbar] = useState(null);
 
-  const board = useApi(
-    (signal) => PapersApi.board({ kind, state, branchId }, signal),
-    [kind, state, branchId],
-    { scopeKey: `papers:board:${kind}:${state}:${branchId}` },
-  );
-
+  const board = useApi((signal) => PapersService.wholeBoard({ branchId }, signal), [branchId], {
+    scopeKey: `papers:board:${branchId}`,
+  });
   const branches = useApi(() => BranchService.listBranches(), [], { scopeKey: 'papers:branches' });
+  const send = useMutation(({ action, body }) => PapersService.runAction(action, body));
 
-  const history = useApi(
-    (signal) => PapersApi.history(openPaper?.id, signal),
-    [openPaper?.id],
-    { enabled: Boolean(openPaper?.id), scopeKey: `papers:history:${openPaper?.id}` },
-  );
+  const papers = board.data?.items || [];
+  const shown = filterPapers(papers, { kind, query });
+  const summary = boardSummary(shown, now);
+  const rows = papersOfTab(shown, tab, now);
+  const openPaper = papers.find((paper) => paper.id === openId) || null;
+  const filtered = Boolean(kind || query.trim());
 
-  const { mutate: runAction } = useMutation(({ action, body }) =>
-    PapersApi.runAction(action, body),
-  );
-
-  const items = useMemo(() => board.data?.items || [], [board.data]);
-  const counts = board.data?.counts || {};
-  const groups = useMemo(() => groupsOf(items), [items]);
-  const branchRows = useMemo(() => branches.data || [], [branches.data]);
-
-  const handleAction = useCallback(
-    async (action) => {
-      if (isRejectAction(action)) {
-        setRejectError(null);
-        setRejectAction(action);
-        return;
-      }
-      try {
-        const result = await runAction({ action });
-        toast.success(actionResultText(action.code, result));
+  async function run(action, body) {
+    try {
+      const outcome = actionOutcome(action, await send.mutate({ action, body }), t);
+      if (outcome.ok) {
+        toast.success(outcome.text);
+        setForm(null);
         board.refetch();
-      } catch (error) {
-        toast.error(error?.message || 'That did not go through. Try again.');
       }
-    },
-    [board, runAction],
-  );
+      return outcome;
+    } catch (error) {
+      return { ok: false, text: opsErrorMessage(error) || t('actionFail') };
+    }
+  }
 
-  const confirmReject = useCallback(
-    async (reason) => {
-      setRejectBusy(true);
-      setRejectError(null);
-      try {
-        const result = await runAction({ action: rejectAction, body: { reason } });
-        toast.success(actionResultText(rejectAction?.code, result));
-        setRejectAction(null);
-        board.refetch();
-      } catch (error) {
-        setRejectError(error?.message || 'The portal did not accept the rejection.');
-      } finally {
-        setRejectBusy(false);
-      }
-    },
-    [board, rejectAction, runAction],
-  );
+  async function start(paper, action) {
+    if (formOf(action)) {
+      setForm({ paper, action });
+      return;
+    }
+    const outcome = await run(action);
+    if (!outcome.ok) toast.error(outcome.text);
+  }
 
-  const summary = [
-    counts.AT_RISK ? `${counts.AT_RISK} will not make it` : '',
-    counts.EXPIRED ? `${counts.EXPIRED} expired` : '',
-    counts.ON_TRACK ? `${counts.ON_TRACK} on track` : '',
-    counts.ACTED ? `${counts.ACTED} acted on` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const dialog = form ? (
+    <PaperActionDialog
+      key={`${form.paper.id}:${form.action.code}`}
+      paper={form.paper}
+      action={form.action}
+      nested={Boolean(openPaper)}
+      busy={send.loading}
+      onClose={() => setForm(null)}
+      onConfirm={(body) => run(form.action, body)}
+    />
+  ) : null;
+
+  const emptyAction = filtered ? (
+    <button
+      type="button"
+      className="tops-btn tops-btn--sm"
+      onClick={() => {
+        setKind('');
+        setQuery('');
+      }}
+    >
+      {t('clearFilters')}
+    </button>
+  ) : null;
+
+  let content;
+  if (board.error && !board.data) {
+    content = (
+      <PapersError title={t('loadFail')} error={board.error} onRetry={board.refetch} card />
+    );
+  } else if (!board.data) {
+    content = <PapersSkeleton />;
+  } else if (!papers.length && !branchId) {
+    content = (
+      <section className="tops-card">
+        <EmptyState variant="page" title={t('empty_all')} hint={t('emptyHint_all')} />
+      </section>
+    );
+  } else {
+    content = (
+      <>
+        {board.error ? (
+          <PapersError title={t('loadFail')} error={board.error} onRetry={board.refetch} />
+        ) : null}
+        <PapersStats summary={summary} now={now} onOpen={setOpenId} />
+        <OpsTabs
+          label={t('tabs')}
+          active={tab}
+          onChange={setTab}
+          tabs={TABS.map((id) => ({ id, label: t(`tab_${id}`), count: summary.counts[id] }))}
+        />
+        <section className="fleet-workspace" aria-label={t(`tab_${tab}`)} aria-busy={board.loading}>
+          <div className="fleet-toolbar" role="group" aria-label={t('filters')}>
+            <PapersFilters
+              query={query}
+              onQuery={setQuery}
+              kind={kind}
+              onKind={setKind}
+              branchId={branchId}
+              onBranch={setBranchId}
+              branches={branches.data || []}
+            />
+            <div className="papers-toolbar-end" ref={setToolbar} />
+          </div>
+          <PapersTable
+            key={`${tab}:${kind}:${branchId}`}
+            tab={tab}
+            papers={rows}
+            now={now}
+            busy={send.loading}
+            toolbarTarget={toolbar}
+            emptyTitle={t(filtered ? 'emptyMatch' : `empty_${tab}`)}
+            emptyHint={t(filtered ? 'emptyMatchHint' : `emptyHint_${tab}`)}
+            emptyAction={emptyAction}
+            onOpen={setOpenId}
+            onAct={start}
+          />
+        </section>
+      </>
+    );
+  }
 
   return (
-    <PageShell
-      title="Papers"
-      subtitle="Every eTP, e-way bill and POD on the road, with the time left on it."
-      count={items.length}
+    <DesignPage
+      className="papers"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      count={board.data ? papers.length : null}
       freshnessAt={board.data?.asOf}
-      filters={
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="text-[13px] text-[var(--rd-ink-2)]" htmlFor="papers-kind">
-            Kind
-          </label>
-          <select
-            id="papers-kind"
-            className={SELECT_CLASS}
-            value={kind}
-            onChange={(event) => setKind(event.target.value)}
-          >
-            <option value="">All kinds</option>
-            {Object.entries(KIND_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <label className="text-[13px] text-[var(--rd-ink-2)]" htmlFor="papers-state">
-            State
-          </label>
-          <select
-            id="papers-state"
-            className={SELECT_CLASS}
-            value={state}
-            onChange={(event) => setState(event.target.value)}
-          >
-            <option value="">All states</option>
-            {Object.entries(STATE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <label className="text-[13px] text-[var(--rd-ink-2)]" htmlFor="papers-branch">
-            Branch
-          </label>
-          <select
-            id="papers-branch"
-            className={SELECT_CLASS}
-            value={branchId}
-            onChange={(event) => setBranchId(event.target.value)}
-          >
-            <option value="">All branches</option>
-            {branchRows.map((branch) => (
-              <option key={branch._id || branch.id} value={branch._id || branch.id}>
-                {branch.name || branch.branchName || 'Branch'}
-              </option>
-            ))}
-          </select>
-        </div>
+      actions={
+        <button
+          type="button"
+          className="tops-btn"
+          disabled={board.loading}
+          onClick={() => board.refetch()}
+        >
+          <RefreshCw size={14} aria-hidden="true" className={board.loading ? 'papers-spin' : ''} />
+          {t(board.loading && board.data ? 'refreshing' : 'refresh')}
+        </button>
       }
-      footer={summary || null}
     >
-      {board.error ? (
-        <p className="text-[13px] text-[var(--rd-act-ink)]">
-          {board.errorInfo?.message || 'The papers could not be loaded. Try again.'}
-        </p>
-      ) : null}
-
-      {board.loading && !items.length ? (
-        <p className="text-[13px] text-[var(--rd-ink-2)]">Loading the papers…</p>
-      ) : null}
-
-      {!board.loading && !items.length && !board.error ? (
-        <SectionCard icon={CheckCircle2} tone="good" title="Nothing needs you">
-          <p className="m-0 text-[13px] text-[var(--rd-ink-2)]">
-            Every paper on the road is valid and on time. This page stays quiet until something is
-            about to run out.
-          </p>
-        </SectionCard>
-      ) : null}
-
-      {groups.map((group) => {
-        const Icon = GROUP_ICONS[group.key] || CheckCircle2;
-        return (
-          <div key={group.key} className="mb-4">
-            <SectionCard
-              icon={Icon}
-              tone={group.tone}
-              title={group.title}
-              meta={`${group.items.length}`}
-            >
-              <div className="flex flex-col gap-3">
-                {group.items.map((paper) => (
-                  <PaperCard
-                    key={paper.id}
-                    paper={paper}
-                    now={Date.now()}
-                    busy={false}
-                    onAction={handleAction}
-                    onOpen={setOpenPaper}
-                  />
-                ))}
-              </div>
-            </SectionCard>
-          </div>
-        );
-      })}
-
-      <PaperHistoryDrawer
-        paper={openPaper}
-        events={history.data?.events || []}
-        loading={history.loading}
-        error={history.error}
-        onClose={() => setOpenPaper(null)}
-      />
-
-      <RejectDialog
-        open={Boolean(rejectAction)}
-        subject={openPaper?.number}
-        busy={rejectBusy}
-        error={rejectError}
-        onCancel={() => setRejectAction(null)}
-        onConfirm={confirmReject}
-      />
-    </PageShell>
+      {content}
+      {openPaper ? (
+        <PaperDrawer
+          key={openPaper.id}
+          paper={openPaper}
+          now={now}
+          asOf={board.data?.asOf}
+          busy={send.loading}
+          onAct={start}
+          onClose={() => setOpenId(null)}
+        >
+          {dialog}
+        </PaperDrawer>
+      ) : (
+        dialog
+      )}
+    </DesignPage>
   );
 }
