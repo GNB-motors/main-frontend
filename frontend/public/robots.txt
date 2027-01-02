@@ -1,0 +1,10 @@
+# GNB Edge — https://www.gnbedge.in
+#
+# Every path may be fetched. The signed-in application is kept out of search
+# results by the "noindex" robots meta tag on its page, and a crawler has to be
+# able to fetch that page to read the tag, so nothing is disallowed here.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://www.gnbedge.in/sitemap.xml

@@ -26,7 +26,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="1240" data-prefix="" data-suffix=" vehicles">
-              0 vehicles
+              1,240 vehicles
             </span>
           </div>
           <div
@@ -46,7 +46,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="38" data-prefix="" data-suffix=" depots">
-              0 depots
+              38 depots
             </span>
           </div>
           <div
@@ -66,7 +66,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="6" data-prefix="" data-suffix=" entities">
-              0 entities
+              6 entities
             </span>
           </div>
           <div
@@ -86,7 +86,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="4" data-prefix="" data-suffix=" days">
-              0 days
+              4 days
             </span>
           </div>
           <div

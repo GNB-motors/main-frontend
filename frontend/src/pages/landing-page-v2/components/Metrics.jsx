@@ -24,7 +24,7 @@ export default function Metrics() {
             }}
           >
             <span data-count="12" data-suffix=" → 1">
-              0 → 1
+              12 → 1
             </span>
           </div>
           <div
@@ -45,7 +45,7 @@ export default function Metrics() {
             }}
           >
             <span data-count="30" data-suffix=" s">
-              0 s
+              30 s
             </span>
           </div>
           <div
@@ -66,7 +66,7 @@ export default function Metrics() {
             }}
           >
             <span data-count="92" data-suffix=" %">
-              0 %
+              92 %
             </span>
           </div>
           <div
@@ -87,7 +87,7 @@ export default function Metrics() {
             }}
           >
             <span data-count="4" data-suffix=" days">
-              0 days
+              4 days
             </span>
           </div>
           <div

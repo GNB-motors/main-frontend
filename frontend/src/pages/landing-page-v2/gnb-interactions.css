@@ -212,3 +212,19 @@
     gap: 12px 18px !important;
   }
 }
+
+/* ---- marketing nav breakpoint ----
+   MegaNav renders the desktop menu and the burger together and these rules
+   pick one. It has to be CSS: the pages are prerendered, so they are on screen
+   before any script can measure the viewport. 940px is the width MegaNav's
+   own matchMedia uses for the drawer; keep the two the same. */
+@media (max-width: 940px) {
+  .gnb-edge-v2 [data-mega-menu] {
+    display: none !important;
+  }
+}
+@media (min-width: 941px) {
+  .gnb-edge-v2 [data-mega-burger] {
+    display: none !important;
+  }
+}

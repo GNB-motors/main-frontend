@@ -1,9 +1,9 @@
-import React, { lazy, Suspense } from 'react';
-import ReactDOM from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
-import ErrorBoundary from './errors/ErrorBoundary.jsx';
-import LanguageProvider from './contexts/LanguageProvider.jsx';
+import AppRoot from './AppRoot.jsx';
+import marketingPages from './components/routes/marketingPages.js';
+import prerenderedPagePath from './seo/prerenderedPagePath.js';
 import { initSentry, installGlobalHandlers } from './utils/sentry.js';
 import './index.css';
 import './styles/redesign/tokens.css';
@@ -14,22 +14,24 @@ import './styles/ui-tokens.css';
 // Sentry SDK itself still loads after paint.
 installGlobalHandlers();
 
-// react-toastify ships in its own chunk; toasts keep working as soon as it
-// arrives and nothing in the shell toasts during the first paint anyway.
-const ToastHost = lazy(() => import('./components/ToastHost.jsx'));
-
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <ErrorBoundary>
-    <LanguageProvider>
-      <BrowserRouter>
-        <App />
-        <Suspense fallback={null}>
-          <ToastHost />
-        </Suspense>
-      </BrowserRouter>
-    </LanguageProvider>
-  </ErrorBoundary>,
+const container = document.getElementById('root');
+const app = (
+  <AppRoot Router={BrowserRouter}>
+    <App />
+  </AppRoot>
 );
+const mount = () => createRoot(container).render(app);
+
+// A public page arrives with its HTML already rendered by the build
+// (scripts/vitePrerender.mjs). Hydrate it instead of rendering again, and only
+// once the page's chunk is in memory so hydration finishes in one pass. If the
+// chunk cannot be loaded, a plain render lets the ErrorBoundary deal with it.
+const prerendered = prerenderedPagePath(container, window.location.pathname);
+if (prerendered) {
+  marketingPages[prerendered].preload().then(() => hydrateRoot(container, app), mount);
+} else {
+  mount();
+}
 
 // Load the error-monitoring SDK after mount — it must not block first paint.
 initSentry();
