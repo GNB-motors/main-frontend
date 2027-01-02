@@ -8,13 +8,13 @@ const HEAD_END = '</head>';
  * not adding it from a script, matters: search engines honour a noindex they
  * see before rendering even if a script later removes it, and crawlers that
  * never run scripts see it too.
+ *
+ * `fontTags` are the font hints for the entry stylesheet (see fontHintTags.js).
  */
-export default function appShellDocument(template) {
+export default function appShellDocument(template, fontTags = []) {
   if (!template.includes(HEAD_END)) {
     throw new Error('appShellDocument: index.html no longer has </head>');
   }
-  return template.replace(
-    HEAD_END,
-    () => `  <meta name="robots" content="noindex" />\n  ${HEAD_END}`,
-  );
+  const added = ['<meta name="robots" content="noindex" />', ...fontTags];
+  return template.replace(HEAD_END, () => `  ${added.join('\n    ')}\n  ${HEAD_END}`);
 }

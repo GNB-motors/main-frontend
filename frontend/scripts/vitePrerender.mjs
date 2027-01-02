@@ -17,18 +17,24 @@
 // public pages only, so it stays small), which is then imported and called once
 // per page. The client build's manifest tells each page which CSS and JS files
 // it needs. Any failure fails the build; a half-prerendered site never ships.
+//
+// Every document written here also gets hints for the font stylesheets its CSS
+// imports, read from the built CSS itself so they cannot drift from it.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import PUBLIC_PAGES from '../src/seo/publicPages.js';
 import appShellDocument from '../src/seo/appShellDocument.js';
+import fontHintTags from '../src/seo/fontHintTags.js';
+import fontStylesheets from '../src/seo/fontStylesheets.js';
 import llmsTxt from '../src/seo/llmsTxt.js';
 import pageDocument from '../src/seo/pageDocument.js';
 import prerenderedFile from '../src/seo/prerenderedFile.js';
 import routeAssets from '../src/seo/routeAssets.js';
 import sitemapXml from '../src/seo/sitemapXml.js';
 import structuredData from '../src/seo/structuredData.js';
+import stylesheetHrefs from '../src/seo/stylesheetHrefs.js';
 
 const SERVER_ENTRY = 'src/entry-prerender.jsx';
 const SERVER_BUNDLE = 'entry-prerender.mjs';
@@ -80,15 +86,26 @@ export default function vitePrerender() {
       const template = await readFile(path.join(outDir, 'index.html'), 'utf8');
       const manifest = JSON.parse(await readFile(path.join(manifestDir, 'manifest.json'), 'utf8'));
 
+      const entryCss = stylesheetHrefs(template);
+      const fontTagsFor = async (cssHrefs) => {
+        const texts = cssHrefs.map((href) => readFile(path.join(outDir, href), 'utf8'));
+        return fontHintTags(fontStylesheets(await Promise.all(texts)));
+      };
+
       const renderPage = await loadRenderer(config, serverDir);
       // Written from the untouched template, before the home page replaces it.
-      await writeFile(path.join(outDir, 'app-shell.html'), appShellDocument(template));
+      await writeFile(
+        path.join(outDir, 'app-shell.html'),
+        appShellDocument(template, await fontTagsFor(entryCss)),
+      );
 
       for (const page of PUBLIC_PAGES) {
+        const assets = routeAssets(manifest, page.entry);
         const html = pageDocument(template, {
           page,
           appHtml: await renderPage(page.path),
-          assets: routeAssets(manifest, page.entry),
+          assets,
+          fontTags: await fontTagsFor([...new Set([...entryCss, ...assets.css])]),
           jsonLd: structuredData(page),
         });
         const file = path.join(outDir, prerenderedFile(page));

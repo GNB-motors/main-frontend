@@ -176,15 +176,6 @@ export default function Footer() {
             <a href="/contact-us" style={{ fontSize: '15px', color: '#5D5D5E' }}>
               Contact us
             </a>
-            <a href="#top" style={{ fontSize: '15px', color: '#5D5D5E' }}>
-              Careers
-            </a>
-            <a href="#top" style={{ fontSize: '15px', color: '#5D5D5E' }}>
-              Partners
-            </a>
-            <a href="#top" style={{ fontSize: '15px', color: '#5D5D5E' }}>
-              Trust centre
-            </a>
           </div>
         </div>
       </div>
