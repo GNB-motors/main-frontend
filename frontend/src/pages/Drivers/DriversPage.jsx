@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Upload } from 'lucide-react';
+import { FileText, Search, Plus, Upload } from 'lucide-react';
 import './DriversPage.css';
 import { DriverService } from './DriverService.js';
 import { getVehicleList } from '../../services/vehicleListService';
@@ -234,6 +234,12 @@ const DriversPage = () => {
         count={activeCount}
         actions={
           <>
+            <NewButton
+              variant="secondary"
+              text="Employee Documents"
+              prependIcon={<FileText size={16} />}
+              onClick={() => navigate('/compliance?tab=employees')}
+            />
             <NewButton
               variant="secondary"
               text="Bulk Upload"

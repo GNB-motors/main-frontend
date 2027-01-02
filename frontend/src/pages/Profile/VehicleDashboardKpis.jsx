@@ -12,7 +12,7 @@ export default function VehicleDashboardKpis({ kpis, docFilter, setDocFilter }) 
       <StatCard
         title="Vehicles"
         value={kpis.total}
-        subtext={`${kpis.totalDocSlots} documents to keep`}
+        subtext={`${kpis.ok} OK · ${kpis.totalDocSlots} documents to keep`}
         accent="#3b82f6"
         icon={<Truck size={20} />}
         {...filterBy('ALL')}

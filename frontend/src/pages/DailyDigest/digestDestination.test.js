@@ -43,7 +43,7 @@ describe('Digest filter handoff', () => {
       { tab: 'all', expenseStatus: 'PENDING', from: '2026-11-04', to: '2026-11-04' },
     ],
     [
-      '/vehicles/dashboard?docFilter=EXPIRING_SOON',
+      '/compliance?docFilter=EXPIRING_SOON',
       { docFilter: 'EXPIRING_SOON', from: '2026-11-04', to: '2026-11-11' },
     ],
   ])('hands the correct category and time window to %s', (link, expected) => {

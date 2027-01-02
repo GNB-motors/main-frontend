@@ -15,12 +15,13 @@ import {
   Truck,
   RefreshCw,
 } from 'lucide-react';
-import { DOC_COLS, formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
+import { DOC_COLS, paperStatus } from './vehicleDashboardLogic';
 import { normalizeDocType } from './vehicleDocNormalization';
 import PaperActions from '../../components/papers/PaperActions';
 import { PaperFilesService } from '../../services/PaperFilesService';
 import PaperCheckButton from './PaperCheckButton';
 import PaperFullView from './PaperFullView';
+import PaperDateField from '../Compliance/PaperDateField';
 
 const TONE_ICON = {
   valid: CheckCircle2,
@@ -44,6 +45,7 @@ export default function VehicleDocumentDetail({
   onClose,
   onManageVehicle,
   onPaperChecked,
+  onPaperDate,
 }) {
   const docMeta = DOC_COLS.find((d) => d.key === selectedDocKey) || {
     key: selectedDocKey,
@@ -76,7 +78,7 @@ export default function VehicleDocumentDetail({
 
   const ocrFields = fullDoc?.ocr?.fields || docEntry?.ocr?.fields || {};
 
-  const { bucket, label: statusLabel, tone } = paperStatus(docEntry);
+  const { label: statusLabel, tone } = paperStatus(docEntry);
   const StatusIcon = TONE_ICON[tone];
   const paperId = docEntry?.id || fullDoc?._id || null;
   const checkedText = docEntry?.isVerified
@@ -283,7 +285,13 @@ export default function VehicleDocumentDetail({
                 <Calendar size={13} /> Expiry Date
               </span>
               <span className="v-dash-meta-value">
-                {docEntry?.expiryDate ? formatDocumentExpiry(docEntry.expiryDate) : 'Not specified'}
+                <PaperDateField
+                  vehicleId={selectedVehicle._id}
+                  docType={selectedDocKey}
+                  label={docMeta.label}
+                  paper={docEntry}
+                  onSaved={(saved) => onPaperDate?.(selectedDocKey, saved)}
+                />
               </span>
             </div>
 
@@ -318,7 +326,7 @@ export default function VehicleDocumentDetail({
 
         {/* Action Bar */}
         <div className="v-dash-detail-actions" style={{ flexShrink: 0 }}>
-          {bucket !== 'missing' && paperId && (
+          {docEntry?.uploaded && paperId && (
             <>
               <PaperActions
                 buttonClass="v-dash-action-btn v-dash-action-btn--secondary"

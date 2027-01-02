@@ -16,20 +16,26 @@ describe('buildVehicleDashboardColumns', () => {
       RC: { uploaded: true, expiryDate: '2030-01-01' },
       INSURANCE: { uploaded: false },
     },
+    driver: { id: 'd1', name: 'Test Driver' },
+    compliance: { key: 'UNKNOWN', label: 'Incomplete', tone: 'missing', reasons: ['Permit: x'] },
   };
 
-  it('builds columns with correct keys including DOC_COLS matching WheelsEye layout', () => {
-    const cols = buildVehicleDashboardColumns({
-      onSelectVehicle: vi.fn(),
-      onSelectDoc: vi.fn(),
-    });
+  it('shows the driver and the licence only to somebody who may see employees', () => {
+    const papers = DOC_COLS.map((col) => col.key);
+    const keys = (withDrivers) =>
+      buildVehicleDashboardColumns({ withDrivers }).map((col) => col.key);
+    expect(keys(false)).toEqual(['vehicle', 'status', ...papers]);
+    expect(keys(true)).toEqual(['vehicle', 'status', 'driver', 'LICENCE', ...papers]);
+  });
 
-    const colKeys = cols.map((c) => c.key);
-    expect(colKeys).toContain('vehicle');
-    DOC_COLS.forEach(({ key }) => {
-      expect(colKeys).toContain(key);
-    });
-    expect(cols.length).toBe(1 + DOC_COLS.length);
+  it('says what is wrong with the truck in the status cell', () => {
+    const cols = buildVehicleDashboardColumns({ withDrivers: false });
+    render(<div>{cols.find((c) => c.key === 'status').render(dummyRow)}</div>);
+    expect(
+      screen.getByRole('button', {
+        name: "Incomplete. Permit: x. The driver's licence is not part of this",
+      }),
+    ).toBeInTheDocument();
   });
 
   it('invokes onSelectVehicle when clicking the vehicle number cell', () => {

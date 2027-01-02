@@ -44,7 +44,7 @@ const DESTINATION = {
   idling: '/intelligence?tab=idling&idleSubview=instances',
   stuckAtPlant: '/auto-trips?tab=history&minDwellMin=180',
   papersWaiting: '/khata-ledger?tab=all&expenseStatus=PENDING',
-  documentsExpiring: '/vehicles/dashboard?docFilter=EXPIRING_SOON',
+  documentsExpiring: '/compliance?docFilter=EXPIRING_SOON',
   broadcastNotAcknowledged: '/alert-inbox?inboxStatus=OPEN',
 };
 

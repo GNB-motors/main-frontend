@@ -4,7 +4,19 @@ import UserIcon from '../assets/UserIcon.jsx';
 import { useActiveBranch } from '../../../contexts/BranchContext';
 import AssignedVehicleField from './AssignedVehicleField.jsx';
 import EmployeePasswordField from './EmployeePasswordField';
+import LicenceFields from '../../Compliance/LicenceFields';
 import './BasicInformationForm.css';
+
+const LICENCE_CLASSES = {
+  field: 'basic-info-form-field',
+  label: 'basic-info-label',
+  input: 'basic-info-input',
+};
+const licenceOf = (data) => ({
+  licenseNumber: data.licenseNumber || '',
+  dateOfBirth: data.dateOfBirth || '',
+  licenseExpiryDate: data.licenseExpiryDate || '',
+});
 
 const BasicInformationForm = forwardRef(
   (
@@ -15,6 +27,8 @@ const BasicInformationForm = forwardRef(
       // Dynamic roles available to this enterprise (from the RBAC catalog). Drives
       // both role selectors — new roles appear here automatically, no hardcoding.
       roles = [],
+      // false = what is on file could not be read, so it must not be overwritten.
+      showLicence = true,
     },
     ref,
   ) => {
@@ -35,6 +49,7 @@ const BasicInformationForm = forwardRef(
       branchRoleId: initialData.branchRoleId || '',
       status: initialData.status || 'PENDING',
       vehicleId: initialData.vehicleId || '',
+      ...licenceOf(initialData),
     });
 
     // Update form data when initialData changes (for edit mode)
@@ -51,9 +66,15 @@ const BasicInformationForm = forwardRef(
           branchRoleId: initialData.branchRoleId || '',
           status: initialData.status || 'PENDING',
           vehicleId: initialData.vehicleId || '',
+          ...licenceOf(initialData),
         });
       }
     }, [initialData]);
+
+    const chosenRole = roles.find(
+      (role) => role._id === (formData.branchRoleId || formData.enterpriseRoleId),
+    );
+    const isDriver = (chosenRole?.baseRole || initialData.role) === 'DRIVER';
 
     const handleInputChange = (field, value) => {
       setFormData((prev) => ({
@@ -223,6 +244,16 @@ const BasicInformationForm = forwardRef(
                   </div>
                 )}
               </div>
+
+              {isDriver && showLicence && (
+                <div className="basic-info-form-row">
+                  <LicenceFields
+                    value={formData}
+                    onChange={handleInputChange}
+                    classes={LICENCE_CLASSES}
+                  />
+                </div>
+              )}
 
               {!isEdit && (
                 <div className="basic-info-form-row">

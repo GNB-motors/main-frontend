@@ -47,6 +47,7 @@ export const computeVisibleNav = (
   // brand-new surface with no RBAC permission yet, so the usual canAccess
   // (flag AND permission) would keep it hidden for good.
   const navItemEnabled = (item) => {
+    if (item.anyKey) return item.anyKey.some((key) => isEnabled(key) === true);
     if (!item.key) return true;
     if (item.flagOnly) return flagOnlyEnabled(item.key) === true;
     return isEnabled(item.key) === true;

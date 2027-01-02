@@ -1,25 +1,18 @@
 import { DOC_COLS } from './vehicleDashboardLogic';
-import { DocBadge } from './vehicleDashboardCells';
+import { DocBadge, DriverCell, TruckStatusBadge } from './vehicleDashboardCells';
+import { LICENCE_COL } from '../Compliance/truckStatus';
 
 /**
- * Column defs for the fleet document-expiry table matching WheelsEye standard:
- * 1. Vehicle Number (with inline model/chassis)
- * 2. RC
- * 3. Insurance
- * 4. State Permit
- * 5. National Permit
- * 6. Road Tax
- * 7. Fitness
- * 8. PUCC
- *
- * All management and chassis/owner details live in the right-side inspection panel
- * on click, ensuring zero horizontal scrollbar on standard desktop displays.
+ * The columns of the Vehicles tab: the truck, whether it is OK, its driver with the licence,
+ * then the seven papers. Without the right to see employees, the driver and the licence are
+ * left out. Everything else about a truck is in the side panel, on click.
  */
 export function buildVehicleDashboardColumns({
   onSelectVehicle,
   onSelectDoc,
   selectedVehicleId = null,
   selectedDocKey = null,
+  withDrivers = false,
 }) {
   const columns = [
     {
@@ -34,7 +27,7 @@ export function buildVehicleDashboardColumns({
               e.stopPropagation();
               onSelectVehicle?.(row);
             }}
-            title="Click to view all document & challan details"
+            title="Click to view all documents"
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
@@ -57,7 +50,33 @@ export function buildVehicleDashboardColumns({
         );
       },
     },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => <TruckStatusBadge compliance={row.compliance} withDrivers={withDrivers} />,
+    },
   ];
+
+  if (withDrivers) {
+    columns.push(
+      {
+        key: 'driver',
+        label: 'Driver',
+        render: (row) => <DriverCell driver={row.driver} />,
+      },
+      {
+        key: LICENCE_COL.key,
+        label: LICENCE_COL.label,
+        // The licence belongs to the driver, so it opens the truck, where the driver is shown.
+        render: (row) => (
+          <DocBadge
+            docEntry={row.documents?.[LICENCE_COL.key]}
+            onClick={() => onSelectVehicle?.(row)}
+          />
+        ),
+      },
+    );
+  }
 
   DOC_COLS.forEach(({ key, label }) => {
     columns.push({

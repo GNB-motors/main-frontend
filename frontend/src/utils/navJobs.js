@@ -52,6 +52,7 @@ export const JOB_LABELS = Object.freeze({
  */
 const JOB_BY_PREFIX = Object.freeze([
   ['/vehicles', JOB.VEHICLES],
+  ['/compliance', JOB.VEHICLES],
   ['/drivers', JOB.DRIVERS],
   ['/access-control', JOB.DRIVERS],
   // Bulk CSV setup (drivers, assignments, vehicle master) lives with the

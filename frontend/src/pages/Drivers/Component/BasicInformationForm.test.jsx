@@ -17,3 +17,26 @@ it('marks new employee credentials as separate from the signed-in owner login', 
   );
   expect(screen.getByLabelText('Password', { exact: true })).toHaveValue('');
 });
+
+it('asks for the licence of a driver, and of nobody else', () => {
+  const roles = [
+    { _id: 'r1', name: 'Driver', baseRole: 'DRIVER' },
+    { _id: 'r2', name: 'Manager', baseRole: 'MANAGER' },
+  ];
+  const form = (enterpriseRoleId, props) => (
+    <BasicInformationForm
+      key={enterpriseRoleId}
+      roles={roles}
+      initialData={{ enterpriseRoleId, licenseNumber: 'XX0020200000001' }}
+      onSubmit={() => {}}
+      {...props}
+    />
+  );
+  const { rerender } = render(form('r1'));
+  expect(screen.getByLabelText('Licence number')).toHaveValue('XX0020200000001');
+  expect(screen.getByLabelText('Date of birth')).toHaveAttribute('type', 'date');
+  rerender(form('r1', { showLicence: false }));
+  expect(screen.queryByLabelText('Licence number')).toBeNull();
+  rerender(form('r2'));
+  expect(screen.queryByLabelText('Licence number')).toBeNull();
+});

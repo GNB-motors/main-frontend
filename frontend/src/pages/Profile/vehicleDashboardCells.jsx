@@ -1,4 +1,5 @@
 import { AlertCircle, Check, HelpCircle, XCircle } from 'lucide-react';
+import CellHint from '@/components/ui/CellHint';
 import { formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 
 /**
@@ -21,6 +22,13 @@ const TONE_ICON = {
 export const DocBadge = ({ docEntry, onClick, isSelected = false }) => {
   const { bucket, label, tone } = paperStatus(docEntry);
   const expiry = formatDocumentExpiry(docEntry?.expiryDate);
+  if (bucket === 'none') {
+    return (
+      <span className="v-dash-none" title={label}>
+        —
+      </span>
+    );
+  }
   const Icon = TONE_ICON[tone];
   const text = bucket === 'missing' ? 'Missing' : expiry || label;
 
@@ -44,6 +52,42 @@ export const DocBadge = ({ docEntry, onClick, isSelected = false }) => {
       <Icon size={13} strokeWidth={2.4} className="v-dash-badge-icon" />
       <span>{text}</span>
     </button>
+  );
+};
+
+/** The state of a whole truck. The tooltip names the papers that decide it. */
+export const TruckStatusBadge = ({ compliance, withDrivers }) => {
+  const { label, tone, reasons } = compliance;
+  const Icon = TONE_ICON[tone];
+  const details = [
+    ...(reasons.length ? reasons : ['Every paper is valid for more than 30 days']),
+    ...(withDrivers ? [] : ["The driver's licence is not part of this"]),
+  ];
+  return (
+    <CellHint
+      label={label}
+      details={details}
+      align="start"
+      ariaLabel={`${label}. ${details.join('. ')}`}
+    >
+      <span className={`v-dash-badge v-dash-badge--${tone}`}>
+        <Icon size={13} strokeWidth={2.4} className="v-dash-badge-icon" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    </CellHint>
+  );
+};
+
+/** The driver linked to a truck today. null = nobody, undefined = it could not be loaded. */
+export const DriverCell = ({ driver }) => {
+  if (!driver) {
+    return <span className="v-dash-none">{driver === null ? 'No driver' : '—'}</span>;
+  }
+  const name = driver.name || 'Name not recorded';
+  return (
+    <span className="v-dash-driver" title={name}>
+      {name}
+    </span>
   );
 };
 

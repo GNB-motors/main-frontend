@@ -5,6 +5,7 @@
  * In the address it stays one value, because the Daily Digest and saved links use it:
  *   ALL · EXPIRED_ANY · EXPIRING_SOON · MISSING_ANY · TOCHECK_ANY   every document
  *   EXPIRED_RC · SOON_RC · MISSING_RC · TOCHECK_RC · DOC_RC          one document
+ *   OK_ANY · OK_RC · NODRIVER_ANY                                    vehicles only
  */
 import { istDayString } from '../../utils/dateUtils';
 import { bucketFor } from './vehicleDashboardLogic';
@@ -17,7 +18,16 @@ export const STATES = [
   { key: 'TOCHECK', label: 'To check' },
 ];
 
+/** The chips of the Vehicles tab. "No driver" needs the driver links, so it can be left out. */
+export const vehicleStates = (withDrivers) => [
+  STATES[0],
+  { key: 'OK', label: 'OK' },
+  ...STATES.slice(1),
+  ...(withDrivers ? [{ key: 'NODRIVER', label: 'No driver' }] : []),
+];
+
 const BUCKETS = {
+  OK: ['healthy', 'verified'],
   EXPIRED: ['expired'],
   SOON: ['critical', 'warning'],
   MISSING: ['missing'],
@@ -29,7 +39,8 @@ const ANY = 'ALL';
 
 export const parsePaperFilter = (value) => {
   if (value === 'EXPIRING_SOON') return { state: 'SOON', doc: ANY };
-  const [, prefix, doc] = /^(EXPIRED|SOON|MISSING|TOCHECK|DOC)_(.+)$/.exec(value || '') || [];
+  const [, prefix, doc] =
+    /^(EXPIRED|SOON|MISSING|TOCHECK|OK|NODRIVER|DOC)_(.+)$/.exec(value || '') || [];
   if (!prefix) return { state: 'ALL', doc: ANY };
   return { state: prefix === 'DOC' ? 'ALL' : prefix, doc: doc === 'ANY' ? ANY : doc };
 };
@@ -55,13 +66,16 @@ const inState = (paper, state, range, now) => {
  */
 export const matchesPaperFilter = (row, { state, doc }, { cols, range, now } = {}) => {
   if (state === 'ALL') return true;
+  if (state === 'NODRIVER') return row.driver === null;
+  // "OK" without a document is about the whole truck (Compliance/truckStatus.js).
+  if (state === 'OK' && doc === ANY) return row.compliance?.key === 'OK';
   const keys = doc === ANY ? cols.map((col) => col.key) : [doc];
   return keys.some((key) => inState(row.documents?.[key], state, range, now));
 };
 
 /** The state chips, each with the number of rows it would list for this document. */
-export const paperChips = (rows, doc, options) =>
-  STATES.map(({ key, label }) => ({
+export const paperChips = (rows, doc, { states = STATES, ...options }) =>
+  states.map(({ key, label }) => ({
     key,
     label,
     count: rows.filter((row) => matchesPaperFilter(row, { state: key, doc }, options)).length,

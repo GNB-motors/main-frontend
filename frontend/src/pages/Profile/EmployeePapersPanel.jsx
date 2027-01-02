@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Eye, UserRound, X } from 'lucide-react';
+import { Eye, Pencil, UserRound, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import PaperActions from '@/components/papers/PaperActions';
 import { PaperFilesService } from '@/services/PaperFilesService';
+import LicenceForm from '../Compliance/LicenceForm';
 import { EMPLOYEE_PAPERS } from './employeePapers';
 import PaperFullView from './PaperFullView';
 import { formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
@@ -10,8 +11,9 @@ import { formatDocumentExpiry, paperStatus } from './vehicleDashboardLogic';
 const BUTTON = 'v-dash-action-btn v-dash-action-btn--secondary';
 
 /** The papers of one employee. A file is only fetched when somebody asks to see it. */
-export default function EmployeePapersPanel({ employee, onClose, onOpenProfile }) {
+export default function EmployeePapersPanel({ employee, onClose, onOpenProfile, onSaved }) {
   const [open, setOpen] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   if (!employee) {
     return (
@@ -46,7 +48,8 @@ export default function EmployeePapersPanel({ employee, onClose, onOpenProfile }
       <div className="v-dash-panel-scroll">
         {EMPLOYEE_PAPERS.map(({ key, fullLabel }) => {
           const paper = employee.documents[key];
-          const { bucket, label, tone } = paperStatus(paper);
+          const { label, tone } = paperStatus(paper);
+          const isLicence = key === 'DRIVER_LICENSE';
           const expiry = formatDocumentExpiry(paper.expiryDate);
           const facts = [
             expiry && `Expires: ${expiry}`,
@@ -63,17 +66,37 @@ export default function EmployeePapersPanel({ employee, onClose, onOpenProfile }
                 </span>
               </div>
               {facts.length > 0 && <p className="v-dash-doc-card-date">{facts.join(' · ')}</p>}
-              {bucket !== 'missing' && paper.id && (
+              {((paper.uploaded && paper.id) || (isLicence && !editing)) && (
                 <div className="v-dash-employee-paper__actions">
-                  <button type="button" className={BUTTON} onClick={() => view(paper)}>
-                    <Eye size={14} aria-hidden="true" />
-                    <span>View</span>
-                  </button>
-                  <PaperActions
-                    buttonClass={BUTTON}
-                    getLink={() => PaperFilesService.employeePaperLink(paper.id)}
-                  />
+                  {paper.uploaded && paper.id && (
+                    <>
+                      <button type="button" className={BUTTON} onClick={() => view(paper)}>
+                        <Eye size={14} aria-hidden="true" />
+                        <span>View</span>
+                      </button>
+                      <PaperActions
+                        buttonClass={BUTTON}
+                        getLink={() => PaperFilesService.employeePaperLink(paper.id)}
+                      />
+                    </>
+                  )}
+                  {isLicence && !editing && (
+                    <button type="button" className={BUTTON} onClick={() => setEditing(true)}>
+                      <Pencil size={14} aria-hidden="true" />
+                      <span>Number and dates</span>
+                    </button>
+                  )}
                 </div>
+              )}
+              {isLicence && editing && (
+                <LicenceForm
+                  employeeId={employee.id}
+                  onClose={() => setEditing(false)}
+                  onSaved={() => {
+                    setEditing(false);
+                    onSaved();
+                  }}
+                />
               )}
             </section>
           );

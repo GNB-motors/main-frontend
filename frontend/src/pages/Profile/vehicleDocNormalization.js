@@ -97,15 +97,11 @@ export function normalizeDocType(rawType) {
 export function isUploadedDoc(docEntry) {
   if (!docEntry || typeof docEntry !== 'object') return false;
   if (docEntry.uploaded === true) return true;
-  if (
-    docEntry.uploaded === false &&
-    !docEntry.id &&
-    !docEntry._id &&
-    !docEntry.fileKey &&
-    !docEntry.files?.length
-  ) {
-    return false;
-  }
+  // A typed expiry date without a photo is a record too, but nothing was uploaded.
+  const hasFile = Boolean(
+    docEntry.fileKey || docEntry.files?.length || docEntry.publicUrl || docEntry.url,
+  );
+  if (!hasFile && (docEntry.uploaded === false || Array.isArray(docEntry.files))) return false;
 
   return Boolean(
     docEntry._id ||
@@ -227,6 +223,7 @@ export function normalizeSingleDocEntry(rawDoc, canonicalKey) {
     docType: canonicalKey,
     uploaded,
     expiryDate,
+    expirySource: rawDoc.expirySource || null,
     ocrStatus,
     isVerified,
     readAutomatically,
@@ -306,7 +303,7 @@ export function normalizeVehicleDocuments(documentsInput) {
 
     // If no document exists yet for this slot, adopt it
     if (!existing.uploaded) {
-      result[canonicalKey] = normalizedItem;
+      if (normalizedItem.uploaded || !existing.expiryDate) result[canonicalKey] = normalizedItem;
     } else if (normalizedItem.uploaded) {
       // Both existing and new candidate are uploaded: merge, preferring the one with
       // a valid file URL, verified status, or newer upload date

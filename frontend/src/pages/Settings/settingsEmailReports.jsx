@@ -7,7 +7,8 @@ import { parseRecipients, MAX_RECIPIENTS } from '../../components/ui/recipients'
 
 /**
  * Scheduled report e-mails: the fuel report (Excel attached) every day and/or
- * every Monday. An owner changes it; a manager reads it.
+ * every Monday, the daily mileage report, and the compliance mail before a paper or a
+ * licence expires. An owner changes it; a manager reads it.
  *
  * The controls are guidance for the UI — the backend is what decides who may
  * read and who may write these settings.
@@ -20,6 +21,40 @@ const sameRecipients = (a, b) => {
       .join(',');
   return norm(a) === norm(b);
 };
+
+/** [15, 3, 2, 1] -> "15, 3, 2 and 1" */
+const listDays = (days) => `${days.slice(0, -1).join(', ')} and ${days.at(-1)}`;
+
+function ComplianceMailCard({ settings, canEdit, saving, save }) {
+  const days = settings.complianceDays?.length > 1 ? settings.complianceDays : [15, 3, 2, 1];
+  return (
+    <Card title="Compliance mail">
+      <label className="stx-toggle">
+        <input
+          type="checkbox"
+          aria-label="Compliance mail"
+          checked={Boolean(settings.compliance)}
+          disabled={!canEdit || saving}
+          onChange={(e) => save({ compliance: e.target.checked })}
+        />
+        <span>
+          <strong>Compliance mail</strong>
+          <small>
+            {listDays(days)} days before a truck paper or a driving licence expires, at{' '}
+            {settings.complianceSendTimeIst || '09:00'} IST. It goes to every owner and manager with
+            an email, not to the list above.
+          </small>
+        </span>
+      </label>
+      {settings.complianceServerEnabled === false ? (
+        <p className="stx-hint">
+          <span className="stx-badge">Off on the server</span>
+          Your choice is saved and starts once the backend switches this mail on.
+        </p>
+      ) : null}
+    </Card>
+  );
+}
 
 export function EmailReportSettings({ canEdit }) {
   const { data, error, refetch } = useApi(
@@ -79,7 +114,7 @@ export function EmailReportSettings({ canEdit }) {
       <SectionHead
         id="stx-sec-email-reports"
         title="Email reports"
-        desc="The fuel report (Excel, 08:00 IST) and the daily mileage report (09:00 IST)."
+        desc="The fuel report (Excel, 08:00 IST), the daily mileage report and the compliance mail (09:00 IST)."
       />
       {!settings && error ? (
         <Card title="Scheduled emails">
@@ -185,6 +220,8 @@ export function EmailReportSettings({ canEdit }) {
               </p>
             ) : null}
           </Card>
+
+          <ComplianceMailCard settings={settings} canEdit={canEdit} saving={saving} save={save} />
         </>
       )}
     </>

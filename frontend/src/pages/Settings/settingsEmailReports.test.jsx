@@ -63,10 +63,22 @@ describe('Settings — email reports', () => {
     );
   });
 
+  it('has the compliance mail as its own switch, off until somebody turns it on', async () => {
+    render(<EmailReportSettings canEdit />);
+    const toggle = await screen.findByRole('checkbox', { name: 'Compliance mail' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/15, 3, 2 and 1 days before/)).toBeInTheDocument();
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(SettingsService.updateEmailReportSettings).toHaveBeenCalledWith({ compliance: true }),
+    );
+  });
+
   it('spec 5: a manager reads the settings but may not change them', async () => {
     render(<EmailReportSettings canEdit={false} />);
     expect(await screen.findByLabelText(/Daily fuel report/)).toBeDisabled();
     expect(screen.getByLabelText(/Weekly fuel report/)).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Compliance mail' })).toBeDisabled();
     expect(screen.getByText(/Ask an owner to change it/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });

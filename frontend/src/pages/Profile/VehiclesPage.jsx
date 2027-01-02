@@ -268,7 +268,7 @@ const VehiclesPage = () => {
               type="button"
               text="Vehicle Documents"
               prependIcon={<FileText size={15} />}
-              onClick={() => navigate('/vehicles/dashboard')}
+              onClick={() => navigate('/compliance')}
             />
             <ExportButton
               fetchAll={fetchAllVehiclesForExport}

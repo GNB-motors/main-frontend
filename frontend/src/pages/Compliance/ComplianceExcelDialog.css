@@ -1,0 +1,63 @@
+.cx-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 64vh;
+  padding: 16px 24px;
+  overflow-y: auto;
+  font-size: 13.5px;
+}
+.cx-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.cx-steps p {
+  margin: 0 0 8px;
+}
+.cx-file {
+  display: none;
+}
+.cx-summary {
+  margin: 0;
+  font-weight: 600;
+}
+.cx-error {
+  margin: 0;
+  color: #b91c1c;
+}
+.cx-warning {
+  margin: 0;
+  color: #92400e;
+}
+.cx-preview {
+  max-height: 260px;
+  border: 1px solid #dce1e8;
+  border-radius: 10px;
+  overflow: auto;
+}
+.cx-preview table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cx-preview th {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+.cx-preview :is(th, td) {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e9edf2;
+  text-align: left;
+  vertical-align: top;
+}
+.cx-preview td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cx-preview td p {
+  margin: 0;
+}

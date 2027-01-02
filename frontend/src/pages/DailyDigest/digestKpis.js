@@ -62,7 +62,7 @@ export function buildDigestKpis({
       value: formatNum(activeVehicleCount),
       unit: `/ ${formatNum(vehicleCount)}`,
       note: 'not in maintenance',
-      to: '/vehicles/dashboard',
+      to: '/compliance',
       accent: true,
     },
     {
