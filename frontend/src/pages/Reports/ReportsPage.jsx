@@ -10,8 +10,8 @@ import { DEFAULT_REPORT, canonicalReportId, resolveReport } from './reportCatalo
 import VehicleReport from './reports/VehicleReport.jsx';
 import MileageIntervalReport from './reports/MileageIntervalReport.jsx';
 import DieselRefuelReport from './reports/DieselRefuelReport.jsx';
+import ModelComparisonReport from './reports/ModelComparisonReport.jsx';
 import AdBlueComparisonReport from './reports/AdBlueComparisonReport.jsx';
-import ModelComparisonPage from '../MileageTracking/ModelComparisonPage.jsx';
 import TripReport from './reports/TripReport.jsx';
 import LaneKmReport from './reports/LaneKmReport.jsx';
 import BdReport from './reports/BdReport.jsx';
@@ -20,7 +20,7 @@ import CustomReportsPage from './reports/custom/CustomReportsPage.jsx';
 const REPORT_COMPONENTS = {
   vehicle: () => <VehicleReport />,
   mileageIntervals: () => <MileageIntervalReport />,
-  modelComparison: () => <ModelComparisonPage />,
+  modelComparison: () => <ModelComparisonReport />,
   dieselReport: () => <DieselRefuelReport />,
   adblueReport: () => <AdBlueComparisonReport />,
   trips: () => <TripReport />,

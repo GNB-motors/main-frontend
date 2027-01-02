@@ -63,7 +63,7 @@ export default function MileageViews({
     cycles: () => <FillToFillView {...shared} searchQuery={search} onOpenCycles={onOpenCycles} />,
     expected: () => <ExpectedFuelView {...shared} plate={plate} />,
     ecu: () => <FuelComparisonPage {...shared} embedded kpiTarget={kpiTarget} />,
-    models: () => <ModelComparisonPage {...shared} embedded kpiTarget={kpiTarget} />,
+    models: () => <ModelComparisonPage {...shared} kpiTarget={kpiTarget} />,
   };
 
   return (

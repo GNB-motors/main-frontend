@@ -1,0 +1,53 @@
+/* Model Comparison: one line per model, the sensor km/L first. Scoped to .mcrpt. */
+
+.mcrpt .dt-table td {
+  white-space: nowrap;
+}
+
+/* A long heading wraps to a second line before it pushes a column off screen. */
+.mcrpt .dt-table thead th {
+  line-height: 1.3;
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.mcrpt .mcrpt-name {
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mcrpt .mcrpt-text {
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+}
+
+.mcrpt .mcrpt-num {
+  color: var(--ui-ink);
+  font: 12px var(--ui-font-mono);
+  white-space: nowrap;
+}
+
+/* The sensor figure leads; the figures from the bills sit beside it, quieter. */
+.mcrpt .mcrpt-num.is-manual:not(.is-warn, .is-missing) {
+  color: var(--ui-ink-3);
+}
+
+.mcrpt .cell-hint.is-muted {
+  color: var(--ui-ink-4);
+}
+
+.mcrpt .cell-hint.is-warn {
+  color: var(--ui-warn-ink);
+}
+
+.mcrpt .cell-hint.is-missing {
+  color: var(--ui-ink-5);
+  font-weight: 400;
+}
+
+.mcrpt .mcrpt-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

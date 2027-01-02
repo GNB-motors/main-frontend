@@ -12,15 +12,15 @@ import { BarChart2 } from 'lucide-react';
 import { BAR_COLORS } from './modelComparisonLogic';
 import { ModelTooltip } from './modelComparisonCells';
 
-/** Bar chart of average mileage per model — click a bar to select that model. */
+/** Bar chart of recorded km/L (fuel bills) per model — click a bar to select that model. */
 const ModelAverageBarChart = ({ data, selectedModel, onSelectModel }) => (
   <div className="mc-card mc-model-mileage-chart">
     <div className="mc-card-header">
       <div className="mc-card-icon" style={{ background: 'rgba(59,130,246,0.10)' }}>
         <BarChart2 size={16} color="#3B82F6" />
       </div>
-      <h3 className="mc-card-title">Average Mileage by Model (km/L)</h3>
-      <span className="mc-card-hint">Click a bar to inspect vehicles</span>
+      <h3 className="mc-card-title">Recorded km/L by model</h3>
+      <span className="mc-card-hint">Click a bar to see its trucks</span>
     </div>
     <div className="mc-chart-area">
       <ResponsiveContainer width="100%" height={280}>
