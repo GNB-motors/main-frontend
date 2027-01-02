@@ -5,7 +5,11 @@
       "source": "/api/live/(.*)",
       "destination": "https://api.app.gnbedge.in/v1/api/live/$1"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(live-fleet-map|vehicle-tracking|trips|driver-management|fuel-and-mileage|single-owners|contract-fleets|enterprise|about|contact-us)",
+      "destination": "/prerendered/$1.html"
+    },
+    { "source": "/(.*)", "destination": "/app-shell.html" }
   ],
   "headers": [
     {
@@ -34,6 +38,19 @@
         },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/track/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "app.gnbedge.in" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]
 }

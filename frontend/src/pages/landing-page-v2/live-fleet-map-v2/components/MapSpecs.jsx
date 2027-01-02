@@ -27,7 +27,7 @@ export default function MapSpecs() {
             }}
           >
             <span data-count="30" data-suffix=" s">
-              0 s
+              30 s
             </span>
           </div>
           <div
@@ -48,7 +48,7 @@ export default function MapSpecs() {
             }}
           >
             <span data-count="1240" data-suffix="">
-              0
+              1,240
             </span>
           </div>
           <div
@@ -69,7 +69,7 @@ export default function MapSpecs() {
             }}
           >
             <span data-count="90" data-suffix=" days">
-              0 days
+              90 days
             </span>
           </div>
           <div
@@ -90,7 +90,7 @@ export default function MapSpecs() {
             }}
           >
             <span data-count="8" data-suffix=" types">
-              0 types
+              8 types
             </span>
           </div>
           <div

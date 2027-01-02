@@ -26,7 +26,7 @@ export default function AboutMetrics() {
             }}
           >
             <span data-count="1240" data-suffix=" vehicles">
-              0 vehicles
+              1,240 vehicles
             </span>
           </div>
           <div
@@ -46,7 +46,7 @@ export default function AboutMetrics() {
             }}
           >
             <span data-count="38" data-suffix=" depots">
-              0 depots
+              38 depots
             </span>
           </div>
           <div
@@ -66,7 +66,7 @@ export default function AboutMetrics() {
             }}
           >
             <span data-count="12" data-suffix=" states">
-              0 states
+              12 states
             </span>
           </div>
           <div
@@ -86,7 +86,7 @@ export default function AboutMetrics() {
             }}
           >
             <span data-count="4" data-suffix=" days">
-              0 days
+              4 days
             </span>
           </div>
           <div

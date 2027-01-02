@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import restingCounterText from './restingCounterText.js';
 import './gnb-interactions.css';
 
 // Shared page shell for all GNB Edge marketing pages. Wraps content in the
@@ -20,7 +21,10 @@ function animateCount(el, reduce) {
   const target = parseFloat(el.getAttribute('data-count')) || 0;
   const suffix = el.getAttribute('data-suffix') || '';
   const fmt = (n) => Math.round(n).toLocaleString('en-IN');
-  if (reduce) { el.textContent = fmt(target) + suffix; return; }
+  if (reduce) {
+    el.textContent = fmt(target) + suffix;
+    return;
+  }
   const dur = 1200;
   let start = null;
   const step = (ts) => {
@@ -52,7 +56,7 @@ export default function GnbPage({ children }) {
           if (active) root.setAttribute('data-theme', 'dark');
           else root.removeAttribute('data-theme');
         },
-        { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+        { rootMargin: '-45% 0px -45% 0px', threshold: 0 },
       );
       zones.forEach((z) => io.observe(z));
       cleanups.push(() => io.disconnect());
@@ -61,6 +65,11 @@ export default function GnbPage({ children }) {
     // 2. Collect count-up + reveal targets.
     const counters = [...root.querySelectorAll('[data-count]')];
     const counted = new Set();
+    // The markup holds the finished value (it is what the prerendered HTML
+    // serves), so each counter goes back to zero here and counts up from it.
+    counters.forEach((el) => {
+      el.textContent = restingCounterText(el);
+    });
 
     const revealTargets = [];
     if (!reduce) {
@@ -115,7 +124,10 @@ export default function GnbPage({ children }) {
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
-      requestAnimationFrame(() => { ticking = false; run(); });
+      requestAnimationFrame(() => {
+        ticking = false;
+        run();
+      });
     };
     run(); // initial pass for whatever is already in view
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });

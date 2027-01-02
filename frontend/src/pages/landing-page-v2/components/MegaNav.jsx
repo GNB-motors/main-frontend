@@ -5,7 +5,14 @@ import MenuRow from './mega-nav/MenuRow.jsx';
 
 /* Reusable GNB Edge marketing nav with a desktop mega-menu and a mobile drawer.
    Menu items link to the real page routes; pages not built yet are marked
-   "Soon" and are non-navigating until their route exists. */
+   "Soon" and are non-navigating until their route exists.
+
+   The desktop menu, its dropdown panels and the burger are always in the
+   markup; gnb-interactions.css shows the right one for the width. The page is
+   prerendered and painted before React starts, so a breakpoint decided in
+   JavaScript would show the desktop menu on a phone until hydration, and the
+   dropdown links would be missing from the HTML crawlers read. `mobile` only
+   gates the drawer, which exists after a tap. */
 
 export default function MegaNav() {
   const [open, setOpen] = useState(null); // active desktop dropdown label
@@ -133,120 +140,126 @@ export default function MegaNav() {
           {Logo}
 
           {/* desktop menu */}
-          {!mobile && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 12 }}>
-              {MENU.map((group) => (
-                // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hover-intent wrapper spanning the trigger and its panel; a keyboard path for the dropdown would change how it opens, so it is left as is (reported)
-                <div
-                  key={group.label}
-                  style={{ position: 'relative' }}
-                  onMouseEnter={() => openMenu(group.label)}
-                  onMouseLeave={scheduleClose}
+          <div
+            data-mega-menu
+            style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 12 }}
+          >
+            {MENU.map((group) => (
+              // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hover-intent wrapper spanning the trigger and its panel; a keyboard path for the dropdown would change how it opens, so it is left as is (reported)
+              <div
+                key={group.label}
+                style={{ position: 'relative' }}
+                onMouseEnter={() => openMenu(group.label)}
+                onMouseLeave={scheduleClose}
+              >
+                <button
+                  type="button"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: 'transparent',
+                    border: 0,
+                    cursor: 'pointer',
+                    font: 'inherit',
+                    fontFamily: 'var(--font-ui)',
+                    fontSize: 15,
+                    fontWeight: 500,
+                    color: open === group.label ? 'var(--nova-rage-600)' : '#050816',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                  }}
                 >
-                  <button
-                    type="button"
+                  {group.label}
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: 'transparent',
-                      border: 0,
-                      cursor: 'pointer',
-                      font: 'inherit',
-                      fontFamily: 'var(--font-ui)',
-                      fontSize: 15,
-                      fontWeight: 500,
-                      color: open === group.label ? 'var(--nova-rage-600)' : '#050816',
-                      padding: '10px 12px',
-                      borderRadius: 10,
+                      transform: open === group.label ? 'rotate(180deg)' : 'none',
+                      transition: 'transform 180ms',
                     }}
                   >
-                    {group.label}
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      style={{
-                        transform: open === group.label ? 'rotate(180deg)' : 'none',
-                        transition: 'transform 180ms',
-                      }}
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </button>
-                  {open === group.label && (
-                    <div style={{ position: 'absolute', top: '100%', left: 0, paddingTop: 10 }}>
-                      <div
-                        style={{
-                          width: 360,
-                          background: '#FFFFFF',
-                          border: '1px solid rgba(5,8,22,.08)',
-                          borderRadius: 16,
-                          boxShadow: 'var(--shadow-lg)',
-                          padding: 8,
-                        }}
-                      >
-                        {group.items.map((item) => (
-                          <MenuRow key={item.title} item={item} onNavigate={() => setOpen(null)} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <div
+                  style={{
+                    display: open === group.label ? 'block' : 'none',
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    paddingTop: 10,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 360,
+                      background: '#FFFFFF',
+                      border: '1px solid rgba(5,8,22,.08)',
+                      borderRadius: 16,
+                      boxShadow: 'var(--shadow-lg)',
+                      padding: 8,
+                    }}
+                  >
+                    {group.items.map((item) => (
+                      <MenuRow key={item.title} item={item} onNavigate={() => setOpen(null)} />
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
+          </div>
 
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-            {mobile && (
-              <button
-                type="button"
-                aria-label="Menu"
-                onClick={() => setDrawer((v) => !v)}
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 999,
-                  background: '#F4F5FA',
-                  border: '1px solid rgba(5,8,22,.10)',
-                  color: '#050816',
-                  cursor: 'pointer',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                {drawer ? (
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  >
-                    <path d="M6 6l12 12M18 6 6 18" />
-                  </svg>
-                ) : (
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  >
-                    <path d="M4 7h16M4 12h16M4 17h16" />
-                  </svg>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              data-mega-burger
+              aria-label="Menu"
+              onClick={() => setDrawer((v) => !v)}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 999,
+                background: '#F4F5FA',
+                border: '1px solid rgba(5,8,22,.10)',
+                color: '#050816',
+                cursor: 'pointer',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              {drawer ? (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              ) : (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
             {Login}
             {Cta}
           </div>

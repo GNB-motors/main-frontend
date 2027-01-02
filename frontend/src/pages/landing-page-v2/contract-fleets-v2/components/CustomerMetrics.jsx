@@ -26,7 +26,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="98" data-prefix="" data-suffix="%">
-              0%
+              98%
             </span>
           </div>
           <div
@@ -46,7 +46,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="4" data-prefix="" data-suffix=" way">
-              0 way
+              4 way
             </span>
           </div>
           <div
@@ -66,7 +66,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="24" data-prefix="" data-suffix=" h">
-              0 h
+              24 h
             </span>
           </div>
           <div
@@ -86,7 +86,7 @@ export default function CustomerMetrics() {
             }}
           >
             <span data-count="1" data-prefix="" data-suffix=" portal">
-              0 portal
+              1 portal
             </span>
           </div>
           <div

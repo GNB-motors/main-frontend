@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
+import vitePrerender from './scripts/vitePrerender.mjs';
 
 // three's DRACOLoader builds its default decoder URLs with
 // `new URL('../libs/draco/...', import.meta.url)`. Vite turns each of those
@@ -45,7 +46,7 @@ export default defineConfig(({ mode, command }) => {
   }
 
   return {
-    plugins: [react(), tailwindcss(), dracoDecoderPaths()],
+    plugins: [react(), tailwindcss(), dracoDecoderPaths(), vitePrerender()],
     ...(command === 'serve' && apiOrigin
       ? { define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('') } }
       : {}),
