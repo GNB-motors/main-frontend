@@ -165,7 +165,15 @@ describe('the board', () => {
     expect(ids(papersOfTab(board, 'needs', NOW))).toEqual(['near', 'far', 'open']);
     expect(ids(papersOfTab(board, 'expired', NOW))).toEqual(['fresh', 'old']);
     expect(ids(papersOfTab(board, 'settled', NOW))).toEqual(['done']);
-    expect(papersOfTab(board, 'all', NOW)).toHaveLength(board.length);
+    expect(ids(papersOfTab(board, 'all', NOW))).toEqual([
+      'near',
+      'far',
+      'open',
+      'fresh',
+      'old',
+      'fine',
+      'done',
+    ]);
   });
 
   it('sums the board up, leaving finished papers out of what runs out next', () => {

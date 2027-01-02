@@ -199,10 +199,16 @@ const TAB_OF_STATE = Object.freeze({
 export const TABS = Object.freeze(['needs', 'expired', 'onTrack', 'settled', 'all']);
 export const tabOf = (paper, now) => TAB_OF_STATE[shownState(paper, now)] || 'settled';
 
-/** The papers of one tab: what is still running soonest first, what is over latest first. */
+/**
+ * The papers of one tab: what is still running soonest first, what is over latest
+ * first. "All" is the other tabs one after the other, so the urgent ones lead it.
+ */
 export function papersOfTab(papers, tab, now) {
-  const rows = tab === 'all' ? [...papers] : papers.filter((paper) => tabOf(paper, now) === tab);
-  const latestFirst = tab === 'expired' || tab === 'settled' || tab === 'all';
+  if (tab === 'all') {
+    return TABS.filter((id) => id !== 'all').flatMap((id) => papersOfTab(papers, id, now));
+  }
+  const rows = papers.filter((paper) => tabOf(paper, now) === tab);
+  const latestFirst = tab === 'expired' || tab === 'settled';
   return rows.sort((a, b) => {
     const [x, y] = [timeOf(a.deadlineAt), timeOf(b.deadlineAt)];
     if (x == null || y == null) return (x == null) - (y == null);
